@@ -16,6 +16,7 @@ import {
   Unlink,
   type LucideIcon,
 } from 'lucide-react'
+import { pageLeft } from '../../shared/pageLeft'
 import { OPENER } from '../planning/useInlineDialog'
 import type { MenuCommand, RowCommandId } from './model'
 
@@ -64,7 +65,7 @@ export default function RowMenu({
       top = anchor.top - el.offsetHeight - 4
     setAt({
       top: Math.max(8, top),
-      left: Math.max(8, anchor.right - el.offsetWidth),
+      left: Math.max(pageLeft() + 8, anchor.right - el.offsetWidth),
     })
   }, [anchor])
   // Once placed (it is hidden until then, and a hidden item cannot take focus).

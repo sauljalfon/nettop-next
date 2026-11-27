@@ -4,6 +4,7 @@ import {
   defaultRackItemHeight,
   rackItemTypeLabel,
 } from '../../shared/rackItems'
+import { pageLeft } from '../../shared/pageLeft'
 import type { Plan, Snapshot } from '../../shared/types'
 import Chip from '../../shared/ui/Chip'
 import Field from '../../shared/ui/Field'
@@ -302,7 +303,12 @@ export default function AddBox({
       noValidate
       style={
         {
-          left: rect ? Math.min(rect.right + 14, window.innerWidth - 350) : 24,
+          left: rect
+            ? Math.max(
+                pageLeft() + 8,
+                Math.min(rect.right + 14, window.innerWidth - 350),
+              )
+            : pageLeft() + 24,
           top: rect ? shiftTop : 80,
           // Where the caret points: the middle of the unit, along the box's start edge.
           '--caret': rect

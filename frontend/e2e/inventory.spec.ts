@@ -411,9 +411,9 @@ test('The inspector opens from a name and the page narrows', async ({
   await expect
     .poll(async () => {
       const b = await box()
-      return b.x + b.width
+      return b.x
     })
-    .toBeLessThan(drawer.x)
+    .toBeGreaterThanOrEqual(drawer.x + drawer.width - 1)
   expect((await box()).width).toBeLessThan(before.width)
 })
 

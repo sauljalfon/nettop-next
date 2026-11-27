@@ -34,18 +34,24 @@ test('POL-02 every overlay button stays clickable with each tool open in the doc
   await expect(
     page.getByRole('button', { name: 'Add equipment library', exact: true }),
   ).toBeDisabled()
-  const drawers = ['Open explorer', 'Open inspector', 'Changes']
+  const drawers = ['Open explorer', 'Open inspector']
   for (const opener of drawers) {
-    const toggle = page.getByRole('button', {
-      name: opener === 'Changes' ? /^Changes/ : opener,
-      exact: opener !== 'Changes',
-    })
+    const toggle = page
+      .getByRole('navigation', { name: 'Workspace tools' })
+      .getByRole('button', {
+        name: opener === 'Changes' ? /^Changes/ : opener,
+        exact: opener !== 'Changes',
+      })
     await toggle.click()
     await expect(page.locator('.dock:not([hidden])')).toBeVisible()
     await check()
     await toggle.click() // close it again
     await expect(page.locator('.dock:not([hidden])')).toHaveCount(0)
   }
+  // Changes is on the rail only in a plan (entering a plan opens it).
+  await page.getByRole('button', { name: 'Plan: Expansion' }).click()
+  await expect(page.locator('.dock:not([hidden])')).toBeVisible()
+  await check()
 })
 
 test('POL-32 a trace that fails shows its error on the Trace page, once, and nothing over the map', async ({

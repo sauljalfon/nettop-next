@@ -329,6 +329,26 @@ async function staleScenario(request: APIRequestContext) {
   return { label, mine, sw1, sw2, sw4, ...room }
 }
 
+test('D52-03b Changes on the rail opens the Changes panel with the stale changes in a stale draft', async ({
+  page,
+  request,
+}) => {
+  const s = await staleScenario(request)
+  await page.goto(`/?plan=${s.mine}`)
+  await expect(page.getByTestId('stale-card')).toBeVisible()
+  // Close the dock if it is open, then use the rail's Changes button.
+  const close = page.getByRole('button', { name: 'Close Changes & plans' })
+  if (await close.count()) await close.click()
+  await expect(page.getByRole('complementary')).toHaveCount(0)
+  await page
+    .getByRole('navigation', { name: 'Workspace tools' })
+    .getByRole('button', { name: /^Changes, \d+$/ })
+    .click()
+  await expect(drawer(page)).toBeVisible()
+  await expect(page.getByTestId('stale-changes')).toBeVisible()
+  await expect(page.getByTestId('stale-banner')).toBeVisible()
+})
+
 test('RB-03 a stale draft shows the card in Plan view, and the drawer banner and conflicts with links', async ({
   page,
   request,

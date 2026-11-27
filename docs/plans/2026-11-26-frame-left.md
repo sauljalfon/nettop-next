@@ -66,7 +66,7 @@ The owner (2026-11-26): "I want the feature on the next version that we can remo
 
 **Files:** backend `internal/persistence` (plans: delete), `internal/httpapi/server.go` (route; + test), `api/openapi.yaml` (`DELETE /plans/{id}`), `frontend/src/shared/api.ts` (+ test), the plan chooser and the Changes panel (`app/App.tsx` wiring, `features/planning/ChangesDrawer.tsx` or where the plans are listed), specs.
 
-**What it is (builder's proposal, to confirm with the owner):**
+**What it is (confirmed by the owner, 2026-11-26):**
 - `DELETE /api/plans/{id}` removes a **draft** and everything it holds (its commands, overlay and labels) in one transaction: `204`; `404` unknown; `409` for a **recorded plan** ("A recorded plan is history and is never deleted"). Installed and its revision never change; other drafts are untouched.
 - **Delete draft…** in the plan chooser beside each draft and at the foot of the Changes panel; an inline confirm: "Delete the draft <name>? Its N changes are lost. Installed does not change." with Delete draft / Cancel (`useInlineDialog`). A stale draft can be deleted too.
 - Deleting the draft you are in returns you to Installed. Someone else still in it gets "This draft was deleted" on their next edit or refetch (404) and goes back to Installed.

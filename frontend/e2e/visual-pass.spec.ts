@@ -35,8 +35,8 @@ async function openEdge17(page: Page) {
   await expect(page.locator('.equipment-page')).toBeVisible()
 }
 
-/** Right edges of every visible block of the equipment page. */
-const blockRights = (page: Page) =>
+/** Left edges of every visible block of the equipment page. */
+const blockLefts = (page: Page) =>
   page.evaluate(() => {
     const visible = (el: Element) => {
       const r = el.getBoundingClientRect()
@@ -49,7 +49,7 @@ const blockRights = (page: Page) =>
     ].filter(visible)
     return blocks.map((b) => ({
       cls: b.className || b.tagName,
-      right: b.getBoundingClientRect().right,
+      left: b.getBoundingClientRect().left,
     }))
   })
 
@@ -70,12 +70,13 @@ test('VP-02 a switch page keeps clear of the inspector', async ({ page }) => {
     inspector(page).getByRole('heading', { name: 'EDGE-17' }),
   ).toBeVisible()
   const drawer = (await inspector(page).boundingBox())!
-  const blocks = await blockRights(page)
+  const blocks = await blockLefts(page)
   expect(blocks.length).toBeGreaterThan(0)
   for (const b of blocks)
-    expect(b.right, `${b.cls} reaches under the inspector`).toBeLessThanOrEqual(
-      drawer.x,
-    )
+    expect(
+      b.left,
+      `${b.cls} reaches under the inspector`,
+    ).toBeGreaterThanOrEqual(drawer.x + drawer.width - 1)
   const sideways = await page
     .locator('.equipment-page')
     .evaluate((el) => el.scrollWidth - el.clientWidth)
@@ -95,18 +96,19 @@ test('VP-02 the rack keeps clear of the Changes drawer', async ({ page }) => {
   await expect(drawer).toBeVisible()
   const box = (await drawer.boundingBox())!
   const cabinet = (await page.locator('.rack-cabinet').boundingBox())!
-  expect(cabinet.x + cabinet.width).toBeLessThanOrEqual(box.x)
+  expect(cabinet.x).toBeGreaterThanOrEqual(box.x + box.width - 1)
   // Nothing else on the rack page (the notes beside it) reaches under it either.
-  const rights = await page.locator('.rack-work > *').evaluateAll((els) =>
+  const lefts = await page.locator('.rack-work > *').evaluateAll((els) =>
     els
       .map((e) => e.getBoundingClientRect())
       .filter((r) => r.width > 0)
-      .map((r) => r.right),
+      .map((r) => r.left),
   )
-  for (const right of rights) expect(right).toBeLessThanOrEqual(box.x)
+  for (const left of lefts)
+    expect(left).toBeGreaterThanOrEqual(box.x + box.width - 1)
 })
 
-test('VP-02 on the map the inspector sits beside the canvas, on the right, and nothing moves', async ({
+test('VP-02 on the map the inspector sits beside the canvas, on the left, and nothing moves', async ({
   page,
 }) => {
   // EDGE-17 selected on the tree with the dock closed, then open the inspector beside it.
@@ -124,9 +126,9 @@ test('VP-02 on the map the inspector sits beside the canvas, on the right, and n
   expect(await viewport(page)).toBe(before)
   const drawer = (await inspector(page).boundingBox())!
   const canvas = (await page.locator('.workspace-canvas').boundingBox())!
-  // The dock is on the right and its box does not overlap the canvas's.
-  expect(drawer.x).toBeGreaterThan(canvas.x)
-  expect(drawer.x).toBeGreaterThanOrEqual(canvas.x + canvas.width - 1)
+  // The dock is on the left and its box does not overlap the canvas's.
+  expect(drawer.x).toBeLessThan(canvas.x)
+  expect(drawer.x + drawer.width).toBeLessThanOrEqual(canvas.x + 1)
 })
 
 // VP-03 (D33, D50): in a plan every free unit of Rack T42 is its own row, 12px or more; the rack screen scrolls when they do not fit.
@@ -167,12 +169,13 @@ test('VP-03 (D50) scrolled to the bottom in a plan, U1 is fully visible beside t
       const slot = (await page
         .getByTestId('rack-slot-rack-t42-1')
         .boundingBox())!
-      const dockLeft = (await dock.boundingBox())!.x
+      const d = (await dock.boundingBox())!
+      const dockRight = d.x + d.width
       const windowBottom = page.viewportSize()!.height
       const area = (await level.boundingBox())!
       return (
         slot.y + slot.height <= windowBottom + 1 &&
-        slot.x + slot.width <= dockLeft + 1 &&
+        slot.x >= dockRight - 1 &&
         slot.y >= area.y &&
         slot.y + slot.height <= area.y + area.height + 1
       )

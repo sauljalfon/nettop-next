@@ -11,6 +11,7 @@ import { MAX_RANGE } from '../planning/range'
 import type { FarTarget } from './patching'
 import { patchingSession } from './patchingSession'
 import './patching.css'
+import { pageLeft } from '../../shared/pageLeft'
 import Name from '../../shared/ui/Name'
 import Chip from '../../shared/ui/Chip'
 
@@ -56,7 +57,7 @@ export default function ConnectPopover({
     if (!el) return
     const { width, height } = el.getBoundingClientRect()
     const left = Math.max(
-      16,
+      pageLeft() + 16,
       Math.min(anchor.left - 12, window.innerWidth - width - 16),
     )
     const below = anchor.bottom + 10

@@ -361,11 +361,12 @@ test('RK-01 (D50) an empty 42U rack is one free run in Installed, beside the doc
   await expect
     .poll(async () => {
       const cab = (await page.locator('.rack-cabinet').boundingBox())!
-      const dockLeft = (await dock.boundingBox())!.x
+      const db = (await dock.boundingBox())!
+      const dockRight = db.x + db.width
       const scrolls = await page
         .locator('.rack-screen')
         .evaluate((el) => el.scrollHeight > el.clientHeight + 1)
-      return cab.x + cab.width <= dockLeft + 1 && !scrolls
+      return cab.x >= dockRight - 1 && !scrolls
     })
     .toBe(true)
 })
@@ -394,7 +395,8 @@ for (const size of [
         .locator('.rack-cabinet')
         .evaluate((el) => (el.scrollTop = el.scrollHeight))
       const level = (await page.locator('.rack-screen').boundingBox())!
-      const dockLeft = (await dock.boundingBox())!.x
+      const db = (await dock.boundingBox())!
+      const dockRight = db.x + db.width
       const slot = (await page
         .getByTestId('rack-slot-rack-t42-1')
         .boundingBox())!
@@ -407,7 +409,7 @@ for (const size of [
         slot.y + slot.height <= cab.y + cab.height + 1 &&
         slot.y + slot.height <= level.y + level.height + 1 &&
         slot.y + slot.height <= page.viewportSize()!.height + 1 &&
-        slot.x + slot.width <= dockLeft + 1 &&
+        slot.x >= dockRight - 1 &&
         !pageScrolls
       )
     }

@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
+import { pageLeft } from '../../shared/pageLeft'
 import type { Snapshot } from '../../shared/types'
 import LocationPicker from '../patching/LocationPicker'
 import { locationTree } from '../patching/patching'
@@ -66,7 +67,7 @@ const POPOVER_WIDTH = 360
 function popoverAt(button: HTMLElement): CSSProperties {
   const r = button.getBoundingClientRect()
   const left = Math.max(
-    8,
+    pageLeft() + 8,
     Math.min(r.left, window.innerWidth - POPOVER_WIDTH - 8),
   )
   const below = window.innerHeight - r.bottom

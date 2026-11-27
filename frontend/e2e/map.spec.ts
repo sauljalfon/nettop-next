@@ -17,9 +17,9 @@ async function expectToolsBesideTheMap(page: Page, openers: string[]) {
     await expect(dock).toBeVisible()
     const d = (await dock.boundingBox())!
     const surface = (await page.locator('.flow-surface').boundingBox())!
-    // The map's right edge is the dock's left edge; its other edges stay.
-    expect(Math.abs(surface.x + surface.width - d.x)).toBeLessThanOrEqual(1)
-    expect(surface.x).toBe(bounds.x)
+    // The map's left edge is the dock's right edge; its other edges stay.
+    expect(Math.abs(surface.x - (d.x + d.width))).toBeLessThanOrEqual(1)
+    expect(surface.x + surface.width).toBe(bounds.x + bounds.width)
     expect(surface.y).toBe(bounds.y)
     expect(surface.height).toBe(bounds.height)
     // Nothing scrolls sideways.
@@ -33,7 +33,12 @@ async function expectToolsBesideTheMap(page: Page, openers: string[]) {
     ).toBe(false)
     // The tree is not refit: the viewport and a card's place on the screen stay.
     expect(await viewport(page)).toBe(port)
-    expect(await card.boundingBox()).toEqual(cardBefore)
+    // (the surface moved right by the dock, so the card is compared to its surface)
+    const cardNow = (await card.boundingBox())!
+    expect({ ...cardNow, x: cardNow.x - surface.x }).toEqual({
+      ...cardBefore,
+      x: cardBefore.x - bounds.x,
+    })
     await page.getByRole('button', { name, exact: true }).click()
     await expect(dock).toHaveCount(0)
     expect(await page.locator('.flow-surface').boundingBox()).toEqual(bounds)

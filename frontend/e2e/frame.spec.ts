@@ -1,6 +1,8 @@
 import { expect, test, type Page } from './fixtures'
 import { BUILDING_A, fitted, openRackInPhysical } from './helpers'
-import { newPlan } from './plan-api'
+import { addBox, dragAndOpenBox } from './add-box'
+import { createModel, modelInput } from './models-api'
+import { newPlan, unique } from './plan-api'
 
 const header = (page: Page) => page.locator('.studio-header')
 const rail = (page: Page) =>
@@ -31,6 +33,10 @@ test('FR-01 the header is 44px and the rail 48px', async ({ page }) => {
   expect((await header(page).boundingBox())!.height).toBe(44)
   expect((await rail(page).boundingBox())!.width).toBe(48)
   await expect(rail(page).locator('button')).toHaveCount(3)
+  await page.getByRole('button', { name: 'Plan: Expansion' }).click()
+  await expect(rail(page).locator('button')).toHaveCount(4)
+  await page.getByRole('button', { name: 'Installed', exact: true }).click()
+  await expect(rail(page).locator('button')).toHaveCount(3)
   await expect(open(page, 'Open trace tools')).toHaveCount(0)
   // Icons only: no text under them.
   await expect(rail(page)).toHaveText('')
@@ -47,9 +53,11 @@ test('FR-02 a rail icon opens its dock tab and narrows the page', async ({
   await expect(inspector).toBeVisible()
   const d = (await inspector.boundingBox())!
   const c = (await canvas(page).boundingBox())!
+  const r = (await rail(page).boundingBox())!
   expect(d.width).toBe(380)
-  expect(d.x).toBeGreaterThan(c.x)
-  expect(Math.abs(c.x + c.width - d.x)).toBeLessThanOrEqual(1)
+  // rail | dock | page
+  expect(Math.abs(d.x - (r.x + r.width))).toBeLessThanOrEqual(1)
+  expect(Math.abs(c.x - (d.x + d.width))).toBeLessThanOrEqual(1)
   expect(c.width).toBeLessThan(wide.width - 370)
   expect(await sidewaysScroll(page)).toEqual([])
   await expect(open(page, 'Open inspector')).toHaveAttribute(
@@ -91,6 +99,9 @@ test('FR-04 the same icon again, ×, and Esc close it', async ({ page }) => {
   await expect(page.getByRole('complementary')).toHaveCount(0)
   // The page widens again.
   const c = (await canvas(page).boundingBox())!
+  // Closed: the page starts at the rail.
+  const r = (await rail(page).boundingBox())!
+  expect(Math.abs(c.x - (r.x + r.width))).toBeLessThanOrEqual(1)
   expect(c.x + c.width).toBeGreaterThanOrEqual(1535)
 })
 
@@ -111,9 +122,20 @@ test('FR-05 Add is only in a plan', async ({ page }) => {
   )
 })
 
-test('FR-06 Changes in the header opens the Changes tab', async ({ page }) => {
+test('FR-06 Changes is a rail button with the count; the header has none', async ({
+  page,
+}) => {
   await page.goto('/')
-  const changes = header(page).getByRole('button', { name: /Changes/ })
+  await expect(
+    header(page).getByRole('button', { name: /Changes/ }),
+  ).toHaveCount(0)
+  await page.getByRole('button', { name: 'Plan: Expansion' }).click()
+  await expect(
+    header(page).getByRole('button', { name: /Changes/ }),
+  ).toHaveCount(0)
+  await page.getByRole('button', { name: 'Close Changes & plans' }).click()
+  const changes = rail(page).getByRole('button', { name: /^Changes, \d+$/ })
+  await expect(changes).toBeVisible()
   await changes.click()
   await expect(dock(page, 'Changes & plans')).toBeVisible()
   await expect(changes).toHaveAttribute('aria-expanded', 'true')
@@ -256,7 +278,7 @@ test('FR-08 a node card opens Node in the dock and the tree narrows', async ({
   await expect
     .poll(async () => {
       const s = (await surface(page).boundingBox())!
-      return Math.abs(s.x + s.width - d.x)
+      return Math.abs(s.x - (d.x + d.width))
     })
     .toBeLessThanOrEqual(1)
   expect((await surface(page).boundingBox())!.width).toBeLessThan(
@@ -430,4 +452,73 @@ test.describe('1280×720 with details', () => {
       path: 'test-results/frame/node-add-networks-1280.png',
     })
   })
+})
+
+test('D52-01 at 1536×864 with the dock open nothing scrolls sideways and the path card is in the window', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await fitted(page)
+  await open(page, 'Open inspector').click()
+  await expect(dock(page, 'Equipment inspector')).toBeVisible()
+  expect(await sidewaysScroll(page)).toEqual([])
+  await openRackInPhysical(page, 'Main Campus', 'North Sub-main', 'Rack SM01')
+  expect(await sidewaysScroll(page)).toEqual([])
+  await page.locator('.rack-block[data-equipment-id="hdf-01"]').click()
+  expect(await sidewaysScroll(page)).toEqual([])
+  await page.locator('.rack-block[data-equipment-id="hdf-01"]').dblclick()
+  await expect(page.locator('.physical-explorer')).toHaveAttribute(
+    'data-physical-level',
+    'equipment',
+  )
+  expect(await sidewaysScroll(page)).toEqual([])
+  const card = page.getByTestId('path-bar')
+  await expect(card).toBeVisible()
+  const b = (await card.boundingBox())!
+  expect(b.x).toBeGreaterThanOrEqual(0)
+  expect(b.x + b.width).toBeLessThanOrEqual(1536)
+  expect(b.y).toBeGreaterThanOrEqual(0)
+  expect(b.y + b.height).toBeLessThanOrEqual(864)
+})
+
+test('D52-02 the add box and a row menu beside the open dock lie inside the page', async ({
+  page,
+  request,
+}) => {
+  const inside = async (loc: ReturnType<Page['locator']>) => {
+    const b = (await loc.boundingBox())!
+    const c = (await canvas(page).boundingBox())!
+    expect(b.x).toBeGreaterThanOrEqual(c.x - 1)
+    expect(b.x + b.width).toBeLessThanOrEqual(c.x + c.width + 1)
+    expect(b.y + b.height).toBeLessThanOrEqual(c.y + c.height + 1)
+  }
+  const model = await createModel(request, modelInput(unique('D52 model')))
+  const plan = await newPlan(request, unique('D52 box'))
+  await page.goto(`/?plan=${plan}`)
+  await openRackInPhysical(page, 'Main Campus', 'Building A', 'Rack A03')
+  await dragAndOpenBox(page, model.name, 'rack-a03', 6)
+  await expect(dock(page, 'Equipment library')).toBeVisible()
+  await inside(addBox(page))
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Inventory', exact: true }).click()
+  await page
+    .getByRole('button', { name: /^More actions for/ })
+    .first()
+    .click()
+  await inside(page.getByRole('menu').first())
+})
+
+test('D52-03 Changes on the rail is hidden in Installed, counts in a plan and opens in a stale draft', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await expect(canvas(page)).toBeVisible()
+  await expect(
+    rail(page).getByRole('button', { name: /^Changes/ }),
+  ).toHaveCount(0)
+  await page.getByRole('button', { name: 'Plan: Expansion' }).click()
+  await page.getByRole('button', { name: 'Close Changes & plans' }).click()
+  await expect(
+    rail(page).getByRole('button', { name: /^Changes, \d+$/ }),
+  ).toBeVisible()
 })

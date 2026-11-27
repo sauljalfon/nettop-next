@@ -127,7 +127,13 @@ test('NET-05 renaming Network A updates the selector, badges and inspector; its 
   await expect(panel).toContainText('Network A')
   const card = page.locator('[data-card-key="agg-03+agg-08|node-building-a"]')
   const before = await settledViewport(page)
-  const box = await card.boundingBox()
+  const surfaceLeft = async () =>
+    (await page.locator('.flow-surface').boundingBox())!.x
+  const rel = async () => {
+    const b = (await card.boundingBox())!
+    return { ...b, x: b.x - (await surfaceLeft()) }
+  }
+  const box = await rel()
 
   await openDrawer(page)
   await rename(page, 'Network A').click()
@@ -164,7 +170,7 @@ test('NET-05 renaming Network A updates the selector, badges and inspector; its 
   )
   // The map did not refit or move.
   expect(await viewport(page)).toBe(before)
-  expect(await card.boundingBox()).toEqual(box)
+  expect(await rel()).toEqual(box)
 
   // Inspector.
   await page.getByRole('button', { name: 'Close Manage networks' }).click()

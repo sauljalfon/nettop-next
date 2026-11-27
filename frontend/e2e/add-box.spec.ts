@@ -96,8 +96,8 @@ test('D51-04 drag a model onto a free unit: the box suggests the next name and t
   })
   // Changes lists both.
   await page
-    .getByRole('banner')
-    .getByRole('button', { name: /Changes/ })
+    .getByRole('navigation', { name: 'Workspace tools' })
+    .getByRole('button', { name: /^Changes/ })
     .click()
   const summary = page.getByTestId('draft-summary')
   await expect(summary).toContainText('EDGE-18')
@@ -211,6 +211,7 @@ test('D51-07 a long Hebrew model name is isolated and cut at the end in its libr
   expect(cut).toEqual({ over: true, overflow: 'ellipsis', startShown: true })
   const dock = await page.locator('.dock').boundingBox()
   const box = await card.boundingBox()
+  expect(box!.x).toBeGreaterThanOrEqual(dock!.x)
   expect(box!.x + box!.width).toBeLessThanOrEqual(dock!.x + dock!.width)
 })
 

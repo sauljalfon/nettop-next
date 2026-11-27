@@ -1,12 +1,12 @@
 /* The frame (D43): header, rail, the page and one dock, as a grid. */
 .dock {
-  width: 380px;
+  width: var(--dock-w);
   min-width: 0;
   min-height: 0;
   display: grid;
   grid-template-rows: 40px minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr);
-  border-left: 1px solid var(--rule);
+  border-right: 1px solid var(--rule);
   background: var(--paper);
   overflow: hidden;
 }
@@ -122,8 +122,8 @@
 @media (max-width: 760px) {
   .dock {
     position: fixed;
-    inset: 0 0 0 auto;
-    width: min(380px, 100vw);
+    inset: 0 auto 0 48px;
+    width: min(var(--dock-w), calc(100vw - 48px));
     z-index: 70;
   }
 }

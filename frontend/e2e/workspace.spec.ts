@@ -76,7 +76,7 @@ test('trace physical continuity on the map and in rack elevations', async ({
   expect(errors).toEqual([])
 })
 
-test('the dock sits beside the map (the map’s right edge is the dock’s left edge) and panning does not render the shell', async ({
+test('the dock sits beside the map (the map’s left edge is the dock’s right edge) and panning does not render the shell', async ({
   page,
 }) => {
   await page.goto('/')
@@ -93,9 +93,9 @@ test('the dock sits beside the map (the map’s right edge is the dock’s left 
   )
   const surface = (await page.locator('.flow-surface').boundingBox())!
   const dock = (await page.locator('.dock:not([hidden])').boundingBox())!
-  expect(Math.abs(surface.x + surface.width - dock.x)).toBeLessThanOrEqual(1)
-  expect([surface.x, surface.y, surface.height]).toEqual([
-    bounds!.x,
+  expect(Math.abs(surface.x - (dock.x + dock.width))).toBeLessThanOrEqual(1)
+  expect([surface.x + surface.width, surface.y, surface.height]).toEqual([
+    bounds!.x + bounds!.width,
     bounds!.y,
     bounds!.height,
   ])

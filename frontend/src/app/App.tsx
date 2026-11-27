@@ -354,20 +354,6 @@ export default function App() {
               {selectedPlan ? <Name text={selectedPlan.name} /> : 'New draft'}
             </button>
           </div>
-          <button
-            className="header-action"
-            onClick={() => {
-              if (isPage(view)) closeTracePage(false)
-              dockSession.rail('changes')
-            }}
-            aria-expanded={!isPage(view) && dock.open && dock.tab === 'changes'}
-          >
-            <Layers size={16} />
-            Changes
-            {context === 'planned' && (
-              <span className="count-badge">{changeCount(selectedPlan)}</span>
-            )}
-          </button>
           <EnvironmentBadge />
         </header>
         <nav className="tool-rail" aria-label="Workspace tools">
@@ -376,8 +362,10 @@ export default function App() {
               ['add', 'Add equipment library', Plus],
               ['explore', 'Open explorer', Search],
               ['inspector', 'Open inspector', Settings2],
+              ['changes', `Changes, ${changeCount(selectedPlan)}`, Layers],
             ] as const
           ).map(([tab, label, Icon]) => {
+            if (tab === 'changes' && context !== 'planned') return null
             const off = tab === 'add' && context !== 'planned'
             const on = !isPage(view) && dock.open && dock.tab === tab
             return (
@@ -395,6 +383,11 @@ export default function App() {
                 }}
               >
                 <Icon />
+                {tab === 'changes' && (
+                  <span className="rail-badge" aria-hidden="true">
+                    {changeCount(selectedPlan)}
+                  </span>
+                )}
               </button>
             )
           })}
