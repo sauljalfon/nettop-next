@@ -147,3 +147,30 @@ func (s *Store) command(ctx context.Context, id string, command planning.Command
 	}
 	return next, removed, tx.Commit(ctx)
 }
+
+// DeletePlan removes a draft, stale or not, with everything that belongs to it:
+// its commands, overlay and labels live in the plan row, and plan_objects
+// cascades. A recorded plan is history and is refused (planning.ErrRecorded).
+// Installed and its revision are never touched; the lock order is the same as
+// Record and Rebase (installed FOR SHARE, then the plan FOR UPDATE).
+func (s *Store) DeletePlan(ctx context.Context, id string) error {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if _, err = tx.Exec(ctx, `SELECT revision FROM installed_topology WHERE singleton=true FOR SHARE`); err != nil {
+		return err
+	}
+	p, err := loadPlan(ctx, tx, id, true)
+	if err != nil {
+		return err
+	}
+	if p.Status == "recorded" {
+		return planning.ErrRecorded
+	}
+	if _, err = tx.Exec(ctx, `DELETE FROM plans WHERE id=$1`, id); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}

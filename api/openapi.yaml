@@ -158,6 +158,16 @@ paths:
               schema: {$ref: '#/components/schemas/Plan'}
         '404': {$ref: '#/components/responses/Error'}
         '500': {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: deletePlan
+      summary: Delete a draft
+      description: Removes a draft, current or stale, with everything it holds (its changes, labels and recorded-object rows) in one transaction. Installed topology, its revision and other drafts do not change. A recorded plan is history and is refused with 409.
+      responses:
+        '204':
+          description: The draft is deleted
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
   /plans/{id}/commands:
     parameters:
       - $ref: '#/components/parameters/PlanPathID'

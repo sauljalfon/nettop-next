@@ -191,6 +191,20 @@ export const resetSiteLayout = async (siteID: string) => {
   }
 }
 
+/** Deletes a draft (204); a recorded plan answers 409, an unknown one 404. */
+export async function deletePlan(id: string): Promise<void> {
+  const response = await fetch(`/api/plans/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  })
+  if (!response.ok) {
+    const body = await response.json().catch(() => null)
+    throw new APIError(
+      response.status,
+      body?.error ?? `API request failed (${response.status}).`,
+    )
+  }
+}
+
 export const createNetwork = (name: string) =>
   request<Network>('/networks', json('POST', { name }))
 export const renameNetwork = (id: string, name: string) =>

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { removeChange } from '../../shared/api'
 import type { Context, Plan, Snapshot } from '../../shared/types'
 import ChangeList from './ChangeList'
+import DeleteDraft from './DeleteDraft'
 import DraftPicker from './DraftPicker'
 import { isStale } from './changes'
 import InstalledChanges from './InstalledChanges'
@@ -27,6 +28,7 @@ export default function ChangesDrawer({
   onCreated,
   onSaved,
   onRecorded,
+  onDeleted,
   onGo,
   notify,
 }: {
@@ -39,6 +41,7 @@ export default function ChangesDrawer({
   onCreated: (plan: Plan) => Promise<void>
   onSaved: (plan: Plan) => Promise<void>
   onRecorded: (info: RecordedInfo) => Promise<void>
+  onDeleted: (plan: Plan) => Promise<void>
   onGo: (target: GoTarget, from: 'planned' | 'installed') => void
   notify: (message: string) => void
 }) {
@@ -68,6 +71,7 @@ export default function ChangesDrawer({
         installed={installed}
         onOpenPlan={onOpenPlan}
         onCreated={onCreated}
+        onDeleted={onDeleted}
       />
     )
   if (!selected) return picker
@@ -82,6 +86,9 @@ export default function ChangesDrawer({
           notify={notify}
           onGo={(t) => onGo(t, 'installed')}
         />
+        <div className="changes">
+          <DeleteDraft plan={selected} onDeleted={onDeleted} />
+        </div>
       </>
     )
   if (reviewing)
@@ -128,6 +135,7 @@ export default function ChangesDrawer({
             never records it.
           </p>
         </div>
+        <DeleteDraft plan={selected} onDeleted={onDeleted} />
       </div>
     </>
   )

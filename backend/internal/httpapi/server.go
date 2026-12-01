@@ -44,6 +44,9 @@ type Repository interface {
 	// RecordedPlansChanging lists recorded plans that changed an object, newest first.
 	RecordedPlansChanging(ctx context.Context, objectID string) ([]planning.Plan, error)
 	Rebase(ctx context.Context, id, expectedRevision string) (planning.Plan, error)
+	// DeletePlan removes a draft (stale or not) and everything it holds in one
+	// transaction; a recorded plan fails with planning.ErrRecorded.
+	DeletePlan(ctx context.Context, id string) error
 	// Presentation and reference data: none of these changes a topology
 	// revision or a saved plan.
 	SiteLayout(context.Context, string) (topology.SiteLayout, error)
@@ -296,6 +299,18 @@ func New(repo Repository, environment string) http.Handler {
 			return
 		}
 		respond(w, 200, p)
+	})
+	mux.HandleFunc("DELETE /api/plans/{id}", func(w http.ResponseWriter, r *http.Request) {
+		if err := repo.DeletePlan(r.Context(), r.PathValue("id")); err != nil {
+			if errors.Is(err, planning.ErrRecorded) {
+				problem(w, 409, "A recorded plan is history and is never deleted")
+				return
+			}
+			repositoryError(w, err)
+			return
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		w.WriteHeader(204)
 	})
 	mux.HandleFunc("POST /api/plans", func(w http.ResponseWriter, r *http.Request) {
 		var input struct {

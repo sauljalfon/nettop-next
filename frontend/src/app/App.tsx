@@ -276,6 +276,34 @@ export default function App() {
         : recordedMessage(plan.name, changes, others),
     )
   }
+  // A draft deleted here: if it is the open one, Installed; the chooser refetches either way.
+  const deleted = async (plan: Plan) => {
+    if (plan.id === planID || plan.id === selectedPlan?.id) {
+      addSession.clear()
+      setPlanID('')
+      setMode('installed')
+    }
+    await refresh()
+    notify(`Deleted the draft “${plan.name}”.`)
+  }
+  // Someone else deleted the open draft: it was in the list and is gone after a refetch.
+  const seenDrafts = useRef(new Set<string>())
+  useEffect(() => {
+    if (!plans.data) return
+    const ids = draftsOf(plans.data).map((p) => p.id)
+    if (
+      context === 'planned' &&
+      planID &&
+      seenDrafts.current.has(planID) &&
+      !ids.includes(planID)
+    ) {
+      setPlanID('')
+      setMode('installed')
+      notify('This draft was deleted')
+    }
+    ids.forEach((id) => seenDrafts.current.add(id))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [plans.data])
   // A summary line or conflict link: open the object in Physical, on the
   // proposed topology of the open draft or (for a stale draft) on Installed.
   const goTo = (target: GoTarget, from: 'planned' | 'installed') => {
@@ -459,6 +487,7 @@ export default function App() {
               onCreated={createdFromInstalled}
               onSaved={saved}
               onRecorded={recorded}
+              onDeleted={deleted}
               onGo={goTo}
               notify={notify}
             />
@@ -762,7 +791,11 @@ function Workspace({
             } catch (e) {
               // Another window changed the draft: reload it, and say so in the
               // server's words; the user's edit is not retried.
-              if (e instanceof APIError && e.status === 409) await onRefresh()
+              if (
+                e instanceof APIError &&
+                (e.status === 409 || e.status === 404)
+              )
+                await onRefresh()
               throw e
             }
             await onPlanSaved(saved)

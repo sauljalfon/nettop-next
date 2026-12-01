@@ -14,6 +14,7 @@ import {
   createNetwork,
   createSwitchModel,
   deleteSwitchModel,
+  deletePlan,
   switchModels,
   updateSwitchModel,
   fixInstalled,
@@ -474,5 +475,24 @@ it('D51 client: lists, creates, updates and deletes switch models', async () => 
   await expect(createSwitchModel(input)).rejects.toMatchObject({
     status: 409,
     message: 'duplicate name',
+  })
+})
+
+it('deletePlan sends DELETE and raises the server message', async () => {
+  const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 204 })
+  vi.stubGlobal('fetch', fetchMock)
+  await deletePlan('plan/a')
+  expect(fetchMock.mock.calls[0][0]).toBe('/api/plans/plan%2Fa')
+  expect(fetchMock.mock.calls[0][1].method).toBe('DELETE')
+  fetchMock.mockResolvedValue({
+    ok: false,
+    status: 409,
+    json: async () => ({
+      error: 'A recorded plan is history and is never deleted',
+    }),
+  })
+  await expect(deletePlan('plan/a')).rejects.toMatchObject({
+    status: 409,
+    message: 'A recorded plan is history and is never deleted',
   })
 })

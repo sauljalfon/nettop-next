@@ -10,7 +10,7 @@ import {
 } from './helpers'
 import { addBox, dragAndOpenBox } from './add-box'
 import { createModel, modelInput, openModelsFromPlan } from './models-api'
-import { newPlan, unique } from './plan-api'
+import { command, newPlan, unique } from './plan-api'
 
 const header = (page: Page) => page.locator('.studio-header')
 const rail = (page: Page) =>
@@ -877,4 +877,65 @@ test('D52-07 the site screen: a click on a node card opens its racks, a 3px drag
   const after = (await card.boundingBox())!
   expect(after.x).toBeGreaterThan(before.x + 20)
   await expect(explorer(page)).toHaveAttribute('data-physical-level', 'site')
+})
+
+test('D52-08 a draft can be deleted from the Changes panel and from the chooser; a recorded plan has no Delete draft', async ({
+  page,
+  request,
+}) => {
+  // From the Changes panel, inside the draft: two changes, then gone, back in Installed.
+  const mine = unique('Scrap draft')
+  const id = await newPlan(request, mine)
+  for (const n of [1, 2])
+    await command(request, id, {
+      type: 'add_site',
+      site: { name: unique(`Scrap site ${n}`) },
+    })
+  await page.goto(`/?plan=${id}`)
+  await page.getByRole('button', { name: /^Plan: / }).click()
+  await page.getByRole('combobox', { name: 'Draft' }).selectOption(id)
+  await page.getByRole('button', { name: 'Delete draft…' }).click()
+  const confirm = page.getByRole('group', { name: 'Delete draft' })
+  await expect(confirm).toContainText(`Delete the draft ${mine}?`)
+  await expect(confirm).toContainText(
+    'Its 2 changes are lost. Installed does not change.',
+  )
+  // Esc closes the confirm and nothing is deleted.
+  await page.keyboard.press('Escape')
+  await expect(confirm).toHaveCount(0)
+  expect((await request.get(`/api/plans/${id}`)).status()).toBe(200)
+  await page.getByRole('button', { name: 'Delete draft…' }).click()
+  await confirm
+    .getByRole('button', { name: 'Delete draft', exact: true })
+    .click()
+  await expect(
+    page.getByRole('button', { name: 'Installed', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator(`[data-plan-id="${id}"]`)).toHaveCount(0)
+  expect((await request.get(`/api/plans/${id}`)).status()).toBe(404)
+
+  // From the chooser in Installed: beside a draft, never beside a recorded plan.
+  const other = unique('Chooser draft')
+  const otherId = await newPlan(request, other)
+  await command(request, otherId, {
+    type: 'add_site',
+    site: { name: unique('Site') },
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Open explorer' }).click()
+  await page.getByRole('tab', { name: 'Changes', exact: true }).click()
+  const row = page.locator(
+    `[data-testid="draft-row"][data-plan-id="${otherId}"]`,
+  )
+  await expect(
+    page.locator('[data-testid="recorded-row"]').getByRole('button', {
+      name: /Delete draft/,
+    }),
+  ).toHaveCount(0)
+  await row.getByRole('button', { name: 'Delete draft…' }).click()
+  const ask = row.getByRole('group', { name: 'Delete draft' })
+  await expect(ask).toContainText('Its 1 change is lost.')
+  await ask.getByRole('button', { name: 'Delete draft', exact: true }).click()
+  await expect(row).toHaveCount(0)
+  expect((await request.get(`/api/plans/${otherId}`)).status()).toBe(404)
 })

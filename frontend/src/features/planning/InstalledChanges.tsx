@@ -10,6 +10,7 @@ import './changes.css'
 import Name from '../../shared/ui/Name'
 import Chip from '../../shared/ui/Chip'
 import Field from '../../shared/ui/Field'
+import DeleteDraft from './DeleteDraft'
 
 /**
  * The Changes drawer on Installed: the drafts (current, or "Installed
@@ -21,11 +22,13 @@ export default function InstalledChanges({
   installed,
   onOpenPlan,
   onCreated,
+  onDeleted,
 }: {
   plans: readonly Plan[]
   installed: Snapshot
   onOpenPlan: (id: string) => void
   onCreated: (plan: Plan) => Promise<void>
+  onDeleted: (plan: Plan) => Promise<void>
 }) {
   const drafts = draftsOf(plans)
   const recorded = recordedOf([...plans])
@@ -87,6 +90,7 @@ export default function InstalledChanges({
             >
               Open in Plan
             </button>
+            <DeleteDraft plan={p} onDeleted={onDeleted} />
           </div>
         )
       })}
