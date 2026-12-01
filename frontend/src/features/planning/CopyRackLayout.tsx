@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
-import { pageLeft } from '../../shared/pageLeft'
+import { usePageLeft } from '../../shared/pageLeft'
 import type { Snapshot } from '../../shared/types'
 import LocationPicker from '../patching/LocationPicker'
 import { locationTree } from '../patching/patching'
@@ -25,7 +25,9 @@ export default function CopyRackLayout({
   rackId: string
   edit: PlanEdit
 }) {
-  const [anchor, setAnchor] = useState<CSSProperties>()
+  const [opener, setOpener] = useState<HTMLElement>()
+  const floor = usePageLeft()
+  const anchor = opener ? popoverAt(opener, floor) : undefined
   const button = useRef<HTMLButtonElement>(null)
   const key = `copy-layout:${rackId}`
   const name = snapshot.racks.find((r) => r.id === rackId)?.name ?? ''
@@ -37,7 +39,7 @@ export default function CopyRackLayout({
         data-opener={key}
         aria-label={`Copy rack layout into ${name}…`}
         ref={button}
-        onClick={() => button.current && setAnchor(popoverAt(button.current))}
+        onClick={() => button.current && setOpener(button.current)}
       >
         Copy rack layout…
       </button>
@@ -49,7 +51,7 @@ export default function CopyRackLayout({
             rackId={rackId}
             edit={edit}
             openerKey={key}
-            onClose={() => setAnchor(undefined)}
+            onClose={() => setOpener(undefined)}
           />,
           document.body,
         )}
@@ -64,10 +66,10 @@ const POPOVER_WIDTH = 360
  * there, and always inside the viewport. It floats over the neighbouring
  * cards instead of squeezing into the rack card.
  */
-function popoverAt(button: HTMLElement): CSSProperties {
+function popoverAt(button: HTMLElement, floor: number): CSSProperties {
   const r = button.getBoundingClientRect()
   const left = Math.max(
-    pageLeft() + 8,
+    floor + 8,
     Math.min(r.left, window.innerWidth - POPOVER_WIDTH - 8),
   )
   const below = window.innerHeight - r.bottom

@@ -1,8 +1,8 @@
 # The frame on the left (A1) — Implementation Plan
 
-> **For agentic workers:** process in [way-of-work.md](../way-of-work.md): a Sonnet subagent implements one task at a time, test first, never commits; Opus reviews each task.
+> **For agentic workers:** process in [way-of-work.md](../../way-of-work.md): a Sonnet subagent implements one task at a time, test first, never commits; Opus reviews each task.
 
-**Goal:** the first half of D52 and [roadmap.md, "Queue after switch models", A](../roadmap.md) (the spec; read it with this plan), as in [the demo](../history/demos/frame-and-look-demo.html) (the reference for layout, wording and behaviour): the rail, the dock and Changes on the left, one heading on every page, and three small fixes. **A2** (the look's tokens, Plex files, the type and spacing scales, the dark theme) is a separate plan after this one ships; A1 keeps today's tokens.
+**Goal:** the first half of D52 and [roadmap.md, "Queue after switch models", A](../../roadmap.md) (the spec; read it with this plan), as in [the demo](../demos/frame-and-look-demo.html) (the reference for layout, wording and behaviour): the rail, the dock and Changes on the left, one heading on every page, and three small fixes. **A2** (the look's tokens, Plex files, the type and spacing scales, the dark theme) is a separate plan after this one ships; A1 keeps today's tokens.
 
 **Architecture:** frontend, plus one API call (Task 4: delete a draft; no migration). The `.studio` grid becomes rail | dock | page; Changes moves from the header to the rail; a shared `PageHead` component gives every page the same heading; the path card's cable lines lose their IDs and open a small cable card; the node level and the site screen open by a click.
 

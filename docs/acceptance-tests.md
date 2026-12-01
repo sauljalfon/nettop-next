@@ -228,21 +228,25 @@ D51; [plan](plans/2026-11-25-switch-models.md).
 
 ## The frame on the left, A1 (2026-12-01)
 
-D52; [plan](plans/2026-11-26-frame-left.md).
+D52; [plan](history/plans/2026-11-26-frame-left.md).
 
 | ID | Scenario | Where it runs |
 | --- | --- | --- |
-| D52-00 | The pure parts: `PageHead` (crumbs as pieces, the current one `aria-current`, one `h1`), the cable card's rows, no default unit on a rack (`chosenUnit`, `clearUnit`, opening a rack forgets its unit, Back keeps it), Inventory's `openCable`, the Delete draft sentence, `deletePlan`; the server deletes a draft with its rows, refuses a recorded plan (409) and an unknown one (404), and deletes a stale draft | Vitest `PageHead`, `cableRows`, `physicalSession`, `inventorySession`, `draftLost`, `api`; Go `persistence`, `httpapi` (`TestDP01`–`TestDP07`) |
+| D52-00 | The pure parts: `PageHead`, `draftGone`, `pageLeft` (crumbs as pieces, the current one `aria-current`, one `h1`), the cable card's rows, no default unit on a rack (`chosenUnit`, `clearUnit`, opening a rack forgets its unit, Back keeps it), Inventory's `openCable`, the Delete draft sentence, `deletePlan`; the server deletes a draft with its rows, refuses a recorded plan (409) and an unknown one (404), and deletes a stale draft | Vitest `PageHead`, `cableRows`, `physicalSession`, `inventorySession`, `draftLost`, `api`; Go `persistence`, `httpapi` (`TestDP01`–`TestDP07`) |
 | D52-01 | Browser: at 1536×864 with the dock open the tree, the rack level with a chosen unit and the equipment page have no sideways scroll and the path card is in the window | `frame` |
-| D52-02 | Browser: the add box and an Inventory row menu opened beside the open dock lie inside the page | `frame` |
-| D52-03 | Browser: Changes on the rail is hidden in Installed, shows the count in a plan and opens the stale changes in a stale draft | `frame`, `changes.recording` (D52-03b) |
+| D52-02 | Browser: the add box and an Inventory row menu opened beside the open dock lie inside the page; D52-02b: an add box opened with the dock closed stays inside the page when the dock opens (`usePageLeft`) | `frame`, `pageLeft.test.ts` |
+| D52-03 | Browser: Changes on the rail shows the count in a plan, opens the stale changes in a stale draft, and in Installed has no count and opens the drafts list | `frame`, `changes.recording` (D52-03b) |
 | D52-04 | Browser: the sites grid, a site, a node, a rack, an equipment page, Inventory, the Trace page and the models page each have one heading: the breadcrumb above one `h1`, actions on the right, the same size and left edge | `frame` |
 | D52-05 | Browser: the path card and the Trace drawing show no cable IDs; a cable line opens its card (network, both ends), Go to cable opens Inventory's Cables with that cable, Esc closes it and returns focus | `frame` |
-| D52-06 | Browser: a click on EDGE-17's block in a node's mini rack opens Rack A03 with EDGE-17 chosen; in a plan the block still drags to another rack | `frame` |
+| D52-06 | Browser: a click on EDGE-17's block in a node's mini rack opens Rack A03 with EDGE-17 chosen and in the Inspector; in a plan the block still drags to another rack | `frame` |
 | D52-07 | Browser: on the site screen a click on a node card opens its racks, a 3px drag too; a 10px drag moves it and saves once; no Open racks button | `frame` |
 | D52-08 | Browser: a draft with two changes is deleted from its Changes panel (Esc first keeps it) and returns to Installed; a one-change draft is deleted from Installed's draft list; both answer 404 after; recorded plans have no Delete draft | `frame` |
 | D52-09 | Browser: a rack opens as the rack only (wider, no unit, no path card); a click on a unit shows it with the path card, Esc or empty space hides it, Back from its page shows it chosen again; in a plan free units stay drop targets and the box opens | `frame` |
-| D52-10 | Browser: at 1536×864 a switch with a long Hebrew name keeps its face inside its card when the dock opens on its page (the plate's head never sets the plate's width) | `equipment-page` (EP-22) |
+| D52-10 | Browser: a click inside the cable card on the rack level, and inside the Connect popover in a plan, keeps the card and the chosen unit | `frame` |
+| D52-11 | Browser: with a unit chosen and Explore open, typing in its search and Esc keeps the unit; the first Esc closes the dock, the second hides the unit | `frame` |
+| D52-12 | Browser: deleting a draft already deleted through the API removes its row ("Draft deleted."); a draft gone or recorded elsewhere is `draftGone`'s | `frame`, `draftGone.test.ts` |
+| D52-13 | Browser: Tab to a site's node card, Enter (and Space) opens its racks | `frame` |
+| D52-14 | Browser: at 1536×864 a switch with a long Hebrew name keeps its face inside its card when the dock opens on its page (the plate's head never sets the plate's width) | `equipment-page` (EP-22) |
 
 ## One conceptual view (2026-10-30)
 

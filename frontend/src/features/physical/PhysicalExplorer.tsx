@@ -308,6 +308,7 @@ export default function PhysicalExplorer({
     if (!rack) return
     go({ rackId: rack })
     session.chooseUnit(rack, equipmentId)
+    onSelectEquipment(equipmentId)
   }
   const goToPeer = (endpointId: string) => {
     go({ endpointId })

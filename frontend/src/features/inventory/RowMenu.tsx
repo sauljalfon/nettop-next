@@ -16,7 +16,7 @@ import {
   Unlink,
   type LucideIcon,
 } from 'lucide-react'
-import { pageLeft } from '../../shared/pageLeft'
+import { usePageLeft } from '../../shared/pageLeft'
 import { OPENER } from '../planning/useInlineDialog'
 import type { MenuCommand, RowCommandId } from './model'
 
@@ -56,6 +56,7 @@ export default function RowMenu({
   onClose: () => void
 }) {
   const ref = useRef<HTMLDivElement>(null)
+  const floor = usePageLeft()
   const [at, setAt] = useState<{ top: number; left: number }>()
   useLayoutEffect(() => {
     const el = ref.current
@@ -65,9 +66,9 @@ export default function RowMenu({
       top = anchor.top - el.offsetHeight - 4
     setAt({
       top: Math.max(8, top),
-      left: Math.max(pageLeft() + 8, anchor.right - el.offsetWidth),
+      left: Math.max(floor + 8, anchor.right - el.offsetWidth),
     })
-  }, [anchor])
+  }, [anchor, floor])
   // Once placed (it is hidden until then, and a hidden item cannot take focus).
   const placed = at !== undefined
   useEffect(() => {

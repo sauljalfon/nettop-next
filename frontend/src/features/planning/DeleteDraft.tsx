@@ -5,6 +5,7 @@ import type { Plan } from '../../shared/types'
 import Name from '../../shared/ui/Name'
 import { changeCount } from './changeCount'
 import { ConfirmShell, EditError } from './ConfirmShell'
+import { planMissing } from './draftGone'
 import { lostLine } from './draftLost'
 import { useAsyncAction } from './useAsyncAction'
 import './editing.css'
@@ -55,7 +56,12 @@ export default function DeleteDraft({
               disabled={action.pending}
               onClick={() =>
                 void action.run(async () => {
-                  await deletePlan(plan.id)
+                  try {
+                    await deletePlan(plan.id)
+                  } catch (error) {
+                    // Someone else already deleted it: the same outcome.
+                    if (!planMissing(error)) throw error
+                  }
                   await onDeleted(plan)
                 })
               }

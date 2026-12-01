@@ -11,7 +11,7 @@ import { MAX_RANGE } from '../planning/range'
 import type { FarTarget } from './patching'
 import { patchingSession } from './patchingSession'
 import './patching.css'
-import { pageLeft } from '../../shared/pageLeft'
+import { usePageLeft } from '../../shared/pageLeft'
 import Name from '../../shared/ui/Name'
 import Chip from '../../shared/ui/Chip'
 
@@ -49,6 +49,7 @@ export default function ConnectPopover({
   const [range, setRange] = useState(false)
   const [countText, setCountText] = useState('6')
   const box = useRef<HTMLDivElement>(null)
+  const floor = usePageLeft()
   const [at, setAt] = useState({ left: anchor.left, top: anchor.bottom + 10 })
 
   // Under the jack, kept inside the window (above it when there is no room below).
@@ -57,7 +58,7 @@ export default function ConnectPopover({
     if (!el) return
     const { width, height } = el.getBoundingClientRect()
     const left = Math.max(
-      pageLeft() + 16,
+      floor + 16,
       Math.min(anchor.left - 12, window.innerWidth - width - 16),
     )
     const below = anchor.bottom + 10
@@ -66,7 +67,7 @@ export default function ConnectPopover({
         ? Math.max(16, anchor.top - height - 10)
         : below
     setAt({ left, top })
-  }, [anchor])
+  }, [anchor, floor])
 
   useEffect(() => {
     box.current?.querySelector<HTMLElement>('.btn.primary')?.focus()

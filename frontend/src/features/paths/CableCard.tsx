@@ -1,6 +1,6 @@
 import { useContext, useLayoutEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { pageLeft } from '../../shared/pageLeft'
+import { usePageLeft } from '../../shared/pageLeft'
 import Name from '../../shared/ui/Name'
 import NetworkBadge from '../map/NetworkBadge'
 import { colorOf } from '../map/networkColors'
@@ -36,13 +36,14 @@ export default function CableCard({
   const { goToCable } = useContext(CableActions)
   const dialog = useInlineDialog<HTMLDivElement>(onClose, openerKey)
   const box = dialog.ref
+  const floor = usePageLeft()
   const [at, setAt] = useState({ left: -9999, top: -9999 })
   useLayoutEffect(() => {
     const el = box.current
     if (!el) return
     const { width, height } = el.getBoundingClientRect()
     const left = Math.max(
-      pageLeft() + 8,
+      floor + 8,
       Math.min(
         anchor.left + anchor.width / 2 - width / 2,
         window.innerWidth - width - 8,
@@ -55,7 +56,7 @@ export default function CableCard({
         ? Math.max(8, anchor.top - height - 8)
         : below
     setAt({ left, top })
-  }, [anchor, model?.id])
+  }, [anchor, model?.id, floor])
   // Outside clicks close it, like the other popovers.
   useLayoutEffect(() => {
     const outside = (event: MouseEvent) => {

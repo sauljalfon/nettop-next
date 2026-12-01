@@ -26,6 +26,8 @@ import {
 import EquipmentWork from './EquipmentWork'
 import { useHdfNumbering } from './hdfNumbering'
 import type { RouteMarks } from './inventory'
+import { dockSession } from '../frame/dock'
+import { typing } from '../frame/typing'
 import { chosenUnit, type PhysicalSession } from './physicalSession'
 import { switchSide } from './detail'
 import RackElevation from './RackElevation'
@@ -186,6 +188,8 @@ export default function RackLevel({
   // It still counts when it follows at the same spot: it opens the unit's page.
   const lastPick = useRef<{ id: string; x: number; y: number; t: number }>(null)
   const secondClick = (event: MouseEvent<HTMLElement>) => {
+    // A card portalled out of the screen (cable card, connect popover) still bubbles through React's tree.
+    if (!event.currentTarget.contains(event.target as Node)) return
     const hit = event.target as Element
     const block = hit.closest<HTMLElement>('.rack-block')
     const last = lastPick.current
@@ -216,8 +220,12 @@ export default function RackLevel({
   useEffect(() => {
     if (!chosenId) return
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !event.defaultPrevented)
-        session.clearUnit(rackId)
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      // Typing keeps the unit; so does an open dock, which takes the key to close itself
+      // (whichever listener runs first): the next Esc is the rack's.
+      if (typing(event.target as Element | null) || dockSession.get().open)
+        return
+      session.clearUnit(rackId)
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
@@ -256,6 +264,7 @@ export default function RackLevel({
       className="rack-screen"
       onClickCapture={secondClick}
       onClick={(event) => {
+        if (!event.currentTarget.contains(event.target as Node)) return
         // Empty space (not a unit, the unit's column, the path card or the box) shows the rack alone.
         const hit = event.target as Element
         if (

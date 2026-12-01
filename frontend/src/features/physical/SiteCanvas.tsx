@@ -517,6 +517,7 @@ function Canvas({
     nodesOfSite.map((n) => ({
       id: n.id,
       type: 'siteNode',
+      ariaLabel: `Open racks of ${n.name}`,
       position: target.get(n.id)!,
       data: cards.get(n.id)!,
     })),
@@ -568,6 +569,7 @@ function Canvas({
       return {
         id: n.id,
         type: 'siteNode',
+        ariaLabel: `Open racks of ${n.name}`,
         position: moved ? now : was.position,
         measured: was?.measured,
         data: cards.get(n.id)!,
@@ -660,7 +662,23 @@ function Canvas({
 
   return (
     <div className="site-screen">
-      <div className="site-flow" ref={surface}>
+      <div
+        className="site-flow"
+        ref={surface}
+        onKeyDown={(event) => {
+          // A focused card (React Flow's own focusable node) opens its racks; keys of the links and buttons inside it are theirs.
+          const card = event.target as HTMLElement
+          if (
+            (event.key === 'Enter' || event.key === ' ') &&
+            card.classList.contains('react-flow__node')
+          ) {
+            event.preventDefault()
+            nodesRef.current
+              .find((n) => n.id === card.dataset.id)
+              ?.data.onOpenRacks()
+          }
+        }}
+      >
         <ReactFlow<CardNode>
           nodes={nodes}
           edges={edges}

@@ -84,6 +84,7 @@ import {
   type SnapshotIndex,
 } from '../features/map/snapshotIndex'
 import { changeCount } from '../features/planning/changeCount'
+import { draftGone } from '../features/planning/draftGone'
 import ChangesDrawer from '../features/planning/ChangesDrawer'
 import {
   draftsOf,
@@ -284,26 +285,29 @@ export default function App() {
       setMode('installed')
     }
     await refresh()
-    notify(`Deleted the draft “${plan.name}”.`)
+    notify('Draft deleted.')
   }
-  // Someone else deleted the open draft: it was in the list and is gone after a refetch.
-  const seenDrafts = useRef(new Set<string>())
+  // Someone else deleted or recorded the draft shown in Plan view (chosen or the first one): it is gone after a refetch.
+  const shownDraft = useRef<string | undefined>(undefined)
   useEffect(() => {
-    if (!plans.data) return
-    const ids = draftsOf(plans.data).map((p) => p.id)
-    if (
-      context === 'planned' &&
-      planID &&
-      seenDrafts.current.has(planID) &&
-      !ids.includes(planID)
-    ) {
-      setPlanID('')
-      setMode('installed')
-      notify('This draft was deleted')
-    }
-    ids.forEach((id) => seenDrafts.current.add(id))
+    const gone =
+      plans.data && context === 'planned'
+        ? draftGone(shownDraft.current, plans.data)
+        : undefined
+    if (!gone) return
+    shownDraft.current = undefined
+    setPlanID('')
+    setMode('installed')
+    notify(
+      gone === 'recorded'
+        ? 'This draft was recorded'
+        : 'This draft was deleted',
+    )
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [plans.data])
+  useEffect(() => {
+    shownDraft.current = context === 'planned' ? selectedPlan?.id : undefined
+  }, [context, selectedPlan?.id])
   // A summary line or conflict link: open the object in Physical, on the
   // proposed topology of the open draft or (for a stale draft) on Installed.
   const goTo = (target: GoTarget, from: 'planned' | 'installed') => {
@@ -391,10 +395,15 @@ export default function App() {
               ['add', 'Add equipment library', Plus],
               ['explore', 'Open explorer', Search],
               ['inspector', 'Open inspector', Settings2],
-              ['changes', `Changes, ${changeCount(selectedPlan)}`, Layers],
+              [
+                'changes',
+                context === 'planned'
+                  ? `Changes, ${changeCount(selectedPlan)}`
+                  : 'Changes',
+                Layers,
+              ],
             ] as const
           ).map(([tab, label, Icon]) => {
-            if (tab === 'changes' && context !== 'planned') return null
             const off = tab === 'add' && context !== 'planned'
             const on = !isPage(view) && dock.open && dock.tab === tab
             return (
@@ -412,7 +421,7 @@ export default function App() {
                 }}
               >
                 <Icon />
-                {tab === 'changes' && (
+                {tab === 'changes' && context === 'planned' && (
                   <span className="rail-badge" aria-hidden="true">
                     {changeCount(selectedPlan)}
                   </span>

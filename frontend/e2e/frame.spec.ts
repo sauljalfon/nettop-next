@@ -10,7 +10,7 @@ import {
 } from './helpers'
 import { addBox, dragAndOpenBox } from './add-box'
 import { createModel, modelInput, openModelsFromPlan } from './models-api'
-import { command, newPlan, unique } from './plan-api'
+import { addSwitch, command, newPlan, unique } from './plan-api'
 
 const header = (page: Page) => page.locator('.studio-header')
 const rail = (page: Page) =>
@@ -40,11 +40,16 @@ test('FR-01 the header is 44px and the rail 48px', async ({ page }) => {
   await expect(canvas(page)).toBeVisible()
   expect((await header(page).boundingBox())!.height).toBe(44)
   expect((await rail(page).boundingBox())!.width).toBe(48)
-  await expect(rail(page).locator('button')).toHaveCount(3)
+  // Add is there (off) in Installed too; Changes is on the rail in both.
+  await expect(rail(page).locator('button')).toHaveCount(4)
+  await expect(open(page, 'Add equipment library')).toBeDisabled()
+  await expect(
+    rail(page).getByRole('button', { name: 'Changes', exact: true }),
+  ).toBeVisible()
   await page.getByRole('button', { name: 'Plan: Expansion' }).click()
   await expect(rail(page).locator('button')).toHaveCount(4)
   await page.getByRole('button', { name: 'Installed', exact: true }).click()
-  await expect(rail(page).locator('button')).toHaveCount(3)
+  await expect(rail(page).locator('button')).toHaveCount(4)
   await expect(open(page, 'Open trace tools')).toHaveCount(0)
   // Icons only: no text under them.
   await expect(rail(page)).toHaveText('')
@@ -516,14 +521,41 @@ test('D52-02 the add box and a row menu beside the open dock lie inside the page
   await inside(page.getByRole('menu').first())
 })
 
-test('D52-03 Changes on the rail is hidden in Installed, counts in a plan and opens in a stale draft', async ({
+test('D52-02b a box open beside a closed dock stays inside the page when the dock opens later', async ({
+  page,
+  request,
+}) => {
+  const model = await createModel(request, modelInput(unique('D52 later')))
+  const plan = await newPlan(request, unique('D52 later'))
+  await page.goto(`/?plan=${plan}`)
+  await openRackInPhysical(page, 'Main Campus', 'Building A', 'Rack A03')
+  await dragAndOpenBox(page, model.name, 'rack-a03', 6)
+  // Close the dock (the box stays), then open another tab: the page narrows under the box.
+  await open(page, 'Add equipment library').click()
+  await expect(page.getByRole('complementary')).toHaveCount(0)
+  await expect(addBox(page)).toBeVisible()
+  await open(page, 'Open explorer').click()
+  await expect(dock(page, 'Explore infrastructure')).toBeVisible()
+  await expect(addBox(page)).toBeVisible()
+  const b = (await addBox(page).boundingBox())!
+  const c = (await canvas(page).boundingBox())!
+  expect(b.x).toBeGreaterThanOrEqual(c.x - 1)
+})
+
+test('D52-03 Changes on the rail has no count in Installed and opens the drafts list; in a plan it counts', async ({
   page,
 }) => {
   await page.goto('/')
   await expect(canvas(page)).toBeVisible()
-  await expect(
-    rail(page).getByRole('button', { name: /^Changes/ }),
-  ).toHaveCount(0)
+  const changes = rail(page).getByRole('button', {
+    name: 'Changes',
+    exact: true,
+  })
+  await expect(changes).toBeVisible()
+  await expect(changes.locator('.rail-badge')).toHaveCount(0)
+  await changes.click()
+  await expect(dock(page, 'Changes & plans')).toBeVisible()
+  await expect(page.getByTestId('draft-row').first()).toBeVisible()
   await page.getByRole('button', { name: 'Plan: Expansion' }).click()
   await page.getByRole('button', { name: 'Close Changes & plans' }).click()
   await expect(
@@ -690,11 +722,14 @@ test('D52-06 a click on a device block in a node preview opens its rack with tha
   request,
 }) => {
   await toBuildingANode(page)
+  // With the Inspector open, the clicked device is what it shows.
+  await open(page, 'Open inspector').click()
   await page
     .locator(
       '[data-testid="rack-preview"][data-rack-id="rack-a03"] [data-equipment-id="edge-17"]',
     )
     .click()
+  await expect(page.locator('.inspector-header h2')).toHaveText('EDGE-17')
   await expect(explorer(page)).toHaveAttribute('data-physical-level', 'rack')
   await expect(chosenUnit(page)).toHaveAttribute('data-equipment-id', 'edge-17')
   await expect(
@@ -938,4 +973,106 @@ test('D52-08 a draft can be deleted from the Changes panel and from the chooser;
   await ask.getByRole('button', { name: 'Delete draft', exact: true }).click()
   await expect(row).toHaveCount(0)
   expect((await request.get(`/api/plans/${otherId}`)).status()).toBe(404)
+})
+
+test('D52-10 a click inside a card drawn out of the rack screen (cable card, connect popover) keeps the chosen unit', async ({
+  page,
+  request,
+}) => {
+  await page.goto('/')
+  await fitted(page)
+  await openRackInPhysical(page, 'Main Campus', 'Building A', 'Rack A03')
+  await unitBlock(page, 'edge-17').click()
+  await chosenUnit(page).locator('[data-endpoint-id="edge-17:p1"]').click()
+  await page
+    .getByTestId('path-bar')
+    .getByRole('button', { name: 'Cable cable-a02' })
+    .click()
+  const cable = page.getByTestId('cable-card')
+  await expect(cable).toBeVisible()
+  await cable.click({ position: { x: 4, y: 4 } })
+  await cable.getByTestId('cable-end-a').click()
+  await expect(cable).toBeVisible()
+  await expect(chosenUnit(page)).toHaveAttribute('data-equipment-id', 'edge-17')
+
+  // The connect popover of a free jack in a plan.
+  const id = await newPlan(request, unique('D52 popover'))
+  const added = await addSwitch(request, id, 'rack-a03', 'EDGE-19', 3, 24)
+  await page.goto(`/?plan=${id}`)
+  await openRackInPhysical(page, 'Main Campus', 'Building A', 'Rack A03')
+  await unitBlock(page, added).click()
+  await chosenUnit(page).locator(`[data-endpoint-id="${added}:p1"]`).click()
+  const popover = page.getByTestId('connect-popover')
+  await expect(popover).toBeVisible()
+  await popover.click({ position: { x: 4, y: 4 } })
+  await expect(popover).toBeVisible()
+  await expect(chosenUnit(page)).toHaveAttribute('data-equipment-id', added)
+})
+
+test('D52-11 Esc does one thing: an open dock closes first, typing keeps the unit, then the unit hides', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await fitted(page)
+  await openRackInPhysical(page, 'Main Campus', 'Building A', 'Rack A03')
+  await unitBlock(page, 'edge-17').click()
+  await expect(chosenUnit(page)).toHaveCount(1)
+  await open(page, 'Open explorer').click()
+  await expect(dock(page, 'Explore infrastructure')).toBeVisible()
+  // Typing in the search: Esc is the input's, the unit stays.
+  const search = page.getByRole('textbox', { name: 'Find equipment' })
+  await search.fill('edge')
+  await page.keyboard.press('Escape')
+  await expect(chosenUnit(page)).toHaveCount(1)
+  // Outside the input: the first Esc closes the dock, the second hides the unit.
+  await page.locator('.rack-screen').focus()
+  await page.evaluate(() => (document.activeElement as HTMLElement)?.blur())
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('complementary')).toHaveCount(0)
+  await expect(chosenUnit(page)).toHaveCount(1)
+  await page.keyboard.press('Escape')
+  await expect(chosenUnit(page)).toHaveCount(0)
+})
+
+test('D52-12 Delete draft… on a draft someone else already deleted removes it from the list', async ({
+  page,
+  request,
+}) => {
+  const id = await newPlan(request, unique('Gone already'))
+  await page.goto('/')
+  await open(page, 'Changes').click()
+  const row = page.locator(`[data-testid="draft-row"][data-plan-id="${id}"]`)
+  await expect(row).toBeVisible()
+  expect((await request.delete(`/api/plans/${id}`)).status()).toBe(204)
+  await row.getByRole('button', { name: 'Delete draft…' }).click()
+  await row
+    .getByRole('group', { name: 'Delete draft' })
+    .getByRole('button', { name: 'Delete draft', exact: true })
+    .click()
+  await expect(row).toHaveCount(0)
+  await expect(page.getByRole('status')).toHaveText('✓ Draft deleted.')
+})
+
+test('D52-13 a node card on the site screen takes the keyboard: Tab to it, Enter opens its racks', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await fitted(page)
+  await page.getByRole('button', { name: 'Physical', exact: true }).click()
+  await page
+    .getByRole('button', { name: 'Open Main Campus', exact: true })
+    .click()
+  await expect(explorer(page)).toHaveAttribute('data-site-fitted', 'true')
+  const card = page.getByRole('group', { name: 'Open racks of North Sub-main' })
+  await card.focus()
+  await expect(card).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(explorer(page)).toHaveAttribute('data-physical-level', 'node')
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await expect(explorer(page)).toHaveAttribute('data-physical-level', 'site')
+  await page
+    .getByRole('group', { name: 'Open racks of North Sub-main' })
+    .focus()
+  await page.keyboard.press(' ')
+  await expect(explorer(page)).toHaveAttribute('data-physical-level', 'node')
 })

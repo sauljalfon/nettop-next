@@ -5,14 +5,25 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+const stub = (page?: { left: number }, dock?: { right: number }) =>
+  vi.stubGlobal('document', {
+    querySelector: (selector: string) => {
+      const rect = selector.startsWith('.dock') ? dock : page
+      return rect ? { getBoundingClientRect: () => rect } : null
+    },
+  })
+
 it('is 0 without a page', () => {
-  vi.stubGlobal('document', { querySelector: () => null })
+  stub()
   expect(pageLeft()).toBe(0)
 })
 
 it('is the left edge of the page, after the rail and the dock', () => {
-  vi.stubGlobal('document', {
-    querySelector: () => ({ getBoundingClientRect: () => ({ left: 428 }) }),
-  })
+  stub({ left: 428 })
   expect(pageLeft()).toBe(428)
+})
+
+it('is the right edge of an open dock that covers the page', () => {
+  stub({ left: 48 }, { right: 400 })
+  expect(pageLeft()).toBe(400)
 })

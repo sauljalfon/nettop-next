@@ -19,6 +19,7 @@ import {
   useDock,
   type DockTab,
 } from './dock'
+import { typing } from './typing'
 import './frame.css'
 
 interface Slots {
@@ -74,11 +75,6 @@ export function DockBody({
     body,
   )
 }
-
-const typing = (el: Element | null) =>
-  !!el &&
-  (['INPUT', 'SELECT', 'TEXTAREA'].includes(el.tagName) ||
-    (el as HTMLElement).isContentEditable)
 
 /**
  * The one dock: a tab row and a body that narrows the page beside it.
@@ -146,8 +142,8 @@ export default function Dock({
         )
       )
         return
-      // The view's own Esc handler (the tree's) must not clear it a second time.
-      if (onDetails) event.preventDefault()
+      // The views' own Esc handlers (the tree's, the rack's) must not use it a second time.
+      event.preventDefault()
       close()
     }
     document.addEventListener('keydown', onKey)

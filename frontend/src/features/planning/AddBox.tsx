@@ -4,7 +4,7 @@ import {
   defaultRackItemHeight,
   rackItemTypeLabel,
 } from '../../shared/rackItems'
-import { pageLeft } from '../../shared/pageLeft'
+import { usePageLeft } from '../../shared/pageLeft'
 import type { Plan, Snapshot } from '../../shared/types'
 import Chip from '../../shared/ui/Chip'
 import Field from '../../shared/ui/Field'
@@ -215,6 +215,7 @@ export default function AddBox({
     unitOpener(rackId, request.unit ?? top ?? 0),
   )
   const rect = useAnchor(rackId, request.unit ?? top)
+  const floor = usePageLeft()
   const [shiftTop, setShiftTop] = useState(0)
   const formRef = dialog.ref
   useLayoutEffect(() => {
@@ -305,10 +306,10 @@ export default function AddBox({
         {
           left: rect
             ? Math.max(
-                pageLeft() + 8,
+                floor + 8,
                 Math.min(rect.right + 14, window.innerWidth - 350),
               )
-            : pageLeft() + 24,
+            : floor + 24,
           top: rect ? shiftTop : 80,
           // Where the caret points: the middle of the unit, along the box's start edge.
           '--caret': rect
