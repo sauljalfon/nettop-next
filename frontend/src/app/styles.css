@@ -1,6 +1,7 @@
 button:disabled {
   cursor: not-allowed;
-  opacity: 0.5;
+  color: var(--text-disabled);
+  border-color: var(--border-subtle);
 }
 button {
   transition:
@@ -18,7 +19,7 @@ button:hover:not(:disabled) {
   display: grid;
   grid-template-columns: 48px auto minmax(0, 1fr);
   grid-template-rows: 44px minmax(0, 1fr);
-  background: var(--paper);
+  background: var(--surface);
 }
 .studio > .workspace-canvas,
 .studio > .workspace-message,
@@ -34,8 +35,8 @@ button:hover:not(:disabled) {
   grid-column: 1 / -1;
   grid-row: 1;
   min-width: 0;
-  background: var(--paper);
-  border-bottom: 1px solid var(--rule);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
   gap: 14px;
@@ -60,17 +61,17 @@ button:hover:not(:disabled) {
 .brand-mark {
   display: grid;
   place-items: center;
-  color: var(--ink);
+  color: var(--text);
   margin-right: 8px;
 }
 .view-switch,
 .context-switch {
   display: inline-flex;
   align-items: center;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--border);
   border-radius: var(--r-control);
   padding: 2px;
-  background: var(--paper-sunk);
+  background: var(--surface-sunk);
 }
 .studio-header > .view-switch,
 .studio-header > .network-select {
@@ -83,16 +84,16 @@ button:hover:not(:disabled) {
 .studio-header .network-select {
   gap: 8px;
   font-size: var(--t-sm);
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 .studio-header .network-select select {
   width: 170px;
   height: 30px;
   padding: 0 10px;
   border-radius: var(--r-control);
-  background: var(--paper);
+  background: var(--surface);
   font-size: var(--t-sm);
-  color: var(--ink);
+  color: var(--text);
 }
 .context-switch button,
 .view-switch button {
@@ -102,17 +103,17 @@ button:hover:not(:disabled) {
   gap: 7px;
   border: 0;
   background: transparent;
-  color: var(--ink-soft);
+  color: var(--text-muted);
   padding: 5px 12px;
   font-size: var(--t-sm);
   border-radius: 4px;
 }
 .context-switch .active,
 .view-switch .active {
-  background: var(--paper);
-  color: var(--ink);
+  background: var(--surface);
+  color: var(--text);
   font-weight: 500;
-  box-shadow: 0 0 0 1px var(--rule);
+  box-shadow: 0 0 0 1px var(--border);
 }
 .tool-rail button {
   position: relative;
@@ -125,35 +126,35 @@ button:hover:not(:disabled) {
   height: 16px;
   padding: 0 3px;
   border-radius: 8px;
-  background: var(--paper-sunk);
-  color: var(--ink);
-  border: 1px solid var(--rule);
+  background: var(--surface-sunk);
+  color: var(--text);
+  border: 1px solid var(--border);
   font-family: var(--mono);
   font-size: var(--t-xs);
   line-height: 14px;
   text-align: center;
 }
 .tool-rail .active .rail-badge {
-  background: var(--paper);
+  background: var(--surface);
 }
 .local-label {
   font-size: var(--t-xs);
   font-weight: 600;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--border);
   padding: 2px 6px;
   border-radius: 4px;
-  color: var(--ink-soft);
-  background: var(--paper-sunk);
+  color: var(--text-muted);
+  background: var(--surface-sunk);
 }
 .local-label.env-dev {
-  color: var(--env-ink);
-  border-color: var(--env-border);
-  background: var(--amber-soft);
+  color: var(--warn-text);
+  border-color: var(--plan-edge);
+  background: var(--highlight-soft);
 }
 .local-label.env-test {
-  color: var(--ink-soft);
-  border-color: var(--rule);
-  background: var(--paper-sunk);
+  color: var(--text-muted);
+  border-color: var(--border);
+  background: var(--surface-sunk);
 }
 .tool-rail {
   grid-column: 1;
@@ -163,8 +164,8 @@ button:hover:not(:disabled) {
   align-items: center;
   gap: 4px;
   padding: 8px 0;
-  border-right: 1px solid var(--rule);
-  background: var(--paper);
+  border-right: 1px solid var(--border);
+  background: var(--surface);
 }
 .tool-rail button {
   border: 0;
@@ -174,19 +175,19 @@ button:hover:not(:disabled) {
   border-radius: var(--r-control);
   display: grid;
   place-items: center;
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 .tool-rail button:hover:not(.active):not(:disabled) {
-  background: var(--paper-sunk);
-  color: var(--ink);
+  background: var(--surface-sunk);
+  color: var(--text);
 }
 .tool-rail svg {
   width: 18px;
   height: 18px;
 }
 .tool-rail .active {
-  color: var(--paper);
-  background: var(--ink);
+  color: var(--on-ink);
+  background: var(--g12);
 }
 .workspace-canvas {
   position: relative;
@@ -201,13 +202,13 @@ button:hover:not(:disabled) {
 }
 .eyebrow {
   font-size: var(--t-xs);
-  color: var(--ink-soft);
+  color: var(--text-muted);
   font-weight: 600;
 }
 .flow-surface {
   position: absolute;
   inset: 0;
-  background: var(--floor);
+  background: var(--surface-page);
 }
 .react-flow__controls,
 .react-flow__controls.react-flow__panel {
@@ -216,17 +217,17 @@ button:hover:not(:disabled) {
   right: 22px;
   width: 33px;
   bottom: 17px;
-  border: 1px solid var(--rule);
-  box-shadow: var(--shadow-pop);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-2);
   border-radius: 8px;
   overflow: hidden;
 }
 .react-flow__controls-button {
   width: 31px;
   height: 31px;
-  background: var(--paper);
-  fill: var(--ink-soft);
-  border-color: var(--rule-soft);
+  background: var(--surface);
+  fill: var(--text-muted);
+  border-color: var(--border-subtle);
 }
 .react-flow__attribution {
   font-size: var(--t-xs);
@@ -242,21 +243,21 @@ button:hover:not(:disabled) {
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  color: var(--ink-soft);
-  background: var(--paper-sunk);
+  color: var(--text-muted);
+  background: var(--surface-sunk);
   flex-shrink: 0;
 }
 .badge {
   display: inline-block;
-  background: var(--paper-sunk);
-  color: var(--ink-soft);
+  background: var(--surface-sunk);
+  color: var(--text-muted);
   border-radius: 4px;
   padding: 4px 6px;
   font-size: var(--t-xs);
 }
 .badge.green {
   background: var(--route-soft);
-  color: var(--route);
+  color: var(--route-text);
 }
 .icon-button {
   display: grid;
@@ -267,45 +268,45 @@ button:hover:not(:disabled) {
   border: 0;
   background: transparent;
   padding: 0;
-  color: var(--ink-soft);
+  color: var(--text-muted);
   border-radius: var(--r-control);
 }
 .icon-button:hover {
-  background: var(--paper-sunk);
-  color: var(--ink);
+  background: var(--surface-sunk);
+  color: var(--text);
 }
 .notice {
-  border: 1px solid var(--rule-soft);
-  background: var(--paper-sunk);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-sunk);
   border-radius: 9px;
   padding: 14px;
   margin-bottom: 18px;
 }
 .notice strong {
   font-size: var(--t-sm);
-  color: var(--ink);
+  color: var(--text);
 }
 .notice p {
   font-size: var(--t-xs);
-  color: var(--ink-soft);
+  color: var(--text-muted);
   line-height: 1.8;
   margin-top: 6px;
 }
 .drag-grip {
   margin-left: auto;
-  color: var(--ink-soft);
+  color: var(--text-muted);
   font-size: var(--t-xl);
 }
 .muted {
   font-size: var(--t-xs);
-  color: var(--ink-soft);
+  color: var(--text-muted);
   line-height: 1.8;
   margin-top: 13px;
 }
 .search {
   position: relative;
   display: block;
-  color: var(--ink-soft);
+  color: var(--text-muted);
   margin-bottom: 20px;
 }
 .search > svg {
@@ -319,12 +320,12 @@ button:hover:not(:disabled) {
   /* The theme's input look; this input has no type attribute. */
   width: 100%;
   height: var(--h-input);
-  border: 1px solid var(--rule);
+  border: 1px solid var(--border);
   border-radius: var(--r-control);
-  background: var(--paper);
+  background: var(--surface);
   padding: 0 10px 0 34px;
   font-size: var(--t-md);
-  color: var(--ink);
+  color: var(--text);
 }
 .explorer-site h3,
 .explorer-node h4 {
@@ -333,16 +334,16 @@ button:hover:not(:disabled) {
   align-items: center;
   font-size: var(--t-md);
   font-weight: 600;
-  color: var(--ink);
+  color: var(--text);
 }
 .explorer-site h3 > svg,
 .explorer-node h4 > svg {
   flex: none;
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 .explorer-node {
   margin: 19px 0 0 14px;
-  border-left: 1px solid var(--rule-soft);
+  border-left: 1px solid var(--border-subtle);
   padding-left: 15px;
 }
 .explorer-node h4 {
@@ -362,13 +363,13 @@ button:hover:not(:disabled) {
   width: 100%;
   text-align: left;
   font-size: var(--t-sm);
-  color: var(--ink);
+  color: var(--text);
 }
 .rack-link small {
   margin-left: auto;
   font-family: var(--mono);
   font-size: var(--t-xs);
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 .tree-equipment,
 .search-hit {
@@ -388,28 +389,28 @@ button:hover:not(:disabled) {
   margin-left: auto;
   font-family: var(--mono);
   font-size: var(--t-xs);
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 .tree-equipment.active {
-  background: var(--paper-sunk);
-  color: var(--ink);
+  background: var(--surface-sunk);
+  color: var(--text);
 }
 .dot {
   width: 5px;
   height: 5px;
   flex: none;
   border-radius: 50%;
-  background: var(--ink-soft);
+  background: var(--text-muted);
 }
 .location-breadcrumb {
   font-size: var(--t-xs);
-  color: var(--ink-soft);
+  color: var(--text-muted);
   line-height: 1.8;
   margin-bottom: 13px;
 }
 .section-label {
   font-size: var(--t-sm);
-  color: var(--ink);
+  color: var(--text);
   font-weight: 600;
   margin: 0 0 4px;
 }
@@ -423,7 +424,7 @@ button:hover:not(:disabled) {
   gap: 4px;
   font-size: var(--t-sm);
   font-weight: 500;
-  color: var(--ink);
+  color: var(--text);
   margin: 12px 0;
 }
 .trace-form select {
@@ -438,19 +439,19 @@ button:hover:not(:disabled) {
 .text-button {
   border: 0;
   background: transparent;
-  color: var(--ink);
+  color: var(--text);
   font-size: var(--t-xs);
   text-decoration: underline;
-  text-decoration-color: var(--rule);
+  text-decoration-color: var(--border);
   text-underline-offset: 3px;
   padding: 8px;
 }
 .text-button:hover {
-  text-decoration-color: var(--ink);
+  text-decoration-color: var(--text);
 }
 .empty-state {
   padding: 15px 5px;
-  color: var(--ink-soft);
+  color: var(--text-muted);
   line-height: 1.8;
 }
 .empty-state h3 {
@@ -459,7 +460,7 @@ button:hover:not(:disabled) {
 }
 .empty-state p {
   font-size: var(--t-sm);
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 .workspace-message {
   position: absolute;
@@ -467,8 +468,8 @@ button:hover:not(:disabled) {
   left: 50%;
   transform: translate(-50%, -50%);
   padding: 25px;
-  background: var(--paper);
-  border: 1px solid var(--rule);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 12px;
   max-width: 540px;
   line-height: 1.8;
@@ -479,7 +480,7 @@ button:hover:not(:disabled) {
 .workspace-message p {
   font-size: var(--t-sm);
   margin: 10px 0;
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 .save-toast,
 .error-toast {
@@ -490,14 +491,14 @@ button:hover:not(:disabled) {
   transform: translateX(-50%);
   background: var(--route-soft);
   border: 1px solid var(--route);
-  color: var(--ink);
+  color: var(--text);
   font-size: var(--t-xs);
   border-radius: 8px;
   padding: 12px 18px;
-  box-shadow: var(--shadow-pop);
+  box-shadow: var(--shadow-2);
 }
 .error-toast {
-  background: var(--paper);
+  background: var(--surface);
   border-color: var(--danger);
   color: var(--danger);
   display: flex;
@@ -510,16 +511,16 @@ button:hover:not(:disabled) {
   left: 100px;
   right: 25px;
   z-index: 40;
-  background: var(--paper);
-  border: 1px solid var(--rule);
-  box-shadow: var(--shadow-pop);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-2);
   border-radius: 12px;
   overflow: hidden;
   max-height: 290px;
 }
 .results-toggle {
   font-size: var(--t-xs);
-  color: var(--ink-soft);
+  color: var(--text-muted);
   background: transparent;
   border: 0;
   padding: 10px 18px;
@@ -537,7 +538,7 @@ button:hover:not(:disabled) {
   display: flex;
   align-items: center;
   gap: 10px;
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 .trace-heading h2 {
   font-size: var(--t-sm);
@@ -545,13 +546,13 @@ button:hover:not(:disabled) {
 .trace-context {
   margin-left: auto;
   font-size: var(--t-xs);
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 .trace-empty {
   display: flex;
   gap: 15px;
   margin: 20px;
-  color: var(--ink-soft);
+  color: var(--text-muted);
   font-size: var(--t-xs);
 }
 .trace-empty p {
@@ -568,35 +569,35 @@ button:hover:not(:disabled) {
   display: flex;
   align-items: center;
   gap: 9px;
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 .hop {
-  background: var(--paper);
-  border: 1px solid var(--rule);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 8px;
   min-width: 185px;
   text-align: left;
   padding: 11px;
   font-size: var(--t-xs);
-  color: var(--ink);
+  color: var(--text);
   flex-shrink: 0;
 }
 .hop small {
   display: block;
   font-size: var(--t-xs);
   margin-bottom: 8px;
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 .hop span {
   font-size: var(--t-xs);
   display: block;
   margin-top: 8px;
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 .hop.internal {
-  background: var(--paper-sunk);
-  border-color: var(--rule);
-  color: var(--ink-soft);
+  background: var(--surface-sunk);
+  border-color: var(--border);
+  color: var(--text-muted);
 }
 .hop.start {
   background: var(--route-soft);
@@ -604,7 +605,7 @@ button:hover:not(:disabled) {
 }
 .trace-explanation {
   font-size: var(--t-xs);
-  color: var(--ink-soft);
+  color: var(--text-muted);
   line-height: 1.7;
   margin-top: 10px;
 }
@@ -616,14 +617,14 @@ button:hover:not(:disabled) {
   margin-top: 10px;
 }
 .route-choice select {
-  border: 1px solid var(--rule);
+  border: 1px solid var(--border);
   border-radius: 5px;
   padding: 6px;
   font-size: var(--t-xs);
 }
 .library-note {
   font-size: var(--t-xs);
-  color: var(--ink-soft);
+  color: var(--text-muted);
   line-height: 1.8;
   margin-top: 15px;
 }
@@ -674,7 +675,7 @@ button:hover:not(:disabled) {
 
 .location-name:hover {
   text-decoration: underline;
-  text-decoration-color: var(--amber);
+  text-decoration-color: var(--highlight-edge);
   text-underline-offset: 3px;
 }
 .explore-hits {
@@ -684,7 +685,7 @@ button:hover:not(:disabled) {
   margin: 0 0 6px;
   font-size: var(--t-sm);
   font-weight: 600;
-  color: var(--ink);
+  color: var(--text);
 }
 .search-hit {
   align-items: flex-start;

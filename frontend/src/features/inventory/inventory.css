@@ -6,7 +6,7 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  background: var(--floor);
+  background: var(--surface-page);
 }
 .inventory-page .sr-only {
   position: absolute;
@@ -18,7 +18,7 @@
 }
 .inv-sub {
   font-size: var(--t-sm);
-  color: var(--ink-soft);
+  color: var(--text-muted);
   display: inline-flex;
   gap: 8px;
   align-items: center;
@@ -33,14 +33,14 @@
 }
 .inv-menu {
   align-self: start;
-  background: var(--paper);
-  border: 1px solid var(--rule);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: var(--r-drawer);
   padding: 8px;
 }
 .inv-menu h3 {
   font-size: var(--t-xs);
-  color: var(--ink-soft);
+  color: var(--text-muted);
   font-weight: 500;
   padding: 4px 8px 6px;
 }
@@ -54,15 +54,15 @@
   padding: 7px 8px;
   border-radius: var(--r-control);
   font-size: var(--t-sm);
-  color: var(--ink);
+  color: var(--text);
   text-align: start;
 }
 .inv-menu button:hover {
-  background: var(--paper-sunk);
+  background: var(--surface-sunk);
 }
 .inv-menu button[aria-current='page'] {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--g12);
+  color: var(--on-ink);
 }
 .inv-menu .count {
   margin-left: auto;
@@ -75,8 +75,8 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  background: var(--paper);
-  border: 1px solid var(--rule);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: var(--r-drawer);
 }
 .inv-cmdbar {
@@ -85,7 +85,7 @@
   align-items: center;
   gap: 2px;
   padding: 6px 8px;
-  border-bottom: 1px solid var(--rule-soft);
+  border-bottom: 1px solid var(--border-subtle);
 }
 .inv-filters {
   display: flex;
@@ -99,15 +99,15 @@
   align-items: center;
   gap: 6px;
   height: var(--h-control);
-  border: 1px solid var(--rule);
+  border: 1px solid var(--border-field);
   border-radius: var(--r-control);
   padding: 0 8px;
   width: 240px;
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 .inv-search:focus-within {
-  border-color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--ink);
+  border-color: var(--focus);
+  box-shadow: inset 0 0 0 1px var(--focus);
 }
 .inv-search input {
   border: 0;
@@ -116,7 +116,7 @@
   flex: 1;
   height: 100%;
   font-size: var(--t-sm);
-  color: var(--ink);
+  color: var(--text);
   background: none;
   padding: 0;
   box-shadow: none;
@@ -126,12 +126,12 @@
 }
 .inv-pill {
   height: 26px;
-  border: 1px solid var(--rule);
-  background: var(--paper-sunk);
+  border: 1px solid var(--border);
+  background: var(--surface-sunk);
   border-radius: 999px;
   padding: 0 10px;
   font-size: var(--t-xs);
-  color: var(--ink-soft);
+  color: var(--text-muted);
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -141,13 +141,13 @@
   font-weight: 500;
 }
 .inv-pill.on {
-  background: var(--paper);
-  border-color: var(--ink);
-  color: var(--ink);
+  background: var(--surface);
+  border-color: var(--g12);
+  color: var(--text);
   font-weight: 500;
 }
 .inv-pill .v {
-  color: var(--ink);
+  color: var(--text);
 }
 .inv-pop {
   position: absolute;
@@ -155,10 +155,10 @@
   top: 32px;
   left: 0;
   width: 260px;
-  background: var(--paper);
-  border: 1px solid var(--rule);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: var(--r-drawer);
-  box-shadow: var(--shadow-pop);
+  box-shadow: var(--shadow-2);
   padding: 12px;
   display: flex;
   flex-direction: column;
@@ -168,18 +168,18 @@
   display: flex;
   justify-content: space-between;
   font-size: var(--t-sm);
-  color: var(--ink-soft);
-  border: 1px solid var(--rule-soft);
+  color: var(--text-muted);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--r-control);
   padding: 4px 8px;
 }
 .inv-pop-label {
   font-size: var(--t-xs);
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 .inv-find {
   height: 30px;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--border);
   border-radius: var(--r-control);
   padding: 0 8px;
   font-size: var(--t-sm);
@@ -194,7 +194,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  border-top: 1px solid var(--rule-soft);
+  border-top: 1px solid var(--border-subtle);
   padding-top: 6px;
 }
 .inv-checks label {
@@ -205,7 +205,7 @@
   padding: 3px 2px;
 }
 .inv-checks input {
-  accent-color: var(--ink);
+  accent-color: var(--g12);
   margin: 0;
 }
 .inv-meta {
@@ -214,10 +214,10 @@
   gap: 10px;
   padding: 6px 12px 8px;
   font-size: var(--t-sm);
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 .inv-meta b {
-  color: var(--ink);
+  color: var(--text);
   font-weight: 600;
 }
 .inv-meta select {
@@ -233,7 +233,7 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
-  border-top: 1px solid var(--rule-soft);
+  border-top: 1px solid var(--border-subtle);
   position: relative;
 }
 .inv-scroll table {
@@ -247,12 +247,12 @@
   position: sticky;
   top: 0;
   z-index: 2;
-  background: var(--paper-sunk);
+  background: var(--surface-sunk);
   text-align: start;
   font: var(--type-label);
   letter-spacing: var(--ls-label);
-  color: var(--ink-soft);
-  border-bottom: 1px solid var(--rule);
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
   height: var(--inv-row-h);
   padding: 0 8px;
   white-space: nowrap;
@@ -270,20 +270,20 @@
 }
 .inv-scroll th[aria-sort='ascending'] button,
 .inv-scroll th[aria-sort='descending'] button {
-  color: var(--ink);
+  color: var(--text);
 }
 .inv-sort {
   font-size: var(--t-xs);
-  color: var(--rule-strong);
+  color: var(--border-strong);
 }
 .inv-scroll th[aria-sort='ascending'] .inv-sort,
 .inv-scroll th[aria-sort='descending'] .inv-sort {
-  color: var(--ink);
+  color: var(--text);
 }
 .inv-scroll td {
   height: var(--inv-row-h);
   padding: 0 8px;
-  border-bottom: 1px solid var(--rule-soft);
+  border-bottom: 1px solid var(--border-subtle);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -294,20 +294,20 @@
   padding: 0 0 0 12px;
 }
 .inv-check input {
-  accent-color: var(--ink);
+  accent-color: var(--g12);
   margin: 0;
 }
 .inv-scroll tr.selected td {
-  background: var(--rule-soft);
+  background: var(--border-subtle);
 }
 .inv-scroll tr.selected td.inv-check {
-  box-shadow: inset 3px 0 0 var(--ink);
+  box-shadow: inset 3px 0 0 var(--g12);
 }
 .inv-scroll tbody tr:not(.group-row):not(.inv-spacer):hover td {
-  background: var(--paper-sunk);
+  background: var(--surface-sunk);
 }
 .inv-scroll tr.group-row td {
-  background: var(--paper);
+  background: var(--surface);
   font-weight: 500;
 }
 .inv-scroll tr.inv-spacer td {
@@ -325,7 +325,7 @@
   font-size: var(--t-sm);
 }
 .inv-group .n {
-  color: var(--ink-soft);
+  color: var(--text-muted);
   font-weight: 400;
 }
 .inv-first {
@@ -334,15 +334,15 @@
   align-items: center;
   max-width: 100%;
   min-width: 0;
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 .inv-link {
   border: 0;
   background: none;
   padding: 0;
-  color: var(--ink);
+  color: var(--text);
   text-decoration: underline;
-  text-decoration-color: var(--rule-strong);
+  text-decoration-color: var(--border-strong);
   text-underline-offset: 3px;
   font-weight: 500;
   text-align: start;
@@ -350,10 +350,10 @@
   text-overflow: ellipsis;
 }
 .inv-link:hover {
-  text-decoration-color: var(--ink);
+  text-decoration-color: var(--text);
 }
 .inv-dim {
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 .inv-status,
 .inv-net {
@@ -368,16 +368,16 @@
 .inv-empty {
   padding: 40px 12px;
   text-align: center;
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 .inv-pager {
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 8px 12px;
-  border-top: 1px solid var(--rule-soft);
+  border-top: 1px solid var(--border-subtle);
   font-size: var(--t-sm);
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 .inv-scrim {
   position: fixed;
@@ -402,7 +402,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 16px 18px;
-  border-bottom: 1px solid var(--rule-soft);
+  border-bottom: 1px solid var(--border-subtle);
 }
 .inv-pane-h h2 {
   font-size: var(--t-xl);
@@ -420,7 +420,7 @@
   display: flex;
   gap: 8px;
   padding: 12px 18px;
-  border-top: 1px solid var(--rule-soft);
+  border-top: 1px solid var(--border-subtle);
 }
 .inv-pane .inv-checks {
   max-height: none;
@@ -431,7 +431,7 @@
   height: 260px;
   font-family: var(--mono);
   font-size: var(--t-xs);
-  border: 1px solid var(--rule);
+  border: 1px solid var(--border-field);
   border-radius: var(--r-control);
   padding: 8px;
   resize: vertical;
@@ -444,11 +444,11 @@
   background: none;
   border-radius: var(--r-control);
   font-size: var(--t-xl);
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 .inv-x:hover {
-  background: var(--paper-sunk);
-  color: var(--ink);
+  background: var(--surface-sunk);
+  color: var(--text);
 }
 @media (max-width: 900px) {
   .inv-wrap {
@@ -461,10 +461,10 @@
   width: 1px;
   align-self: stretch;
   margin: 2px 6px;
-  background: var(--rule);
+  background: var(--border);
 }
 .inv-cmdbar .btn.danger-outline:disabled {
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 
 /* The last, narrow column and its ⋯ button. */
@@ -475,15 +475,15 @@
   /* Stays in view when the table scrolls sideways. */
   position: sticky;
   right: 0;
-  background: var(--paper);
-  border-left: 1px solid var(--rule-soft);
+  background: var(--surface);
+  border-left: 1px solid var(--border-subtle);
 }
 .inv-scroll th.inv-more {
   z-index: 3;
-  background: var(--paper-sunk);
+  background: var(--surface-sunk);
 }
 .inv-scroll tr.selected td.inv-more {
-  background: var(--rule-soft);
+  background: var(--border-subtle);
 }
 .inv-more-btn {
   width: 28px;
@@ -491,15 +491,15 @@
   border: 1px solid transparent;
   background: none;
   border-radius: var(--r-control);
-  color: var(--ink-soft);
+  color: var(--text-muted);
   font-weight: 600;
   letter-spacing: 1px;
 }
 .inv-more-btn:hover,
 .inv-more-btn[aria-expanded='true'] {
-  border-color: var(--rule);
-  background: var(--paper);
-  color: var(--ink);
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--text);
 }
 
 /* The ⋯ menu: fixed to the window, above the table and the drawers. */
@@ -509,10 +509,10 @@
   min-width: 210px;
   display: flex;
   flex-direction: column;
-  background: var(--paper);
-  border: 1px solid var(--rule);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: var(--r-drawer);
-  box-shadow: var(--shadow-pop);
+  box-shadow: var(--shadow-2);
   padding: 4px;
 }
 .inv-menu-pop button {
@@ -529,20 +529,20 @@
 }
 .inv-menu-pop button:hover,
 .inv-menu-pop button:focus-visible {
-  background: var(--paper-sunk);
+  background: var(--surface-sunk);
 }
 .inv-menu-pop button.danger {
   color: var(--danger);
 }
 .inv-menu-pop hr {
   border: 0;
-  border-top: 1px solid var(--rule-soft);
+  border-top: 1px solid var(--border-subtle);
   margin: 4px 0;
 }
 
 /* An item that cannot be picked says why in its title. */
 .inv-menu-pop button[aria-disabled='true'] {
-  color: var(--ink-soft);
+  color: var(--text-muted);
   cursor: default;
 }
 .inv-menu-pop button[aria-disabled='true']:hover {
@@ -551,7 +551,7 @@
 
 /* A group row says what its rows hold: ports used and free, or free units. */
 .inv-group .inv-use {
-  color: var(--ink-soft);
+  color: var(--text-muted);
   font-weight: 400;
   font-family: var(--mono);
   font-size: var(--t-xs);
@@ -602,7 +602,7 @@
 }
 .inv-small-note {
   font-size: var(--t-xs);
-  color: var(--ink-soft);
+  color: var(--text-muted);
   padding: 2px 8px 4px;
   margin: 0;
 }
@@ -616,7 +616,7 @@
 }
 .inv-save-name {
   height: 30px;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--border);
   border-radius: var(--r-control);
   padding: 0 8px;
   font-size: var(--t-sm);
@@ -634,10 +634,10 @@
   gap: 8px;
   margin: 0 12px 8px;
   padding: 6px 10px;
-  border: 1px solid var(--rule);
-  background: var(--paper-sunk);
+  border: 1px solid var(--border);
+  background: var(--surface-sunk);
   border-radius: var(--r-control);
-  color: var(--ink-soft);
+  color: var(--text-muted);
   font-size: var(--t-sm);
 }
 .inv-note span {
@@ -687,17 +687,17 @@
   font-size: var(--t-sm);
 }
 .inv-field > label {
-  color: var(--ink-soft);
+  color: var(--text-muted);
   font-size: var(--t-xs);
 }
 .inv-field select,
 .inv-field input[type='text'],
 .inv-field input:not([type]) {
   height: var(--h-input);
-  border: 1px solid var(--rule);
+  border: 1px solid var(--border-field);
   border-radius: var(--r-control);
   padding: 0 8px;
-  background: var(--paper);
+  background: var(--surface);
   min-width: 0;
 }
 .inv-field-row {
@@ -713,10 +713,10 @@
   gap: 4px;
   align-items: center;
   font-size: var(--t-xs);
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 .inv-list-box {
-  border: 1px solid var(--rule-soft);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--r-control);
   max-height: 220px;
   overflow: auto;
@@ -726,7 +726,7 @@
   gap: 8px;
   justify-content: space-between;
   padding: 5px 8px;
-  border-bottom: 1px solid var(--rule-soft);
+  border-bottom: 1px solid var(--border-subtle);
   font-size: var(--t-sm);
 }
 .inv-list-box > div:last-child {
@@ -745,7 +745,7 @@
   gap: 8px;
 }
 .inv-label {
-  border: 1px dashed var(--rule);
+  border: 1px dashed var(--border);
   border-radius: var(--r-hw);
   padding: 8px;
   display: flex;
@@ -774,15 +774,15 @@
   height: 1123px;
   box-sizing: border-box;
   padding: 32px;
-  background: var(--paper);
-  color: var(--ink);
+  background: var(--surface);
+  color: var(--text);
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 .inv-sheet-h {
   font-size: var(--t-xs);
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 .inv-sheet-grid {
   flex: 1;

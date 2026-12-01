@@ -8,22 +8,22 @@
   min-height: 0;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
-  background: var(--paper);
+  background: var(--surface);
 }
 .trace-page .sub {
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 .trace-page .tag {
   display: inline-block;
   padding: 0 6px;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--border);
   border-radius: 9px;
   font-size: var(--t-xs);
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 
 .trace-page .page-head {
-  border-bottom: 1px solid var(--rule);
+  border-bottom: 1px solid var(--border);
 }
 .tp-start {
   margin-right: 12px;
@@ -39,7 +39,7 @@
   min-height: 0;
   display: grid;
   grid-template-columns: 300px minmax(0, 1fr);
-  background: var(--paper);
+  background: var(--surface);
 }
 .tp.pic {
   grid-template-columns: minmax(0, 1fr);
@@ -51,7 +51,7 @@
   display: grid;
   align-content: start;
   gap: 10px;
-  border-right: 1px solid var(--rule);
+  border-right: 1px solid var(--border);
 }
 .tp-body {
   min-height: 0;
@@ -79,10 +79,10 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px 14px;
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 .tp-summary b {
-  color: var(--ink);
+  color: var(--text);
   font-weight: 600;
 }
 .tp-summary b.net-other {
@@ -97,17 +97,17 @@
   justify-content: space-between;
   font-size: var(--t-xs);
   font-weight: 600;
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 .trace-page .section-label {
   font-size: var(--t-xs);
   font-weight: 600;
-  color: var(--ink-soft);
+  color: var(--text-muted);
   margin: 0;
 }
 .trace-page .dlist {
   display: grid;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--border);
   border-radius: var(--r-control);
   overflow: hidden;
 }
@@ -118,8 +118,8 @@
   gap: 2px 10px;
   padding: 7px 10px;
   border: 0;
-  border-top: 1px solid var(--rule-soft);
-  background: var(--paper);
+  border-top: 1px solid var(--border-subtle);
+  background: var(--surface);
   text-align: left;
   font-size: var(--t-sm);
 }
@@ -127,7 +127,7 @@
   border-top: 0;
 }
 .trace-page .dlist > button:hover {
-  background: var(--paper-sunk);
+  background: var(--surface-sunk);
 }
 .trace-page .dlist > button[aria-pressed='true'] {
   background: var(--route-soft);
@@ -137,10 +137,10 @@
   box-shadow: inset 3px 0 0 var(--mixed-networks);
 }
 .trace-page .dlist > button.mm[aria-pressed='true'] {
-  background: var(--paper-sunk);
+  background: var(--surface-sunk);
 }
 .trace-page .dlist .r {
-  color: var(--ink-soft);
+  color: var(--text-muted);
   font-size: var(--t-xs);
   white-space: nowrap;
 }
@@ -150,55 +150,55 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--ink-soft);
+  color: var(--text-muted);
   font-size: var(--t-xs);
 }
 .outcomes {
   display: grid;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--border);
   border-radius: var(--r-control);
   overflow: hidden;
 }
 .outcomes summary {
   padding: 7px 10px;
-  background: var(--paper-sunk);
+  background: var(--surface-sunk);
   cursor: pointer;
   font-weight: 600;
   font-size: var(--t-xs);
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 .outcomes div {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 8px;
   padding: 5px 10px;
-  border-top: 1px solid var(--rule-soft);
+  border-top: 1px solid var(--border-subtle);
   font-size: var(--t-xs);
 }
 .outcomes div span:last-child {
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 
 /* A note: amber for the shared equipment; a mismatch carries the other network's colour. */
 .trace-page .callout {
   padding: 8px 12px;
   border-radius: var(--r-control);
-  background: var(--amber-soft);
-  border: 1px solid var(--env-border);
-  color: var(--amber-ink);
+  background: var(--highlight-soft);
+  border: 1px solid var(--plan-edge);
+  color: var(--warn-text);
 }
 .trace-page .callout.mismatch {
   background: color-mix(
     in srgb,
     var(--net, var(--mixed-networks)) 12%,
-    var(--paper)
+    var(--surface)
   );
   border-color: color-mix(
     in srgb,
     var(--net, var(--mixed-networks)) 40%,
-    var(--paper)
+    var(--surface)
   );
-  color: var(--ink);
+  color: var(--text);
 }
 
 /* The drawing: the jack path's plates (D45), each node's steps in a dashed frame. */
@@ -207,14 +207,14 @@
   display: grid;
   grid-template-rows: 20px auto;
   padding: 0 6px 6px;
-  border: 1.5px dashed var(--rule-strong);
+  border: 1.5px dashed var(--border-strong);
   border-radius: 10px;
 }
 .nframe .nlabel {
   padding: 3px 6px 0;
   font-size: var(--t-xs);
   font-weight: 600;
-  color: var(--ink-soft);
+  color: var(--text-muted);
   white-space: nowrap;
 }
 .nrow {
@@ -239,13 +239,13 @@
 }
 .pn.shared {
   box-shadow:
-    0 0 0 2px var(--paper),
-    0 0 0 4px var(--amber);
+    0 0 0 2px var(--surface),
+    0 0 0 4px var(--highlight-edge);
 }
 .pn.here.shared {
   box-shadow:
-    0 0 0 2px var(--paper),
-    0 0 0 4px var(--ink);
+    0 0 0 2px var(--surface),
+    0 0 0 4px var(--g12);
 }
 .tp-pic-route {
   display: grid;
@@ -262,7 +262,7 @@
   padding: 0 8px;
 }
 .tp-pic-route[aria-current='true'] .lbl b {
-  color: var(--route);
+  color: var(--route-text);
 }
 
 /* The canvas: zoom, drag, Picture only. */
@@ -278,9 +278,9 @@
   overflow: auto;
   max-height: 80vh;
   padding: 44px 14px 14px;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--border);
   border-radius: 8px;
-  background: var(--paper);
+  background: var(--surface);
   cursor: grab;
 }
 .tp-canvas.dragging {
@@ -292,7 +292,7 @@
   max-height: none;
   border: 0;
   border-radius: 0;
-  background: var(--floor);
+  background: var(--surface-page);
   padding: 52px 24px 24px;
 }
 .tp-sizer {
@@ -316,37 +316,37 @@
   z-index: 3;
   display: flex;
   align-items: center;
-  background: var(--paper);
-  border: 1px solid var(--rule);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: var(--r-control);
   overflow: hidden;
-  box-shadow: var(--shadow-pop);
+  box-shadow: var(--shadow-2);
 }
 .tp-zoom button {
   height: 28px;
   min-width: 30px;
   padding: 0 8px;
   border: 0;
-  border-left: 1px solid var(--rule);
-  background: var(--paper);
+  border-left: 1px solid var(--border);
+  background: var(--surface);
   white-space: nowrap;
 }
 .tp-zoom button:first-child {
   border-left: 0;
 }
 .tp-zoom button:hover {
-  background: var(--paper-sunk);
+  background: var(--surface-sunk);
 }
 .tp-zoom button[aria-pressed='true'] {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--g12);
+  color: var(--on-ink);
 }
 .tp-zoom span {
   min-width: 50px;
   text-align: center;
   font: var(--t-xs) / 28px var(--mono);
-  color: var(--ink-soft);
-  border-left: 1px solid var(--rule);
+  color: var(--text-muted);
+  border-left: 1px solid var(--border);
 }
 .tp-pic-title {
   position: absolute;
@@ -366,7 +366,7 @@
 
 /* Walk, step by step. */
 .walk {
-  border: 1px solid var(--rule);
+  border: 1px solid var(--border);
   border-radius: var(--r-control);
   overflow: auto;
 }
@@ -379,29 +379,29 @@
   text-align: left;
   font-weight: 600;
   font-size: var(--t-xs);
-  color: var(--ink-soft);
+  color: var(--text-muted);
   padding: 6px 10px;
-  background: var(--paper-sunk);
-  border-bottom: 1px solid var(--rule);
+  background: var(--surface-sunk);
+  border-bottom: 1px solid var(--border);
   white-space: nowrap;
 }
 .walk td {
   padding: 6px 10px;
-  border-top: 1px solid var(--rule-soft);
+  border-top: 1px solid var(--border-subtle);
   white-space: nowrap;
   vertical-align: middle;
 }
 .walk tr.cable td {
-  color: var(--ink-soft);
+  color: var(--text-muted);
   font-size: var(--t-xs);
   padding-block: 3px;
-  background: var(--paper);
+  background: var(--surface);
 }
 .walk tr.cable td:first-child {
   border-left: 3px solid var(--net);
 }
 .walk .no {
-  color: var(--ink-soft);
+  color: var(--text-muted);
   font-family: var(--mono);
   width: 28px;
 }
@@ -427,7 +427,7 @@
   }
   .tp-list {
     border-right: 0;
-    border-bottom: 1px solid var(--rule);
+    border-bottom: 1px solid var(--border);
   }
 }
 
@@ -444,9 +444,9 @@
   background: var(--route-soft);
   border: 1px solid var(--route);
   border-radius: 999px;
-  box-shadow: var(--shadow-pop);
+  box-shadow: var(--shadow-2);
   font-size: var(--t-sm);
-  color: var(--ink);
+  color: var(--text);
 }
 .route-chip.below-bar {
   top: 56px;

@@ -188,7 +188,7 @@ test('FR-07b in a plan the header is amber and shows the plan name; in Installed
   await expect(
     header(page).getByRole('button', { name: /Plan:.*Expansion/ }),
   ).toBeVisible()
-  expect(await bg()).toBe('rgb(251, 241, 214)')
+  expect(await bg()).toBe('rgb(252, 244, 222)')
   await page.getByRole('button', { name: 'Installed', exact: true }).click()
   expect(await bg()).toBe('rgb(255, 255, 255)')
 })

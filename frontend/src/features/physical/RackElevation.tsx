@@ -21,7 +21,7 @@ import Pieces from '../../shared/ui/Pieces'
 import Name from '../../shared/ui/Name'
 import Chip from '../../shared/ui/Chip'
 
-const NO_NETWORK_EDGE = 'var(--steel-hover)'
+const NO_NETWORK_EDGE = 'var(--steel-5)'
 /** The compact cabinet's padding above and below its units (`.rack-cabinet.compact`). */
 const COMPACT_FRAME_PX = 12
 /** The shortest the compact cabinet is ever drawn, whatever the window leaves. */

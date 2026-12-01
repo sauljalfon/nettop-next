@@ -129,7 +129,7 @@ const SHAPES: Record<string, ReactNode> = {
       <path
         d="M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8"
         fill="none"
-        stroke="var(--paper)"
+        stroke="var(--surface)"
         strokeWidth="1.6"
       />
     </>,

@@ -9,7 +9,7 @@
   grid-template-rows: 44px minmax(0, 1fr) 52px;
   min-height: 0;
   overflow: hidden;
-  background: var(--paper);
+  background: var(--surface);
 }
 .patching:focus {
   outline: none;
@@ -20,7 +20,7 @@
   gap: 12px;
   min-width: 0;
   padding: 0 14px;
-  border-bottom: 1px solid var(--rule);
+  border-bottom: 1px solid var(--border);
 }
 .patching-bar h2 {
   font-size: var(--t-lg);
@@ -30,7 +30,7 @@
   min-width: 0;
   overflow: hidden;
   font-size: var(--t-sm);
-  color: var(--ink-soft);
+  color: var(--text-muted);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -39,31 +39,31 @@
   padding: 0 9px;
   font-size: var(--t-xl);
   line-height: 1.4;
-  color: var(--ink-soft);
+  color: var(--text-muted);
   background: none;
   border: 0;
   border-radius: var(--r-control);
 }
 .patching-close:hover {
-  color: var(--ink);
-  background: var(--paper-sunk);
+  color: var(--text);
+  background: var(--surface-sunk);
 }
 .patching kbd {
   padding: 1px 5px;
   font-family: var(--mono);
   font-size: var(--t-xs);
-  background: var(--paper);
-  border: 1px solid var(--rule);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 4px;
 }
 .patching .quiet {
   font-size: var(--t-sm);
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 .patching .eyebrow {
   font-size: var(--t-xs);
   font-weight: 600;
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 .patching-main {
   display: grid;
@@ -79,7 +79,7 @@
   grid-template-rows: 40px minmax(0, 1fr);
   min-width: 0;
   min-height: 0;
-  border-right: 1px solid var(--rule);
+  border-right: 1px solid var(--border);
 }
 .patching-col-head {
   display: flex;
@@ -87,8 +87,8 @@
   gap: 8px;
   min-width: 0;
   padding: 0 12px;
-  background: var(--paper-sunk);
-  border-bottom: 1px solid var(--rule);
+  background: var(--surface-sunk);
+  border-bottom: 1px solid var(--border);
 }
 .patching-col-head strong {
   font-size: var(--t-md);
@@ -121,12 +121,12 @@
   font: inherit;
   color: inherit;
   white-space: nowrap;
-  background: var(--paper);
-  border: 1px solid var(--rule);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: var(--r-control);
 }
 .patching-far:hover {
-  background: var(--paper-sunk);
+  background: var(--surface-sunk);
 }
 .patching-far strong {
   min-width: 0;
@@ -159,7 +159,7 @@
 .patching-far::after {
   flex: none;
   content: '▾';
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 .patching-far-popover {
   position: absolute;
@@ -168,10 +168,10 @@
   right: 12px;
   z-index: 5;
   padding: 10px 12px;
-  background: var(--paper);
-  border: 1px solid var(--rule);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: var(--r-control);
-  box-shadow: var(--shadow-pop);
+  box-shadow: var(--shadow-2);
 }
 /* The one scroll of a pane: a tall HDF scrolls here, never over the action bar. */
 .patching-body {
@@ -179,7 +179,7 @@
   min-height: 0;
   padding: 12px;
   overflow: auto;
-  background: var(--floor);
+  background: var(--surface-page);
 }
 .patching-body .face-card {
   max-width: none;
@@ -192,7 +192,7 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  background: var(--paper);
+  background: var(--surface);
 }
 .patching-strip h3,
 .patching-strip h4 {
@@ -204,22 +204,22 @@
   font-weight: 600;
 }
 .patching-strip h3 {
-  border-bottom: 1px solid var(--rule);
+  border-bottom: 1px solid var(--border);
 }
 .patching-strip h4 {
-  border-bottom: 1px solid var(--rule-soft);
+  border-bottom: 1px solid var(--border-subtle);
 }
 .patching-toggle {
   margin-left: auto;
   padding: 0 7px;
-  color: var(--ink-soft);
+  color: var(--text-muted);
   background: none;
   border: 0;
   border-radius: var(--r-control);
 }
 .patching-toggle:hover {
-  color: var(--ink);
-  background: var(--paper-sunk);
+  color: var(--text);
+  background: var(--surface-sunk);
 }
 .patching-main[data-strip='closed'] .patching-strip h3 {
   align-items: center;
@@ -234,7 +234,7 @@
 .patching-strip .empty {
   padding: 8px 12px;
   font-size: var(--t-xs);
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 .patching-pairs,
 .patching-made-list {
@@ -256,7 +256,7 @@
 .patching-pairs li.ok > span:first-child,
 .patching-made-list li > span:first-child {
   font-weight: 600;
-  color: var(--route);
+  color: var(--route-text);
 }
 .patching-pairs li.blocked > span:first-child,
 .patching-pairs em {
@@ -281,8 +281,8 @@
   min-width: 0;
   padding: 0 14px;
   font-size: var(--t-sm);
-  background: var(--paper);
-  border-top: 1px solid var(--rule);
+  background: var(--surface);
+  border-top: 1px solid var(--border);
 }
 .patching-count {
   display: inline-flex;
@@ -308,37 +308,37 @@
   gap: 6px;
   min-width: 0;
   overflow: hidden;
-  color: var(--ink-soft);
+  color: var(--text-muted);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .patching-status b {
   font-weight: 600;
-  color: var(--ink);
+  color: var(--text);
 }
 
 /* Jack tones on the faceplates (FaceView's `decorate`): a pair is amber with its
    number, one that cannot be made has a red ring, a cable made here a teal ring
    and the next one a dashed paper outline. */
 .face-cell.tone-preview {
-  color: var(--amber-ink);
-  background: var(--amber-halo);
-  border: 1px solid var(--amber);
+  color: var(--tape-ink);
+  background: var(--halo-on-steel);
+  border: 1px solid var(--highlight);
 }
 .face-cell.tone-blocked {
   color: var(--danger);
-  background: var(--paper);
+  background: var(--surface);
   border: 0;
   box-shadow: inset 0 0 0 2px var(--danger);
 }
 .face-cell.tone-made {
-  color: var(--ink);
-  background: var(--paper);
+  color: var(--text);
+  background: var(--surface);
   border: 0;
   box-shadow: inset 0 0 0 3px var(--route);
 }
 .face-cell.tone-next {
-  outline: 2px dashed var(--paper);
+  outline: 2px dashed var(--surface);
   outline-offset: 1px;
 }
 .face-cell .pair-badge {
@@ -352,21 +352,21 @@
   font-family: var(--mono);
   font-size: var(--t-xs);
   line-height: 14px;
-  color: var(--paper);
+  color: var(--on-ink);
   text-align: center;
-  background: var(--ink);
+  background: var(--g12);
   border-radius: 7px;
 }
 .face-cell.tone-blocked .pair-badge {
-  background: var(--danger);
+  background: var(--danger-solid);
 }
-/* A jack that cannot be chosen keeps its fill; it is only dimmed. */
+/* A jack that cannot be chosen keeps its fill; it is only toned down (never opacity). */
 .patching .face-cell:disabled {
-  opacity: 0.45;
+  filter: saturate(0.35) brightness(0.8);
 }
 .patching .face-cell.tone-made:disabled,
 .patching .face-cell.tone-blocked:disabled {
-  opacity: 0.85;
+  filter: none;
 }
 
 /* The popover at a free jack in Physical. */
@@ -379,18 +379,18 @@
   max-width: calc(100vw - 32px);
   padding: 12px;
   font-size: var(--t-sm);
-  color: var(--ink);
-  background: var(--paper);
-  border: 1px solid var(--rule);
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: var(--r-drawer);
-  box-shadow: var(--shadow-pop);
+  box-shadow: var(--shadow-2);
 }
 .connect-popover h3 {
   font-size: var(--t-md);
   font-weight: 600;
 }
 .connect-popover .quiet {
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 .connect-popover .chips {
   display: flex;
@@ -404,7 +404,7 @@
   border-radius: 999px;
 }
 .connect-popover .chip-button:hover .chip {
-  border-color: var(--rule-strong);
+  border-color: var(--border-strong);
 }
 .connect-popover .modes {
   display: flex;
@@ -428,7 +428,7 @@
 .connect-popover .eyebrow {
   font-size: var(--t-xs);
   font-weight: 500;
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 
 /* The Done question: above the bar's right end, over the faceplates' edge. */
@@ -438,7 +438,7 @@
   bottom: calc(100% + 8px);
   z-index: 6;
   width: min(380px, calc(100vw - 28px));
-  box-shadow: var(--shadow-pop);
+  box-shadow: var(--shadow-2);
 }
 .patching-done-confirm p {
   margin: 0;

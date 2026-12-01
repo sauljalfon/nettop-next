@@ -140,7 +140,7 @@ export default function NodeLevel({
                     fontSize: previewUnitPx(rack.units) < 9 ? 0 : undefined,
                     borderLeftColor: b.networkId
                       ? colorOf(colors, b.networkId)
-                      : 'var(--steel-hover)',
+                      : 'var(--steel-5)',
                   }}
                 >
                   <Name text={b.name} />

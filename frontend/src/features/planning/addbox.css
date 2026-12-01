@@ -10,8 +10,8 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   /* A popover: its own opaque surface above the page, with a caret to the unit. */
-  background: var(--paper);
-  box-shadow: var(--shadow-pop);
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
 }
 .add-box::before {
   content: '';
@@ -20,7 +20,7 @@
   top: clamp(12px, var(--caret, 14px), calc(100% - 28px));
   width: 11px;
   height: 11px;
-  background: var(--paper);
+  background: var(--surface);
   border-inline-start: 1.5px dashed var(--proposed);
   border-bottom: 1.5px dashed var(--proposed);
   transform: rotate(45deg);
@@ -33,7 +33,7 @@
 .add-box .form-head .where {
   flex: none;
   margin-inline-start: auto;
-  color: var(--ink-soft);
+  color: var(--text-muted);
   font-size: var(--t-xs);
   line-height: 1;
   white-space: nowrap;
@@ -88,7 +88,7 @@
 .add-box-names {
   margin: 0;
   font-size: var(--t-xs);
-  color: var(--ink-soft);
+  color: var(--text-muted);
   overflow-wrap: anywhere;
 }
 .add-box .form-actions {
@@ -97,7 +97,7 @@
 .add-box .form-actions .hint {
   margin-inline-start: auto;
   font-size: var(--t-xs);
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 
 /* The library (Add tab). */
@@ -117,7 +117,7 @@
 }
 .lib-group-head .faint {
   font-size: var(--t-xs);
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 .lib-group-head .link-button {
   margin-inline-start: auto;
@@ -126,8 +126,8 @@
 .lib-empty {
   padding: 12px;
   font-size: var(--t-xs);
-  color: var(--ink-soft);
-  border: 1px dashed var(--rule);
+  color: var(--text-muted);
+  border: 1px dashed var(--border);
   border-radius: 8px;
 }
 .pick-note {
@@ -136,17 +136,17 @@
   padding: 8px 10px;
   margin-bottom: 12px;
   font-size: var(--t-xs);
-  color: var(--ink-soft);
-  background: var(--paper-sunk);
-  border: 1px solid var(--rule-soft);
+  color: var(--text-muted);
+  background: var(--surface-sunk);
+  border: 1px solid var(--border-subtle);
   border-radius: 8px;
 }
 .pick-note strong {
-  color: var(--ink);
+  color: var(--text);
 }
 .library-item.picked {
-  border-color: var(--ink);
-  box-shadow: 0 0 0 2px var(--rule);
+  border-color: var(--g12);
+  box-shadow: 0 0 0 2px var(--border);
 }
 .library-item .face-icon {
   display: flex;
@@ -156,7 +156,7 @@
   width: 40px;
   height: 18px;
   padding: 0 3px;
-  background: var(--steel);
+  background: var(--steel-1);
   border-radius: 3px;
 }
 .library-item .face-icon i {
@@ -166,7 +166,7 @@
   border-radius: 1px;
 }
 .library-item .face-icon.panel i {
-  background: var(--steel-ink-strong);
+  background: var(--steel-8);
 }
 .library-item .face-icon.item {
   background: var(--steel-3);
@@ -187,7 +187,7 @@
 /* A free unit while something is picked, and the units the box will take (on steel). */
 .rack-slot.free[data-pick-target='true'] {
   cursor: copy;
-  border-color: var(--steel-hover);
+  border-color: var(--steel-5);
 }
 .rack-slot.free[data-pick-target='true']:hover {
   background: var(--steel-2);
@@ -202,6 +202,6 @@
   border: 1px dashed var(--proposed-on-steel);
 }
 .rack-slot.free:focus-visible {
-  outline: 2px solid var(--paper);
+  outline: 2px solid var(--surface);
   outline-offset: -2px;
 }

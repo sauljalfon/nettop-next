@@ -1,8 +1,8 @@
 /* The walk sheet. Look: docs/history/demos/explanatory-paths-demo.html. */
 .walk-sheet {
-  --w-ink: var(--ink);
-  --w-sunk: var(--paper-sunk);
-  --w-surface: var(--paper);
+  --w-ink: var(--text);
+  --w-sunk: var(--surface-sunk);
+  --w-surface: var(--surface);
   --w-dest-soft: var(--route-soft);
   display: grid;
   gap: 8px;
@@ -12,7 +12,7 @@
 .walk-meta {
   margin: 0;
   font-size: var(--t-xs);
-  color: var(--ink-soft);
+  color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
 .walk-list {
@@ -29,10 +29,10 @@
   margin-top: 4px;
   padding: 6px 10px;
   background: var(--w-sunk);
-  border: 1px solid var(--rule);
+  border: 1px solid var(--border);
   border-radius: 8px 8px 0 0;
   font-size: var(--t-xs);
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 .walk-sep {
   opacity: 0.6;
@@ -45,7 +45,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  border-inline: 1px solid var(--rule);
+  border-inline: 1px solid var(--border);
   background: var(--w-surface);
 }
 .walk-place + .walk-step {
@@ -53,11 +53,11 @@
 }
 .walk-step:has(+ .walk-cable),
 .walk-step:last-child {
-  border-bottom: 1px solid var(--rule);
+  border-bottom: 1px solid var(--border);
   border-radius: 0 0 8px 8px;
 }
 .walk-step:has(+ .walk-step) {
-  border-bottom: 1px dashed var(--rule);
+  border-bottom: 1px dashed var(--border);
 }
 .walk-step-btn {
   flex: 1;
@@ -73,7 +73,7 @@
   cursor: pointer;
 }
 .walk-step-btn:hover {
-  background: var(--paper-sunk);
+  background: var(--surface-sunk);
 }
 .walk-step .row-action {
   flex: none;
@@ -86,7 +86,7 @@
   align-self: start;
   font-family: var(--mono);
   font-size: var(--t-xs);
-  color: var(--ink-soft);
+  color: var(--text-muted);
   padding-top: 2px;
 }
 .walk-name {
@@ -107,8 +107,8 @@
   padding: 2px 7px;
   border-radius: 5px;
   background: var(--w-sunk);
-  border: 1px solid var(--rule);
-  color: var(--ink);
+  border: 1px solid var(--border);
+  color: var(--text);
   white-space: nowrap;
 }
 .walk-io {
@@ -121,10 +121,10 @@
 }
 .walk-stop {
   padding: 0 6px;
-  color: var(--ink);
+  color: var(--text);
   font-weight: 600;
-  background: var(--paper);
-  border: 1px solid var(--rule-strong);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
   border-radius: 4px;
 }
 .walk-cable {
@@ -148,7 +148,7 @@
   gap: 2px;
   padding-block: 6px;
   font-size: var(--t-xs);
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 .walk-what b {
   color: var(--w-ink);
@@ -157,14 +157,14 @@
 .walk-id {
   font-family: var(--mono);
   font-size: var(--t-xs);
-  border-bottom: 1px dotted var(--ink-soft);
+  border-bottom: 1px dotted var(--text-muted);
   cursor: help;
 }
 .walk-leave {
   padding: 0 4px;
-  color: var(--ink-soft);
+  color: var(--text-muted);
   font-weight: 600;
-  background: var(--paper-sunk);
+  background: var(--surface-sunk);
   border-radius: 4px;
 }
 .walk-end {
@@ -173,7 +173,7 @@
   border-radius: 8px;
   font-size: var(--t-sm);
   line-height: 1.5;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--border);
   background: var(--w-sunk);
 }
 .walk-end.dest {
@@ -181,7 +181,7 @@
   border-color: var(--route);
 }
 .walk-end.free {
-  color: var(--ink);
-  background: var(--paper);
-  border: 1px solid var(--rule-strong);
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
 }

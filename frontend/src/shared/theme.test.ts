@@ -10,29 +10,83 @@ const ALLOWLIST: string[] = []
 const SRC = join(process.cwd(), 'src')
 const THEME = 'src/shared/theme.css'
 
-// The plan's token table, plus fonts, type scale, radii and control heights.
+// The demo's light token sheet (A2 task 2), plus fonts, type scale, radii and control heights.
 const TOKENS: Record<string, string> = {
-  '--floor': '#eef1f3',
-  '--paper': '#ffffff',
-  '--paper-sunk': '#f6f8f9',
-  '--ink': '#1c2b3a',
-  '--ink-soft': '#56636f',
-  '--rule': '#d3dae1',
-  '--rule-soft': '#e6ebef',
-  '--steel': '#1f2731',
+  '--g1': '#f9fbfc',
+  '--g2': '#f4f7f9',
+  '--g3': '#eff2f4',
+  '--g4': '#e7eaef',
+  '--g5': '#dee3e8',
+  '--g6': '#d1d7dd',
+  '--g7': '#bdc5cd',
+  '--g8': '#a7afb9',
+  '--g9': '#87919c',
+  '--g10': '#6c7782',
+  '--g11': '#57626f',
+  '--g12': '#1c2b3a',
+  '--surface': '#ffffff',
+  '--surface-selected': '#e8eef5',
+  '--ink-hover': '#2b3d50',
+  '--ink-pressed': '#13202c',
+  '--steel-0': '#11171e',
+  '--steel-1': '#1f2731',
   '--steel-2': '#2a3440',
-  '--steel-3': '#3a4552',
+  '--steel-3': '#36414d',
+  '--steel-4': '#4b5765',
+  '--steel-5': '#7d8a98',
+  '--steel-6': '#8d9aa8',
+  '--steel-7': '#a8b4c0',
+  '--steel-8': '#c3ccd6',
+  '--steel-hi': '#e9edf1',
+  '--hw-well': '#ffffff',
+  '--hw-rim': '#36414d',
   '--tape': '#fbfbf8',
   '--tape-ink': '#15202b',
-  '--jack-free': '#ffffff',
-  '--route': '#0f8b7a',
+  '--socket': '#ffffff',
+  '--socket-ink': '#2a3440',
+  '--route': '#0b8272',
+  '--route-text': '#0b7666',
   '--route-soft': '#e2f3f0',
-  '--amber': '#d99a0b',
-  '--amber-soft': '#fdf3dc',
+  '--route-jack': '#0b8272',
+  '--highlight': '#d99a0b',
+  '--highlight-edge': '#c98701',
+  '--highlight-soft': '#fdf3dc',
+  '--warn-text': '#7a5200',
+  '--halo-on-steel': '#f2b134',
+  '--danger': '#b4361f',
+  '--danger-solid': '#b4361f',
+  '--danger-hover': '#9e2f1b',
+  '--danger-soft': '#fbeae6',
   '--proposed': '#8a6100',
   '--proposed-soft': '#fff6dd',
-  '--danger': '#b4361f',
+  '--on-proposed': '#ffffff',
+  '--proposed-on-steel': '#e3b84d',
+  '--proposed-steel-bg': '#3d3a2e',
+  '--plan-band': '#fcf4de',
+  '--plan-edge': '#ead6a0',
+  '--success': '#276f3c',
+  '--success-soft': '#e6f4ea',
   '--unresolved': '#9bacc0',
+  '--focus-on-steel': '#ffffff',
+  '--mixed-networks': '#8a97ab',
+  '--shadow-1': '0 1px 2px #1c2b3a14',
+  '--shadow-2': '0 4px 12px -2px #1c2b3a29',
+  '--shadow-3': '0 16px 40px -12px #1c2b3a47',
+  '--scrim': '#1c2b3a66',
+  '--surface-page': 'var(--g3)',
+  '--surface-sunk': 'var(--g1)',
+  '--surface-hover': 'var(--g2)',
+  '--surface-pressed': 'var(--g4)',
+  '--border-subtle': 'var(--g4)',
+  '--border': 'var(--g6)',
+  '--border-strong': 'var(--g7)',
+  '--border-field': 'var(--g9)',
+  '--text': 'var(--g12)',
+  '--text-muted': 'var(--g11)',
+  '--text-faint': 'var(--g10)',
+  '--text-disabled': 'var(--g8)',
+  '--on-ink': 'var(--surface)',
+  '--focus': 'var(--g12)',
   '--sans':
     '"IBM Plex Sans", "IBM Plex Sans Hebrew", "Segoe UI", Arial, sans-serif',
   '--mono': '"IBM Plex Mono", Consolas, ui-monospace, monospace',
@@ -212,6 +266,19 @@ const sources = sourceFiles(SRC).map((p) => ({
   text: readFileSync(p, 'utf8'),
 }))
 
+function scriptAndStyleFiles() {
+  const walk = (dir: string): string[] =>
+    readdirSync(dir).flatMap((name) => {
+      const p = join(dir, name)
+      if (statSync(p).isDirectory()) return walk(p)
+      return /\.(css|tsx?)$/.test(name) ? [p] : []
+    })
+  return walk(SRC).map((p) => ({
+    rel: relative(process.cwd(), p).split('\\').join('/'),
+    text: readFileSync(p, 'utf8'),
+  }))
+}
+
 describe('legacy names are gone (D33)', () => {
   it('no file uses --purple, --line, --muted or --green, and none defines them', () => {
     const ALIAS = /--(?:purple|line|muted|green)(?![\w-])/
@@ -309,6 +376,72 @@ describe('the type scale (A2)', () => {
           )
           .map((m) => `${f.rel}: ${m[1].trim()}`),
       )
+    expect(found).toEqual([])
+  })
+})
+
+const OLD_NAMES = [
+  '--floor',
+  '--paper',
+  '--paper-sunk',
+  '--ink',
+  '--ink-soft',
+  '--rule',
+  '--rule-soft',
+  '--rule-strong',
+  '--steel',
+  '--steel-line',
+  '--steel-edge',
+  '--steel-grid',
+  '--steel-hover',
+  '--steel-ink-soft',
+  '--steel-port',
+  '--steel-free',
+  '--steel-ink',
+  '--steel-ink-strong',
+  '--steel-rail',
+  '--amber',
+  '--amber-soft',
+  '--amber-halo',
+  '--amber-ink',
+  '--env-ink',
+  '--warn-ink',
+  '--env-border',
+  '--jack-free',
+  '--shadow-pop',
+  '--shadow-drawer',
+]
+
+describe('old colour names are gone (A2)', () => {
+  it('no CSS, TS or TSX file under src uses one', () => {
+    const re = new RegExp(`(?:${OLD_NAMES.join('|')})(?![\\w-])`)
+    const found = scriptAndStyleFiles()
+      .filter((f) => !f.rel.endsWith('shared/theme.test.ts'))
+      .flatMap((f) =>
+        f.text
+          .split('\n')
+          .map((line, i) =>
+            re.test(line) ? `${f.rel}:${i + 1} ${line.trim()}` : '',
+          )
+          .filter(Boolean),
+      )
+    expect(found).toEqual([])
+  })
+})
+
+describe('disabled is drawn with colour (A2, research 5.4)', () => {
+  it('no rule for :disabled or [aria-disabled] sets opacity', () => {
+    const found: string[] = []
+    for (const f of sources.filter((f) => f.rel.endsWith('.css'))) {
+      const css = stripComments(f.text)
+      for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+        if (
+          /:disabled|aria-disabled/.test(m[1]) &&
+          /(^|[;\s])opacity\s*:/.test(m[2])
+        )
+          found.push(`${f.rel}: ${m[1].trim().replace(/\s+/g, ' ')}`)
+      }
+    }
     expect(found).toEqual([])
   })
 })

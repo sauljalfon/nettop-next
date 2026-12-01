@@ -6,10 +6,10 @@
   gap: 12px;
   padding: 14px;
   font-size: var(--t-sm);
-  color: var(--ink);
+  color: var(--text);
   text-align: left;
-  background: var(--paper);
-  border: 1px solid var(--rule);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 8px;
   outline: none;
 }
@@ -18,8 +18,8 @@
   padding: 12px;
 }
 .connect-box {
-  background: var(--paper);
-  border-color: var(--rule);
+  background: var(--surface);
+  border-color: var(--border);
 }
 /* A form that adds a proposed object: dashed is proposed. */
 .inline-form.proposes,
@@ -30,7 +30,7 @@
 /* The form takes focus when it opens: the ring sits inside its own box. */
 .inline-confirm:focus,
 .inline-form:focus {
-  outline: 2px solid var(--ink);
+  outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
 /* A destructive confirm (delete, disconnect) is marked on its start edge. */
@@ -49,15 +49,15 @@
 .place-label {
   font-size: var(--t-xs);
   font-weight: 500;
-  color: var(--ink);
+  color: var(--text);
 }
 .summary-line {
   margin: 0;
   padding: 8px 10px;
   font-size: var(--t-sm);
-  color: var(--ink-soft);
-  background: var(--paper);
-  border: 1px solid var(--rule-soft);
+  color: var(--text-muted);
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--r-control);
 }
 .form-actions {
@@ -69,17 +69,17 @@
   margin: 0;
   padding-inline-start: 16px;
   font-size: var(--t-sm);
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 .inline-confirm span.cut,
 .inline-confirm .quiet {
   font-size: var(--t-xs);
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 .inline-form p.hint {
   margin: 0;
   font-size: var(--t-xs);
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 .inline-row {
   display: flex;
@@ -98,7 +98,7 @@
 .container-foot .quiet,
 .installed-hint {
   font-size: var(--t-xs);
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 .installed-hint {
   grid-column: 1 / -1;
@@ -112,12 +112,12 @@
 /* The item is the card (so its foot sits inside it); the button is its face. */
 .site-item {
   padding-bottom: 12px;
-  background: var(--paper);
-  border: 1px solid var(--rule);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 12px;
 }
 .site-item:hover {
-  border-color: var(--rule-strong);
+  border-color: var(--border-strong);
 }
 .site-item:has(> .site-card.on-route) {
   border: 2px solid var(--route);
@@ -170,16 +170,16 @@
   min-height: 56px;
   padding: 10px 14px;
   font-size: var(--t-sm);
-  color: var(--ink-soft);
+  color: var(--text-muted);
   background: transparent;
-  border: 1px dashed var(--rule-strong);
+  border: 1px dashed var(--border-strong);
   border-radius: 12px;
   cursor: pointer;
 }
 .add-button:hover,
 .add-button:focus-visible {
-  color: var(--ink);
-  border-color: var(--ink);
+  color: var(--text);
+  border-color: var(--focus);
 }
 .proposed-container {
   border-style: dashed !important;
@@ -191,12 +191,12 @@
   gap: 8px;
   margin-top: 14px;
   padding-top: 12px;
-  border-top: 1px solid var(--rule-soft);
+  border-top: 1px solid var(--border-subtle);
 }
 .endpoint-edit .section-label {
   font-size: var(--t-xs);
   font-weight: 600;
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 .endpoint-edit .btn {
   justify-self: start;
@@ -227,9 +227,9 @@
   padding: 4px 8px;
   max-height: 180px;
   overflow-y: auto;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--border);
   border-radius: var(--r-control);
-  background: var(--paper);
+  background: var(--surface);
   font-size: var(--t-xs);
 }
 .range-pairs li.blocked {
@@ -262,7 +262,7 @@
   width: 360px;
   max-width: calc(100vw - 16px);
   overflow-y: auto;
-  box-shadow: var(--shadow-pop);
+  box-shadow: var(--shadow-2);
 }
 
 /* Port group rows of a switch's Add form (step 11b). */
@@ -276,9 +276,9 @@
   min-width: 0;
   gap: 6px;
   padding: 8px;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--border);
   border-radius: var(--r-control);
-  background: var(--paper);
+  background: var(--surface);
 }
 .group-line {
   display: flex;
@@ -334,5 +334,5 @@
 }
 .group-caption {
   font-size: var(--t-xs);
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }

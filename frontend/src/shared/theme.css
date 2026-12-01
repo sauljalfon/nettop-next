@@ -7,59 +7,91 @@
 @import '@fontsource/ibm-plex-mono/400.css';
 @import '@fontsource/ibm-plex-mono/500.css';
 
-/* Paper and hardware (D33). The only file that may hold colours, fonts and sizes;
-   every other stylesheet uses var(--…). */
+/* Colour roles (D33, A2): the demo's semantic sheet, light values. Greys are the
+   --g scale; everything else is a role that points at them. The only file that
+   may hold colours, fonts and sizes; every other stylesheet uses var(--…). */
 :root {
-  --floor: #eef1f3; /* canvas behind everything */
-  --paper: #ffffff; /* drawers, forms, cards */
-  --paper-sunk: #f6f8f9; /* table heads, wells */
-  --ink: #1c2b3a; /* text, primary buttons, selection */
-  --ink-soft: #56636f; /* secondary text */
-  --rule: #d3dae1; /* borders */
-  --rule-soft: #e6ebef; /* inner dividers */
-  --steel: #1f2731; /* racks, faceplates, HDF chassis only */
+  --g1: #f9fbfc;
+  --g2: #f4f7f9;
+  --g3: #eff2f4;
+  --g4: #e7eaef;
+  --g5: #dee3e8;
+  --g6: #d1d7dd;
+  --g7: #bdc5cd;
+  --g8: #a7afb9;
+  --g9: #87919c;
+  --g10: #6c7782;
+  --g11: #57626f;
+  --g12: #1c2b3a;
+  --surface: #ffffff; /* drawers, forms, cards */
+  --surface-selected: #e8eef5;
+  --ink-hover: #2b3d50; /* hover of a primary button */
+  --ink-pressed: #13202c;
+
+  /* Hardware: the same steel in both themes, so a jack looks the same everywhere. */
+  --steel-0: #11171e; /* rail notches */
+  --steel-1: #1f2731; /* racks, faceplates, HDF chassis only */
   --steel-2: #2a3440;
-  --steel-3: #3a4552;
+  --steel-3: #36414d; /* dashed free slots, module borders */
+  --steel-4: #4b5765; /* a block's border, grid lines */
+  --steel-5: #7d8a98; /* a hover border, the stripe of a passive device */
+  --steel-6: #8d9aa8; /* U numbers, port dots, "Available" */
+  --steel-7: #a8b4c0; /* secondary text on steel */
+  --steel-8: #c3ccd6; /* every fifth U number, column letters */
+  --steel-hi: #e9edf1;
+  --hw-well: #ffffff;
+  --hw-rim: #36414d;
   --tape: #fbfbf8; /* label strips */
   --tape-ink: #15202b;
-  --jack-free: #ffffff; /* a free jack */
-  --route: #0f8b7a; /* the selected route */
+  --socket: #ffffff; /* a free jack */
+  --socket-ink: #2a3440; /* a number on a free jack */
+
+  --route: #0b8272; /* the selected route */
+  --route-text: #0b7666; /* route-coloured text on paper */
   --route-soft: #e2f3f0;
-  --amber: #d99a0b; /* a highlight */
-  --amber-soft: #fdf3dc;
+  --route-jack: #0b8272;
+  --highlight: #d99a0b; /* a fill */
+  --highlight-edge: #c98701; /* an outline or border on paper */
+  --highlight-soft: #fdf3dc;
+  --warn-text: #7a5200; /* the one warning text colour, on paper or on the soft highlight */
+  --halo-on-steel: #f2b134; /* outline and glow of a highlight on steel */
+  --danger: #b4361f; /* errors, Delete: text on paper */
+  --danger-solid: #b4361f; /* a filled danger button */
+  --danger-hover: #9e2f1b;
+  --danger-soft: #fbeae6;
   --proposed: #8a6100; /* proposed, always with a dashed border */
   --proposed-soft: #fff6dd;
-  --danger: #b4361f; /* errors, Delete */
-  --unresolved: #9bacc0; /* a network that cannot be resolved */
-
-  /* Added beyond the plan's table. */
-  --plan-band: #fbf1d6; /* the header while a plan is open */
-  --plan-edge: #e8cf8a; /* its bottom border */
-  --rule-strong: #b6c1cc; /* hover border of an outlined button */
-  --ink-hover: #2b3d50; /* hover of a primary button */
-  --amber-ink: #3a2a00; /* text on an amber count pill */
-  --amber-halo: #f2b134; /* outline and glow of a highlight */
-  --env-ink: #7a5200; /* DEV badge text */
-  --warn-ink: #7a5200; /* a fault mark on the map: the fault count, "no BB", a switch's mark */
-  --env-border: #ecd49a; /* DEV badge border */
-  /* Steel-side greys (racks, faceplates, HDF chassis), from the demo. */
-  --steel-line: #36414d; /* dashed free slots, module borders */
-  --steel-edge: #4b5765; /* a block's border on the cabinet */
-  --steel-hover: #7d8a98; /* a block's hover border, and the stripe of a passive device */
-  --steel-ink: #a8b4c0; /* secondary text on steel */
-  --steel-ink-strong: #c3ccd6; /* every fifth U number, column letters */
-  --steel-ink-soft: #8d9aa8; /* U numbers */
-  --steel-free: #6f7c8a; /* "Available" on a free slot */
-  --steel-rail: #11171e; /* rail notches */
-  --steel-port: #8795a3; /* port dots on a rack block */
-  --steel-grid: #4d5967; /* an HDF block's grid lines */
+  --on-proposed: #ffffff;
   --proposed-on-steel: #e3b84d; /* dashed border of a proposed block on steel */
   --proposed-steel-bg: #3d3a2e;
+  --plan-band: #fcf4de; /* the header while a plan is open */
+  --plan-edge: #ead6a0; /* its bottom border; the DEV badge's border */
+  --success: #276f3c;
+  --success-soft: #e6f4ea;
+  --unresolved: #9bacc0; /* a network that cannot be resolved */
+  --focus-on-steel: #ffffff;
   --mixed-networks: #8a97ab; /* a line that carries several networks */
+
+  --shadow-1: 0 1px 2px #1c2b3a14;
+  --shadow-2: 0 4px 12px -2px #1c2b3a29; /* popovers, toasts, map controls */
+  --shadow-3: 0 16px 40px -12px #1c2b3a47; /* drawers */
   --scrim: #1c2b3a66; /* behind a modal screen */
-  --shadow-drawer:
-    0 18px 40px -18px #1c2b3a40, 0 2px 6px #1c2b3a12; /* drawers */
-  --shadow-pop: 0 10px 30px -10px #1c2b3a80; /* popovers, toasts, map controls */
+
+  /* Aliases (declared again on a themed element in the dark theme). */
+  --surface-page: var(--g3); /* canvas behind everything */
+  --surface-sunk: var(--g1); /* table heads, wells */
+  --surface-hover: var(--g2);
+  --surface-pressed: var(--g4);
+  --border-subtle: var(--g4); /* inner dividers */
+  --border: var(--g6);
+  --border-strong: var(--g7); /* hover border of an outlined button */
+  --border-field: var(--g9);
+  --text: var(--g12);
+  --text-muted: var(--g11);
+  --text-faint: var(--g10);
+  --text-disabled: var(--g8);
+  --on-ink: var(--surface); /* text on a --g12 fill */
+  --focus: var(--g12);
 
   --sans:
     'IBM Plex Sans', 'IBM Plex Sans Hebrew', 'Segoe UI', Arial, sans-serif;
@@ -134,8 +166,8 @@
 }
 body {
   margin: 0;
-  background: var(--floor);
-  color: var(--ink);
+  background: var(--surface-page);
+  color: var(--text);
   font-family: var(--sans);
   font-size: var(--t-md);
   line-height: 1.45;
@@ -174,16 +206,16 @@ bdi {
   font-variant-numeric: tabular-nums;
 }
 :focus-visible {
-  outline: 2px solid var(--ink);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 select,
 input[type='text'],
 input[type='number'] {
   height: var(--h-input);
-  border: 1px solid var(--rule);
+  border: 1px solid var(--border-field);
   border-radius: var(--r-control);
-  background: var(--paper);
+  background: var(--surface);
   padding: 0 10px;
   font-size: var(--t-md);
   width: 100%;
@@ -191,8 +223,8 @@ input[type='number'] {
 select:focus-visible,
 input:focus-visible {
   outline: none;
-  border-color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--ink);
+  border-color: var(--focus);
+  box-shadow: inset 0 0 0 1px var(--focus);
 }
 @media (prefers-reduced-motion: reduce) {
   * {
@@ -212,17 +244,17 @@ input:focus-visible {
   border-radius: var(--r-control);
   font-size: var(--t-sm);
   font-weight: 500;
-  border: 1px solid var(--rule);
-  background: var(--paper);
+  border: 1px solid var(--border);
+  background: var(--surface);
   white-space: nowrap;
 }
 .btn:hover {
-  border-color: var(--rule-strong);
+  border-color: var(--border-strong);
 }
 .btn.primary {
-  background: var(--ink);
-  color: var(--paper);
-  border-color: var(--ink);
+  background: var(--g12);
+  color: var(--on-ink);
+  border-color: var(--g12);
 }
 .btn.primary:hover {
   background: var(--ink-hover);
@@ -230,12 +262,12 @@ input:focus-visible {
 .btn.quiet {
   border-color: transparent;
   background: transparent;
-  color: var(--ink-soft);
+  color: var(--text-muted);
   padding-inline: 8px;
 }
 .btn.quiet:hover {
-  color: var(--ink);
-  background: var(--paper-sunk);
+  color: var(--text);
+  background: var(--surface-sunk);
 }
 .btn.lg {
   height: var(--h-control-lg);
@@ -244,17 +276,38 @@ input:focus-visible {
 }
 /* Destructive actions: the filled one confirms, the outlined one asks. */
 .btn.danger {
-  background: var(--danger);
-  border-color: var(--danger);
-  color: var(--paper);
+  background: var(--danger-solid);
+  border-color: var(--danger-solid);
+  color: var(--surface);
 }
 .btn.danger:hover {
-  border-color: var(--danger);
-  filter: brightness(0.92);
+  background: var(--danger-hover);
+  border-color: var(--danger-hover);
 }
 .btn.danger-outline {
-  background: var(--paper);
+  background: var(--surface);
   color: var(--danger);
+}
+/* Disabled is drawn with colour, never opacity (research 5.4). */
+.btn:disabled,
+.btn.danger-outline:disabled,
+.btn:disabled:hover {
+  background: var(--surface);
+  color: var(--text-disabled);
+  border-color: var(--border-subtle);
+}
+.btn.quiet:disabled,
+.btn.quiet:disabled:hover {
+  background: transparent;
+  border-color: transparent;
+}
+.btn.primary:disabled,
+.btn.danger:disabled,
+.btn.primary:disabled:hover,
+.btn.danger:disabled:hover {
+  background: var(--g5);
+  color: var(--g9);
+  border-color: var(--g5);
 }
 
 /* Segmented control (Front / Rear): one choice of a few, the chosen one raised. */
@@ -262,15 +315,15 @@ input:focus-visible {
   display: inline-flex;
   flex: none;
   padding: 2px;
-  background: var(--paper-sunk);
-  border: 1px solid var(--rule);
+  background: var(--surface-sunk);
+  border: 1px solid var(--border);
   border-radius: var(--r-control);
 }
 .seg button {
   height: 26px;
   padding: 0 12px;
   font-size: var(--t-sm);
-  color: var(--ink-soft);
+  color: var(--text-muted);
   background: none;
   border: 0;
   border-radius: 4px;
@@ -278,9 +331,9 @@ input:focus-visible {
 .seg button.active,
 .seg button[aria-pressed='true'] {
   font-weight: 500;
-  color: var(--ink);
-  background: var(--paper);
-  box-shadow: 0 0 0 1px var(--rule);
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--border);
 }
 
 /* Forms: label above, hint and error below, two columns. */
@@ -290,16 +343,16 @@ input:focus-visible {
   gap: 4px;
   min-width: 0;
   font-size: var(--t-sm);
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 .field > label,
 .field > .label {
-  color: var(--ink);
+  color: var(--text);
   font: var(--type-label);
   letter-spacing: var(--ls-label);
 }
 .field .hint {
-  color: var(--ink-soft);
+  color: var(--text-muted);
   font-size: var(--t-xs);
 }
 .field .error {
@@ -319,10 +372,10 @@ input:focus-visible {
 
 /* The one floating panel; the only shadowed element besides popovers. */
 .drawer {
-  background: var(--paper);
-  border: 1px solid var(--rule);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: var(--r-drawer);
-  box-shadow: var(--shadow-drawer);
+  box-shadow: var(--shadow-3);
 }
 
 /* Label strip on hardware. */
@@ -353,7 +406,7 @@ input:focus-visible {
   gap: 6px 16px;
   align-items: center;
   font-size: var(--t-sm);
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 .legend span {
   display: inline-flex;
@@ -374,7 +427,7 @@ input:focus-visible {
   min-width: 0;
 }
 .place-sep {
-  color: var(--ink-soft);
+  color: var(--text-muted);
   white-space: pre;
 }
 
@@ -386,11 +439,11 @@ input:focus-visible {
   height: 22px;
   padding: 0 8px;
   border-radius: 999px;
-  border: 1px solid var(--rule);
-  background: var(--paper);
+  border: 1px solid var(--border);
+  background: var(--surface);
   font: var(--type-label);
   letter-spacing: var(--ls-label);
-  color: var(--ink);
+  color: var(--text);
   white-space: nowrap;
 }
 .chip .dot {
@@ -411,10 +464,10 @@ input:focus-visible {
   font-weight: 500;
 }
 .chip.role {
-  background: var(--paper-sunk);
+  background: var(--surface-sunk);
 }
 .chip.state {
-  background: var(--paper);
+  background: var(--surface);
 }
 .chip.muted {
   opacity: 0.45;
@@ -424,7 +477,7 @@ input:focus-visible {
 .section-title {
   font-size: var(--t-sm);
   font-weight: 600;
-  color: var(--ink);
+  color: var(--text);
 }
 
 /* One heading on every page: Back and the breadcrumb, the title, a meta line, the actions on the right. */
@@ -441,7 +494,7 @@ input:focus-visible {
   min-height: 22px;
   font: var(--type-small);
   letter-spacing: var(--ls-label);
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 .page-head .crumb-back {
   display: inline-flex;
@@ -452,38 +505,38 @@ input:focus-visible {
   margin-right: 6px;
   font: var(--type-small);
   letter-spacing: var(--ls-label);
-  color: var(--ink);
+  color: var(--text);
   background: none;
   border: 0;
   border-radius: var(--r-control);
 }
 .page-head .crumb-back:hover:not(:disabled) {
-  background: var(--paper-sunk);
+  background: var(--surface-sunk);
 }
 .page-head .crumb-back:disabled {
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 .page-head .crumb-link {
   padding: 0;
   font: var(--type-small);
   letter-spacing: var(--ls-label);
-  color: var(--ink-soft);
+  color: var(--text-muted);
   background: none;
   border: 0;
   text-decoration: underline;
-  text-decoration-color: var(--rule);
+  text-decoration-color: var(--border);
   text-underline-offset: 3px;
 }
 .page-head .crumb-link:hover {
-  color: var(--ink);
-  text-decoration-color: var(--ink);
+  color: var(--text);
+  text-decoration-color: var(--text);
 }
 .page-head .crumb-sep {
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 .page-head .crumbs strong {
   font-weight: 600; /* the current crumb: the small role at 600 */
-  color: var(--ink);
+  color: var(--text);
 }
 .page-row {
   display: flex;
@@ -502,7 +555,7 @@ input:focus-visible {
   min-width: 0;
   font: var(--type-dense);
   letter-spacing: var(--ls-dense);
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 .page-actions {
   display: flex;

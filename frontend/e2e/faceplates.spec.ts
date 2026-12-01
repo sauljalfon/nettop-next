@@ -130,11 +130,11 @@ test('RK-02 (D50) states: route teal, selected paper ring, proposed dashed with 
   await openRackInPhysical(page, 'Main Campus', 'Building A', 'Rack A03')
   await expect(block(page, 'edge-17')).toHaveCSS(
     'border-top-color',
-    'rgb(15, 139, 122)',
+    'rgb(11, 130, 114)',
   )
   await expect(block(page, 'panel-a')).toHaveCSS(
     'border-top-color',
-    'rgb(15, 139, 122)',
+    'rgb(11, 130, 114)',
   )
   await block(page, 'edge-17').dblclick() // opens its page; Back returns with it selected
   await page.getByRole('button', { name: 'Back', exact: true }).click()

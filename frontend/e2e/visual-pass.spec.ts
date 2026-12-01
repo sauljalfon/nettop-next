@@ -333,11 +333,12 @@ const ringReach = (locator: ReturnType<Page['locator']>) =>
             parseFloat(cs.outlineWidth) + (parseFloat(cs.outlineOffset) || 0),
           )
     let shadow = 0
+    // A ring has no blur; an elevation shadow (blurred) is not a ring.
     if (cs.boxShadow !== 'none' && !cs.boxShadow.includes('inset')) {
       const m = cs.boxShadow.match(
         /(-?[\d.]+)px\s+(-?[\d.]+)px\s+(-?[\d.]+)px\s+(-?[\d.]+)px/,
       )
-      if (m)
+      if (m && Number(m[3]) === 0)
         shadow = Math.max(
           0,
           Number(m[4]) +
@@ -404,7 +405,7 @@ test('VP-04 the small box: label above, focus rings inside, ink and paper button
   expect(submit.background).toBe('rgb(28, 43, 58)')
   const cancel = await rgbOf(form.getByRole('button', { name: 'Cancel' }))
   expect(cancel.background).toBe('rgb(255, 255, 255)')
-  expect(cancel.border).toBe('rgb(211, 218, 225)')
+  expect(cancel.border).toBe('rgb(209, 215, 221)')
   expect((await rgbOf(form)).borderStyle).toBe('dashed')
 })
 
@@ -422,7 +423,7 @@ test('VP-04 a library entry is one card: icon, then name over its description', 
   expect(
     Math.abs(name.y + name.height / 2 - (icon.y + icon.height / 2)),
   ).toBeLessThan(20)
-  expect((await rgbOf(item)).border).toBe('rgb(211, 218, 225)')
+  expect((await rgbOf(item)).border).toBe('rgb(209, 215, 221)')
 })
 
 test('VP-04 the patching screen: the far end Site, Node and Rack share a row, Equipment is below', async ({

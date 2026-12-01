@@ -22,7 +22,7 @@
 }
 .network-table .network-count {
   white-space: nowrap;
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 .network-editing {
   display: flex;
@@ -40,9 +40,9 @@
   font: inherit;
   font-size: var(--t-sm);
   font-weight: 600;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--border);
   border-radius: var(--r-control);
-  background: var(--paper);
+  background: var(--surface);
 }
 .network-edit-actions {
   display: inline-flex;
@@ -60,16 +60,16 @@
   border: 0;
   background: none;
   font-size: var(--t-xs);
-  color: var(--ink-soft);
+  color: var(--text-muted);
   cursor: pointer;
 }
 .network-add:hover,
 .network-add:focus-visible {
-  color: var(--ink);
+  color: var(--text);
 }
 .network-error td {
   padding: 0 4px 4px 22px;
-  border-bottom: 1px solid var(--rule-soft);
+  border-bottom: 1px solid var(--border-subtle);
 }
 .field-error {
   color: var(--danger);
@@ -78,5 +78,5 @@
 .network-note {
   margin: 8px 4px 0;
   font-size: var(--t-xs);
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }

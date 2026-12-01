@@ -8,9 +8,9 @@
   padding: 0 10px;
   font-size: var(--t-md);
   font-weight: 400;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--border);
   border-radius: var(--r-control);
-  background: var(--paper);
+  background: var(--surface);
 }
 
 .picker-popup {
@@ -20,10 +20,10 @@
   right: 0;
   z-index: 80;
   margin-top: 4px;
-  background: var(--paper);
-  border: 1px solid var(--rule);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: var(--r-control);
-  box-shadow: var(--shadow-pop);
+  box-shadow: var(--shadow-2);
   max-height: 260px;
   overflow-y: auto;
 }
@@ -43,7 +43,7 @@
 }
 
 .picker-popup li.active {
-  background: var(--paper-sunk);
+  background: var(--surface-sunk);
 }
 
 .picker-note {
@@ -51,13 +51,13 @@
   padding: 6px 12px 8px;
   font-size: var(--t-xs);
   font-weight: 400;
-  color: var(--ink-soft);
+  color: var(--text-muted);
 }
 
 /* The note stays in view at the bottom of a long, scrolling list. */
 .picker-popup .picker-note {
   position: sticky;
   bottom: 0;
-  background: var(--paper);
-  border-top: 1px solid var(--rule-soft);
+  background: var(--surface);
+  border-top: 1px solid var(--border-subtle);
 }

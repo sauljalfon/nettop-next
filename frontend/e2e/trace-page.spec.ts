@@ -334,7 +334,7 @@ test('TP-05 All routes outlines the shared equipment in amber', async ({
   }
   await expect(
     routes.first().locator('[data-shared="true"]').first(),
-  ).toHaveCSS('box-shadow', /rgb\(217, 154, 11\)/)
+  ).toHaveCSS('box-shadow', /rgb\(201, 135, 1\)/)
   // A label per route, and Open this route.
   await expect(routes.nth(0)).toContainText('AGG-03')
   await expect(routes.nth(2)).toContainText('BB-01')

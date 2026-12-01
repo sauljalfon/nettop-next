@@ -81,7 +81,7 @@ function HierarchyLine(props: EdgeProps) {
       ? 'var(--route)'
       : data.proposed
         ? 'var(--proposed)'
-        : 'var(--rule-strong)'
+        : 'var(--border-strong)'
   const lit = data.onRoute
   const chosen = data.emphasis === 'lit'
   return (
@@ -520,7 +520,7 @@ function Canvas({
           >
             <Background
               variant={BackgroundVariant.Dots}
-              color="var(--rule)"
+              color="var(--border)"
               gap={20}
               size={1.2}
             />
