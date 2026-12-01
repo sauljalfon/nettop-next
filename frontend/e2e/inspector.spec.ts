@@ -62,7 +62,7 @@ test('POL-10 Find AGG / BB from a jack on the equipment page, and Show on map fr
   await page.getByRole('button', { name: 'Find AGG / BB from here' }).click()
   await expect(traceRoutes(page)).toHaveCount(1)
   await expect(traceRoutes(page)).toContainText('AGG-03')
-  await expect(page.getByTestId('trace-title')).toContainText('HDF-01')
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('HDF-01')
   await leaveTrace(page)
 
   // Show on map (the card): selected on the tree, the route kept.

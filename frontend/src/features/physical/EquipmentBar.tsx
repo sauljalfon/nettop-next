@@ -1,17 +1,15 @@
-import { ArrowLeft } from 'lucide-react'
-import { Fragment } from 'react'
 import Chip from '../../shared/ui/Chip'
 import Name from '../../shared/ui/Name'
-import { PlaceSep } from '../../shared/ui/PlacePath'
+import PageHead from '../../shared/ui/PageHead'
 import type { Breadcrumb } from './history'
 import type { PhysicalLocation } from './location'
 import MoreMenu, { type MenuItem } from './MoreMenu'
 import NumberingSwitch from './NumberingSwitch'
 
 /**
- * The equipment page's one-line bar: Back, the breadcrumb ending in
- * ‹ previous · this equipment · next ›, then Front/Rear, Pairs | Pigtails, Open
- * in inventory and the ⋯ menu. Long names truncate; the bar never wraps.
+ * The equipment page's heading: Back and the breadcrumb, the equipment's name as
+ * the title, and on the right ‹ previous · next ›, Front/Rear, Pairs | Pigtails,
+ * Open in inventory and the ⋯ menu. Long names truncate at their end.
  */
 export default function EquipmentBar({
   crumbs,
@@ -49,85 +47,71 @@ export default function EquipmentBar({
   menuOpenerKey: string
 }) {
   const here = crumbs[crumbs.length - 1]
-  const ancestors = crumbs.slice(0, -1)
+  const piecesOf = (c: Breadcrumb, i: number) =>
+    i === 0 ? [{ text: c.label }] : [{ name: c.label }]
   return (
-    <div className="equipment-bar" data-testid="equipment-bar">
-      <button className="btn phys-back" disabled={!canBack} onClick={onBack}>
-        <ArrowLeft size={13} aria-hidden />
-        Back
-      </button>
-      <nav aria-label="Breadcrumbs" className="crumbs">
-        {ancestors.map((c, i) => (
-          <Fragment key={`${c.location.level}:${c.label}`}>
-            {i > 0 && <PlaceSep className="crumb-sep" />}
+    <PageHead
+      testId="equipment-bar"
+      back={{ label: 'Back', onClick: onBack, disabled: !canBack }}
+      crumbs={crumbs.map((c, i) => ({
+        pieces: piecesOf(c, i),
+        onClick:
+          i < crumbs.length - 1 ? () => onNavigate(c.location) : undefined,
+      }))}
+      title={<Name text={here.label} className="name-cut" />}
+      meta={
+        proposed && (
+          <Chip kind="proposed" className="proposed-tag" testId="proposed-tag">
+            Proposed
+          </Chip>
+        )
+      }
+      actions={
+        <>
+          {previous && (
             <button
-              className="crumb-link"
-              onClick={() => onNavigate(c.location)}
+              className="btn neighbour"
+              aria-label="Previous in this rack"
+              title={`Previous in this rack: ${previous.name}`}
+              onClick={() => onOpen(previous.id)}
             >
-              {i === 0 ? c.label : <Name text={c.label} />}
+              ‹ <Name text={previous.name} className="name-cut" />
             </button>
-          </Fragment>
-        ))}
-        <PlaceSep className="crumb-sep" />
-        {previous && (
-          <button
-            className="crumb-link neighbour"
-            aria-label="Previous in this rack"
-            title={`Previous in this rack: ${previous.name}`}
-            onClick={() => onOpen(previous.id)}
-          >
-            ‹ <Name text={previous.name} />
-          </button>
-        )}
-        <strong aria-current="page" className="crumb-here">
-          <span className="crumb-here-name">
-            <Name text={here.label} />
-          </span>
-          {proposed && (
-            <Chip
-              kind="proposed"
-              className="proposed-tag"
-              testId="proposed-tag"
-            >
-              Proposed
-            </Chip>
           )}
-        </strong>
-        {next && (
-          <button
-            className="crumb-link neighbour"
-            aria-label="Next in this rack"
-            title={`Next in this rack: ${next.name}`}
-            onClick={() => onOpen(next.id)}
-          >
-            <Name text={next.name} /> ›
-          </button>
-        )}
-      </nav>
-      <div className="equipment-bar-controls">
-        {side && (
-          <div className="seg side-switch" role="group" aria-label="Side">
-            {(['front', 'rear'] as const).map((s) => (
-              <button
-                key={s}
-                type="button"
-                aria-pressed={side === s}
-                className={side === s ? 'active' : ''}
-                onClick={() => onSide(s)}
-              >
-                {s === 'front' ? 'Front' : 'Rear'}
-              </button>
-            ))}
-          </div>
-        )}
-        {numbering && <NumberingSwitch />}
-        {onOpenInventory && (
-          <button type="button" className="btn" onClick={onOpenInventory}>
-            Open in inventory
-          </button>
-        )}
-        <MoreMenu items={menuItems} openerKey={menuOpenerKey} />
-      </div>
-    </div>
+          {next && (
+            <button
+              className="btn neighbour"
+              aria-label="Next in this rack"
+              title={`Next in this rack: ${next.name}`}
+              onClick={() => onOpen(next.id)}
+            >
+              <Name text={next.name} className="name-cut" /> ›
+            </button>
+          )}
+          {side && (
+            <div className="seg side-switch" role="group" aria-label="Side">
+              {(['front', 'rear'] as const).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  aria-pressed={side === s}
+                  className={side === s ? 'active' : ''}
+                  onClick={() => onSide(s)}
+                >
+                  {s === 'front' ? 'Front' : 'Rear'}
+                </button>
+              ))}
+            </div>
+          )}
+          {numbering && <NumberingSwitch />}
+          {onOpenInventory && (
+            <button type="button" className="btn" onClick={onOpenInventory}>
+              Open in inventory
+            </button>
+          )}
+          <MoreMenu items={menuItems} openerKey={menuOpenerKey} />
+        </>
+      }
+    />
   )
 }

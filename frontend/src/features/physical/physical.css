@@ -7,109 +7,13 @@
   background: var(--floor);
 }
 .physical-top {
-  padding: 14px 25px 8px 100px;
   z-index: 30;
 }
-.physical-nav {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.phys-back {
-  height: 28px;
-  padding: 0 10px;
-  gap: 4px;
-}
-.crumbs {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--t-sm);
-}
-.crumb-link {
-  padding: 0;
-  font-size: var(--t-sm);
-  color: var(--ink-soft);
-  background: none;
-  border: 0;
-  text-decoration: underline;
-  text-decoration-color: var(--rule);
-  text-underline-offset: 3px;
-}
-.crumb-link:hover {
-  color: var(--ink);
-  text-decoration-color: var(--ink);
-}
-.crumb-sep {
-  color: var(--ink-soft);
-}
-.crumbs strong {
-  font-weight: 600;
-  color: var(--ink);
-}
-/* The equipment page's one-line bar: it never wraps; long names truncate at their end. */
-.equipment-bar {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-.equipment-bar .phys-back {
-  flex: none;
-}
-.equipment-bar .crumbs {
-  flex: 1 1 0;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-}
-/* What gives way first: the places above, then the neighbours, last this page's name. */
-.equipment-bar .crumb-link {
-  flex: 0 6 auto;
-  min-width: 2ch;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.equipment-bar .crumb-sep {
-  flex: none;
-}
-.equipment-bar .crumb-link.neighbour {
-  flex-shrink: 3;
-  max-width: 14em;
-}
-.crumb-here {
+.neighbour {
   display: inline-flex;
-  flex: 0 1 auto;
-  gap: 6px;
-  align-items: center;
-  min-width: 2ch;
-}
-.crumb-here-name {
+  gap: 4px;
+  max-width: 14em;
   min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-}
-/* Cut in its own direction, so a Hebrew name keeps its start. */
-.crumb-here-name bdi {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.crumb-here .proposed-tag {
-  flex: none;
-}
-.equipment-bar-controls {
-  display: flex;
-  flex: none;
-  gap: 8px;
-  align-items: center;
-}
-.equipment-bar-controls .btn {
-  height: 28px;
-  white-space: nowrap;
 }
 .more-menu {
   position: relative;
@@ -187,7 +91,7 @@
   min-height: 0;
 }
 .physical-loading {
-  padding: 24px 100px;
+  padding: 24px;
   font-size: var(--t-sm);
   color: var(--ink-soft);
 }
@@ -238,7 +142,7 @@
   align-content: start;
   gap: 16px;
   height: 100%;
-  padding: 18px 25px 25px 100px;
+  padding: 12px 25px 25px 24px;
   overflow: auto;
 }
 .site-card {
@@ -411,16 +315,8 @@
 /* Node */
 .node-level {
   height: 100%;
-  padding: 14px 25px 25px 100px;
+  padding: 14px 25px 25px 24px;
   overflow: auto;
-}
-.node-level-head {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-}
-.node-level-head h2 {
-  font-size: var(--t-xl);
 }
 .rack-search {
   display: inline-flex;
@@ -516,7 +412,7 @@
   align-items: flex-start;
   gap: 28px;
   height: 100%;
-  padding: 14px 25px 25px 100px;
+  padding: 14px 25px 25px 24px;
   overflow: auto;
 }
 .rack-heading {
@@ -619,7 +515,7 @@
   align-items: flex-start;
   gap: 18px;
   height: 100%;
-  padding: 14px 25px 25px 100px;
+  padding: 14px 25px 25px 24px;
   overflow: auto;
 }
 /* The page: rack strip and face. The selected jack's panel is the dock's Port tab, not a column here. */
@@ -1096,9 +992,6 @@
 .print-button {
   margin-left: 10px;
   vertical-align: middle;
-}
-.rack-heading .print-button {
-  margin-left: auto;
 }
 
 /* Printable sheets: rendered offscreen, captured once, never shown. */
@@ -1737,7 +1630,7 @@
 /* ---------- The rack level (D50): the slim rack | the chosen unit, the path card across both ---------- */
 .rack-screen {
   height: 100%;
-  padding: 14px 25px 25px 100px;
+  padding: 14px 25px 25px 24px;
   overflow: auto;
   scrollbar-gutter: stable;
 }
@@ -1753,16 +1646,6 @@
 }
 .rack-column {
   min-width: 0;
-}
-.rack-column .rack-heading {
-  gap: 2px 8px;
-  margin-bottom: 8px;
-}
-.rack-column .rack-heading h2 {
-  font-size: var(--t-lg);
-}
-.rack-column .rack-heading .print-button {
-  margin-left: 0;
 }
 .rack-hint {
   margin-top: 6px;

@@ -398,3 +398,89 @@ input:focus-visible {
   font-weight: 600;
   color: var(--ink);
 }
+
+/* One heading on every page: Back and the breadcrumb, the title, a meta line, the actions on the right. */
+.page-head {
+  flex: none;
+  min-width: 0;
+  padding: 8px 24px 6px;
+}
+.page-head .crumbs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  min-height: 22px;
+  font-size: var(--t-xs);
+  color: var(--ink-soft);
+}
+.page-head .crumb-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px 0 4px;
+  margin-right: 6px;
+  font-size: var(--t-xs);
+  color: var(--ink);
+  background: none;
+  border: 0;
+  border-radius: var(--r-control);
+}
+.page-head .crumb-back:hover:not(:disabled) {
+  background: var(--paper-sunk);
+}
+.page-head .crumb-back:disabled {
+  color: var(--ink-soft);
+}
+.page-head .crumb-link {
+  padding: 0;
+  font-size: var(--t-xs);
+  color: var(--ink-soft);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-decoration-color: var(--rule);
+  text-underline-offset: 3px;
+}
+.page-head .crumb-link:hover {
+  color: var(--ink);
+  text-decoration-color: var(--ink);
+}
+.page-head .crumb-sep {
+  color: var(--ink-soft);
+}
+.page-head .crumbs strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+.page-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  min-width: 0;
+}
+.page-title {
+  min-width: 0;
+  font-size: var(--t-xl);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.page-meta {
+  min-width: 0;
+  font-size: var(--t-sm);
+  color: var(--ink-soft);
+}
+.page-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+.page-actions .btn {
+  height: 28px;
+}

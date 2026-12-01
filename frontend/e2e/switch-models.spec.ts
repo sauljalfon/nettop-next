@@ -109,7 +109,7 @@ test('D51-01 the Switch models page: make a model with two groups, see its facep
   ).not.toContain(name)
 
   // ← Back returns to the view it came from.
-  await root.getByRole('button', { name: '← Back' }).click()
+  await root.getByRole('button', { name: 'Back' }).click()
   await expect(page.getByTestId('models-page')).toHaveCount(0)
   await fitted(page)
 })

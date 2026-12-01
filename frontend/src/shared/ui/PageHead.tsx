@@ -1,0 +1,75 @@
+import { ArrowLeft } from 'lucide-react'
+import { Fragment, type ReactNode } from 'react'
+import type { TextPiece } from '../textPieces'
+import Pieces from './Pieces'
+import { PlaceSep } from './PlacePath'
+
+export type Crumb = { pieces: TextPiece[]; onClick?: () => void }
+
+/**
+ * The one heading of a page: Back and the breadcrumb above, then the title, a
+ * meta line and the page's actions on the right. The last crumb is the current
+ * page. Exactly one h1 per page; dock panels keep their own `.dock-head`.
+ */
+export default function PageHead({
+  crumbs,
+  back,
+  title,
+  meta,
+  actions,
+  testId,
+}: {
+  crumbs?: Crumb[]
+  back?: { label: string; onClick(): void; disabled?: boolean }
+  title: ReactNode
+  meta?: ReactNode
+  actions?: ReactNode
+  testId?: string
+}) {
+  return (
+    <header className="page-head" data-testid={testId}>
+      {(back || (crumbs && crumbs.length > 0)) && (
+        <nav className="crumbs" aria-label="Breadcrumbs">
+          {back && (
+            <button
+              type="button"
+              className="crumb-back"
+              disabled={back.disabled}
+              onClick={back.onClick}
+            >
+              <ArrowLeft size={13} aria-hidden />
+              {back.label}
+            </button>
+          )}
+          {crumbs?.map((c, i) => (
+            <Fragment key={i}>
+              {i > 0 && <PlaceSep className="crumb-sep" />}
+              {i === crumbs.length - 1 ? (
+                <strong aria-current="page">
+                  <Pieces pieces={c.pieces} />
+                </strong>
+              ) : c.onClick ? (
+                <button
+                  type="button"
+                  className="crumb-link"
+                  onClick={c.onClick}
+                >
+                  <Pieces pieces={c.pieces} />
+                </button>
+              ) : (
+                <span>
+                  <Pieces pieces={c.pieces} />
+                </span>
+              )}
+            </Fragment>
+          ))}
+        </nav>
+      )}
+      <div className="page-row">
+        <h1 className="page-title">{title}</h1>
+        {meta && <p className="page-meta">{meta}</p>}
+        {actions && <div className="page-actions">{actions}</div>}
+      </div>
+    </header>
+  )
+}

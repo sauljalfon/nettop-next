@@ -169,7 +169,7 @@ test('OV-09 a passive chip opens the Trace page on that jack, a device chip sele
   await expect(page.getByTestId('trace-page')).toBeVisible()
   await page
     .getByTestId('trace-page')
-    .getByRole('button', { name: '← Back', exact: true })
+    .getByRole('button', { name: 'Back', exact: true })
     .click() // back to the tree
   await expect(page.getByTestId('trace-page')).toHaveCount(0)
   await showNodeDetails(page)

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { fixInstalledMany } from '../../shared/api'
 import type { Snapshot, SwitchModel } from '../../shared/types'
+import PageHead from '../../shared/ui/PageHead'
 import Name from '../../shared/ui/Name'
 import { EditError } from '../planning/ConfirmShell'
 import { useAsyncAction } from '../planning/useAsyncAction'
@@ -63,18 +64,12 @@ export default function ModelsPage({
 
   return (
     <div className="models-page" data-testid="models-page">
-      <div className="mp-bar">
-        <button type="button" className="mp-back" onClick={onBack}>
-          ← Back
-        </button>
-        <span className="mp-sep">›</span>
-        <h2 className="mp-title">Switch models</h2>
-        {inPlan && (
-          <span className="mp-note">
-            Models are shared; they are not part of the plan
-          </span>
-        )}
-      </div>
+      <PageHead
+        back={{ label: 'Back', onClick: onBack }}
+        crumbs={[{ pieces: [{ text: 'Switch models' }] }]}
+        title="Switch models"
+        meta={inPlan && 'Models are shared; they are not part of the plan'}
+      />
       <div className="mp-body">
         <div className="mp-side">
           <div className="model-list card">

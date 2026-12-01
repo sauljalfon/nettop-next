@@ -50,10 +50,8 @@ interface Props extends DropHandlers {
   onOpen?: (equipmentId: string) => void
   /** A unit height for the full elevation (a printed sheet); the compact rack fits the room instead. */
   fixedUnitPx?: number
-  /** For a printed sheet: no print button. */
+  /** A printed sheet: draws its own heading (the rack level's is the page heading). */
   printing?: boolean
-  /** The "Print sheet" button in the heading. */
-  onPrint?: () => void
 }
 
 /**
@@ -80,7 +78,6 @@ export default function RackElevation({
   onOpen,
   fixedUnitPx,
   printing,
-  onPrint,
   onMoveEquipment,
   onCreateEquipment,
   picked,
@@ -207,17 +204,14 @@ export default function RackElevation({
   const gridRows = compact ? total : rack.units
   const figure = (
     <section className="rack-figure">
-      <header className="rack-heading title-row">
-        <h2>
-          <Name text={rack.name} />
-        </h2>
-        <span className="meta">{rack.units}U · front elevation</span>
-        {!printing && onPrint && (
-          <button className="btn print-button" onClick={onPrint}>
-            Print sheet
-          </button>
-        )}
-      </header>
+      {printing && (
+        <header className="rack-heading title-row">
+          <h2>
+            <Name text={rack.name} />
+          </h2>
+          <span className="meta">{rack.units}U · front elevation</span>
+        </header>
+      )}
       <div
         className={`rack-cabinet ${compact ? 'compact' : ''}`}
         ref={cabinetBox}

@@ -1,7 +1,13 @@
 import { expect, test, type Page } from './fixtures'
-import { BUILDING_A, fitted, openRackInPhysical } from './helpers'
+import {
+  BUILDING_A,
+  findAggBb,
+  fitted,
+  leaveTrace,
+  openRackInPhysical,
+} from './helpers'
 import { addBox, dragAndOpenBox } from './add-box'
-import { createModel, modelInput } from './models-api'
+import { createModel, modelInput, openModelsFromPlan } from './models-api'
 import { newPlan, unique } from './plan-api'
 
 const header = (page: Page) => page.locator('.studio-header')
@@ -521,4 +527,88 @@ test('D52-03 Changes on the rail is hidden in Installed, counts in a plan and op
   await expect(
     rail(page).getByRole('button', { name: /^Changes, \d+$/ }),
   ).toBeVisible()
+})
+
+test('D52-04 every page has one heading: crumb above, title, actions on the right, the same size and left', async ({
+  page,
+  request,
+}) => {
+  const seen: { name: string; size: string; left: number }[] = []
+  const check = async (
+    name: string,
+    title: string | RegExp,
+    crumb: string | RegExp,
+    actions?: string,
+  ) => {
+    const heads = page.locator('header.page-head')
+    await expect(heads, `${name}: one head`).toHaveCount(1)
+    const h1 = page.locator('h1.page-title')
+    await expect(h1, `${name}: one h1`).toHaveCount(1)
+    await expect(page.locator('h1')).toHaveCount(1)
+    await expect(h1).toContainText(title)
+    const here = heads.locator('nav.crumbs [aria-current="page"]')
+    await expect(here).toHaveCount(1)
+    await expect(here).toContainText(crumb)
+    const t = (await h1.boundingBox())!
+    const c = (await here.boundingBox())!
+    expect(
+      c.y + c.height,
+      `${name}: crumb above the title`,
+    ).toBeLessThanOrEqual(t.y + 2)
+    if (actions) {
+      const a = heads.locator('.page-actions')
+      await expect(a.getByRole('button', { name: actions })).toBeVisible()
+      const ab = (await a.boundingBox())!
+      expect(
+        ab.x,
+        `${name}: actions right of the title`,
+      ).toBeGreaterThanOrEqual(t.x + t.width - 1)
+      const h = (await heads.boundingBox())!
+      expect(ab.x + ab.width).toBeGreaterThan(h.x + h.width * 0.5)
+    }
+    seen.push({
+      name,
+      size: await h1.evaluate((e) => getComputedStyle(e).fontSize),
+      left: Math.round(t.x),
+    })
+  }
+  const physical = page.getByRole('button', { name: 'Physical', exact: true })
+
+  await page.goto('/')
+  await expect(canvas(page)).toBeVisible()
+  await physical.click()
+  await check('sites', 'Sites', 'Sites')
+  await page
+    .getByRole('button', { name: 'Open Main Campus', exact: true })
+    .click()
+  await check('site', 'Main Campus', 'Main Campus')
+  await page
+    .getByRole('button', { name: 'Open racks of North Sub-main', exact: true })
+    .click()
+  await check('node', 'North Sub-main', 'North Sub-main')
+  await page
+    .getByRole('button', { name: 'Open Rack SM01', exact: true })
+    .click({ position: { x: 2, y: 2 } })
+  await check('rack', 'Rack SM01', 'Rack SM01', 'Print sheet')
+  await page.locator('.rack-block[data-equipment-id="hdf-01"]').dblclick()
+  await check('equipment', 'HDF-01', 'HDF-01', 'Open in inventory')
+  await page.getByRole('button', { name: 'Inventory', exact: true }).click()
+  await check('inventory', 'Inventory', 'Inventory')
+  await page.getByRole('button', { name: 'Conceptual', exact: true }).click()
+  await findAggBb(page)
+  await check('trace', /All routes from/, 'Trace', 'PNG')
+  await leaveTrace(page)
+
+  const plan = await newPlan(request, unique('D52 head'))
+  await openModelsFromPlan(page, plan)
+  await check('models', 'Switch models', 'Switch models')
+
+  expect(new Set(seen.map((s) => s.size)), JSON.stringify(seen)).toHaveProperty(
+    'size',
+    1,
+  )
+  expect(new Set(seen.map((s) => s.left)), JSON.stringify(seen)).toHaveProperty(
+    'size',
+    1,
+  )
 })

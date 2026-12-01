@@ -2,7 +2,7 @@
 .inventory-page {
   position: absolute;
   inset: 0;
-  padding: 18px 25px 14px 100px;
+  padding: 0;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -16,23 +16,6 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
-.inv-crumb {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  font-size: var(--t-sm);
-  color: var(--ink-soft);
-}
-.inv-title {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  margin: 4px 0 14px;
-}
-.inv-title h1 {
-  font-size: var(--t-2xl);
-  letter-spacing: -0.01em;
-}
 .inv-sub {
   font-size: var(--t-sm);
   color: var(--ink-soft);
@@ -41,6 +24,7 @@
   align-items: center;
 }
 .inv-wrap {
+  padding: 0 25px 14px 24px;
   flex: 1;
   min-height: 0;
   display: grid;

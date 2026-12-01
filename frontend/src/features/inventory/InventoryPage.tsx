@@ -23,6 +23,7 @@ import {
 import { useDebounced } from '../../shared/lazy'
 import type { Plan, Snapshot } from '../../shared/types'
 import Chip from '../../shared/ui/Chip'
+import PageHead from '../../shared/ui/PageHead'
 import Name from '../../shared/ui/Name'
 import { networkColors } from '../map/networkColors'
 import { indexSnapshot, type SnapshotIndex } from '../map/snapshotIndex'
@@ -381,25 +382,26 @@ export default function InventoryPage({
       data-inventory-sort={sorted}
       data-inventory-filters={JSON.stringify(Object.fromEntries(filtered))}
     >
-      <div className="inv-crumb">
-        <span>net-top</span>
-        <span aria-hidden="true">›</span>
-        <span>Inventory</span>
-      </div>
-      <div className="inv-title">
-        <h1>Inventory</h1>
-        <span className="inv-sub">
-          {planName === undefined ? (
-            'Installed'
-          ) : (
-            <>
-              <GitBranch size={14} aria-hidden="true" />
-              Plan: <Name text={planName} /> · proposed items are marked{' '}
-              <Chip kind="proposed">Proposed</Chip>
-            </>
-          )}
-        </span>
-      </div>
+      <PageHead
+        crumbs={[
+          { pieces: [{ text: 'net-top' }] },
+          { pieces: [{ text: 'Inventory' }] },
+        ]}
+        title="Inventory"
+        meta={
+          <span className="inv-sub">
+            {planName === undefined ? (
+              'Installed'
+            ) : (
+              <>
+                <GitBranch size={14} aria-hidden="true" />
+                Plan: <Name text={planName} /> · proposed items are marked{' '}
+                <Chip kind="proposed">Proposed</Chip>
+              </>
+            )}
+          </span>
+        }
+      />
       <div className="inv-wrap">
         <div className="inv-side">
           <nav className="inv-menu" aria-label="Inventory lists">

@@ -36,7 +36,7 @@ const dockOpen = (page: Page) => page.locator('.dock:not([hidden])')
 const exportButton = (page: Page, name: 'PNG' | 'PDF') =>
   bar(page).getByRole('button', { name, exact: true })
 const backButton = (page: Page) =>
-  tp(page).getByRole('button', { name: '← Back', exact: true })
+  tp(page).getByRole('button', { name: 'Back', exact: true })
 
 async function findFrom(page: Page, name: string, routes: number) {
   await selectEquipment(page, name)
@@ -121,7 +121,7 @@ test('TP-01 Find AGG / BB shows the trace on its own page', async ({
   ])
   await expect(list(page)).toContainText(/What each port found · \d+ searched/)
   // The title, the counts and the drawing.
-  await expect(tp(page).getByTestId('trace-title')).toHaveText(
+  await expect(tp(page).getByRole('heading', { level: 1 })).toHaveText(
     'EDGE-17 · Port 1 → AGG-03 · Port 1',
   )
   await expect(tp(page).getByTestId('trace-counts')).toContainText('4 cables')
@@ -253,7 +253,7 @@ test('TP-04 a mismatch is explained', async ({ page, request }) => {
   await expect(tp(page).getByTestId('trace-note')).toHaveCount(0)
   await mm.click()
   await expect(mm).toHaveAttribute('aria-pressed', 'true')
-  await expect(tp(page).getByTestId('trace-title')).toHaveText(
+  await expect(tp(page).getByRole('heading', { level: 1 })).toHaveText(
     'EDGE-17 · Port 4 → AGG-12 · Port 2',
   )
   const note = tp(page).getByTestId('trace-note')
@@ -271,7 +271,9 @@ test('TP-04 a mismatch is explained', async ({ page, request }) => {
   )
   await items(page).first().click()
   await expect(tp(page).getByTestId('trace-note')).toHaveCount(0)
-  await expect(tp(page).getByTestId('trace-title')).toContainText('AGG-03')
+  await expect(tp(page).getByRole('heading', { level: 1 })).toContainText(
+    'AGG-03',
+  )
 })
 
 test('TP-04 a trace with only mismatches opens, says so, and draws the first one', async ({
@@ -344,7 +346,9 @@ test('TP-05 All routes outlines the shared equipment in amber', async ({
   await expect(
     bar(page).getByRole('button', { name: 'One route', exact: true }),
   ).toHaveAttribute('aria-pressed', 'true')
-  await expect(tp(page).getByTestId('trace-title')).toContainText('BB-01')
+  await expect(tp(page).getByRole('heading', { level: 1 })).toContainText(
+    'BB-01',
+  )
   await expect(items(page).nth(2)).toHaveAttribute('aria-pressed', 'true')
 })
 
@@ -560,7 +564,9 @@ test('TP-09 Full page from a jack’s path traces from that jack and opens the p
   await expect(tp(page)).toBeVisible()
   await expect(dockOpen(page)).toHaveCount(0)
   await expect(items(page).first()).toBeVisible()
-  await expect(tp(page).getByTestId('trace-title')).toContainText('HDF-01')
+  await expect(tp(page).getByRole('heading', { level: 1 })).toContainText(
+    'HDF-01',
+  )
   await expect(plates(page).first()).toHaveAttribute(
     'data-equipment-id',
     'hdf-01',
@@ -582,7 +588,9 @@ test('TP-10 a passive chip in the drawer’s Way up opens the page on that jack'
     .click()
   await expect(tp(page)).toBeVisible()
   await expect(dockOpen(page)).toHaveCount(0)
-  await expect(tp(page).getByTestId('trace-title')).toContainText('HDF-01')
+  await expect(tp(page).getByRole('heading', { level: 1 })).toContainText(
+    'HDF-01',
+  )
   await expect(plates(page).first()).toHaveAttribute(
     'data-equipment-id',
     'hdf-01',

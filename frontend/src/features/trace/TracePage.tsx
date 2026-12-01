@@ -8,6 +8,7 @@ import {
 import type { Route, Snapshot, TraceResult } from '../../shared/types'
 import { kindLabel } from '../../shared/equipment'
 import Name from '../../shared/ui/Name'
+import PageHead from '../../shared/ui/PageHead'
 import Pieces from '../../shared/ui/Pieces'
 import PlacePath from '../../shared/ui/PlacePath'
 import { exportHeader, exportRouteView } from '../map/exportRoute'
@@ -125,9 +126,11 @@ export default function TracePage(props: Props) {
     return m
   }, [result, index, installed])
 
-  const bar = (
+  const bar = (title: React.ReactNode, meta?: React.ReactNode) => (
     <PageBar
       {...props}
+      title={title}
+      meta={meta}
       view={view}
       picture={picture}
       canDraw={!!picked}
@@ -174,7 +177,11 @@ export default function TracePage(props: Props) {
     />
   )
 
-  const shell = (body: React.ReactNode) => (
+  const shell = (
+    body: React.ReactNode,
+    title: React.ReactNode = 'Trace',
+    meta?: React.ReactNode,
+  ) => (
     <section
       className="trace-page"
       data-testid="trace-page"
@@ -182,7 +189,7 @@ export default function TracePage(props: Props) {
       data-view={view}
       aria-label="Trace page"
     >
-      {bar}
+      {bar(title, meta)}
       {body}
     </section>
   )
@@ -306,6 +313,7 @@ export default function TracePage(props: Props) {
   let drawn: DrawnLine[] = []
   let shared: Set<string> | undefined
   let titleNode: React.ReactNode = null
+  let metaNode: React.ReactNode = null
   let note: React.ReactNode = null
   let body: React.ReactNode = null
   const start = picked?.route.start ?? result.routes[0]?.start
@@ -348,6 +356,12 @@ export default function TracePage(props: Props) {
     titleNode = (
       <>
         All routes from <Name text={startName} />
+      </>
+    )
+    metaNode = (
+      <>
+        {result.routes.length} routes · each one end to end
+        {result.mismatches.length > 0 && ' · the mismatches are left out'}
       </>
     )
     note = names.length > 0 && (
@@ -473,19 +487,27 @@ export default function TracePage(props: Props) {
     ),
   )
 
+  if (picked && !stacked && !picture) {
+    metaNode = (
+      <span className="tp-summary" data-testid="trace-counts">
+        {countsPhrases({
+          cables: oneLine?.cables ?? 0,
+          equipment: plates.length,
+          racks: racks.size,
+          nodes: nodes.size,
+        }).map((t, i) => (
+          <span key={i}>{i === 0 ? <b>{t}</b> : t}</span>
+        ))}
+        <span>{networkPhrase(snapshot, picked!.route, picked!.kind)}</span>
+      </span>
+    )
+  }
   let main: React.ReactNode
   if (picture) {
     main = <div className="tp-body">{canvas}</div>
   } else if (stacked) {
     main = (
       <div className="tp-body">
-        <div className="tp-title">
-          <h2 data-testid="trace-title">{titleNode}</h2>
-          <div className="sub">
-            {result.routes.length} routes · each one end to end
-            {result.mismatches.length > 0 && ' · the mismatches are left out'}
-          </div>
-        </div>
         {note}
         {canvas}
       </div>
@@ -493,20 +515,6 @@ export default function TracePage(props: Props) {
   } else if (picked) {
     main = (
       <div className="tp-body">
-        <div className="tp-title">
-          <h2 data-testid="trace-title">{titleNode}</h2>
-          <div className="tp-summary" data-testid="trace-counts">
-            {countsPhrases({
-              cables: oneLine?.cables ?? 0,
-              equipment: plates.length,
-              racks: racks.size,
-              nodes: nodes.size,
-            }).map((t, i) => (
-              <span key={i}>{i === 0 ? <b>{t}</b> : t}</span>
-            ))}
-            <span>{networkPhrase(snapshot, picked.route, picked.kind)}</span>
-          </div>
-        </div>
         {note}
         {canvas}
         <div className="section-label">Walk, step by step</div>
@@ -535,6 +543,8 @@ export default function TracePage(props: Props) {
       {!picture && list}
       {main}
     </div>,
+    titleNode ?? undefined,
+    metaNode,
   )
 }
 
@@ -812,7 +822,11 @@ function PageBar({
   onExport,
   onBack,
   onShowOnMap,
+  title,
+  meta,
 }: Props & {
+  title: React.ReactNode
+  meta?: React.ReactNode
   view: 'one' | 'all'
   picture: boolean
   canDraw: boolean
@@ -831,79 +845,84 @@ function PageBar({
         ]
       : endpointPieces(snapshot, request.start)
   return (
-    <header className="tp-bar" data-testid="trace-bar">
-      <div className="tp-crumbs">
-        <button type="button" className="tp-back" onClick={onBack}>
-          ← Back
-        </button>
-        <span className="sep" aria-hidden="true">
-          ›
-        </span>
-        <span className="here">Trace</span>
-      </div>
-      {!picture && request && (
-        <span className="tp-start" data-testid="trace-start">
-          <span className="chip muted">
-            {request.mode === 'distribution' ? 'Find AGG / BB' : 'Port to port'}
-          </span>
-          {start.length > 0 && (
-            <span>
-              <Pieces pieces={start} />
+    <PageHead
+      testId="trace-bar"
+      back={{ label: 'Back', onClick: onBack }}
+      crumbs={[{ pieces: [{ text: 'Trace' }] }]}
+      title={title}
+      meta={
+        <>
+          {!picture && request && (
+            <span className="tp-start" data-testid="trace-start">
+              <span className="chip muted">
+                {request.mode === 'distribution'
+                  ? 'Find AGG / BB'
+                  : 'Port to port'}
+              </span>
+              {start.length > 0 && (
+                <span>
+                  <Pieces pieces={start} />
+                </span>
+              )}
             </span>
           )}
-        </span>
-      )}
-      <span className="spacer" />
-      {canDraw && (
-        <div className="seg" role="group" aria-label="Show">
-          <button
-            type="button"
-            aria-pressed={view !== 'all' || !canStack}
-            onClick={() => traceSession.setPageView('one')}
-          >
-            One route
-          </button>
-          <button
-            type="button"
-            aria-pressed={view === 'all' && canStack}
-            disabled={!canStack}
-            onClick={() => traceSession.setPageView('all')}
-          >
-            All routes
-          </button>
-        </div>
-      )}
-      {!picture && canDraw && (
-        <button type="button" className="btn quiet" onClick={onShowOnMap}>
-          Show on map
-        </button>
-      )}
-      {canDraw && (
-        <>
-          <span className="sub">Export</span>
-          {(['png', 'pdf'] as const).map((format) => (
-            <button
-              key={format}
-              type="button"
-              className="btn"
-              disabled={exporting !== undefined}
-              title={
-                format === 'png'
-                  ? 'Download the drawing as a picture, with a header: start → end, Installed or the plan, the date'
-                  : 'Download one PDF page: the drawing and the walk'
-              }
-              onClick={() => onExport(format)}
-            >
-              {exporting === format ? 'Exporting…' : format.toUpperCase()}
-            </button>
-          ))}
+          {meta}
         </>
-      )}
-      {exportError && (
-        <span role="alert" className="inline-error">
-          {exportError}
-        </span>
-      )}
-    </header>
+      }
+      actions={
+        <>
+          {canDraw && (
+            <div className="seg" role="group" aria-label="Show">
+              <button
+                type="button"
+                aria-pressed={view !== 'all' || !canStack}
+                onClick={() => traceSession.setPageView('one')}
+              >
+                One route
+              </button>
+              <button
+                type="button"
+                aria-pressed={view === 'all' && canStack}
+                disabled={!canStack}
+                onClick={() => traceSession.setPageView('all')}
+              >
+                All routes
+              </button>
+            </div>
+          )}
+          {!picture && canDraw && (
+            <button type="button" className="btn quiet" onClick={onShowOnMap}>
+              Show on map
+            </button>
+          )}
+          {canDraw && (
+            <>
+              <span className="sub">Export</span>
+              {(['png', 'pdf'] as const).map((format) => (
+                <button
+                  key={format}
+                  type="button"
+                  className="btn"
+                  disabled={exporting !== undefined}
+                  title={
+                    format === 'png'
+                      ? 'Download the drawing as a picture, with a header: start → end, Installed or the plan, the date'
+                      : 'Download one PDF page: the drawing and the walk'
+                  }
+                  onClick={() => onExport(format)}
+                >
+                  {exporting === format ? 'Exporting…' : format.toUpperCase()}
+                </button>
+              ))}
+            </>
+          )}
+          {exportError && (
+            <span role="alert" className="inline-error">
+              {exportError}
+            </span>
+          )}
+        </>
+      }
+    />
   )
 }

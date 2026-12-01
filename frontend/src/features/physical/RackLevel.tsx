@@ -58,7 +58,6 @@ export default function RackLevel({
   onFullPage,
   onShowOnMap,
   onFixed,
-  onPrint,
   onMoveEquipment,
   onCreateEquipment,
   networkId,
@@ -85,7 +84,6 @@ export default function RackLevel({
   onFullPage: (endpointId: string) => void
   onShowOnMap: (equipmentId: string) => void
   onFixed: (message: string) => Promise<void>
-  onPrint: () => void
   /** The header's network: the add box starts on it when the rack's switches do not agree. */
   networkId?: string
   onManageNetworks: () => void
@@ -225,7 +223,6 @@ export default function RackLevel({
           keepBelow={keepBelow}
           onPick={pick}
           onOpen={onOpenEquipment}
-          onPrint={onPrint}
           onMoveEquipment={onMoveEquipment}
           onCreateEquipment={onCreateEquipment}
           picked={canEdit ? picked : undefined}

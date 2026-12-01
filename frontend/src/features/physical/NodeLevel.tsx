@@ -1,4 +1,3 @@
-import { Search } from 'lucide-react'
 import type { ReactNode } from 'react'
 import AddContainer from '../planning/AddContainer'
 import ContainerFoot from '../planning/ContainerFoot'
@@ -9,7 +8,6 @@ import { colorOf } from '../map/networkColors'
 import { DRAG_TYPE, dropInto, type DropHandlers } from './drops'
 import { previewUnitPx } from './cabinet'
 import type { RackPreview } from './explorerModel'
-import { plural } from './text'
 import Name from '../../shared/ui/Name'
 import Chip from '../../shared/ui/Chip'
 
@@ -18,12 +16,8 @@ export default function NodeLevel({
   canEdit,
   onMoveEquipment,
   onCreateEquipment,
-  nodeName,
-  total,
   previews,
   colors,
-  search,
-  onSearch,
   onOpen,
   onOpenEquipment,
   nodeId,
@@ -45,36 +39,14 @@ export default function NodeLevel({
   installed: boolean
   /** In a plan, a preview accepts the drops a free unit accepts, so equipment moves between racks of this node. */
   canEdit: boolean
-  nodeName: string
-  /** Racks the node has, before the search. */
-  total: number
   previews: RackPreview[]
   colors: ReadonlyMap<string, string>
-  search: string
-  onSearch: (text: string) => void
   onOpen: (rackId: string) => void
   /** A click on an equipment block opens its page rather than the rack. */
   onOpenEquipment: (equipmentId: string) => void
 }) {
   return (
     <div className="node-level">
-      <header className="node-level-head">
-        <h2>
-          <Name text={nodeName} />
-        </h2>
-        <span className="phys-counts">{plural(total, 'rack')}</span>
-        {total > 12 && (
-          <label className="rack-search">
-            <Search size={13} />
-            <input
-              aria-label="Search racks"
-              placeholder="Search racks and equipment…"
-              value={search}
-              onChange={(e) => onSearch(e.target.value)}
-            />
-          </label>
-        )}
-      </header>
       <div className="rack-grid">
         {previews.map((rack) => (
           <article

@@ -7,7 +7,7 @@ test.use({ viewport: { width: 1536, height: 864 } })
 const tp = (page: Page) => page.getByTestId('trace-page')
 const chip = (page: Page) => page.getByTestId('route-chip')
 const back = (page: Page) =>
-  tp(page).getByRole('button', { name: '← Back', exact: true })
+  tp(page).getByRole('button', { name: 'Back', exact: true })
 const lit = (page: Page) => page.locator('[data-on-route="true"]')
 
 async function findFromInspector(page: Page) {

@@ -22,44 +22,11 @@
   color: var(--ink-soft);
 }
 
-/* The bar: ← Back › Trace, what was traced, One route | All routes, Show on map, Export. */
-.tp-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
-  min-height: 44px;
-  padding: 6px 14px;
+.trace-page .page-head {
   border-bottom: 1px solid var(--rule);
 }
-.tp-bar .spacer {
-  flex: 1;
-}
-.tp-crumbs {
-  display: flex;
-  align-items: center;
-  gap: 2px 4px;
-  min-width: 0;
-  color: var(--ink-soft);
-}
-.tp-crumbs .tp-back {
-  border: 0;
-  background: none;
-  padding: 2px 6px;
-  border-radius: 4px;
-  color: var(--ink-soft);
-}
-.tp-crumbs .tp-back:hover {
-  background: var(--paper-sunk);
-  color: var(--ink);
-}
-.tp-crumbs .here {
-  color: var(--ink);
-  font-weight: 600;
-  font-size: var(--t-lg);
-  padding: 0 2px;
-}
 .tp-start {
+  margin-right: 12px;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -107,15 +74,6 @@
   display: grid;
   gap: 6px;
   justify-items: start;
-}
-.tp-title {
-  display: grid;
-  gap: 2px;
-}
-.tp-title h2 {
-  font-size: var(--t-xl);
-  font-weight: 600;
-  overflow-wrap: anywhere;
 }
 .tp-summary {
   display: flex;

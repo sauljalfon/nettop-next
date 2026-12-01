@@ -1,11 +1,5 @@
-import { ArrowLeft } from 'lucide-react'
-import {
-  Fragment,
-  useEffect,
-  useMemo,
-  useState,
-  useSyncExternalStore,
-} from 'react'
+import { Search } from 'lucide-react'
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import type { Route, Snapshot } from '../../shared/types'
 import {
   childCounts as countChildren,
@@ -45,8 +39,9 @@ import SiteCanvas from './SiteCanvas'
 import SitesGrid from './SitesGrid'
 import './physical.css'
 import Name from '../../shared/ui/Name'
+import { plural } from './text'
 import type { NewItem } from '../planning/boxModel'
-import { PlaceSep } from '../../shared/ui/PlacePath'
+import PageHead from '../../shared/ui/PageHead'
 import { setModelSession } from '../models/setModelSession'
 
 interface Props {
@@ -189,6 +184,7 @@ export default function PhysicalExplorer({
     ],
   )
   const rackId = location.rackId ?? ''
+  const rack = snapshot.racks.find((r) => r.id === rackId)
   const rackRows = useMemo(
     () =>
       location.level === 'rack' || location.level === 'equipment'
@@ -451,40 +447,66 @@ export default function PhysicalExplorer({
             </div>
           </>
         ) : (
-          <>
-            <div className="physical-nav">
-              <button
-                className="btn phys-back"
-                disabled={history.back.length === 0}
-                onClick={session.back}
-              >
-                <ArrowLeft size={13} aria-hidden />
-                Back
-              </button>
-              <nav aria-label="Breadcrumbs" className="crumbs">
-                {crumbs.map((c, i) => (
-                  <Fragment key={`${c.location.level}:${c.label}`}>
-                    {i > 0 && <PlaceSep className="crumb-sep" />}
-                    {i === crumbs.length - 1 ? (
-                      <strong aria-current="page">
-                        {i === 0 ? c.label : <Name text={c.label} />}
-                      </strong>
-                    ) : (
-                      <button
-                        className="crumb-link"
-                        onClick={() => session.navigate(c.location)}
-                      >
-                        {i === 0 ? c.label : <Name text={c.label} />}
-                      </button>
-                    )}
-                  </Fragment>
-                ))}
-              </nav>
-            </div>
-            <p className="scope-note" data-testid="scope-note">
-              {scopeNote(snapshot.networks, selectedNetwork)}
-            </p>
-          </>
+          <PageHead
+            back={{
+              label: 'Back',
+              onClick: session.back,
+              disabled: history.back.length === 0,
+            }}
+            crumbs={crumbs.map((c, i) => ({
+              pieces: i === 0 ? [{ text: c.label }] : [{ name: c.label }],
+              onClick:
+                i < crumbs.length - 1
+                  ? () => session.navigate(c.location)
+                  : undefined,
+            }))}
+            title={
+              crumbs.length === 1 ? (
+                crumbs[0].label
+              ) : (
+                <Name
+                  text={crumbs[crumbs.length - 1].label}
+                  className="name-cut"
+                />
+              )
+            }
+            meta={
+              <>
+                {location.level === 'node' && (
+                  <>
+                    {plural(previews.length, 'rack')} {' · '}
+                  </>
+                )}
+                {location.level === 'rack' && rack && (
+                  <>{rack.units}U · front elevation · </>
+                )}
+                <span data-testid="scope-note">
+                  {scopeNote(snapshot.networks, selectedNetwork)}
+                </span>
+              </>
+            }
+            actions={
+              location.level === 'node' ? (
+                previews.length > 12 && (
+                  <label className="rack-search">
+                    <Search size={13} />
+                    <input
+                      aria-label="Search racks"
+                      placeholder="Search racks and equipment…"
+                      value={text}
+                      onChange={(e) =>
+                        setSearch({ node: nodeId, text: e.target.value })
+                      }
+                    />
+                  </label>
+                )
+              ) : location.level === 'rack' ? (
+                <button className="btn" onClick={() => setSheet('rack')}>
+                  Print sheet
+                </button>
+              ) : undefined
+            }
+          />
         )}
       </div>
       <div className="physical-body">
@@ -537,12 +559,8 @@ export default function PhysicalExplorer({
             canEdit={canEdit}
             onMoveEquipment={onMoveEquipment}
             onCreateEquipment={onCreateEquipment}
-            nodeName={index.nodes.get(nodeId)?.name ?? ''}
-            total={previews.length}
             previews={shown}
             colors={colors}
-            search={text}
-            onSearch={(t) => setSearch({ node: nodeId, text: t })}
             onOpen={(rackId) => go({ rackId })}
             onOpenEquipment={openEquipment}
           />
@@ -570,7 +588,6 @@ export default function PhysicalExplorer({
             onFullPage={onFullPage}
             onShowOnMap={onShowOnMap}
             onFixed={onFixed}
-            onPrint={() => setSheet('rack')}
             onMoveEquipment={onMoveEquipment}
             onCreateEquipment={onCreateEquipment}
             networkId={networkId}

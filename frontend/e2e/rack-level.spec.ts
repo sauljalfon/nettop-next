@@ -132,14 +132,14 @@ test('D50-10 a tall rack never pushes the path card out of the window: the cabin
   const rack = (
     await command(request, id, {
       type: 'add_rack',
-      rack: { nodeId: 'node-main-distribution', name: 'Tall R44', units: 44 },
+      rack: { nodeId: 'node-main-distribution', name: 'Tall R52', units: 52 },
     })
   ).racks.at(-1)
-  // Eleven 4U HDFs of 12 rows fill the 44U rack: HDF-T01 at U1 ... HDF-T11 at U41 (the top one).
+  // Thirteen 4U HDFs of 12 rows fill the 52U rack (under the page heading 44U no longer needs a scroll): HDF-T01 at U1 ... HDF-T13 at U49 (the top one).
   await command(request, id, {
     type: 'batch',
     batch: {
-      commands: Array.from({ length: 11 }, (_, i) => ({
+      commands: Array.from({ length: 13 }, (_, i) => ({
         type: 'add_hdf',
         hdf: {
           name: `HDF-T${String(i + 1).padStart(2, '0')}`,
@@ -162,25 +162,25 @@ test('D50-10 a tall rack never pushes the path card out of the window: the cabin
   // Cable the top HDF's first jack both ways, so the path card is the tall one (plates, not one line).
   await command(request, id, {
     type: 'add_cable',
-    cable: { a: 'edge-17:p5', b: jackOf('HDF-T11', 'front') },
+    cable: { a: 'edge-17:p5', b: jackOf('HDF-T13', 'front') },
   })
   await command(request, id, {
     type: 'add_cable',
-    cable: { a: jackOf('HDF-T11', 'rear'), b: 'agg-03:p2' },
+    cable: { a: jackOf('HDF-T13', 'rear'), b: 'agg-03:p2' },
   })
-  const top = idOf('HDF-T11')
+  const top = idOf('HDF-T13')
   const bottom = idOf('HDF-T01')
 
   await page.setViewportSize({ width: 1536, height: 864 })
   await page.goto(`/?plan=${id}`)
   await fitted(page)
-  await openRackInPhysical(page, 'Main Campus', 'Main Distribution', 'Tall R44')
+  await openRackInPhysical(page, 'Main Campus', 'Main Distribution', 'Tall R52')
   await expect(level(page)).toHaveAttribute('data-physical-level', 'rack')
   const chosen = page.getByTestId('rack-chosen')
   await block(page, top).click()
   await expect(chosen).toHaveAttribute('data-equipment-id', top)
   await chosen
-    .locator(`[data-endpoint-id="${jackOf('HDF-T11', 'front')}"]`)
+    .locator(`[data-endpoint-id="${jackOf('HDF-T13', 'front')}"]`)
     .click()
   const pathCard = page.getByTestId('path-bar')
   await expect(pathCard.getByTestId('path-plate').first()).toBeVisible()

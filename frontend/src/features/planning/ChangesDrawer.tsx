@@ -99,7 +99,6 @@ export default function ChangesDrawer({
       {picker}
       <div className="changes" data-testid="draft-summary">
         <div className="head">
-          <span className="section-label">Changes in this draft</span>
           <span className="hint">{plural(lines.length, 'change')}</span>
         </div>
         <ChangeList

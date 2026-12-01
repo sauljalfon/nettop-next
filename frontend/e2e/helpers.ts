@@ -119,7 +119,7 @@ export async function oneRoute(page: Page) {
 export async function leaveTrace(page: Page) {
   await page
     .getByTestId('trace-page')
-    .getByRole('button', { name: '← Back', exact: true })
+    .getByRole('button', { name: 'Back', exact: true })
     .click()
   await expect(page.getByTestId('trace-page')).toHaveCount(0)
 }

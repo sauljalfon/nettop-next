@@ -38,13 +38,25 @@ test.beforeEach(async ({ page }) => {
   await fitted(page)
 })
 
-test('EP-01 one bar: Back, the breadcrumb and the controls on one line, no strip, no card header', async ({
+test('EP-01 one heading: Back and the breadcrumb on one line above the title, the controls on the title’s line, no strip, no card header', async ({
   page,
 }) => {
   await openHdf01(page)
-  const controls = [
+  const crumbLine = [
     page.getByRole('button', { name: 'Back', exact: true }),
     page.getByRole('navigation', { name: 'Breadcrumbs' }),
+  ]
+  const crumbYs = []
+  for (const c of crumbLine) {
+    await expect(bar(page).locator(c)).toBeVisible()
+    crumbYs.push(Math.round(await centreY(c)))
+  }
+  expect(Math.max(...crumbYs) - Math.min(...crumbYs)).toBeLessThanOrEqual(2)
+  expect(crumbYs[0]).toBeLessThan(
+    Math.round(await centreY(bar(page).getByRole('heading', { level: 1 }))),
+  )
+  const controls = [
+    page.locator('h1.page-title'),
     page.getByRole('group', { name: 'Side' }),
     page.getByRole('group', { name: 'Numbers' }),
     page.getByRole('button', { name: 'Open in inventory' }),
@@ -52,7 +64,7 @@ test('EP-01 one bar: Back, the breadcrumb and the controls on one line, no strip
   ]
   const ys = []
   for (const c of controls) {
-    await expect(bar(page).locator(c)).toBeVisible()
+    await expect(c).toBeVisible()
     ys.push(Math.round(await centreY(c)))
   }
   expect(Math.max(...ys) - Math.min(...ys)).toBeLessThanOrEqual(2)
@@ -190,12 +202,12 @@ test('EP-04 the bar fits at 1280×720 with a long Hebrew name', async ({
     ys.push(Math.round(box.y + box.height / 2))
   }
   expect(Math.max(...ys) - Math.min(...ys)).toBeLessThanOrEqual(2)
-  // The bar is one line high.
+  // The heading is two lines high: the crumbs, then the title with the controls.
   const barBox = (await bar(page).boundingBox())!
-  expect(barBox.height).toBeLessThan(60)
+  expect(barBox.height).toBeLessThan(100)
   // The name of this page gives way last, and a Hebrew name is cut at its end, keeping its start.
   const name = await bar(page)
-    .locator('[aria-current="page"] bdi')
+    .locator('h1 bdi')
     .evaluate((e) => ({
       shown: e.clientWidth / e.scrollWidth,
       direction: getComputedStyle(e).direction,

@@ -90,7 +90,7 @@ test('POL-32 a trace that fails shows its error on the Trace page, once, and not
   await expect(page.locator('.map-results')).toHaveCount(0)
   await expect(page.locator('.flow-surface').getByRole('alert')).toHaveCount(0)
   // Back leaves nothing on the map, and the dock is as it was: the Node tab.
-  await tracePage.getByRole('button', { name: '← Back', exact: true }).click()
+  await tracePage.getByRole('button', { name: 'Back', exact: true }).click()
   await expect(page.getByRole('alert')).toHaveCount(0)
   await expect(
     page
