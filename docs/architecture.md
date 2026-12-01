@@ -87,7 +87,8 @@ A result carries the context (Installed or a plan), the traced revision, start a
   - **Direct fixes:** names and detail fields of installed objects, each changed field written to the change log; the topology revision never moves, so drafts stay valid. Never topology fields.
 - **A plan** is a revisioned overlay on a known installed base revision: container additions, equipment additions, placements (IDs only), removals, cable additions, detail updates and renames of what the plan adds. `Apply(base, plan)` builds the proposed topology without touching the base and validates it with the same rules as Installed. `Check` lists every change that does not apply, keyed `<kind>:<id>`.
 - **Changes are explicit and reversible inside a draft:** each change can be removed (`remove_change`, with its dependents), also on a stale draft. A draft behind Installed is never rebased automatically: Update draft moves it or lists the conflicts.
-- **A recorded plan** is read-only and keeps its labels (names) and the objects it changed, for History.
+- **A draft can be deleted** (D52), current or stale, with everything it holds, in one transaction; Installed, its revision and other drafts never change.
+- **A recorded plan** is read-only, is never deleted, and keeps its labels (names) and the objects it changed, for History.
 - **IDs are stable** from proposal to installation; removing something a plan added deletes the addition.
 - **Layout is presentation:** map card positions, the viewport, the site screen's node positions and the Trace page's frames and zoom are separate from placement and from plans. An unplaced canvas preview is local and untraceable. Layout undo and plan undo are different things; layout undo never reverses an installation.
 

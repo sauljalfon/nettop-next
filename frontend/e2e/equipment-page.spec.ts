@@ -1,6 +1,13 @@
 import { expect, test, type Page } from './fixtures'
 import { fitted, openRackInPhysical } from './helpers'
-import { command, newPlan, planWith32RowHdf } from './plan-api'
+import {
+  addRoom,
+  addSwitch,
+  command,
+  newPlan,
+  planWith32RowHdf,
+  unique,
+} from './plan-api'
 
 // Workbench part 2, task 1: the equipment page's bar, details line and ⋯ menu.
 test.use({ viewport: { width: 1536, height: 864 } })
@@ -855,4 +862,33 @@ test('EP-21 (D50) it sits in the side column beside the face, above the jack’s
   expect(sideways.page).toBeLessThanOrEqual(1)
   expect(sideways.doc).toBeLessThanOrEqual(0)
   await page.screenshot({ path: 'test-results/connects/hdf-01-1280.png' })
+})
+
+test('EP-22 (D50, A1) a long name never stops the face fitting its card when the dock opens', async ({
+  page,
+  request,
+}) => {
+  const name = 'מתג-גישה-קומה-שלישית-חדר-שרתים-מזרחי-מספר-שבע'
+  const plan = await newPlan(request, unique('EP-22'))
+  const room = await addRoom(request, plan, 'EP22')
+  await addSwitch(request, plan, room.rackId, name, 10, 24)
+  await page.goto(`/?plan=${plan}`)
+  await fitted(page)
+  await openRackInPhysical(page, 'EP22 Site', 'EP22 Hall', 'EP22 R1')
+  await page.locator('.rack-block', { hasText: 'מתג-גישה' }).dblclick()
+  const card = page.locator('.work-face')
+  const plate = card.locator('.faceplate')
+  await expect(plate).toBeVisible()
+  await page
+    .getByRole('button', { name: 'Open inspector', exact: true })
+    .click()
+  await expect
+    .poll(async () => {
+      const c = (await card.boundingBox())!
+      const p = (await plate.boundingBox())!
+      return p.x + p.width <= c.x + c.width + 1
+    })
+    .toBe(true)
+  // The name still reads, truncated inside the plate's head.
+  await expect(plate.locator('.plate-name')).toBeVisible()
 })

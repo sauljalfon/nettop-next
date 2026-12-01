@@ -209,7 +209,7 @@ D50; [plan](history/plans/2026-11-25-physical-space.md).
 | D50-07 | Browser: at 1920×1080 Rack Core 01 is at most 250px wide with every unit in view, a free run is one row; a click on AGG-03 shows its face beside the rack and the level stays the rack; Open page and a double-click open its page; the chosen unit is kept per rack | `rack-level`, `physicalSession.test.ts`, `cabinet.test.ts` |
 | D50-08 | Browser: a jack chosen beside the rack draws the path card under the rack and the device | `rack-level` |
 | D50-09 | Browser: in a plan every free unit is its own drop target; the drop specs still pass | `rack-level`, `placement`, `rack` |
-| D50-10 | Browser: at 1536×864 a 44U rack of eleven 12-row HDFs with a cabled jack chosen: the page does not scroll, the path card is in the window under the rack, the rack scrolls inside itself and keeps the chosen unit (top, then bottom) in view | `rack-level`, `faceplates` (RK-01) |
+| D50-10 | Browser: at 1536×864 a 52U rack of thirteen 12-row HDFs with a cabled jack chosen: the page does not scroll, the path card is in the window under the rack, the rack scrolls inside itself and keeps the chosen unit (top, then bottom) in view | `rack-level`, `faceplates` (RK-01) |
 
 ## Switch models and adding devices (2026-11-26)
 
@@ -225,6 +225,24 @@ D51; [plan](plans/2026-11-25-switch-models.md).
 | D51-05 | Browser: pick a 12-position panel and an HDF of 12 rows and 4U by clicking, then a unit | `add-box` |
 | D51-06 | Browser: How many beyond the free units is refused in words with Add disabled; a model deleted while the box is open says "This model is gone." | `add-box` |
 | D51-07 | Browser: a long Hebrew model name in the library card is isolated and cut at the end | `add-box` |
+
+## The frame on the left, A1 (2026-12-01)
+
+D52; [plan](plans/2026-11-26-frame-left.md).
+
+| ID | Scenario | Where it runs |
+| --- | --- | --- |
+| D52-00 | The pure parts: `PageHead` (crumbs as pieces, the current one `aria-current`, one `h1`), the cable card's rows, no default unit on a rack (`chosenUnit`, `clearUnit`, opening a rack forgets its unit, Back keeps it), Inventory's `openCable`, the Delete draft sentence, `deletePlan`; the server deletes a draft with its rows, refuses a recorded plan (409) and an unknown one (404), and deletes a stale draft | Vitest `PageHead`, `cableRows`, `physicalSession`, `inventorySession`, `draftLost`, `api`; Go `persistence`, `httpapi` (`TestDP01`–`TestDP07`) |
+| D52-01 | Browser: at 1536×864 with the dock open the tree, the rack level with a chosen unit and the equipment page have no sideways scroll and the path card is in the window | `frame` |
+| D52-02 | Browser: the add box and an Inventory row menu opened beside the open dock lie inside the page | `frame` |
+| D52-03 | Browser: Changes on the rail is hidden in Installed, shows the count in a plan and opens the stale changes in a stale draft | `frame`, `changes.recording` (D52-03b) |
+| D52-04 | Browser: the sites grid, a site, a node, a rack, an equipment page, Inventory, the Trace page and the models page each have one heading: the breadcrumb above one `h1`, actions on the right, the same size and left edge | `frame` |
+| D52-05 | Browser: the path card and the Trace drawing show no cable IDs; a cable line opens its card (network, both ends), Go to cable opens Inventory's Cables with that cable, Esc closes it and returns focus | `frame` |
+| D52-06 | Browser: a click on EDGE-17's block in a node's mini rack opens Rack A03 with EDGE-17 chosen; in a plan the block still drags to another rack | `frame` |
+| D52-07 | Browser: on the site screen a click on a node card opens its racks, a 3px drag too; a 10px drag moves it and saves once; no Open racks button | `frame` |
+| D52-08 | Browser: a draft with two changes is deleted from its Changes panel (Esc first keeps it) and returns to Installed; a one-change draft is deleted from Installed's draft list; both answer 404 after; recorded plans have no Delete draft | `frame` |
+| D52-09 | Browser: a rack opens as the rack only (wider, no unit, no path card); a click on a unit shows it with the path card, Esc or empty space hides it, Back from its page shows it chosen again; in a plan free units stay drop targets and the box opens | `frame` |
+| D52-10 | Browser: at 1536×864 a switch with a long Hebrew name keeps its face inside its card when the dock opens on its page (the plate's head never sets the plate's width) | `equipment-page` (EP-22) |
 
 ## One conceptual view (2026-10-30)
 

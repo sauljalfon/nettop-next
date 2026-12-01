@@ -1503,6 +1503,12 @@
 .faceplate[data-fit][data-kind='hdf'] {
   display: block;
 }
+/* The head never sets the plate's width (a long name would stop it scaling with
+   the jack, so the fit could not measure it): it takes the jacks' width and the
+   name truncates inside it. */
+.faceplate[data-fit] .plate-head {
+  contain: inline-size;
+}
 .faceplate[data-fit] .plate-ports {
   grid-auto-columns: var(--j);
   grid-template-rows: repeat(2, var(--j));
