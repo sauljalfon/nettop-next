@@ -212,6 +212,7 @@ button.pn:hover {
   white-space: nowrap;
 }
 .pcell.link {
+  --line-top: calc(18px + var(--jack-y));
   position: relative;
   min-width: 66px;
   padding: 0 6px;
@@ -228,27 +229,6 @@ button.pn:hover {
 }
 .pcell.link[data-proposed='true'] .cable-line {
   border-top: 3px dashed var(--proposed);
-}
-.pcell.link .cable-id {
-  position: relative;
-  grid-row: 2;
-  align-self: start;
-  margin-top: calc(var(--jack-y) - 24px);
-  max-width: 160px;
-  overflow: hidden;
-  padding: 1px 5px;
-  border: 1px solid var(--rule);
-  border-radius: 3px;
-  background: var(--paper);
-  font: var(--t-min) / 1.3 var(--mono);
-  color: var(--ink-soft);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.pcell.link[data-proposed='true'] .cable-id {
-  border-style: dashed;
-  border-color: var(--proposed);
-  color: var(--proposed);
 }
 .pcell.stub {
   padding: 0 4px;
@@ -333,6 +313,7 @@ button.pn:hover {
   white-space: nowrap;
 }
 .pathbar .pcell.link {
+  --line-top: calc(var(--rack-h) + var(--jack-y));
   flex: 1 1 0; /* the cables take the width the plates leave */
   min-width: calc(var(--pj) * 2.7);
   padding: 0 2px;
@@ -361,18 +342,78 @@ button.pn:hover {
 .pathbar .pcell.link[data-proposed='true'] .cable-line::after {
   background: var(--proposed);
 }
-.pathbar .pcell.link .cable-id {
-  position: absolute;
-  left: 50%;
-  bottom: calc(100% - var(--rack-h) - var(--jack-y) + var(--pj) * 0.3);
-  grid-row: auto;
-  margin: 0;
-  max-width: 100%;
-  padding: 1px 3px;
-  transform: translateX(-50%);
-  font-size: max(var(--t-min), calc(var(--pj) * 0.26));
-}
-.pathbar .pcell.stub span:last-child {
+.pathbar .pathbar .pcell.stub span:last-child {
   margin-top: calc(var(--jack-y) - 9px);
   font-size: var(--fs);
+}
+
+/* The cable line is a button over the line: it opens the cable's card (D52). */
+.pcell.link .cable-hit {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--line-top);
+  height: 22px;
+  margin-top: -11px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: var(--r-control);
+  cursor: pointer;
+}
+.pcell.link .cable-hit:hover,
+.pcell.link .cable-hit[aria-expanded='true'] {
+  background: var(--paper-sunk);
+  opacity: 0.6;
+}
+.pcell.link .cable-hit:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+
+/* The cable card: beside its line, in the page. */
+.cable-card {
+  position: fixed;
+  z-index: 85;
+  display: grid;
+  gap: 8px;
+  width: 280px;
+  max-width: calc(100vw - 16px);
+  padding: 12px;
+  font-size: var(--t-sm);
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-drawer);
+  box-shadow: var(--shadow-pop);
+}
+.cable-card h3 {
+  font-size: var(--t-md);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.cable-card .cable-id-line {
+  margin-top: -6px;
+  font: var(--t-xs) / 1.3 var(--mono);
+  color: var(--ink-soft);
+}
+.cable-card dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 12px;
+  margin: 0;
+}
+.cable-card .cable-end {
+  display: contents;
+}
+.cable-card dt {
+  color: var(--ink-soft);
+}
+.cable-card dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.cable-card .btn {
+  justify-self: start;
 }

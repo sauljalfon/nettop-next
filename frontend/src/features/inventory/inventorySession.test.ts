@@ -82,6 +82,22 @@ describe('inventorySession', () => {
     expect(snap.lists.ports.page).toBe(1)
   })
 
+  it('D52 openCable shows the Cables list with only that cable, selected, and the other lists untouched', () => {
+    const s = createInventorySession()
+    s.setList('cables')
+    s.setSearch('old')
+    s.setHeaderNetwork('A')
+    s.setList('ports')
+    s.setSearch('keep')
+    s.openCable('cable-a02')
+    const snap = s.getSnapshot()
+    expect(snap.list).toBe('cables')
+    expect(snap.lists.cables.filters).toEqual({ id: ['cable-a02'] })
+    expect(snap.lists.cables.search).toBe('')
+    expect([...snap.lists.cables.selected]).toEqual(['cable-a02'])
+    expect(snap.lists.ports.search).toBe('keep')
+  })
+
   describe('the header network (D37)', () => {
     it('sets and clears the net filter of the current list', () => {
       const s = createInventorySession()

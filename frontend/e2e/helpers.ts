@@ -205,6 +205,19 @@ export async function openPlaceFromExplore(page: Page, name: string) {
   await page.getByRole('button', { name: `Open ${name} in Physical` }).click()
 }
 
+/** A node card's name on the site screen: a click on the card opens its racks (D52). */
+export const nodeCardName = (page: Page, name: string) =>
+  page.locator('.node-card .node-name').filter({
+    hasText: new RegExp(
+      `^\\s*${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`,
+    ),
+  })
+
+/** Opens a node's racks from the site screen by clicking its card. */
+export async function openNodeRacks(page: Page, name: string) {
+  await nodeCardName(page, name).click()
+}
+
 /**
  * Opens a rack in Physical from wherever the explorer is: the Physical switch,
  * the Sites breadcrumb, then site, node and rack. Names are the displayed ones.
@@ -221,9 +234,7 @@ export async function openRackInPhysical(
     .getByRole('button', { name: 'Sites', exact: true })
   if (await sites.count()) await sites.click()
   await page.getByRole('button', { name: `Open ${site}`, exact: true }).click()
-  await page
-    .getByRole('button', { name: `Open racks of ${node}`, exact: true })
-    .click()
+  await openNodeRacks(page, `${node}`)
   // The corner of the mini rack: its centre can lie on an equipment block, which opens that equipment instead.
   await page
     .getByRole('button', { name: `Open ${rack}`, exact: true })
@@ -254,7 +265,14 @@ export const pathNear = (page: Page, side: 'left' | 'right') =>
         ? cells.slice(Math.max(0, at - 2), at)
         : cells.slice(at, at + 3)
     return {
-      text: picked.map((c) => c.textContent ?? '').join(' | '),
+      // A cable line has no ID text (D52): its button's label names it.
+      text: picked
+        .map(
+          (c) =>
+            (c.textContent ?? '') +
+            (c.querySelector('.cable-hit')?.getAttribute('aria-label') ?? ''),
+        )
+        .join(' | '),
       places: picked
         .map(
           (c) =>

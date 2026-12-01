@@ -513,9 +513,7 @@ test('VP-05 Physical: the site canvas, Rack A03 and HDF-01 have no text under 11
   await page
     .getByRole('button', { name: 'Open Main Campus', exact: true })
     .click()
-  await expect(
-    page.getByRole('button', { name: /^Open racks of / }).first(),
-  ).toBeVisible()
+  await expect(page.locator('.node-card .node-name').first()).toBeVisible()
   expect(await smallText(page), 'site canvas').toEqual([])
 
   await openRackInPhysical(page, 'Main Campus', 'Building A', 'Rack A03')

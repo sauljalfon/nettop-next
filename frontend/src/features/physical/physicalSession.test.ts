@@ -116,7 +116,6 @@ describe('D50 the rack level keeps its chosen unit and jack per rack, session-on
     { kind: 'equipment' as const, equipmentId: 'agg-03' },
     { kind: 'equipment' as const, equipmentId: 'hdf-02' },
   ]
-  const ports = (id: string) => id !== 'rack-item'
 
   it('starts empty and notifies when a unit is chosen', () => {
     const s = createPhysicalSession()
@@ -148,25 +147,50 @@ describe('D50 the rack level keeps its chosen unit and jack per rack, session-on
     expect(s.rackView('r1')).toEqual({ equipmentId: 'hdf-02' })
   })
 
-  it('the default is the topmost equipment with ports; a choice that left the rack falls back', () => {
-    expect(chosenUnit({}, rows, ports)).toBe('agg-03')
-    expect(chosenUnit({ equipmentId: 'hdf-02' }, rows, ports)).toBe('hdf-02')
-    expect(chosenUnit({ equipmentId: 'rack-item' }, rows, ports)).toBe(
-      'rack-item',
-    )
-    expect(chosenUnit({ equipmentId: 'gone' }, rows, ports)).toBe('agg-03')
-    expect(
-      chosenUnit({}, [{ kind: 'free' as const, unit: 1 }], ports),
-    ).toBeUndefined()
+  it('D52 no unit is chosen unless one was clicked; a choice that left the rack is none', () => {
+    expect(chosenUnit({}, rows)).toBeUndefined()
+    expect(chosenUnit({ equipmentId: 'hdf-02' }, rows)).toBe('hdf-02')
+    // A rack item can be chosen (it shows "No ports").
+    expect(chosenUnit({ equipmentId: 'rack-item' }, rows)).toBe('rack-item')
+    expect(chosenUnit({ equipmentId: 'gone' }, rows)).toBeUndefined()
+    expect(chosenUnit({}, [{ kind: 'free' as const, unit: 1 }])).toBeUndefined()
   })
 
-  it('a rack with only a rack item defaults to nothing', () => {
-    expect(
-      chosenUnit(
-        {},
-        [{ kind: 'equipment' as const, equipmentId: 'rack-item' }],
-        ports,
-      ),
-    ).toBeUndefined()
+  it('D52 a click on empty space or Esc clears the unit and its jack', () => {
+    const s = createPhysicalSession()
+    const listener = vi.fn()
+    s.chooseUnit('r1', 'agg-03')
+    s.selectJack('r1', 'agg-03:p1')
+    s.subscribe(listener)
+    s.clearUnit('r1')
+    expect(s.rackView('r1')).toEqual({})
+    expect(listener).toHaveBeenCalledTimes(1)
+    s.clearUnit('r1') // nothing to clear: no notification
+    s.clearUnit('never-seen')
+    expect(listener).toHaveBeenCalledTimes(1)
+  })
+
+  it('D52 opening a rack by navigating shows only the rack; Back keeps the unit', () => {
+    const s = createPhysicalSession()
+    const rack: PhysicalLocation = {
+      level: 'rack',
+      siteId: 'site-main',
+      nodeId: 'node-sm',
+      rackId: 'r1',
+    }
+    const page: PhysicalLocation = {
+      ...rack,
+      level: 'equipment',
+      equipmentId: 'agg-03',
+    }
+    s.chooseUnit('r1', 'agg-03')
+    s.navigate(rack) // a breadcrumb, Explore or a search
+    expect(s.rackView('r1')).toEqual({})
+    // The node level's block click: navigate, then choose.
+    s.chooseUnit('r1', 'agg-03')
+    s.navigate(page)
+    s.back()
+    expect(s.location()).toEqual(rack)
+    expect(s.rackView('r1')).toEqual({ equipmentId: 'agg-03' })
   })
 })

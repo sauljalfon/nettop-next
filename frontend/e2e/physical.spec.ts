@@ -7,6 +7,7 @@ import {
   oneRoute,
   traceRoutes,
   openInspector,
+  openNodeRacks,
 } from './helpers'
 
 // The explorer writes its state on its root, so these specs assert the model
@@ -156,9 +157,7 @@ test('F03 a node shows only its own racks, and the route marks the racks it uses
   await traceAgg03(page)
   await physical(page).click()
   await openMainCampus(page)
-  await page
-    .getByRole('button', { name: 'Open racks of Main Distribution' })
-    .click()
+  await openNodeRacks(page, 'Main Distribution')
   await expectMark(page, 'data-physical-level', 'node')
   await expectMark(
     page,
@@ -198,9 +197,7 @@ test('F11 breadcrumbs and Back restore the previous location, with no modal stac
 }) => {
   await toPhysical(page)
   await openMainCampus(page)
-  await page
-    .getByRole('button', { name: 'Open racks of Main Distribution' })
-    .click()
+  await openNodeRacks(page, 'Main Distribution')
   await expectMark(page, 'data-history-depth', '2')
   const crumbs = page.getByRole('navigation', { name: 'Breadcrumbs' })
   await expect(crumbs).toContainText('Sites')
@@ -295,7 +292,7 @@ test('PHY-05 the scope note names the network and other networks stay visible bu
     page.locator('[data-testid="site-card"][data-site-id="site-dr"]'),
   ).toContainText('Network B · 2 active')
   await page.getByRole('button', { name: 'Open DR Site' }).click()
-  await page.getByRole('button', { name: 'Open racks of DR Access' }).click()
+  await openNodeRacks(page, 'DR Access')
   const rack = page.locator(
     '[data-testid="rack-preview"][data-rack-id="rack-dr01"]',
   )

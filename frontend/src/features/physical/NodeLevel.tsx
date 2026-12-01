@@ -42,7 +42,7 @@ export default function NodeLevel({
   previews: RackPreview[]
   colors: ReadonlyMap<string, string>
   onOpen: (rackId: string) => void
-  /** A click on an equipment block opens its page rather than the rack. */
+  /** A click on an equipment block opens its rack with that unit chosen (D52), not its page. */
   onOpenEquipment: (equipmentId: string) => void
 }) {
   return (

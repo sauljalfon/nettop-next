@@ -231,9 +231,6 @@
   font-size: var(--t-lg);
   font-weight: 600;
 }
-.open-racks {
-  margin-top: 4px;
-}
 .react-flow__handle.center-handle {
   top: 50%;
   left: 50%;
@@ -1639,6 +1636,11 @@
   grid-template-columns: var(--rack-w) minmax(0, 1fr);
   gap: var(--work-gap) 18px;
   align-items: start;
+}
+.rack-work.only {
+  --rack-w: var(--rack-w-only);
+  grid-template-columns: var(--rack-w);
+  justify-content: center;
 }
 .rack-work > .path-slot {
   grid-column: 1 / -1;

@@ -1,11 +1,12 @@
 import {
+  useEffect,
+  type MouseEvent,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
   useSyncExternalStore,
 } from 'react'
-import { hasPorts } from '../../shared/equipment'
 import type { Snapshot } from '../../shared/types'
 import Name from '../../shared/ui/Name'
 import type { SnapshotIndex } from '../map/snapshotIndex'
@@ -33,10 +34,12 @@ import RackElevation from './RackElevation'
 const WORK_GAP = 14
 
 /**
- * The rack level (D50): the slim rack, the chosen unit beside it (its head and
+ * The rack level (D50, D52): the rack alone, centred and wide, until a unit is
+ * clicked; then the slim rack, that unit beside it (its head and
  * `EquipmentWork`: the face and the side column), and the path card across
- * both. A click on a unit chooses it, a double-click or Open page opens its
- * page. The chosen unit and its jack are the session's, per rack.
+ * both. A click on the rack's empty space or Esc shows the rack alone again; a
+ * double-click or Open page opens the unit's page. The chosen unit and its jack
+ * are the session's, per rack.
  */
 export default function RackLevel({
   snapshot,
@@ -93,10 +96,7 @@ export default function RackLevel({
   const view = useSyncExternalStore(session.subscribe, () =>
     session.rackView(rackId),
   )
-  const chosenId = chosenUnit(view, rows, (id) => {
-    const e = index.equipment.get(id)
-    return !!e && hasPorts(e)
-  })
+  const chosenId = chosenUnit(view, rows)
   const marked = useMemo(
     () =>
       rows.map((r) =>
@@ -181,6 +181,47 @@ export default function RackLevel({
   const { picked, box } = useAddSession()
   const [preview, setPreview] = useState<ReadonlySet<number>>()
   const pick = (id: string) => session.chooseUnit(rackId, id)
+  // The first click of a double-click on a unit of the rack alone moves the rack
+  // aside (the unit appears beside it), so the second click lands off the block.
+  // It still counts when it follows at the same spot: it opens the unit's page.
+  const lastPick = useRef<{ id: string; x: number; y: number; t: number }>(null)
+  const secondClick = (event: MouseEvent<HTMLElement>) => {
+    const hit = event.target as Element
+    const block = hit.closest<HTMLElement>('.rack-block')
+    const last = lastPick.current
+    if (block) {
+      lastPick.current = {
+        id: block.dataset.equipmentId ?? '',
+        x: event.clientX,
+        y: event.clientY,
+        t: event.timeStamp,
+      }
+      return
+    }
+    lastPick.current = null
+    if (
+      event.detail === 2 &&
+      last &&
+      event.timeStamp - last.t < 700 &&
+      Math.hypot(event.clientX - last.x, event.clientY - last.y) <= 6 &&
+      last.id === chosenId
+    ) {
+      // Whatever now lies under the pointer (the unit's column) was not meant.
+      event.preventDefault()
+      event.stopPropagation()
+      onOpenEquipment(last.id)
+    }
+  }
+  // Esc, unless something inside (an open box, a jack's card) already used it.
+  useEffect(() => {
+    if (!chosenId) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented)
+        session.clearUnit(rackId)
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [chosenId, session, rackId])
   const selectJack = (id: string) => {
     if (!chosenId) return
     session.chooseUnit(rackId, chosenId)
@@ -211,8 +252,22 @@ export default function RackLevel({
   const keepBelow = face ? pathH + WORK_GAP : 0
 
   return (
-    <div className="rack-screen">
-      <div className="rack-work">
+    <div
+      className="rack-screen"
+      onClickCapture={secondClick}
+      onClick={(event) => {
+        // Empty space (not a unit, the unit's column, the path card or the box) shows the rack alone.
+        const hit = event.target as Element
+        if (
+          chosenId &&
+          !hit.closest(
+            '.rack-block, .rack-pick, .path-slot, .add-box, .rack-slot.free[data-drop-target="true"], .rack-hint, button, a, input, select, textarea',
+          )
+        )
+          session.clearUnit(rackId)
+      }}
+    >
+      <div className={`rack-work${chosenId ? '' : ' only'}`}>
         <RackElevation
           compact
           snapshot={snapshot}
@@ -228,12 +283,12 @@ export default function RackLevel({
           picked={canEdit ? picked : undefined}
           preview={box?.rackId === rackId ? preview : undefined}
         />
-        <div
-          className="rack-pick"
-          data-testid="rack-chosen"
-          data-equipment-id={chosenId ?? ''}
-        >
-          {equipment ? (
+        {equipment && (
+          <div
+            className="rack-pick"
+            data-testid="rack-chosen"
+            data-equipment-id={chosenId ?? ''}
+          >
             <>
               <header className="rack-pick-head">
                 <h2>
@@ -282,12 +337,8 @@ export default function RackLevel({
                 </p>
               )}
             </>
-          ) : (
-            <p className="muted" data-testid="rack-empty">
-              No equipment with ports in this rack.
-            </p>
-          )}
-        </div>
+          </div>
+        )}
         {face && (
           <div className="path-slot" ref={slot}>
             <PathBar

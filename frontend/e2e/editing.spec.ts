@@ -4,6 +4,7 @@ import {
   fitted,
   openEquipmentPage,
   openRackInPhysical,
+  openNodeRacks,
 } from './helpers'
 import {
   addBox,
@@ -263,7 +264,7 @@ test('ED-10 add a site, a node and a rack (dashed, PROPOSED), see the server ref
   await expect.poll(() => mark(page, 'data-node-positions')).not.toBe(placed)
 
   // Rack on the node level; units are checked by the server.
-  await nodeCard.getByRole('button', { name: 'Open racks of Hall' }).click()
+  await nodeCard.locator('.node-name').click()
   await expectMark(page, 'data-physical-level', 'node')
   await page.getByTestId('add-rack').click()
   const rackForm = page.getByTestId('rack-form')
@@ -311,7 +312,7 @@ test('ED-10 an installed empty rack can be deleted in a plan; a rack with equipm
   await openPlan(page, id)
   await toSites(page)
   await page.getByRole('button', { name: 'Open Annex', exact: true }).click()
-  await page.getByRole('button', { name: 'Open racks of Annex Hall' }).click()
+  await openNodeRacks(page, 'Annex Hall')
   await expectMark(page, 'data-physical-level', 'node')
   const empty = page.locator(
     '[data-testid="rack-preview"][data-rack-id="rack-t42"]',
@@ -331,9 +332,7 @@ test('ED-10 an installed empty rack can be deleted in a plan; a rack with equipm
   await page
     .getByRole('button', { name: 'Open Main Campus', exact: true })
     .click()
-  await page
-    .getByRole('button', { name: 'Open racks of Main Distribution' })
-    .click()
+  await openNodeRacks(page, 'Main Distribution')
   const full = page.locator(
     '[data-testid="rack-preview"][data-rack-id="rack-core-01"]',
   )
@@ -453,7 +452,7 @@ test('ED-14 Escape closes each inline confirm and form, and focus returns to the
   await expect(add).toBeFocused()
 
   await page.getByRole('button', { name: 'Open Annex', exact: true }).click()
-  await page.getByRole('button', { name: 'Open racks of Annex Hall' }).click()
+  await openNodeRacks(page, 'Annex Hall')
   const del = page.getByRole('button', { name: 'Delete rack Rack T42' })
   await del.click()
   await expect(confirm(page, 'Confirm delete rack')).toBeFocused()

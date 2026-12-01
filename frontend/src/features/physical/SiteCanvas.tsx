@@ -93,8 +93,9 @@ interface LineData extends Record<string, unknown> {
 }
 
 /**
- * A node card: its counts, its network mix, and where its cables go. Dragging
- * is free (the card is the drag surface); buttons inside it are not.
+ * A node card: its counts, its network mix, and where its cables go. A click
+ * opens its racks and dragging is free (the card is the drag surface); buttons
+ * inside it are neither.
  */
 const SiteNodeCard = memo(function SiteNodeCard({ data }: NodeProps<CardNode>) {
   return (
@@ -160,13 +161,6 @@ const SiteNodeCard = memo(function SiteNodeCard({ data }: NodeProps<CardNode>) {
           <Name text={g.name} />
         </button>
       ))}
-      <button
-        className="open-racks btn nodrag nopan"
-        aria-label={`Open racks of ${data.name}`}
-        onClick={data.onOpenRacks}
-      >
-        Open racks →
-      </button>
       {data.edit && (
         <ContainerFoot
           kind="node"
@@ -674,6 +668,18 @@ function Canvas({
           edgeTypes={edgeTypes}
           onNodesChange={onNodesChange}
           onEdgeClick={(_, edge) => (edge.data as LineData).onOpen()}
+          // A click on a card opens its racks (D52); a move under 5px is a click, more is a drag.
+          nodeDragThreshold={5}
+          nodeClickDistance={5}
+          onNodeClick={(event, node) => {
+            if (
+              (event.target as Element).closest(
+                'button, a, input, select, textarea, [role="button"]',
+              )
+            )
+              return
+            node.data.onOpenRacks()
+          }}
           onNodeDragStop={(_, node) => {
             // A node only in a plan has no saved layout row: it stays where it
             // was dropped for this session, and gets one once it is recorded.

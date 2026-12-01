@@ -49,6 +49,7 @@ import NetworksDrawer from '../features/networks/NetworksDrawer'
 import PhysicalExplorer from '../features/physical/PhysicalExplorer'
 import InventoryPage from '../features/inventory/InventoryPage'
 import { inventorySession } from '../features/inventory/inventorySession'
+import { CableActions } from '../features/paths/cableActions'
 import { openLocation } from '../features/physical/explorerModel'
 import { physicalSession } from '../features/physical/physicalSession'
 import {
@@ -875,6 +876,16 @@ function Workspace({
     },
     [onNetworkChange, onViewChange],
   )
+  // Go to cable (the cable card, D52): Inventory's Cables list with only that cable.
+  const goToCable = useCallback(
+    (linkId: string) => {
+      inventorySession.openCable(linkId)
+      onNetworkChange(undefined)
+      onViewChange('inventory')
+    },
+    [onNetworkChange, onViewChange],
+  )
+  const cableActions = useMemo(() => ({ goToCable }), [goToCable])
   // A port or cable chosen in Explore's search opens that jack on its equipment
   // page in Physical, from either view; in the Inventory it opens the card.
   const chooseSearchHit = useCallback(
@@ -938,196 +949,199 @@ function Workspace({
     </>
   )
   return (
-    <main className={`workspace-canvas${onPage ? ' page-open' : ''}`}>
-      <PatchingHost
-        snapshot={snapshot}
-        index={index}
-        edit={edit}
-        planName={plan?.name}
-      />
-      <SetModelHost
-        snapshot={snapshot}
-        onFixed={onFixed}
-        onManageModels={() => onOpenModels()}
-      />
-      {view === 'conceptual' ? (
-        <ConceptualMap
+    <CableActions.Provider value={cableActions}>
+      <main className={`workspace-canvas${onPage ? ' page-open' : ''}`}>
+        <PatchingHost
           snapshot={snapshot}
           index={index}
-          installedIDs={installedIDs}
-          installedLinkIDs={installedLinkIDs}
-          route={route}
-          networkId={mapNetworkId}
-          onSelect={select}
-          onFindDevice={findFromDevice}
-          onShowInPhysical={showInPhysical}
-          onShowPlace={showPlace}
-          onTraceJack={showJackRoute}
-          installedContainerIds={installedContainerIds}
-        />
-      ) : view === 'inventory' ? (
-        <InventoryPage
-          snapshot={snapshot}
-          index={index}
-          installed={installed}
-          installedIDs={installedIDs}
-          installedLinkIDs={installedLinkIDs}
-          planName={plan?.name}
-          plan={plan}
-          canEdit={canEdit}
-          networkId={networkId}
-          onNetworkChange={onNetworkChange}
-          onOpenAdd={onOpenAdd}
-          onRefresh={onRefresh}
-          onOpenEquipment={openFromInventory}
-          onShowOnMap={showOnMap}
-          onShowInPhysical={showInPhysical}
-          onAskDelete={askDelete}
-          onAskDisconnect={askDisconnect}
-          onViewPorts={openInInventory}
-          onShowPlace={showPlace}
           edit={edit}
-          onFixed={onFixed}
-        />
-      ) : (
-        <PhysicalExplorer
-          planId={plan?.id}
-          onFixed={onFixed}
-          snapshot={snapshot}
-          index={index}
-          route={route}
-          networkId={networkId}
-          installedLinkIDs={installedLinkIDs}
-          selectedEquipmentId={selected}
-          installedIds={installedIDs}
           planName={plan?.name}
-          canEdit={canEdit}
-          edit={edit}
-          installedContainerIds={installedContainerIds}
-          onMoveEquipment={move}
-          onCreateEquipment={requestEquipment}
-          onManageNetworks={onManageNetworks}
-          onEquipmentAdded={onEquipmentAdded}
-          onSelectEquipment={setSelected}
-          onFindFromEndpoint={traceFromPort}
-          onFullPage={showJackRoute}
-          onShowOnMap={showOnMap}
-          onOpenHistory={(id) => dockSession.openHistory(id)}
-          onOpenInInventory={openInInventory}
-          onError={setPhysicalError}
         />
-      )}
-      <DockBody tab="add">
-        <LibraryItems
-          canEdit={canEdit}
-          tree={tree}
-          near={{ siteId: current.siteId, nodeId: current.nodeId }}
-          rackShown={
-            view === 'physical' && current.level === 'rack'
-              ? current.rackId
-              : undefined
-          }
-          onOpenRack={openRack}
-          onOpenModels={onOpenModels}
-        />
-      </DockBody>
-      <DockBody tab="explore">
-        <Explorer
+        <SetModelHost
           snapshot={snapshot}
-          index={index}
-          searchItems={searchItems}
-          selected={selected}
-          onChoose={chooseEquipment}
-          onChooseHit={chooseSearchHit}
-          onOpenRack={openRack}
-          onOpenPlace={openPlace}
-          canEdit={canEdit}
+          onFixed={onFixed}
+          onManageModels={() => onOpenModels()}
         />
-      </DockBody>
-      <DockBody tab="history">
-        {dock.historyFor && (
-          <>
-            <p className="muted">
-              History of{' '}
-              <Name
-                text={
-                  index.equipment.get(dock.historyFor)?.name ?? dock.historyFor
-                }
-              />
-            </p>
-            <HistoryTab key={dock.historyFor} equipmentId={dock.historyFor} />
-          </>
-        )}
-      </DockBody>
-      <DockBody tab="inspector">
-        {drawerEquipment}
-        {dockErrors}
-      </DockBody>
-      {!onPage &&
-        (view === 'conceptual' || view === 'physical') &&
-        traceSession.get() && (
-          <RouteChip
+        {view === 'conceptual' ? (
+          <ConceptualMap
             snapshot={snapshot}
-            request={traceSession.get()!.request}
-            result={traceResult}
-            routeIndex={routeIndex}
-            belowBar={view === 'physical'}
-            onOpen={() => onOpenPage()}
-            onClear={clearTrace}
+            index={index}
+            installedIDs={installedIDs}
+            installedLinkIDs={installedLinkIDs}
+            route={route}
+            networkId={mapNetworkId}
+            onSelect={select}
+            onFindDevice={findFromDevice}
+            onShowInPhysical={showInPhysical}
+            onShowPlace={showPlace}
+            onTraceJack={showJackRoute}
+            installedContainerIds={installedContainerIds}
+          />
+        ) : view === 'inventory' ? (
+          <InventoryPage
+            snapshot={snapshot}
+            index={index}
+            installed={installed}
+            installedIDs={installedIDs}
+            installedLinkIDs={installedLinkIDs}
+            planName={plan?.name}
+            plan={plan}
+            canEdit={canEdit}
+            networkId={networkId}
+            onNetworkChange={onNetworkChange}
+            onOpenAdd={onOpenAdd}
+            onRefresh={onRefresh}
+            onOpenEquipment={openFromInventory}
+            onShowOnMap={showOnMap}
+            onShowInPhysical={showInPhysical}
+            onAskDelete={askDelete}
+            onAskDisconnect={askDisconnect}
+            onViewPorts={openInInventory}
+            onShowPlace={showPlace}
+            edit={edit}
+            onFixed={onFixed}
+          />
+        ) : (
+          <PhysicalExplorer
+            planId={plan?.id}
+            onFixed={onFixed}
+            snapshot={snapshot}
+            index={index}
+            route={route}
+            networkId={networkId}
+            installedLinkIDs={installedLinkIDs}
+            selectedEquipmentId={selected}
+            installedIds={installedIDs}
+            planName={plan?.name}
+            canEdit={canEdit}
+            edit={edit}
+            installedContainerIds={installedContainerIds}
+            onMoveEquipment={move}
+            onCreateEquipment={requestEquipment}
+            onManageNetworks={onManageNetworks}
+            onEquipmentAdded={onEquipmentAdded}
+            onSelectEquipment={setSelected}
+            onFindFromEndpoint={traceFromPort}
+            onFullPage={showJackRoute}
+            onShowOnMap={showOnMap}
+            onOpenHistory={(id) => dockSession.openHistory(id)}
+            onOpenInInventory={openInInventory}
+            onError={setPhysicalError}
           />
         )}
-      {onTracePage && (
-        <TracePage
-          snapshot={snapshot}
-          index={index}
-          installed={planInstalled}
-          result={traceResult}
-          pending={traceMutation.isPending}
-          error={traceMutation.error?.message}
-          onRefresh={() => void onRefresh()}
-          routeIndex={routeIndex}
-          onRoute={chooseRouteIndex}
-          onBack={onBack}
-          onOpen={showInPhysical}
-          onShowOnMap={() => onViewChange('conceptual')}
-          planName={plan?.name}
-          note={routeFellBack ? ROUTE_NOT_HERE : undefined}
-        />
-      )}
-      {onModelsPage && (
-        <ModelsPage
-          installed={installed}
-          inPlan={!!plan}
-          startNew={modelsNew}
-          onBack={onBack}
-          onFixed={onFixed}
-        />
-      )}
-      {placement.error && !(dock.open && dock.tab === 'inspector') && (
-        <div role="alert" className="error-toast">
-          {placement.error.message}
-          <button
-            onClick={() => placement.reset()}
-            className="icon-button"
-            aria-label="Dismiss placement error"
-          >
-            <X size={16} />
-          </button>
-        </div>
-      )}
-      {physicalError && (
-        <div role="alert" className="error-toast">
-          {physicalError}
-          <button
-            onClick={() => setPhysicalError('')}
-            className="icon-button"
-            aria-label="Dismiss error"
-          >
-            <X size={16} />
-          </button>
-        </div>
-      )}
-    </main>
+        <DockBody tab="add">
+          <LibraryItems
+            canEdit={canEdit}
+            tree={tree}
+            near={{ siteId: current.siteId, nodeId: current.nodeId }}
+            rackShown={
+              view === 'physical' && current.level === 'rack'
+                ? current.rackId
+                : undefined
+            }
+            onOpenRack={openRack}
+            onOpenModels={onOpenModels}
+          />
+        </DockBody>
+        <DockBody tab="explore">
+          <Explorer
+            snapshot={snapshot}
+            index={index}
+            searchItems={searchItems}
+            selected={selected}
+            onChoose={chooseEquipment}
+            onChooseHit={chooseSearchHit}
+            onOpenRack={openRack}
+            onOpenPlace={openPlace}
+            canEdit={canEdit}
+          />
+        </DockBody>
+        <DockBody tab="history">
+          {dock.historyFor && (
+            <>
+              <p className="muted">
+                History of{' '}
+                <Name
+                  text={
+                    index.equipment.get(dock.historyFor)?.name ??
+                    dock.historyFor
+                  }
+                />
+              </p>
+              <HistoryTab key={dock.historyFor} equipmentId={dock.historyFor} />
+            </>
+          )}
+        </DockBody>
+        <DockBody tab="inspector">
+          {drawerEquipment}
+          {dockErrors}
+        </DockBody>
+        {!onPage &&
+          (view === 'conceptual' || view === 'physical') &&
+          traceSession.get() && (
+            <RouteChip
+              snapshot={snapshot}
+              request={traceSession.get()!.request}
+              result={traceResult}
+              routeIndex={routeIndex}
+              belowBar={view === 'physical'}
+              onOpen={() => onOpenPage()}
+              onClear={clearTrace}
+            />
+          )}
+        {onTracePage && (
+          <TracePage
+            snapshot={snapshot}
+            index={index}
+            installed={planInstalled}
+            result={traceResult}
+            pending={traceMutation.isPending}
+            error={traceMutation.error?.message}
+            onRefresh={() => void onRefresh()}
+            routeIndex={routeIndex}
+            onRoute={chooseRouteIndex}
+            onBack={onBack}
+            onOpen={showInPhysical}
+            onShowOnMap={() => onViewChange('conceptual')}
+            planName={plan?.name}
+            note={routeFellBack ? ROUTE_NOT_HERE : undefined}
+          />
+        )}
+        {onModelsPage && (
+          <ModelsPage
+            installed={installed}
+            inPlan={!!plan}
+            startNew={modelsNew}
+            onBack={onBack}
+            onFixed={onFixed}
+          />
+        )}
+        {placement.error && !(dock.open && dock.tab === 'inspector') && (
+          <div role="alert" className="error-toast">
+            {placement.error.message}
+            <button
+              onClick={() => placement.reset()}
+              className="icon-button"
+              aria-label="Dismiss placement error"
+            >
+              <X size={16} />
+            </button>
+          </div>
+        )}
+        {physicalError && (
+          <div role="alert" className="error-toast">
+            {physicalError}
+            <button
+              onClick={() => setPhysicalError('')}
+              className="icon-button"
+              aria-label="Dismiss error"
+            >
+              <X size={16} />
+            </button>
+          </div>
+        )}
+      </main>
+    </CableActions.Provider>
   )
 }
 

@@ -5,6 +5,7 @@ import {
   selectEquipment,
   settledViewport,
   traceRoutes,
+  openNodeRacks,
 } from './helpers'
 
 // SC-02 / HI-12, opt-in: `SCALE=1 npx playwright test -c playwright.scale.config.ts`.
@@ -315,12 +316,7 @@ test('SC-02 / HI-12 the campus at realistic size', async ({ page }) => {
   })
 
   await timed('open the node with ~40 racks', async () => {
-    await page
-      .getByRole('button', {
-        name: 'Open racks of Main Distribution',
-        exact: true,
-      })
-      .click()
+    await openNodeRacks(page, 'Main Distribution')
     await expectMark(page, 'data-physical-level', 'node')
     await expect(page.getByTestId('rack-preview')).toHaveCount(40)
   })
@@ -346,7 +342,7 @@ test('SC-02 / HI-12 the campus at realistic size', async ({ page }) => {
       .getByRole('button', { name: 'Campus', exact: true })
       .click()
     await page
-      .getByRole('button', { name: 'Open racks of Sub-main 1', exact: true })
+      .locator('.node-card .node-name', { hasText: /^Sub-main 1$/ })
       .dispatchEvent('click') // the card may be outside the visible part of the canvas
     await page.getByRole('button', { name: 'Open SM1-R1', exact: true }).click()
     await page.locator('.rack-block[data-equipment-id="hdf-sm1"]').dblclick()

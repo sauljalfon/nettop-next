@@ -4,6 +4,7 @@ import {
   fitted,
   openEquipmentPage,
   openRackInPhysical,
+  openNodeRacks,
 } from './helpers'
 import { chooseRack } from './patching-helpers'
 import {
@@ -144,9 +145,7 @@ test('BK-04 copying Rack A03 into a new empty rack places the same kinds at the 
   await page
     .getByRole('button', { name: `Open ${label} Site`, exact: true })
     .click()
-  await page
-    .getByRole('button', { name: `Open racks of ${label} Hall` })
-    .click()
+  await openNodeRacks(page, `${label} Hall`)
 
   // The small rack cannot take Rack A03's layout.
   await page

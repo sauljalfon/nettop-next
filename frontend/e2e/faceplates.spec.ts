@@ -6,6 +6,7 @@ import {
   openRackInPhysical,
   traceRoutes,
   openInspector,
+  openNodeRacks,
 } from './helpers'
 
 const root = (page: Page) => page.locator('.physical-explorer')
@@ -65,9 +66,7 @@ test('RK-01 (D50) a 12U rack is compact with numbers without U and its free runs
     .click()
   await page.getByRole('button', { name: 'Open Annex', exact: true }).click()
   // A node preview of a 42U rack is a fixed small drawing, about 260 px.
-  await page
-    .getByRole('button', { name: 'Open racks of Annex Hall', exact: true })
-    .click()
+  await openNodeRacks(page, 'Annex Hall')
   const mini = await page.locator('.mini-rack').boundingBox()
   expect(mini!.height).toBeGreaterThanOrEqual(255)
   expect(mini!.height).toBeLessThanOrEqual(275)

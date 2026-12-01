@@ -84,6 +84,11 @@
   --work-side-wide: 400px; /* the same from 1700px of page width */
   --work-gap: 14px;
   --rack-w: clamp(190px, 13vw, 250px); /* the rack level's slim rack */
+  --rack-w-only: clamp(
+    300px,
+    26vw,
+    400px
+  ); /* the rack alone (D52): wide enough to read names */
   --rack-unit-label: 26px; /* its unit-number column */
   --work-connects-max: 330px; /* Connects to scrolls inside itself past this */
 

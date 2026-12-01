@@ -12,6 +12,10 @@ export interface PhysicalSession {
   /** Replaced on every change, so it works as a store snapshot. */
   history(): PhysicalHistory
   location(): PhysicalLocation
+  /**
+   * Opening a rack (a crumb, Explore, a search, the node level) shows the rack
+   * alone, so it forgets that rack's chosen unit (D52); `back` keeps it.
+   */
   navigate(to: PhysicalLocation): void
   /** Replaces the current location without a history entry. */
   replace(to: PhysicalLocation): void
@@ -28,6 +32,8 @@ export interface PhysicalSession {
   rackView(rackId: string): RackView
   /** Choosing another unit drops the jack; the same unit keeps it. */
   chooseUnit(rackId: string, equipmentId: string): void
+  /** Back to the rack alone (D52): a click on its empty space or Esc. */
+  clearUnit(rackId: string): void
   selectJack(rackId: string, endpointId: string | undefined): void
   subscribe(listener: () => void): () => void
 }
@@ -41,21 +47,20 @@ export interface RackView {
 const NO_VIEW: RackView = {}
 
 /**
- * The unit the rack level shows: the chosen one while it is still in the rack,
- * else the topmost equipment that has ports, else none. A rack item can be
- * chosen (it shows "No ports") but is never the default.
+ * The unit the rack level shows beside the rack (D52): the one that was clicked,
+ * while it is still in the rack; none otherwise. A rack item can be chosen (it
+ * shows "No ports").
  */
 export function chosenUnit(
   view: RackView,
   rows: readonly { kind: string; [key: string]: unknown }[],
-  hasPorts: (equipmentId: string) => boolean,
 ): string | undefined {
   const ids = rows.flatMap((r) =>
     r.kind === 'equipment' && 'equipmentId' in r ? [String(r.equipmentId)] : [],
   )
-  if (view.equipmentId && ids.includes(view.equipmentId))
-    return view.equipmentId
-  return ids.find(hasPorts)
+  return view.equipmentId && ids.includes(view.equipmentId)
+    ? view.equipmentId
+    : undefined
 }
 
 export function createPhysicalSession(): PhysicalSession {
@@ -76,7 +81,12 @@ export function createPhysicalSession(): PhysicalSession {
   return {
     history: () => history,
     location: () => history.current,
-    navigate: (to) => set(historyReducer(history, { type: 'navigate', to })),
+    navigate(to) {
+      const next = historyReducer(history, { type: 'navigate', to })
+      if (next !== history && to.level === 'rack' && to.rackId)
+        racks.delete(to.rackId)
+      set(next)
+    },
     replace: (to) => set(historyReducer(history, { type: 'replace', to })),
     back: () => set(historyReducer(history, { type: 'back' })),
     needsFit: (siteId) => !fitted.has(siteId),
@@ -93,6 +103,10 @@ export function createPhysicalSession(): PhysicalSession {
       const now = racks.get(rackId)
       if (now?.equipmentId === equipmentId) return
       setRack(rackId, { equipmentId })
+    },
+    clearUnit(rackId) {
+      if (!racks.get(rackId)?.equipmentId) return
+      setRack(rackId, NO_VIEW)
     },
     selectJack(rackId, endpointId) {
       const now = racks.get(rackId)

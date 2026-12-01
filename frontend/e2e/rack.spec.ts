@@ -8,6 +8,7 @@ import {
   leaveTrace,
   openRackInPhysical,
   traceRoutes,
+  openNodeRacks,
 } from './helpers'
 
 // The explorer writes its state on its root; these specs assert that model.
@@ -39,12 +40,7 @@ async function openMainDistribution(page: Page) {
   await page
     .getByRole('button', { name: 'Open Main Campus', exact: true })
     .click()
-  await page
-    .getByRole('button', {
-      name: 'Open racks of Main Distribution',
-      exact: true,
-    })
-    .click()
+  await openNodeRacks(page, 'Main Distribution')
   await expectMark(page, 'data-physical-level', 'node')
 }
 
@@ -249,9 +245,7 @@ test('PHY-07 (D50) proposed equipment is marked PROPOSED at node and rack level,
   await page
     .getByRole('button', { name: 'Open Main Campus', exact: true })
     .click()
-  await page
-    .getByRole('button', { name: 'Open racks of Building A', exact: true })
-    .click()
+  await openNodeRacks(page, 'Building A')
   const edge18 = page.locator(
     '[data-testid="rack-preview"][data-rack-id="rack-a03"] [data-equipment-id="edge-18"]',
   )

@@ -1,6 +1,8 @@
-import { Fragment, type CSSProperties } from 'react'
+import { Fragment, useId, useState, type CSSProperties } from 'react'
 import { kindLabel } from '../../shared/equipment'
 import Name from '../../shared/ui/Name'
+import { OPENER } from '../planning/useInlineDialog'
+import CableCard from './CableCard'
 import PlacePath from '../../shared/ui/PlacePath'
 import { colorOf } from '../map/networkColors'
 import type { SnapshotIndex } from '../map/snapshotIndex'
@@ -80,10 +82,43 @@ function cableColor(
   return s?.kind === 'cable' ? colorOf(colors, s.networkId ?? '') : undefined
 }
 
+/** The cable line as a button over it: it opens the cable's card beside it (D52). */
+function CableButton({ env, linkId }: { env: PathEnv; linkId: string }) {
+  const key = `cable-${useId()}`
+  const [anchor, setAnchor] = useState<DOMRect>()
+  return (
+    <>
+      <button
+        type="button"
+        className="cable-hit"
+        aria-label={`Cable ${linkId}`}
+        aria-haspopup="dialog"
+        aria-expanded={!!anchor}
+        {...{ [OPENER]: key }}
+        onClick={(event) =>
+          setAnchor(
+            anchor ? undefined : event.currentTarget.getBoundingClientRect(),
+          )
+        }
+      />
+      {anchor && (
+        <CableCard
+          index={env.index}
+          colors={env.colors}
+          linkId={linkId}
+          anchor={anchor}
+          openerKey={key}
+          onClose={() => setAnchor(undefined)}
+        />
+      )}
+    </>
+  )
+}
+
 /**
  * One step of a path as hardware: a steel plate (jacks, label strip, the rack
  * above it, plates of one rack on one band), a cable in its network's colour
- * with its ID, or the "nothing connected" stub. The path bar and the Trace page
+ * (a button that opens its card), or the "nothing connected" stub. The path bar and the Trace page
  * draw every step through this one component (D45, D46).
  */
 export function PathStepCell({ env, i }: { env: PathEnv; i: number }) {
@@ -109,9 +144,7 @@ export function PathStepCell({ env, i }: { env: PathEnv; i: number }) {
         style={{ '--net': cableColor(colors, s) } as CSSProperties}
       >
         <span className="cable-line" />
-        <span className="cable-id">
-          <Name text={s.linkId} />
-        </span>
+        <CableButton env={env} linkId={s.linkId} />
       </div>
     )
   }

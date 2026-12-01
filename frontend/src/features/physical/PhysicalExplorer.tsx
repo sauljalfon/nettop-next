@@ -302,6 +302,13 @@ export default function PhysicalExplorer({
     go({ equipmentId })
     onSelectEquipment(equipmentId)
   }
+  // A device block on the node level opens its rack with that unit chosen (D52).
+  const openUnitInRack = (equipmentId: string) => {
+    const rack = inv.equipment.get(equipmentId)?.rackId
+    if (!rack) return
+    go({ rackId: rack })
+    session.chooseUnit(rack, equipmentId)
+  }
   const goToPeer = (endpointId: string) => {
     go({ endpointId })
     const owner = index.owner.get(endpointId)
@@ -562,7 +569,7 @@ export default function PhysicalExplorer({
             previews={shown}
             colors={colors}
             onOpen={(rackId) => go({ rackId })}
-            onOpenEquipment={openEquipment}
+            onOpenEquipment={openUnitInRack}
           />
         )}
         {location.level === 'rack' && (

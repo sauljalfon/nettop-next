@@ -22,13 +22,10 @@ async function openCore01(page: Page) {
   await expect(level(page)).toHaveAttribute('data-physical-level', 'rack')
 }
 
-test('D50-07 the rack is a slim cabinet, every unit fits, a free run is one row, and a click shows the unit beside it', async ({
+test('D50-07 every unit fits, a free run is one row, and a click shows the unit beside a slim rack', async ({
   page,
 }) => {
   await openCore01(page)
-  const box = (await cabinet(page).boundingBox())!
-  expect(box.width).toBeLessThanOrEqual(250)
-  expect(box.width).toBeGreaterThanOrEqual(190)
   // Every unit fits: nothing scrolls, the cabinet ends above the page's bottom.
   const scrolls = await page
     .locator('.rack-screen')
@@ -43,12 +40,15 @@ test('D50-07 the rack is a slim cabinet, every unit fits, a free run is one row,
   await expect(page.getByTestId('rack-hint')).toHaveText(
     'Double-click a unit to open its page.',
   )
-  // Nothing chosen yet: the topmost equipment with ports is shown beside the rack.
+  // D52: nothing is chosen until a unit is clicked (rack only).
   const chosen = page.getByTestId('rack-chosen')
-  await expect(chosen).toHaveAttribute('data-equipment-id', /.+/)
-  // A click on AGG-03 shows its face beside the rack; the level stays the rack.
+  await expect(chosen).toHaveCount(0)
+  // A click on AGG-03 shows its face beside the slim rack; the level stays the rack.
   await block(page, 'agg-03').click()
   await expect(chosen).toHaveAttribute('data-equipment-id', 'agg-03')
+  const box = (await cabinet(page).boundingBox())!
+  expect(box.width).toBeLessThanOrEqual(250)
+  expect(box.width).toBeGreaterThanOrEqual(190)
   await expect(chosen.getByRole('heading', { name: 'AGG-03' })).toBeVisible()
   const face = (await chosen.locator('.face-card').boundingBox())!
   const rack = (await cabinet(page).boundingBox())!

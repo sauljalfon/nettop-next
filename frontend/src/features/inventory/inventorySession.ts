@@ -35,6 +35,8 @@ export interface InventorySession {
   setList(list: InventoryList): void
   /** The Ports list with only this equipment. */
   openPorts(equipmentName: string): void
+  /** The Cables list with only this cable, selected (the cable card's Go to cable, D52). */
+  openCable(linkId: string): void
   setSearch(search: string): void
   /** An empty array removes the pill. */
   setFilter(key: string, values: string[]): void
@@ -153,6 +155,19 @@ export function createInventorySession(): InventorySession {
         lists: {
           ...state.lists,
           ports: { ...fresh('ports'), filters: { equipment: [equipmentName] } },
+        },
+      }),
+    openCable: (linkId) =>
+      set({
+        ...state,
+        list: 'cables',
+        lists: {
+          ...state.lists,
+          cables: {
+            ...fresh('cables'),
+            filters: { id: [linkId] },
+            selected: new Set([linkId]),
+          },
         },
       }),
     setSearch: (search) => edit((q) => ({ ...q, search, page: 1 })),

@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from './fixtures'
-import { fitted, selectEquipment } from './helpers'
+import { fitted, selectEquipment, openNodeRacks } from './helpers'
 import { addSwitch, newPlan, unique } from './plan-api'
 
 // VP-01: Hebrew names read correctly everywhere. The renames are direct fixes
@@ -81,7 +81,7 @@ test('VP-01 Hebrew names sit in their own bdi, and a location reads site › nod
   const sites = crumbs.getByRole('button', { name: 'Sites', exact: true })
   if (await sites.count()) await sites.click()
   await page.getByRole('button', { name: 'Open Main Campus' }).click()
-  await page.getByRole('button', { name: 'Open racks of Building A' }).click()
+  await openNodeRacks(page, 'Building A')
   const explorer = page.locator('.physical-explorer')
   await expect(
     explorer.locator('bdi', { hasText: HEBREW.racks.now }).first(),

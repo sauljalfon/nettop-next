@@ -234,8 +234,8 @@
 .trace-line > .pcell.link .cable-line {
   top: calc(21.5px + 18px + var(--jack-y));
 }
-.trace-line > .pcell.link .cable-id {
-  margin-top: calc(21.5px + var(--jack-y) - 24px);
+.trace-line > .pcell.link {
+  --line-top: calc(21.5px + 18px + var(--jack-y));
 }
 .pn.shared {
   box-shadow:

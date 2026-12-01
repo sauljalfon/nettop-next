@@ -4,6 +4,8 @@ import {
   findAggBb,
   fitted,
   leaveTrace,
+  nodeCardName,
+  openNodeRacks,
   openRackInPhysical,
 } from './helpers'
 import { addBox, dragAndOpenBox } from './add-box'
@@ -582,9 +584,7 @@ test('D52-04 every page has one heading: crumb above, title, actions on the righ
     .getByRole('button', { name: 'Open Main Campus', exact: true })
     .click()
   await check('site', 'Main Campus', 'Main Campus')
-  await page
-    .getByRole('button', { name: 'Open racks of North Sub-main', exact: true })
-    .click()
+  await openNodeRacks(page, 'North Sub-main')
   await check('node', 'North Sub-main', 'North Sub-main')
   await page
     .getByRole('button', { name: 'Open Rack SM01', exact: true })
@@ -611,4 +611,270 @@ test('D52-04 every page has one heading: crumb above, title, actions on the righ
     'size',
     1,
   )
+})
+
+const unitBlock = (page: Page, id: string) =>
+  page.locator(`.rack-block[data-equipment-id="${id}"]`)
+const explorer = (page: Page) => page.locator('.physical-explorer')
+const chosenUnit = (page: Page) => page.getByTestId('rack-chosen')
+
+async function toBuildingANode(page: Page) {
+  await page.goto('/')
+  await fitted(page)
+  await page.getByRole('button', { name: 'Physical', exact: true }).click()
+  await page
+    .getByRole('button', { name: 'Open Main Campus', exact: true })
+    .click()
+  await openNodeRacks(page, 'Building A')
+  await expect(explorer(page)).toHaveAttribute('data-physical-level', 'node')
+}
+
+test('D52-05 the path card shows no cable IDs; a cable line opens its card, Go to cable opens Inventory, Esc closes, on the Trace page too', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await fitted(page)
+  await openRackInPhysical(page, 'Main Campus', 'Building A', 'Rack A03')
+  await unitBlock(page, 'edge-17').click()
+  await chosenUnit(page).locator('[data-endpoint-id="edge-17:p1"]').click()
+  const card = page.getByTestId('path-bar')
+  await expect(card.getByTestId('path-cable')).toHaveCount(4)
+  await expect(card.locator('.cable-id')).toHaveCount(0)
+  const line = card.getByRole('button', { name: 'Cable cable-a02' })
+  await line.click()
+  const cable = page.getByTestId('cable-card')
+  await expect(cable).toBeVisible()
+  await expect(cable).toContainText('cable-a02')
+  await expect(cable).toContainText('Network A')
+  await expect(cable.getByTestId('cable-end-a')).toContainText('PANEL-A')
+  await expect(cable.getByTestId('cable-end-b')).toContainText('HDF-01')
+  // The card sits beside its line, inside the window.
+  const at = (await cable.boundingBox())!
+  const from = (await line.boundingBox())!
+  expect(at.x).toBeGreaterThanOrEqual(0)
+  expect(at.x + at.width).toBeLessThanOrEqual(1536)
+  expect(at.y + at.height).toBeLessThanOrEqual(864)
+  expect(
+    Math.abs(at.x + at.width / 2 - (from.x + from.width / 2)),
+  ).toBeLessThan(at.width)
+  // Esc closes it and the focus returns to the cable line.
+  await page.keyboard.press('Escape')
+  await expect(cable).toHaveCount(0)
+  await expect(line).toBeFocused()
+  // Go to cable: Inventory's Cables, that one cable.
+  await line.click()
+  await page.getByRole('button', { name: 'Go to cable' }).click()
+  const inventory = page.locator('[data-inventory-list]')
+  await expect(inventory).toHaveAttribute('data-inventory-list', 'cables')
+  await expect(inventory).toHaveAttribute('data-inventory-total', '1')
+  await expect(inventory).toHaveAttribute(
+    'data-inventory-filters',
+    JSON.stringify({ id: ['cable-a02'] }),
+  )
+
+  // The Trace drawing shares the line: no IDs, a click opens the same card.
+  await findAggBb(page)
+  const trace = page.getByTestId('trace-page')
+  await expect(trace.getByTestId('path-cable').first()).toBeVisible()
+  await expect(trace.locator('.cable-id')).toHaveCount(0)
+  const first = trace.getByRole('button', { name: /^Cable cable-/ }).first()
+  await first.click()
+  await expect(page.getByTestId('cable-card')).toContainText('Network A')
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('cable-card')).toHaveCount(0)
+  await expect(first).toBeFocused()
+})
+
+test('D52-06 a click on a device block in a node preview opens its rack with that unit chosen; in a plan the block still drags to another rack', async ({
+  page,
+  request,
+}) => {
+  await toBuildingANode(page)
+  await page
+    .locator(
+      '[data-testid="rack-preview"][data-rack-id="rack-a03"] [data-equipment-id="edge-17"]',
+    )
+    .click()
+  await expect(explorer(page)).toHaveAttribute('data-physical-level', 'rack')
+  await expect(chosenUnit(page)).toHaveAttribute('data-equipment-id', 'edge-17')
+  await expect(
+    page.getByRole('navigation', { name: 'Breadcrumbs' }).getByText('Rack A03'),
+  ).toBeVisible()
+
+  // Elsewhere on the mini rack: the rack, with no unit chosen.
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await page
+    .getByRole('button', { name: 'Open Rack A03', exact: true })
+    .click({ position: { x: 2, y: 2 } })
+  await expect(explorer(page)).toHaveAttribute('data-physical-level', 'rack')
+  await expect(chosenUnit(page)).toHaveCount(0)
+
+  // In a plan a block still drags to another rack of the node.
+  const id = await newPlan(request, unique('D52 drag'))
+  await page.goto(`/?plan=${id}`)
+  await fitted(page)
+  await page.getByRole('button', { name: 'Physical', exact: true }).click()
+  await page
+    .getByRole('button', { name: 'Open Main Campus', exact: true })
+    .click()
+  await openNodeRacks(page, 'Main Distribution')
+  const preview = (rack: string) =>
+    page.locator(`[data-testid="rack-preview"][data-rack-id="${rack}"]`)
+  await preview('rack-core-02')
+    .locator('[data-equipment-id="agg-15"]')
+    .dragTo(preview('rack-core-03'))
+  await expect(
+    preview('rack-core-03').locator('[data-equipment-id="agg-15"]'),
+  ).toHaveCount(1)
+  await expect(explorer(page)).toHaveAttribute('data-physical-level', 'node')
+})
+
+test('D52-09 a rack opens as the rack only; a click shows a unit, Esc or empty space hides it, Back keeps it, and a plan keeps its drop targets and the box', async ({
+  page,
+  request,
+}) => {
+  await toBuildingANode(page)
+  await page
+    .getByRole('button', { name: 'Open Rack A03', exact: true })
+    .click({ position: { x: 2, y: 2 } })
+  await expect(explorer(page)).toHaveAttribute('data-physical-level', 'rack')
+  // Rack only: wider than the slim rack, centred, no unit and no path card.
+  await expect(chosenUnit(page)).toHaveCount(0)
+  await expect(page.getByTestId('path-bar')).toHaveCount(0)
+  const screen = page.locator('.rack-screen')
+  const cab = page.locator('.rack-cabinet')
+  const only = (await cab.boundingBox())!
+  expect(only.width).toBeGreaterThanOrEqual(300)
+  expect(only.width).toBeLessThanOrEqual(401)
+  const area = (await screen.boundingBox())!
+  expect(
+    Math.abs(only.x + only.width / 2 - (area.x + area.width / 2)),
+  ).toBeLessThanOrEqual(30)
+  // Units are 12–26px and nothing scrolls.
+  const px = Number(await cab.getAttribute('data-unit-px'))
+  expect(px).toBeGreaterThanOrEqual(12)
+  expect(px).toBeLessThanOrEqual(26)
+  expect(await screen.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(
+    false,
+  )
+
+  // A click on a unit shows it beside the rack, with its path card.
+  await unitBlock(page, 'edge-17').click()
+  await expect(chosenUnit(page)).toHaveAttribute('data-equipment-id', 'edge-17')
+  await expect(page.getByTestId('path-bar')).toBeVisible()
+  const slim = (await cab.boundingBox())!
+  expect(slim.width).toBeLessThanOrEqual(250)
+  // Esc hides it again.
+  await page.keyboard.press('Escape')
+  await expect(chosenUnit(page)).toHaveCount(0)
+  await expect(page.getByTestId('path-bar')).toHaveCount(0)
+  // So does a click on the rack's empty space.
+  await unitBlock(page, 'edge-17').click()
+  await expect(chosenUnit(page)).toHaveCount(1)
+  await page.locator('[data-testid^="rack-run-rack-a03"]').first().click()
+  await expect(chosenUnit(page)).toHaveCount(0)
+  // The page's margin beside the rack counts as empty space too.
+  await unitBlock(page, 'edge-17').click()
+  await expect(chosenUnit(page)).toHaveCount(1)
+  const area2 = (await screen.boundingBox())!
+  await page.mouse.click(area2.x + 6, area2.y + area2.height - 6)
+  await expect(chosenUnit(page)).toHaveCount(0)
+  // Back from the page shows the same unit chosen.
+  await unitBlock(page, 'edge-17').click()
+  await chosenUnit(page).getByRole('button', { name: 'Open page' }).click()
+  await expect(explorer(page)).toHaveAttribute(
+    'data-physical-level',
+    'equipment',
+  )
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await expect(explorer(page)).toHaveAttribute('data-physical-level', 'rack')
+  await expect(chosenUnit(page)).toHaveAttribute('data-equipment-id', 'edge-17')
+  // A double-click opens the page too.
+  await unitBlock(page, 'panel-a').dblclick()
+  await expect(explorer(page)).toHaveAttribute(
+    'data-selected-equipment',
+    'panel-a',
+  )
+  // Opening the rack again from a breadcrumb shows it alone.
+  await page
+    .getByRole('navigation', { name: 'Breadcrumbs' })
+    .getByRole('button', { name: 'Rack A03' })
+    .click()
+  await expect(explorer(page)).toHaveAttribute('data-physical-level', 'rack')
+  await expect(chosenUnit(page)).toHaveCount(0)
+
+  // In a plan every free unit is a drop target and the box opens beside the unit.
+  const model = await createModel(request, modelInput(unique('D52 rack')))
+  const plan = await newPlan(request, unique('D52 rack plan'))
+  await page.goto(`/?plan=${plan}`)
+  await openRackInPhysical(page, 'Main Campus', 'Building A', 'Rack A03')
+  await expect(chosenUnit(page)).toHaveCount(0)
+  for (const unit of [3, 4, 5, 6, 7, 9, 10])
+    await expect(
+      page.getByTestId(`rack-slot-rack-a03-${unit}`),
+    ).toHaveAttribute('data-drop-target', 'true')
+  await dragAndOpenBox(page, model.name, 'rack-a03', 6)
+  await expect(addBox(page)).toBeVisible()
+  await expect(chosenUnit(page)).toHaveCount(0)
+})
+
+test('D52-07 the site screen: a click on a node card opens its racks, a 3px drag too, a 10px drag moves it and saves once; no Open racks button', async ({
+  page,
+}) => {
+  const puts: string[] = []
+  page.on('request', (r) => {
+    if (r.method() === 'PUT' && r.url().includes('/layout/nodes/'))
+      puts.push(r.url())
+  })
+  const toSite = async () => {
+    await page.goto('/')
+    await fitted(page)
+    await page.getByRole('button', { name: 'Physical', exact: true }).click()
+    await page
+      .getByRole('button', { name: 'Open Main Campus', exact: true })
+      .click()
+    await expect(explorer(page)).toHaveAttribute('data-site-fitted', 'true')
+    await expect(nodeCardName(page, 'North Sub-main')).toBeVisible()
+  }
+  await toSite()
+  await expect(
+    page.getByRole('button', { name: /^Open racks of / }),
+  ).toHaveCount(0)
+  await expect(page.getByText('Open racks →')).toHaveCount(0)
+
+  // A plain click.
+  await nodeCardName(page, 'North Sub-main').click()
+  await expect(explorer(page)).toHaveAttribute('data-physical-level', 'node')
+  expect(puts).toHaveLength(0)
+
+  // A 3px drag counts as a click: it opens the racks and saves nothing.
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await expect(explorer(page)).toHaveAttribute('data-physical-level', 'site')
+  const name = nodeCardName(page, 'North Sub-main')
+  const box = (await name.boundingBox())!
+  await page.mouse.move(box.x + 8, box.y + 4)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 11, box.y + 4, { steps: 3 })
+  await page.mouse.up()
+  await expect(explorer(page)).toHaveAttribute('data-physical-level', 'node')
+  expect(puts).toHaveLength(0)
+
+  // A 10px drag moves the card, saves once at the drop and does not open it.
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await expect(explorer(page)).toHaveAttribute('data-physical-level', 'site')
+  const card = page.getByTestId('rf__node-node-north-sub-main')
+  const before = (await card.boundingBox())!
+  const grab = (await nodeCardName(page, 'North Sub-main').boundingBox())!
+  const stored = page.waitForResponse(
+    (r) => r.request().method() === 'PUT' && r.url().includes('/layout/nodes/'),
+  )
+  await page.mouse.move(grab.x + 8, grab.y + 4)
+  await page.mouse.down()
+  await page.mouse.move(grab.x + 58, grab.y + 4, { steps: 10 })
+  await page.mouse.up()
+  expect((await stored).ok()).toBe(true)
+  expect(puts).toHaveLength(1)
+  const after = (await card.boundingBox())!
+  expect(after.x).toBeGreaterThan(before.x + 20)
+  await expect(explorer(page)).toHaveAttribute('data-physical-level', 'site')
 })

@@ -9,6 +9,7 @@ import {
   oneRoute,
   openRackInPhysical,
   traceRoutes,
+  openNodeRacks,
 } from './helpers'
 
 // The explorer writes its state on its root; these specs assert that model.
@@ -79,24 +80,26 @@ test('clicking equipment in the rack opens its page, named in the bar', async ({
   ).toHaveText('HDF-01')
 })
 
-test('a block in a node preview opens the equipment page, and ‹ › in the bar navigate to the neighbours', async ({
+test('a block in a node preview opens its rack with the unit chosen; its page opens from there, and ‹ › in the bar navigate to the neighbours', async ({
   page,
 }) => {
   await page.getByRole('button', { name: 'Physical', exact: true }).click()
   await page
     .getByRole('button', { name: 'Open Main Campus', exact: true })
     .click()
-  await page
-    .getByRole('button', {
-      name: 'Open racks of Main Distribution',
-      exact: true,
-    })
-    .click()
+  await openNodeRacks(page, 'Main Distribution')
   await page
     .locator(
       '[data-testid="rack-preview"][data-rack-id="rack-core-01"] [data-equipment-id="agg-03"]',
     )
     .click()
+  // D52: the block opens the rack with that unit chosen, not its page.
+  await expect(root(page)).toHaveAttribute('data-physical-level', 'rack')
+  await expect(page.getByTestId('rack-chosen')).toHaveAttribute(
+    'data-equipment-id',
+    'agg-03',
+  )
+  await page.getByRole('button', { name: 'Open page' }).click()
   await expect(root(page)).toHaveAttribute(
     'data-location',
     /rack:rack-core-01\/equipment:agg-03$/,

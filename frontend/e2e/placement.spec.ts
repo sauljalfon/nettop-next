@@ -4,6 +4,7 @@ import {
   findAggBb,
   openRackInPhysical,
   traceRoutes,
+  openNodeRacks,
 } from './helpers'
 import { chooseRack } from './patching-helpers'
 import { getPlan, unique } from './plan-api'
@@ -166,12 +167,7 @@ test('P2-1 a pick at node level asks for Site › Node › Rack, starting in tha
   await page
     .getByRole('button', { name: 'Open Main Campus', exact: true })
     .click()
-  await page
-    .getByRole('button', {
-      name: 'Open racks of Main Distribution',
-      exact: true,
-    })
-    .click()
+  await openNodeRacks(page, 'Main Distribution')
   await openLibrary(page)
   await libraryEntry(page, model.name).click()
   const note = page.getByTestId('pick-note')
