@@ -244,8 +244,8 @@
   width: 26px;
   height: 26px;
   padding: 0;
-  font-size: var(--t-min);
-  font-weight: 700;
+  font-size: var(--t-xs);
+  font-weight: 600;
   color: var(--paper);
   border: 2px solid var(--paper);
   border-radius: 50%;
@@ -560,7 +560,7 @@
   place-items: center;
   padding: 0;
   font-family: var(--mono);
-  font-size: var(--t-min);
+  font-size: var(--t-xs);
   font-weight: 500;
   color: var(--ink);
   background: var(--jack-free);
@@ -681,7 +681,7 @@
 .unit-label {
   align-self: center;
   font-family: var(--mono);
-  font-size: var(--t-min);
+  font-size: var(--t-xs);
   color: var(--steel-ink-soft);
   text-align: right;
 }
@@ -693,7 +693,7 @@
   display: flex;
   align-items: center;
   padding: 0 10px;
-  font-size: var(--t-min);
+  font-size: var(--t-xs);
   color: var(--steel-free);
   border: 1px dashed var(--steel-line);
   border-radius: var(--r-hw);
@@ -770,7 +770,7 @@
   max-height: none;
   padding: 2px 6px;
   font-family: var(--mono);
-  font-size: var(--t-min);
+  font-size: var(--t-xs);
   color: var(--steel-ink);
   background:
     repeating-linear-gradient(
@@ -903,7 +903,7 @@
   height: var(--jack-h);
   padding: 0 0 3px;
   font-family: var(--mono);
-  font-size: var(--t-min);
+  font-size: var(--t-jack);
   line-height: 14px;
 }
 /* A panel jack keeps its 28×30; under pigtails its two fibers stack and sit in the middle. */
@@ -939,8 +939,8 @@
   position: absolute;
   top: 0;
   right: 2px;
-  font-size: var(--t-min);
-  font-weight: 700;
+  font-size: var(--t-xs);
+  font-weight: 600;
   line-height: 11px;
   color: var(--paper);
   pointer-events: none;
@@ -1286,7 +1286,7 @@
 .face-legend i.uplink-mark::before {
   content: '↑';
   font-style: normal;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1;
 }
 
@@ -1525,11 +1525,11 @@
   height: var(--j);
   place-items: center;
   padding: 0;
-  font-size: calc(var(--j) * 0.38);
+  font-size: var(--t-jack-fit);
   line-height: 1;
 }
 .faceplate[data-fit] .face-cell.jack .jack-line {
-  font-size: calc(var(--j) * 0.3);
+  font-size: var(--t-jack-fit);
   line-height: 1.1;
 }
 .faceplate[data-fit] .face-cell.jack .jack-number {
@@ -1690,7 +1690,7 @@
 .rack-slot.free.run {
   justify-content: center;
   font-family: var(--mono);
-  font-size: var(--t-min);
+  font-size: var(--t-xs);
   line-height: 1;
 }
 .rack-cabinet.compact .rack-block {

@@ -18,7 +18,7 @@
   padding: 0 6px;
   border: 1px solid var(--rule);
   border-radius: 9px;
-  font-size: var(--t-min);
+  font-size: var(--t-xs);
   color: var(--ink-soft);
 }
 

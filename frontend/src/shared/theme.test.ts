@@ -41,7 +41,25 @@ const TOKENS: Record<string, string> = {
   '--t-md': '14px',
   '--t-lg': '16px',
   '--t-xl': '20px',
-  '--t-2xl': '26px',
+  '--t-jack': '11px',
+  '--t-jack-fit': 'clamp(11px, calc(var(--j) * 0.32), 16px)',
+  '--type-page': '600 20px/28px var(--sans)',
+  '--type-card': '600 16px/22px var(--sans)',
+  '--type-section': '600 14px/20px var(--sans)',
+  '--type-body': '400 14px/20px var(--sans)',
+  '--type-dense': '400 13px/18px var(--sans)',
+  '--type-label': '500 12px/16px var(--sans)',
+  '--type-small': '400 12px/16px var(--sans)',
+  '--type-code': '400 13px/18px var(--mono)',
+  '--type-code-sm': '400 12px/16px var(--mono)',
+  '--type-tape': '500 12px/16px var(--sans)',
+  '--type-unit': '400 12px/16px var(--mono)',
+  '--type-hw': '500 11px/14px var(--sans)',
+  '--ls-body': '0.01em',
+  '--ls-dense': '0.015em',
+  '--ls-label': '0.025em',
+  '--ls-tape': '0.02em',
+  '--ls-hw': '0.03em',
   '--r-drawer': '10px',
   '--r-control': '6px',
   '--r-hw': '2px',
@@ -238,5 +256,59 @@ describe('legacy names are gone (D33)', () => {
           .filter(Boolean),
       )
     expect([...tsx, ...css]).toEqual([])
+  })
+})
+
+describe('the type scale (A2)', () => {
+  const all = (dir: string): string[] =>
+    readdirSync(dir).flatMap((name) => {
+      const p = join(dir, name)
+      if (statSync(p).isDirectory()) return all(p)
+      return /\.(css|ts|tsx)$/.test(name) && name !== 'theme.test.ts' ? [p] : []
+    })
+  const files = all(SRC).map((p) => ({
+    rel: relative(process.cwd(), p).split('\\').join('/'),
+    text: readFileSync(p, 'utf8'),
+  }))
+  const css = files.filter((f) => f.rel.endsWith('.css'))
+
+  it('--t-2xl and --t-min are gone everywhere in src/', () => {
+    const found = files.flatMap((f) =>
+      f.text
+        .split('\n')
+        .map((line, i) =>
+          /--t-(?:2xl|min)(?![\w-])/.test(line) ? `${f.rel}:${i + 1}` : '',
+        )
+        .filter(Boolean),
+    )
+    expect(found).toEqual([])
+  })
+
+  it('font-weight is only 400, 500 or 600', () => {
+    const found = css.flatMap((f) =>
+      stripComments(f.text)
+        .split('\n')
+        .flatMap((line, i) => {
+          const out: string[] = []
+          for (const m of line.matchAll(/font-weight\s*:\s*([^;}]+)/g))
+            if (!/^(400|500|600)\b/.test(m[1].trim()))
+              out.push(`${f.rel}:${i + 1} font-weight: ${m[1].trim()}`)
+          return out
+        }),
+    )
+    expect(found).toEqual([])
+  })
+
+  it('--t-jack is used only in rules whose selector mentions jack', () => {
+    const found = css
+      .filter((f) => f.rel !== THEME)
+      .flatMap((f) =>
+        [...stripComments(f.text).matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+          .filter(
+            (m) => /var\(--t-jack(?![\w-])/.test(m[2]) && !/jack/i.test(m[1]),
+          )
+          .map((m) => `${f.rel}: ${m[1].trim()}`),
+      )
+    expect(found).toEqual([])
   })
 })

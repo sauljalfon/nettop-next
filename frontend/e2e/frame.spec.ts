@@ -1076,3 +1076,52 @@ test('D52-13 a node card on the site screen takes the keyboard: Tab to it, Enter
   await page.keyboard.press(' ')
   await expect(explorer(page)).toHaveAttribute('data-physical-level', 'node')
 })
+
+test('D52-15 the page title is 20px on every page; a fitted jack number is 11 to 16px', async ({
+  page,
+  request,
+}) => {
+  const title = async (name: string) =>
+    expect(
+      await page
+        .locator('h1.page-title')
+        .evaluate((e) => getComputedStyle(e).fontSize),
+      `${name}: title size`,
+    ).toBe('20px')
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  await page.goto('/')
+  await expect(canvas(page)).toBeVisible()
+  await page.getByRole('button', { name: 'Physical', exact: true }).click()
+  await title('sites')
+  await page
+    .getByRole('button', { name: 'Open Main Campus', exact: true })
+    .click()
+  await openNodeRacks(page, 'North Sub-main')
+  await page
+    .getByRole('button', { name: 'Open Rack SM01', exact: true })
+    .click({ position: { x: 2, y: 2 } })
+  await title('rack')
+  await page.locator('.rack-block[data-equipment-id="hdf-01"]').dblclick()
+  await title('equipment')
+  const sizes = await page
+    .locator(
+      '.faceplate[data-fit] .face-cell.jack, .faceplate[data-fit] .face-cell.jack .jack-line, .faceplate[data-fit] .face-cell.jack .jack-number',
+    )
+    .evaluateAll((els) =>
+      els.map((e) => parseFloat(getComputedStyle(e).fontSize)),
+    )
+  expect(sizes.length).toBeGreaterThan(0)
+  for (const s of sizes) {
+    expect(s).toBeLessThanOrEqual(16)
+    expect(s).toBeGreaterThanOrEqual(11)
+  }
+  await page.getByRole('button', { name: 'Inventory', exact: true }).click()
+  await title('inventory')
+  await page.getByRole('button', { name: 'Conceptual', exact: true }).click()
+  await findAggBb(page)
+  await title('trace')
+  await leaveTrace(page)
+  const plan = await newPlan(request, unique('D52 type'))
+  await openModelsFromPlan(page, plan)
+  await title('models')
+})

@@ -202,7 +202,7 @@ button:hover:not(:disabled) {
 .eyebrow {
   font-size: var(--t-xs);
   color: var(--ink-soft);
-  font-weight: 650;
+  font-weight: 600;
 }
 .flow-surface {
   position: absolute;

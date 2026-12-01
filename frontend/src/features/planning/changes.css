@@ -22,7 +22,7 @@
 }
 .changes .title {
   font-size: var(--t-md);
-  font-weight: 700;
+  font-weight: 600;
 }
 .changes .head {
   display: flex;

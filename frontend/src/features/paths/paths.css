@@ -85,7 +85,7 @@
   grid-row: span 2;
   align-self: start;
   font-family: var(--mono);
-  font-size: var(--t-min);
+  font-size: var(--t-xs);
   color: var(--ink-soft);
   padding-top: 2px;
 }
@@ -156,7 +156,7 @@
 }
 .walk-id {
   font-family: var(--mono);
-  font-size: var(--t-min);
+  font-size: var(--t-xs);
   border-bottom: 1px dotted var(--ink-soft);
   cursor: help;
 }

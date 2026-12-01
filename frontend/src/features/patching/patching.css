@@ -51,7 +51,7 @@
 .patching kbd {
   padding: 1px 5px;
   font-family: var(--mono);
-  font-size: var(--t-min);
+  font-size: var(--t-xs);
   background: var(--paper);
   border: 1px solid var(--rule);
   border-radius: 4px;
@@ -255,7 +255,7 @@
 }
 .patching-pairs li.ok > span:first-child,
 .patching-made-list li > span:first-child {
-  font-weight: 700;
+  font-weight: 600;
   color: var(--route);
 }
 .patching-pairs li.blocked > span:first-child,
@@ -350,7 +350,7 @@
   height: 14px;
   padding: 0 3px;
   font-family: var(--mono);
-  font-size: var(--t-min);
+  font-size: var(--t-xs);
   line-height: 14px;
   color: var(--paper);
   text-align: center;

@@ -90,7 +90,7 @@
   overflow: hidden;
   position: relative;
   z-index: 1;
-  font-size: var(--t-min);
+  font-size: var(--t-xs);
   color: var(--ink-soft);
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -160,7 +160,7 @@ button.pn:hover {
 }
 .pn-top .kind {
   flex: none;
-  font: var(--t-min) / 1 var(--mono);
+  font: var(--t-xs) / 1 var(--mono);
   color: var(--steel-ink);
 }
 .pn-top .kind.top {
@@ -184,7 +184,7 @@ button.pn:hover {
   border-radius: var(--r-hw);
   background: var(--paper);
   color: var(--tape-ink);
-  font: 500 var(--t-min) / 1 var(--mono);
+  font: 500 var(--t-xs) / 1 var(--mono);
 }
 .pn-jacks .pj.lit {
   background: var(--net);
@@ -207,7 +207,7 @@ button.pn:hover {
   display: flex;
   justify-content: space-between;
   gap: 10px;
-  font: var(--t-min) / 1 var(--mono);
+  font: var(--t-xs) / 1 var(--mono);
   color: var(--steel-ink-strong);
   white-space: nowrap;
 }
@@ -251,7 +251,7 @@ button.pn:hover {
   --rack-h: calc(var(--pj) * 0.7);
   --plate: calc(var(--pj) * 3.12);
   --jack-y: calc(var(--pj) * 1.7);
-  --fs: max(var(--t-min), calc(var(--pj) * 0.3));
+  --fs: max(var(--t-xs), calc(var(--pj) * 0.3));
   padding: 8px 18px 16px;
 }
 .pathbar .pcell {
@@ -283,7 +283,7 @@ button.pn:hover {
 .pathbar .pn-jacks .pj {
   width: var(--pj);
   height: var(--pj);
-  font-size: max(var(--t-min), calc(var(--pj) * 0.34));
+  font-size: max(var(--t-jack), calc(var(--pj) * 0.34));
 }
 .pathbar .pn-jacks .bridge {
   margin: 0 calc(var(--pj) * 0.2);

@@ -271,7 +271,7 @@
   border-radius: 8px;
 }
 .set-model .tag {
-  font-size: var(--t-min);
+  font-size: var(--t-xs);
   padding: 0 6px;
   border-radius: 8px;
   font-weight: 400;

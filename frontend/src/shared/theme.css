@@ -70,8 +70,29 @@
   --t-md: 14px;
   --t-lg: 16px;
   --t-xl: 20px;
-  --t-2xl: 26px;
-  --t-min: 11px; /* jack numbers only */
+  --t-jack: 11px; /* jack numbers only */
+  /* A jack number on a fitted face: never above 16px, the page title's size. */
+  /* prettier-ignore */
+  --t-jack-fit: clamp(11px, calc(var(--j) * 0.32), 16px);
+
+  /* The type roles (A2): font shorthands; letter-spacing is set beside them. */
+  --type-page: 600 20px/28px var(--sans);
+  --type-card: 600 16px/22px var(--sans);
+  --type-section: 600 14px/20px var(--sans);
+  --type-body: 400 14px/20px var(--sans);
+  --type-dense: 400 13px/18px var(--sans);
+  --type-label: 500 12px/16px var(--sans);
+  --type-small: 400 12px/16px var(--sans);
+  --type-code: 400 13px/18px var(--mono);
+  --type-code-sm: 400 12px/16px var(--mono);
+  --type-tape: 500 12px/16px var(--sans);
+  --type-unit: 400 12px/16px var(--mono);
+  --type-hw: 500 11px/14px var(--sans);
+  --ls-body: 0.01em;
+  --ls-dense: 0.015em;
+  --ls-label: 0.025em;
+  --ls-tape: 0.02em;
+  --ls-hw: 0.03em;
 
   --jack-hdf: 32px; /* an HDF jack, square */
   --jack-w: 28px; /* a switch or panel jack */
@@ -274,7 +295,8 @@ input:focus-visible {
 .field > label,
 .field > .label {
   color: var(--ink);
-  font-weight: 500;
+  font: var(--type-label);
+  letter-spacing: var(--ls-label);
 }
 .field .hint {
   color: var(--ink-soft);
@@ -366,7 +388,8 @@ input:focus-visible {
   border-radius: 999px;
   border: 1px solid var(--rule);
   background: var(--paper);
-  font-size: var(--t-xs);
+  font: var(--type-label);
+  letter-spacing: var(--ls-label);
   color: var(--ink);
   white-space: nowrap;
 }
@@ -416,7 +439,8 @@ input:focus-visible {
   flex-wrap: wrap;
   gap: 2px 6px;
   min-height: 22px;
-  font-size: var(--t-xs);
+  font: var(--type-small);
+  letter-spacing: var(--ls-label);
   color: var(--ink-soft);
 }
 .page-head .crumb-back {
@@ -426,7 +450,8 @@ input:focus-visible {
   height: 22px;
   padding: 0 8px 0 4px;
   margin-right: 6px;
-  font-size: var(--t-xs);
+  font: var(--type-small);
+  letter-spacing: var(--ls-label);
   color: var(--ink);
   background: none;
   border: 0;
@@ -440,7 +465,8 @@ input:focus-visible {
 }
 .page-head .crumb-link {
   padding: 0;
-  font-size: var(--t-xs);
+  font: var(--type-small);
+  letter-spacing: var(--ls-label);
   color: var(--ink-soft);
   background: none;
   border: 0;
@@ -456,7 +482,7 @@ input:focus-visible {
   color: var(--ink-soft);
 }
 .page-head .crumbs strong {
-  font-weight: 600;
+  font-weight: 600; /* the current crumb: the small role at 600 */
   color: var(--ink);
 }
 .page-row {
@@ -468,15 +494,14 @@ input:focus-visible {
 }
 .page-title {
   min-width: 0;
-  font-size: var(--t-xl);
-  font-weight: 600;
-  line-height: 1.25;
+  font: var(--type-page);
   letter-spacing: -0.01em;
   overflow-wrap: anywhere;
 }
 .page-meta {
   min-width: 0;
-  font-size: var(--t-sm);
+  font: var(--type-dense);
+  letter-spacing: var(--ls-dense);
   color: var(--ink-soft);
 }
 .page-actions {

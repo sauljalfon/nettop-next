@@ -240,7 +240,8 @@
   border-collapse: separate;
   border-spacing: 0;
   table-layout: fixed;
-  font-size: var(--t-sm);
+  font: var(--type-dense);
+  letter-spacing: var(--ls-dense);
 }
 .inv-scroll th {
   position: sticky;
@@ -248,7 +249,8 @@
   z-index: 2;
   background: var(--paper-sunk);
   text-align: start;
-  font-weight: 500;
+  font: var(--type-label);
+  letter-spacing: var(--ls-label);
   color: var(--ink-soft);
   border-bottom: 1px solid var(--rule);
   height: var(--inv-row-h);
@@ -263,8 +265,8 @@
   gap: 4px;
   align-items: center;
   color: inherit;
-  font-weight: 500;
-  font-size: var(--t-sm);
+  font: inherit;
+  letter-spacing: inherit;
 }
 .inv-scroll th[aria-sort='ascending'] button,
 .inv-scroll th[aria-sort='descending'] button {

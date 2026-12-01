@@ -110,8 +110,7 @@
   margin-bottom: 14px;
 }
 .dock-head h2 {
-  font-size: var(--t-lg);
-  font-weight: 600;
+  font: var(--type-section);
   margin: 0;
 }
 .dock-head p {
