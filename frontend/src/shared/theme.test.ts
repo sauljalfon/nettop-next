@@ -570,24 +570,20 @@ describe('disabled is drawn with colour (A2, research 5.4)', () => {
 const SPACING_ALLOWLIST: string[] = [
   'src/features/trace/trace.css',
   'src/features/pathfinding/picker.css',
-  'src/features/physical/physical.css',
   'src/features/planning/addbox.css',
   'src/features/planning/editing.css',
   'src/features/planning/changes.css',
   'src/features/planning/planning.css',
-  'src/features/paths/paths.css',
-  'src/features/paths/pathBar.css',
   'src/features/models/models.css',
   'src/features/map/map.css',
   'src/features/inventory/inventory.css',
-  'src/features/patching/patching.css',
-  'src/features/patching/location-picker.css',
 ]
 
 // Named size tokens (besides --s-* and --r-*) that a spacing value may use.
 const SIZE_TOKENS = [
   '--rail-w',
   '--work-gap',
+  '--site-inset',
   '--h-control',
   '--h-control-lg',
   '--h-input',

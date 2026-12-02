@@ -17,9 +17,9 @@
 .patching-bar {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--s-4);
   min-width: 0;
-  padding: 0 14px;
+  padding: 0 var(--s-4);
   border-bottom: 1px solid var(--border);
 }
 .patching-bar h2 {
@@ -36,7 +36,7 @@
 }
 .patching-close {
   margin-left: auto;
-  padding: 0 9px;
+  padding: 0 var(--s-3);
   font-size: var(--t-xl);
   line-height: 1.4;
   color: var(--text-muted);
@@ -49,12 +49,12 @@
   background: var(--surface-sunk);
 }
 .patching kbd {
-  padding: 1px 5px;
+  padding: var(--s-1) var(--s-2);
   font-family: var(--mono);
   font-size: var(--t-xs);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 4px;
+  border-radius: var(--r-sm);
 }
 .patching .quiet {
   font-size: var(--t-sm);
@@ -84,9 +84,9 @@
 .patching-col-head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--s-3);
   min-width: 0;
-  padding: 0 12px;
+  padding: 0 var(--s-4);
   background: var(--surface-sunk);
   border-bottom: 1px solid var(--border);
 }
@@ -113,10 +113,10 @@
   display: flex;
   flex: 0 1 auto;
   align-items: center;
-  gap: 8px;
+  gap: var(--s-3);
   min-width: 0;
   height: 28px;
-  padding: 0 8px;
+  padding: 0 var(--s-3);
   overflow: hidden;
   font: inherit;
   color: inherit;
@@ -167,7 +167,7 @@
   left: 12px;
   right: 12px;
   z-index: 5;
-  padding: 10px 12px;
+  padding: var(--s-3) var(--s-4);
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
@@ -177,7 +177,7 @@
 .patching-body {
   min-width: 0;
   min-height: 0;
-  padding: 12px;
+  padding: var(--s-4);
   overflow: auto;
   background: var(--surface-page);
 }
@@ -198,8 +198,8 @@
 .patching-strip h4 {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
   font-size: var(--t-sm);
   font-weight: 600;
 }
@@ -211,7 +211,7 @@
 }
 .patching-toggle {
   margin-left: auto;
-  padding: 0 7px;
+  padding: 0 var(--s-3);
   color: var(--text-muted);
   background: none;
   border: 0;
@@ -223,16 +223,16 @@
 }
 .patching-main[data-strip='closed'] .patching-strip h3 {
   align-items: center;
-  padding: 10px 6px;
+  padding: var(--s-3) var(--s-2);
   writing-mode: vertical-rl;
   border: 0;
 }
 .patching-main[data-strip='closed'] .patching-toggle {
   order: -1;
-  margin: 0 0 8px;
+  margin: 0 0 var(--s-3);
 }
 .patching-strip .empty {
-  padding: 8px 12px;
+  padding: var(--s-3) var(--s-4);
   font-size: var(--t-xs);
   color: var(--text-muted);
 }
@@ -240,7 +240,7 @@
 .patching-made-list {
   min-height: 0;
   margin: 0;
-  padding: 4px 0;
+  padding: var(--s-2) 0;
   overflow: auto;
   font-size: var(--t-xs);
   font-variant-numeric: tabular-nums;
@@ -250,8 +250,8 @@
 .patching-made-list li {
   display: grid;
   grid-template-columns: 18px minmax(0, 1fr);
-  gap: 0 6px;
-  padding: 3px 12px;
+  gap: 0 var(--s-2);
+  padding: var(--s-1) var(--s-4);
 }
 .patching-pairs li.ok > span:first-child,
 .patching-made-list li > span:first-child {
@@ -277,9 +277,9 @@
   z-index: 5;
   display: flex;
   align-items: center;
-  gap: 8px 14px;
+  gap: var(--s-3) var(--s-4);
   min-width: 0;
-  padding: 0 14px;
+  padding: 0 var(--s-4);
   font-size: var(--t-sm);
   background: var(--surface);
   border-top: 1px solid var(--border);
@@ -287,7 +287,7 @@
 .patching-count {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--s-3);
   font-weight: 500;
 }
 .patching-count input {
@@ -298,14 +298,14 @@
 .patching-skip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--s-2);
   font-size: var(--t-xs);
 }
 .patching-status {
   display: flex;
   flex: 1;
   align-items: center;
-  gap: 6px;
+  gap: var(--s-2);
   min-width: 0;
   overflow: hidden;
   color: var(--text-muted);
@@ -348,14 +348,14 @@
   z-index: 2;
   min-width: 14px;
   height: 14px;
-  padding: 0 3px;
+  padding: 0 var(--s-1);
   font-family: var(--mono);
   font-size: var(--t-xs);
   line-height: 14px;
   color: var(--on-ink);
   text-align: center;
   background: var(--g12);
-  border-radius: 7px;
+  border-radius: var(--r-md);
 }
 .face-cell.tone-blocked .pair-badge {
   background: var(--danger-solid);
@@ -374,10 +374,10 @@
   position: fixed;
   z-index: 85;
   display: grid;
-  gap: 10px;
+  gap: var(--s-3);
   width: 290px;
   max-width: calc(100vw - 32px);
-  padding: 12px;
+  padding: var(--s-4);
   font-size: var(--t-sm);
   color: var(--text);
   background: var(--surface);
@@ -395,13 +395,13 @@
 .connect-popover .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--s-2);
 }
 .connect-popover .chip-button {
   padding: 0;
   background: none;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
 }
 .connect-popover .chip-button:hover .chip {
   border-color: var(--border-strong);
@@ -410,12 +410,12 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 12px;
+  gap: var(--s-2) var(--s-4);
 }
 .connect-popover .modes label {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--s-2);
 }
 .connect-popover .modes input[type='text'] {
   width: 56px;
@@ -423,7 +423,7 @@
 .connect-popover .row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--s-3);
 }
 .connect-popover .eyebrow {
   font-size: var(--t-xs);
@@ -446,7 +446,7 @@
 .patching-done-buttons {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--s-3);
   justify-content: flex-end;
 }
 .patching-bar .numbering-switch {

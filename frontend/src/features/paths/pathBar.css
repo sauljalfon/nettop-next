@@ -10,14 +10,14 @@
   container-type: inline-size;
   min-width: 0;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--r-lg);
   background: var(--hw-well);
 }
 .pathbar.empty {
   display: flex;
   align-items: baseline;
-  gap: 12px;
-  padding: 12px 16px;
+  gap: var(--s-4);
+  padding: var(--s-4) var(--s-5);
 }
 .pathbar.empty .sub {
   color: var(--text-muted);
@@ -26,8 +26,8 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px 10px;
-  padding: 10px 12px 0 16px;
+  gap: var(--s-2) var(--s-3);
+  padding: var(--s-3) var(--s-4) 0 var(--s-5);
   min-width: 0;
 }
 .pathbar-head h3 {
@@ -50,7 +50,7 @@
 .pathbar-head .path-full {
   margin-left: auto;
   height: 24px;
-  padding: 0 8px;
+  padding: 0 var(--s-3);
   font-size: var(--t-sm);
 }
 .pathbar-head .path-close {
@@ -62,7 +62,7 @@
 .pathline {
   display: flex;
   align-items: flex-start; /* the rack bands hug their plates */
-  padding: 4px 16px 0;
+  padding: var(--s-2) var(--s-5) 0;
   overflow-x: auto; /* the last resort: a path too long for the card */
   overflow-y: hidden;
 }
@@ -75,14 +75,16 @@
   background: var(--surface-sunk);
 }
 .pcell.band.first {
-  border-radius: 8px 0 0 8px;
+  border-radius: var(--r-lg) 0 0 var(--r-lg);
 }
 .pcell.band.last {
-  border-radius: 0 8px 8px 0;
+  border-radius: 0 var(--r-lg) var(--r-lg) 0;
 }
 .pcell.band.first.last {
-  border-radius: 8px;
+  border-radius: var(--r-lg);
 }
+/* the path card's plates, cables and rows are drawn at exact sizes (they scale with --pj) */
+/* hardware geometry */
 .pcell .rack {
   width: 0;
   min-width: 100%;
@@ -95,12 +97,16 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+/* end hardware geometry */
 .pcell .rack .place-path {
   display: inline;
 }
+/* the path card's plates, cables and rows are drawn at exact sizes (they scale with --pj) */
+/* hardware geometry */
 .pcell.node {
   padding: 0 5px 6px;
 }
+/* end hardware geometry */
 /* A rack's first plate: its place may run on above the cable and plates of the same band. */
 .pcell.node.first:not(.last) .rack {
   overflow: visible;
@@ -109,6 +115,8 @@
   width: auto;
   max-width: 260px;
 }
+/* the path card's plates, cables and rows are drawn at exact sizes (they scale with --pj) */
+/* hardware geometry */
 .pn {
   display: grid;
   grid-template-rows: 20px 28px 13px;
@@ -125,6 +133,7 @@
   text-align: left;
   box-shadow: inset 0 0 0 1px var(--hw-rim);
 }
+/* end hardware geometry */
 button.pn {
   cursor: pointer;
 }
@@ -140,6 +149,8 @@ button.pn:hover {
     0 0 0 2px var(--surface),
     0 0 0 4px var(--g12);
 }
+/* the path card's plates, cables and rows are drawn at exact sizes (they scale with --pj) */
+/* hardware geometry */
 .pn-top {
   display: flex;
   align-items: center;
@@ -147,6 +158,7 @@ button.pn:hover {
   gap: 8px;
   min-width: 0;
 }
+/* end hardware geometry */
 .pn-top .tape {
   min-width: 0;
   max-width: 130px;
@@ -164,6 +176,8 @@ button.pn:hover {
   font: var(--t-xs) / 1 var(--mono);
   color: var(--steel-7);
 }
+/* the path card's plates, cables and rows are drawn at exact sizes (they scale with --pj) */
+/* hardware geometry */
 .pn-top .kind.top {
   padding: 2px 5px;
   border-radius: 3px;
@@ -172,6 +186,7 @@ button.pn:hover {
   font-family: var(--sans);
   font-weight: 600;
 }
+/* end hardware geometry */
 .pn-jacks {
   display: flex;
   align-items: center;
@@ -195,15 +210,20 @@ button.pn:hover {
   outline: 2px solid var(--focus-on-steel);
   outline-offset: 1px;
 }
+/* the path card's plates, cables and rows are drawn at exact sizes (they scale with --pj) */
+/* hardware geometry */
 .pn-jacks .bridge {
   flex: 1;
   height: 0;
   margin: 0 4px;
   border-top: 2px dotted var(--steel-7);
 }
+/* end hardware geometry */
 .pn-jacks .gap {
   flex: 1;
 }
+/* the path card's plates, cables and rows are drawn at exact sizes (they scale with --pj) */
+/* hardware geometry */
 .pn-caps {
   display: flex;
   justify-content: space-between;
@@ -212,6 +232,9 @@ button.pn:hover {
   color: var(--steel-8);
   white-space: nowrap;
 }
+/* end hardware geometry */
+/* the path card's plates, cables and rows are drawn at exact sizes (they scale with --pj) */
+/* hardware geometry */
 .pcell.link {
   --line-top: calc(18px + var(--jack-y));
   position: relative;
@@ -219,6 +242,9 @@ button.pn:hover {
   padding: 0 6px;
   justify-items: center;
 }
+/* end hardware geometry */
+/* the path card's plates, cables and rows are drawn at exact sizes (they scale with --pj) */
+/* hardware geometry */
 .pcell.link .cable-line {
   position: absolute;
   left: 0;
@@ -228,12 +254,18 @@ button.pn:hover {
   margin-top: -1.5px;
   border-top: 3px solid var(--net);
 }
+/* end hardware geometry */
 .pcell.link[data-proposed='true'] .cable-line {
   border-top: 3px dashed var(--proposed);
 }
+/* the path card's plates, cables and rows are drawn at exact sizes (they scale with --pj) */
+/* hardware geometry */
 .pcell.stub {
   padding: 0 4px;
 }
+/* end hardware geometry */
+/* the path card's plates, cables and rows are drawn at exact sizes (they scale with --pj) */
+/* hardware geometry */
 .pcell.stub span:last-child {
   align-self: start;
   margin-top: calc(var(--jack-y) - 9px);
@@ -241,6 +273,7 @@ button.pn:hover {
   color: var(--text-muted);
   white-space: nowrap;
 }
+/* end hardware geometry */
 
 /* ---- The card's scaling: --pj is a jack; plates, cables and labels follow it. ---- */
 .pathbar .pathline {
@@ -253,19 +286,27 @@ button.pn:hover {
   --plate: calc(var(--pj) * 3.12);
   --jack-y: calc(var(--pj) * 1.7);
   --fs: max(var(--t-xs), calc(var(--pj) * 0.3));
-  padding: 8px 18px 16px;
+  padding: var(--s-3) var(--s-5) var(--s-5);
 }
 .pathbar .pcell {
   grid-template-rows: var(--rack-h) var(--plate);
 }
+/* the path card's plates, cables and rows are drawn at exact sizes (they scale with --pj) */
+/* hardware geometry */
 .pathbar .pcell .rack {
   padding: 0 calc(var(--pj) * 0.3);
   font-size: var(--fs);
   line-height: var(--rack-h);
 }
+/* end hardware geometry */
+/* the path card's plates, cables and rows are drawn at exact sizes (they scale with --pj) */
+/* hardware geometry */
 .pathbar .pcell.node {
   padding: 0 calc(var(--pj) * 0.2) calc(var(--pj) * 0.2);
 }
+/* end hardware geometry */
+/* the path card's plates, cables and rows are drawn at exact sizes (they scale with --pj) */
+/* hardware geometry */
 .pathbar .pn {
   grid-template-rows: var(--pn-top) var(--pj) var(--pn-caps);
   row-gap: var(--pn-gap);
@@ -273,6 +314,7 @@ button.pn:hover {
   padding: var(--pad) calc(var(--pj) * 0.34);
   border-radius: calc(var(--pj) * 0.2);
 }
+/* end hardware geometry */
 .pathbar .pn-top .tape {
   max-width: calc(var(--pj) * 4.6);
   font-size: var(--fs);
@@ -286,9 +328,12 @@ button.pn:hover {
   height: var(--pj);
   font-size: max(var(--t-jack), calc(var(--pj) * 0.34));
 }
+/* the path card's plates, cables and rows are drawn at exact sizes (they scale with --pj) */
+/* hardware geometry */
 .pathbar .pn-jacks .bridge {
   margin: 0 calc(var(--pj) * 0.2);
 }
+/* end hardware geometry */
 .pathbar .pn-caps {
   font-size: var(--fs);
   line-height: var(--pn-caps);
@@ -304,6 +349,8 @@ button.pn:hover {
     0 0 0 4px var(--g12),
     0 0 0 7px var(--route);
 }
+/* the path card's plates, cables and rows are drawn at exact sizes (they scale with --pj) */
+/* hardware geometry */
 .pathbar .pn-reach {
   justify-self: start;
   margin: calc(var(--pj) * 0.25) 0 0 calc(var(--pj) * 0.1);
@@ -315,12 +362,16 @@ button.pn:hover {
   font-weight: 500;
   white-space: nowrap;
 }
+/* end hardware geometry */
+/* the path card's plates, cables and rows are drawn at exact sizes (they scale with --pj) */
+/* hardware geometry */
 .pathbar .pcell.link {
   --line-top: calc(var(--rack-h) + var(--jack-y));
   flex: 1 1 0; /* the cables take the width the plates leave */
   min-width: calc(var(--pj) * 2.7);
   padding: 0 2px;
 }
+/* end hardware geometry */
 .pathbar .pcell.link .cable-line {
   top: calc(var(--rack-h) + var(--jack-y));
 }
@@ -332,7 +383,7 @@ button.pn:hover {
   top: calc(var(--pj) * -0.22);
   width: 6px;
   height: calc(var(--pj) * 0.44);
-  border-radius: 2px;
+  border-radius: var(--r-hw);
   background: var(--net);
 }
 .pathbar .pcell.link .cable-line::before {
@@ -345,12 +396,17 @@ button.pn:hover {
 .pathbar .pcell.link[data-proposed='true'] .cable-line::after {
   background: var(--proposed);
 }
+/* the path card's plates, cables and rows are drawn at exact sizes (they scale with --pj) */
+/* hardware geometry */
 .pathbar .pathbar .pcell.stub span:last-child {
   margin-top: calc(var(--jack-y) - 9px);
   font-size: var(--fs);
 }
+/* end hardware geometry */
 
 /* The cable line is a button over the line: it opens the cable's card (D52). */
+/* the path card's plates, cables and rows are drawn at exact sizes (they scale with --pj) */
+/* hardware geometry */
 .pcell.link .cable-hit {
   position: absolute;
   left: 0;
@@ -364,6 +420,7 @@ button.pn:hover {
   border-radius: var(--r-md);
   cursor: pointer;
 }
+/* end hardware geometry */
 .pcell.link .cable-hit:hover,
 .pcell.link .cable-hit[aria-expanded='true'] {
   background: var(--surface-sunk);
@@ -379,10 +436,10 @@ button.pn:hover {
   position: fixed;
   z-index: 85;
   display: grid;
-  gap: 8px;
+  gap: var(--s-3);
   width: 280px;
   max-width: calc(100vw - 16px);
-  padding: 12px;
+  padding: var(--s-4);
   font-size: var(--t-sm);
   color: var(--text);
   background: var(--surface);
@@ -396,14 +453,14 @@ button.pn:hover {
   overflow-wrap: anywhere;
 }
 .cable-card .cable-id-line {
-  margin-top: -6px;
+  margin-top: calc(-1 * var(--s-2));
   font: var(--t-xs) / 1.3 var(--mono);
   color: var(--text-muted);
 }
 .cable-card dl {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
-  gap: 4px 12px;
+  gap: var(--s-2) var(--s-4);
   margin: 0;
 }
 .cable-card .cable-end {

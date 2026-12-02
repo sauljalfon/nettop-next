@@ -11,7 +11,7 @@
 }
 .neighbour {
   display: inline-flex;
-  gap: 4px;
+  gap: var(--s-2);
   max-width: 14em;
   min-width: 0;
 }
@@ -19,7 +19,7 @@
   position: relative;
 }
 .more-button {
-  padding: 0 8px;
+  padding: 0 var(--s-3);
 }
 .more-list {
   position: absolute;
@@ -29,20 +29,20 @@
   display: flex;
   flex-direction: column;
   min-width: 160px;
-  padding: 4px;
+  padding: var(--s-2);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--r-lg);
   box-shadow: var(--shadow-2);
 }
 .more-list button {
-  padding: 7px 10px;
+  padding: var(--s-3);
   font-size: var(--t-sm);
   color: var(--text);
   text-align: left;
   background: none;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--r-sm);
 }
 .more-list button:hover,
 .more-list button:focus-visible {
@@ -65,7 +65,7 @@
   display: none;
 }
 .bar-boxes {
-  margin-top: 8px;
+  margin-top: var(--s-3);
 }
 /* The details line under the bar: kind, size, role, free count, place. */
 .equipment-details {
@@ -81,7 +81,7 @@
   justify-content: start;
 }
 .scope-note {
-  margin-top: 4px;
+  margin-top: var(--s-2);
   font-size: var(--t-sm);
   color: var(--text-muted);
 }
@@ -91,7 +91,7 @@
   min-height: 0;
 }
 .physical-loading {
-  padding: 24px;
+  padding: var(--s-6);
   font-size: var(--t-sm);
   color: var(--text-muted);
 }
@@ -102,7 +102,7 @@
   color: var(--text-muted);
 }
 .phys-label.detail-path {
-  margin: 14px 0 6px;
+  margin: var(--s-4) 0 var(--s-2);
 }
 .phys-counts {
   font-size: var(--t-sm);
@@ -115,7 +115,7 @@
 .phys-badges {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: var(--s-2);
 }
 .route-pill {
   align-self: flex-start;
@@ -140,28 +140,28 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, 300px);
   align-content: start;
-  gap: 16px;
+  gap: var(--s-5);
   height: 100%;
-  padding: 12px 25px 25px 24px;
+  padding: var(--s-4) var(--s-6) var(--s-6) var(--s-6);
   overflow: auto;
 }
 .site-card {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
-  padding: 16px;
+  gap: var(--s-2);
+  padding: var(--s-5);
   text-align: left;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--r-lg);
 }
 .site-card:hover {
   border-color: var(--border-strong);
 }
 .site-card.on-route {
-  padding: 15px;
-  border: 2px solid var(--route);
+  border-color: var(--route);
+  box-shadow: inset 0 0 0 1px var(--route);
 }
 .site-name {
   font-size: var(--t-lg);
@@ -190,30 +190,30 @@
 }
 .site-flow .site-note {
   max-width: 340px;
-  margin: 12px 0 0 100px;
-  padding: 6px 10px;
+  margin: var(--s-4) 0 0 var(--site-inset);
+  padding: var(--s-2) var(--s-3);
   font-size: var(--t-sm);
   line-height: 1.4;
   color: var(--text-muted);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--r-lg);
 }
 .node-card {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 5px;
+  gap: var(--s-2);
   width: 210px;
-  padding: 12px 14px;
+  padding: var(--s-4);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--r-lg);
   cursor: grab;
 }
 .node-card.on-route {
-  padding: 11px 13px;
-  border: 2px solid var(--route);
+  border-color: var(--route);
+  box-shadow: inset 0 0 0 1px var(--route);
 }
 .react-flow__node.dragging .node-card {
   cursor: grabbing;
@@ -255,7 +255,7 @@
 }
 .site-tooltip {
   position: absolute;
-  padding: 6px 9px;
+  padding: var(--s-2) var(--s-3);
   font-size: var(--t-xs);
   color: var(--on-ink);
   background: var(--g12);
@@ -265,34 +265,34 @@
 .cable-list {
   position: absolute;
   top: 84px;
-  left: 100px;
+  left: var(--site-inset);
   z-index: 20;
   max-width: min(760px, calc(100% - 140px));
   max-height: 55%;
-  padding: 8px 12px 10px;
+  padding: var(--s-3) var(--s-4) var(--s-3);
   overflow: auto;
   font-size: var(--t-sm);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--r-lg);
   box-shadow: var(--shadow-2);
 }
 .cable-list header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--s-5);
 }
 .cable-list ul {
-  margin: 4px 0 0;
+  margin: var(--s-2) 0 0;
   padding: 0;
   list-style: none;
 }
 .cable-list li {
   display: flex;
   align-items: baseline;
-  gap: 10px;
-  padding: 4px 0;
+  gap: var(--s-3);
+  padding: var(--s-2) 0;
   border-bottom: 1px solid var(--border-subtle);
 }
 .cable-list code {
@@ -301,11 +301,11 @@
   font-weight: 600;
 }
 .cable-end small {
-  margin-left: 4px;
+  margin-left: var(--s-2);
   color: var(--text-muted);
 }
 .cable-end i {
-  margin-right: 8px;
+  margin-right: var(--s-3);
   color: var(--text-muted);
   font-style: normal;
 }
@@ -313,15 +313,15 @@
 /* Node */
 .node-level {
   height: 100%;
-  padding: 14px 25px 25px 24px;
+  padding: var(--s-4) var(--s-6) var(--s-6) var(--s-6);
   overflow: auto;
 }
 .rack-search {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--s-2);
   margin-left: auto;
-  padding: 3px 8px;
+  padding: var(--s-1) var(--s-3);
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
@@ -337,28 +337,28 @@
 .rack-grid {
   display: flex;
   flex-wrap: wrap;
-  gap: 16px;
-  margin-top: 12px;
+  gap: var(--s-5);
+  margin-top: var(--s-4);
 }
 .rack-preview {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--s-3);
   width: 200px;
-  padding: 12px;
+  padding: var(--s-4);
   background: var(--hw-well);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--r-lg);
 }
 .rack-preview.on-route {
-  padding: 11px;
-  border: 2px solid var(--route);
+  border-color: var(--route);
+  box-shadow: inset 0 0 0 1px var(--route);
 }
 .rack-preview header {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 3px;
+  gap: var(--s-1);
 }
 .rack-preview header strong {
   font-size: var(--t-md);
@@ -375,7 +375,7 @@
   padding: 0;
   background: var(--steel-1);
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--r-md);
 }
 .mini-block {
   position: absolute;
@@ -383,7 +383,7 @@
   left: 4px;
   display: flex;
   align-items: center;
-  padding: 0 4px;
+  padding: 0 var(--s-2);
   overflow: hidden;
   /* Too small to read: the name is the tooltip. */
   font-size: 0;
@@ -408,17 +408,17 @@
 .rack-level {
   display: flex;
   align-items: flex-start;
-  gap: 28px;
+  gap: var(--s-6);
   height: 100%;
-  padding: 14px 25px 25px 24px;
+  padding: var(--s-4) var(--s-6) var(--s-6) var(--s-6);
   overflow: auto;
 }
 .rack-heading {
   display: flex;
   align-items: baseline;
-  gap: 12px;
+  gap: var(--s-4);
   flex-wrap: wrap;
-  margin-bottom: 12px;
+  margin-bottom: var(--s-4);
 }
 .title-row h2 {
   font-size: var(--t-xl);
@@ -437,7 +437,7 @@
 .rack-block-name {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--s-3);
   min-width: 0;
 }
 .rack-block small {
@@ -465,16 +465,16 @@
 }
 .rack-notes {
   max-width: 420px;
-  padding-top: 8px;
+  padding-top: var(--s-3);
 }
 .rack-notes .panel {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px;
+  gap: var(--s-3);
+  padding: var(--s-4);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--r-lg);
 }
 .rack-notes p {
   font-size: var(--t-sm);
@@ -511,9 +511,9 @@
 .equipment-page {
   display: flex;
   align-items: flex-start;
-  gap: 18px;
+  gap: var(--s-5);
   height: 100%;
-  padding: 14px 25px 25px 24px;
+  padding: var(--s-4) var(--s-6) var(--s-6) var(--s-6);
   overflow: auto;
 }
 /* The page: rack strip and face. The selected jack's panel is the dock's Port tab, not a column here. */
@@ -523,7 +523,7 @@
 .equipment-layout {
   display: grid;
   grid-template-columns: 150px minmax(0, 1fr) 300px;
-  gap: 18px;
+  gap: var(--s-5);
   align-items: start;
   width: 100%;
 }
@@ -535,24 +535,24 @@
 .face-card {
   min-width: 0;
   max-width: 900px;
-  padding: 16px 18px;
+  padding: var(--s-5);
   background: var(--hw-well); /* the well behind a face */
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--r-lg);
 }
 .face-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 12px;
+  gap: var(--s-5);
+  margin-bottom: var(--s-4);
 }
 .face-head h2 {
   font-size: var(--t-lg);
   font-weight: 600;
 }
 .face-head p {
-  margin-top: 2px;
+  margin-top: var(--s-1);
   font-size: var(--t-sm);
   color: var(--text-muted);
 }
@@ -581,7 +581,7 @@
   cursor: default;
 }
 .face-legend {
-  margin-top: 12px;
+  margin-top: var(--s-4);
 }
 .face-legend i {
   background: var(--socket);
@@ -603,26 +603,26 @@
 }
 /* The selected jack's card, in the side column. */
 .endpoint-detail {
-  padding: 14px 16px 20px;
+  padding: var(--s-4) var(--s-5) var(--s-5);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--r-lg);
 }
 .work-empty {
   margin: 0;
-  padding: 14px 16px;
+  padding: var(--s-4) var(--s-5);
   font-size: var(--t-sm);
   color: var(--text-muted);
   border: 1px dashed var(--border);
-  border-radius: 8px;
+  border-radius: var(--r-lg);
 }
 .detail-label {
-  margin-top: 4px;
+  margin-top: var(--s-2);
   font-size: var(--t-lg);
   font-weight: 600;
 }
 .detail-sub {
-  margin-top: 2px;
+  margin-top: var(--s-1);
   font-size: var(--t-sm);
   color: var(--text-muted);
 }
@@ -632,12 +632,12 @@
   padding: 0;
 }
 .detail-section {
-  margin-top: 14px;
+  margin-top: var(--s-4);
 }
 .detail-block {
   display: grid;
-  gap: 3px;
-  margin-top: 4px;
+  gap: var(--s-1);
+  margin-top: var(--s-2);
   font-size: var(--t-sm);
 }
 .detail-block code {
@@ -647,13 +647,15 @@
 .detail-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 16px;
-  padding-top: 12px;
+  gap: var(--s-2);
+  margin-top: var(--s-5);
+  padding-top: var(--s-4);
   border-top: 1px solid var(--border-subtle);
 }
 
 /* Rack cabinet: rails with screw holes, units sized to the space (--unit). */
+/* rails and unit rows share the rack's exact gap and padding */
+/* hardware geometry */
 .rack-cabinet {
   position: relative;
   display: grid;
@@ -665,6 +667,7 @@
   border-radius: 6px;
   box-shadow: inset 0 0 0 1px var(--hw-rim);
 }
+/* end hardware geometry */
 .rack-cabinet .rail {
   position: absolute;
   top: 14px;
@@ -694,6 +697,8 @@
   font-weight: 500;
   color: var(--steel-8);
 }
+/* a unit row */
+/* hardware geometry */
 .rack-slot.free {
   display: flex;
   align-items: center;
@@ -703,6 +708,9 @@
   border: 1px dashed var(--steel-3);
   border-radius: var(--r-hw);
 }
+/* end hardware geometry */
+/* a unit row */
+/* hardware geometry */
 .rack-block {
   position: relative;
   display: flex;
@@ -719,6 +727,7 @@
   border: 1px solid var(--steel-4);
   border-radius: var(--r-hw);
 }
+/* end hardware geometry */
 .rack-block::before {
   position: absolute;
   top: 3px;
@@ -727,7 +736,7 @@
   width: 4px;
   content: '';
   background: var(--stripe, var(--steel-5));
-  border-radius: 1px;
+  border-radius: var(--r-hw);
 }
 .rack-block:hover:not([data-on-route='true']) {
   border-color: var(--steel-5);
@@ -736,11 +745,13 @@
   flex: 0 1 auto;
   max-width: 300px;
   height: 18px;
-  padding: 0 8px;
+  padding: 0 var(--s-3);
   font-size: var(--t-xs);
   font-weight: 500;
   line-height: 18px;
 }
+/* a unit row's content */
+/* hardware geometry */
 .block-text {
   display: flex;
   flex: 1;
@@ -748,6 +759,7 @@
   gap: 10px;
   min-width: 0;
 }
+/* end hardware geometry */
 .plate {
   flex: none;
   height: 8px;
@@ -763,8 +775,10 @@
     var(--steel-6) 0 3px,
     transparent 3px 5px
   );
-  border-radius: 1px;
+  border-radius: var(--r-hw);
 }
+/* the HDF plate's drawing */
+/* hardware geometry */
 .plate[data-plate='hdf'] {
   width: auto;
   height: auto;
@@ -778,6 +792,7 @@
     repeating-linear-gradient(90deg, var(--steel-4) 0 1px, transparent 1px 5px);
   border-radius: 2px;
 }
+/* end hardware geometry */
 
 /* Rack items: no jacks, so no port dots; each type has a plain faceplate. */
 .rack-block[data-kind='rack_item'] {
@@ -795,7 +810,7 @@
       no-repeat,
     repeating-linear-gradient(90deg, var(--steel-3) 0 2px, transparent 2px 6px)
       44px 0 / calc(100% - 44px) 100% no-repeat;
-  border-radius: 2px;
+  border-radius: var(--r-hw);
 }
 .plate[data-item-type='pdu'] {
   max-width: 190px;
@@ -805,15 +820,15 @@
     var(--steel-4) 0 9px,
     transparent 9px 14px
   );
-  border-radius: 1px;
+  border-radius: var(--r-hw);
 }
 .plate[data-item-type='shelf'] {
   height: 4px;
   max-width: 220px;
   background: var(--steel-4);
-  border-radius: 1px;
+  border-radius: var(--r-hw);
   align-self: flex-end;
-  margin-bottom: 5px;
+  margin-bottom: var(--s-2);
 }
 .plate[data-item-type='cable-manager'] {
   height: 12px;
@@ -829,7 +844,7 @@
   height: 8px;
   max-width: 120px;
   border: 1px solid var(--steel-4);
-  border-radius: 1px;
+  border-radius: var(--r-hw);
 }
 
 /* Switch faceplate and panel strip: a steel plate, a head line, then the jacks. */
@@ -837,24 +852,24 @@
   position: relative;
   display: inline-flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--s-3);
   max-width: 100%;
-  padding: 10px 14px 14px;
+  padding: var(--s-3) var(--s-4) var(--s-4);
   overflow-x: auto;
   background: var(--steel-1);
-  border-radius: 6px;
+  border-radius: var(--r-md);
   box-shadow: inset 0 0 0 1px var(--hw-rim);
 }
 .plate-head {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--s-3);
 }
 .plate-name {
   flex: 0 1 auto;
   max-width: 300px;
   height: 18px;
-  padding: 0 8px;
+  padding: 0 var(--s-3);
   font-size: var(--t-xs);
   font-weight: 500;
   line-height: 18px;
@@ -872,6 +887,8 @@
 .plate-meta::before {
   content: attr(data-meta);
 }
+/* jack grid gap */
+/* hardware geometry */
 .plate-ports {
   display: grid;
   grid-auto-columns: var(--jack-w);
@@ -879,11 +896,17 @@
   grid-template-rows: repeat(2, var(--jack-h));
   gap: var(--jack-gap);
 }
+/* end hardware geometry */
+/* jack grid gap */
+/* hardware geometry */
 .plate-strip {
   display: grid;
   grid-template-columns: repeat(12, var(--jack-w));
   gap: var(--jack-gap);
 }
+/* end hardware geometry */
+/* the jack's drawing */
+/* hardware geometry */
 .face-cell.jack {
   position: relative;
   display: grid;
@@ -896,6 +919,7 @@
   font-size: var(--t-jack);
   line-height: 14px;
 }
+/* end hardware geometry */
 /* A panel jack keeps its 28×30; under pigtails its two fibers stack and sit in the middle. */
 .face-cell.jack.panel-jack:has(.jack-line) {
   place-items: center;
@@ -921,9 +945,12 @@
   font-family: var(--mono);
   line-height: 14px;
 }
+/* the jack's number plate */
+/* hardware geometry */
 .face-cell.jack.hdf-jack .jack-number {
   padding: 0 2px;
 }
+/* end hardware geometry */
 /* A jack whose port reaches an AGG or BB: a small arrow in its top corner. */
 .uplink-arrow {
   position: absolute;
@@ -979,7 +1006,7 @@
 
 /* Print button */
 .print-button {
-  margin-left: 10px;
+  margin-left: var(--s-3);
   vertical-align: middle;
 }
 
@@ -993,13 +1020,13 @@
 /* fixed-colors: paper output */
 .print-sheet {
   width: 960px;
-  padding: 0 0 28px;
+  padding: 0 0 var(--s-6);
   font-family: var(--sans);
   color: #26344b;
   background: #fff;
 }
 .sheet-band {
-  padding: 22px 32px 14px;
+  padding: var(--s-6) var(--s-7) var(--s-4);
   border-bottom: 1px solid #e3e8f0;
 }
 .sheet-band h1 {
@@ -1007,14 +1034,14 @@
   font-weight: 600;
 }
 .sheet-band p {
-  margin-top: 4px;
+  margin-top: var(--s-2);
   font-size: 14px;
   color: #5b6b82;
 }
 .sheet-body {
   display: flex;
   justify-content: center;
-  padding: 24px 32px 8px;
+  padding: var(--s-6) var(--s-7) var(--s-3);
 }
 .sheet-body .rack-level {
   height: auto;
@@ -1023,7 +1050,7 @@
 }
 .sheet-faces {
   display: grid;
-  gap: 18px;
+  gap: var(--s-5);
   width: 100%;
 }
 .sheet-faces .face-card {
@@ -1031,18 +1058,18 @@
 }
 .sheet-table {
   width: calc(100% - 64px);
-  margin: 12px 32px 0;
+  margin: var(--s-4) var(--s-7) 0;
   font-size: 12px;
   border-collapse: collapse;
 }
 .sheet-table th {
-  padding: 6px 8px;
+  padding: var(--s-2) var(--s-3);
   text-align: left;
   color: #8390a4;
   border-bottom: 1px solid #cfd8e4;
 }
 .sheet-table td {
-  padding: 5px 8px;
+  padding: var(--s-2) var(--s-3);
   border-bottom: 1px solid #eef1f6;
 }
 .print-sheet .rack-notes {
@@ -1053,11 +1080,11 @@
 /* HDF chassis: one steel plate with recessed modules; the grid fills the card. */
 .faceplate[data-kind='hdf'] {
   display: block;
-  padding: 10px 16px 16px;
+  padding: var(--s-3) var(--s-5) var(--s-5);
   overflow: visible; /* the grid inside scrolls; sticky letters follow .hdf-scroll */
 }
 .faceplate[data-kind='hdf'] .plate-head {
-  margin-bottom: 10px;
+  margin-bottom: var(--s-3);
 }
 .hdf-scroll {
   max-height: calc(
@@ -1074,13 +1101,15 @@
 }
 .hdf-scroll::-webkit-scrollbar-track {
   background: var(--steel-2);
-  border-radius: 6px;
+  border-radius: var(--r-md);
 }
 .hdf-scroll::-webkit-scrollbar-thumb {
   background: var(--steel-6);
   border: 2px solid var(--steel-2);
-  border-radius: 6px;
+  border-radius: var(--r-md);
 }
+/* the HDF block grid */
+/* hardware geometry */
 .hdf-grid {
   display: grid;
   grid-template-columns: 26px repeat(4, max-content);
@@ -1088,6 +1117,7 @@
   align-items: start;
   width: max-content;
 }
+/* end hardware geometry */
 .hdf-col,
 .hdf-row {
   font-family: var(--mono);
@@ -1121,6 +1151,8 @@
   max-height: none;
   overflow: visible;
 }
+/* the HDF modules */
+/* hardware geometry */
 .hdf-module {
   display: grid;
   gap: 3px;
@@ -1129,48 +1161,55 @@
   border: 1px solid var(--steel-3);
   border-radius: 3px;
 }
+/* end hardware geometry */
+/* the HDF module's route border */
+/* hardware geometry */
 .hdf-module[data-on-route='true'] {
   padding: 2px;
   border: 2px solid var(--route);
 }
+/* end hardware geometry */
+/* HDF block grid gap */
+/* hardware geometry */
 .hdf-positions {
   display: grid;
   grid-template-columns: repeat(3, var(--jack-hdf));
   gap: var(--jack-gap);
 }
+/* end hardware geometry */
 
 /* Port detail card: the connection drawn top to bottom */
 .detail-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--s-3);
 }
 .detail-icons {
   display: flex;
-  gap: 2px;
+  gap: var(--s-1);
 }
 .detail-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 8px;
+  gap: var(--s-2);
+  margin-top: var(--s-3);
 }
 .peer-actions {
   display: grid;
-  gap: 8px;
-  margin-top: 14px;
+  gap: var(--s-3);
+  margin-top: var(--s-4);
 }
 .chain-box {
-  padding: 7px 10px;
+  padding: var(--s-3);
   font-size: var(--t-sm);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--r-lg);
 }
 .chain-box button {
   display: grid;
-  gap: 1px;
+  gap: var(--s-1);
   width: 100%;
   padding: 0;
   text-align: left;
@@ -1217,13 +1256,13 @@
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end; /* jacks line up even when captions take different lines */
-  gap: 12px 24px;
+  gap: var(--s-4) var(--s-6);
 }
 .plate-bank-row + .plate-bank-row {
-  margin-top: 12px;
+  margin-top: var(--s-4);
 }
 .bank-caption {
-  margin: 0 0 4px;
+  margin: 0 0 var(--s-2);
   font-size: var(--t-xs);
   line-height: 14px;
   color: var(--steel-7);
@@ -1242,6 +1281,8 @@
 
 /* Port state (locked 6: data only, never a trace): a pattern over the fill. */
 /* The number keeps a solid pill in the cell's own colour, so the hatch shows around it, not behind it. */
+/* the jack's number plate */
+/* hardware geometry */
 .face-cell[data-port-state] .jack-number {
   padding: 1px 5px;
   line-height: 1.2;
@@ -1249,6 +1290,7 @@
   background-image: none;
   border-radius: 999px;
 }
+/* end hardware geometry */
 .face-cell.port-state-reserved,
 .face-legend i.port-state-reserved {
   background-image: repeating-linear-gradient(
@@ -1285,7 +1327,7 @@
 /* The face column. */
 .equipment-main {
   display: grid;
-  gap: 12px;
+  gap: var(--s-4);
   min-width: 0;
   max-width: 900px;
 }
@@ -1304,13 +1346,13 @@
 .rack-grid .add-card .add-button,
 .site-grid .add-card .add-button {
   min-height: 56px;
-  padding: 0 14px;
+  padding: 0 var(--s-4);
   font-size: var(--t-sm);
   font-weight: 500;
   color: var(--text-muted);
   background: transparent;
   border: 1px dashed var(--border);
-  border-radius: 8px;
+  border-radius: var(--r-lg);
 }
 .rack-grid .add-card .add-button:hover,
 .site-grid .add-card .add-button:hover {
@@ -1323,7 +1365,7 @@
   display: flex;
   flex: none;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--s-3);
   justify-content: flex-end;
 }
 
@@ -1335,15 +1377,15 @@
   grid-template-rows: auto auto minmax(0, 1fr);
   max-height: var(--work-connects-max);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--r-md);
   background: var(--surface);
   overflow: hidden;
 }
 .connects-head {
   display: flex;
   align-items: baseline;
-  gap: 8px;
-  padding: 6px 10px;
+  gap: var(--s-3);
+  padding: var(--s-2) var(--s-3);
   background: var(--surface-sunk);
   border-bottom: 1px solid var(--border);
 }
@@ -1365,7 +1407,7 @@
 }
 .connects-hint {
   margin: 0;
-  padding: 4px 10px;
+  padding: var(--s-2) var(--s-3);
   font-size: var(--t-xs);
   color: var(--text-muted);
   border-bottom: 1px solid var(--border-subtle);
@@ -1379,7 +1421,7 @@
 }
 .connects-empty {
   margin: 0;
-  padding: 8px 10px;
+  padding: var(--s-3);
   color: var(--text-muted);
   font-size: var(--t-sm);
 }
@@ -1388,10 +1430,10 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: 8px;
+  gap: var(--s-3);
   width: 100%;
   height: 30px;
-  padding: 0 10px;
+  padding: 0 var(--s-3);
   border: 0;
   border-top: 1px solid var(--border-subtle);
   background: var(--surface);
@@ -1409,12 +1451,12 @@
 }
 .connects-dots {
   display: flex;
-  gap: 2px;
+  gap: var(--s-1);
 }
 .connects-dots i {
   width: 8px;
   height: 8px;
-  border-radius: 2px;
+  border-radius: var(--r-hw);
 }
 .connects-name {
   font-weight: 600;
@@ -1524,13 +1566,19 @@
   font-size: var(--t-jack-fit);
   line-height: 1.1;
 }
+/* the jack's number plate */
+/* hardware geometry */
 .faceplate[data-fit] .face-cell.jack .jack-number {
   padding: 0 1px;
 }
+/* end hardware geometry */
+/* bank gap scales with the jack size */
+/* hardware geometry */
 .faceplate[data-fit] .plate-bank-row {
   flex-wrap: nowrap;
   gap: 0 calc(var(--j) * 0.5);
 }
+/* end hardware geometry */
 .faceplate[data-fit][data-banks]:not([data-banks='1']) {
   display: flex;
   width: max-content;
@@ -1550,22 +1598,28 @@
   min-height: 0;
   overflow: visible;
 }
+/* band gap scales with the jack size */
+/* hardware geometry */
 .hdf-bands {
   display: flex;
   align-items: flex-start;
   gap: calc(var(--j) * 0.7);
   width: max-content;
 }
+/* end hardware geometry */
 .band-gap {
   align-self: stretch;
   width: 1px;
   background: var(--steel-3);
 }
+/* HDF grid scales with the jack size */
+/* hardware geometry */
 .faceplate[data-fit] .hdf-grid {
   grid-template-columns: calc(var(--j) * 0.8) repeat(4, max-content);
   gap: calc(var(--j) * 0.28) calc(var(--j) * 0.3);
   align-items: center;
 }
+/* end hardware geometry */
 .faceplate[data-fit] .hdf-col,
 .faceplate[data-fit] .hdf-row {
   position: static;
@@ -1625,14 +1679,14 @@
 /* ---------- The rack level (D50): the slim rack | the chosen unit, the path card across both ---------- */
 .rack-screen {
   height: 100%;
-  padding: 14px 25px 25px 24px;
+  padding: var(--s-4) var(--s-6) var(--s-6) var(--s-6);
   overflow: auto;
   scrollbar-gutter: stable;
 }
 .rack-work {
   display: grid;
   grid-template-columns: var(--rack-w) minmax(0, 1fr);
-  gap: var(--work-gap) 18px;
+  gap: var(--work-gap) var(--s-5);
   align-items: start;
 }
 .rack-work.only {
@@ -1648,10 +1702,12 @@
   min-width: 0;
 }
 .rack-hint {
-  margin-top: 6px;
+  margin-top: var(--s-2);
   font-size: var(--t-xs);
   color: var(--text-muted);
 }
+/* the compact rack's rails and unit rows */
+/* hardware geometry */
 .rack-cabinet.compact {
   box-sizing: border-box;
   grid-template-columns: var(--rack-unit-label) 1fr;
@@ -1661,6 +1717,7 @@
   max-height: var(--rack-max);
   overflow-y: auto;
 }
+/* end hardware geometry */
 .rack-cabinet.compact .rail {
   top: 6px;
   bottom: auto;
@@ -1675,21 +1732,27 @@
 .rack-cabinet.compact .unit-label {
   line-height: 1;
 }
+/* a compact unit row */
+/* hardware geometry */
 .rack-cabinet.compact .rack-slot.free {
   padding: 0 6px;
   line-height: 1;
 }
+/* end hardware geometry */
 .rack-slot.free.run {
   justify-content: center;
   font-family: var(--mono);
   font-size: var(--t-xs);
   line-height: 1;
 }
+/* a compact unit row */
+/* hardware geometry */
 .rack-cabinet.compact .rack-block {
   gap: 6px;
   padding: 0 6px 0 12px;
   line-height: 1;
 }
+/* end hardware geometry */
 .rack-cabinet.compact .plate:not([data-plate='hdf']) {
   display: none;
 }
@@ -1701,8 +1764,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 2px 12px;
-  margin-bottom: 10px;
+  gap: var(--s-1) var(--s-4);
+  margin-bottom: var(--s-3);
 }
 .rack-pick-head h2 {
   font-size: var(--t-xl);

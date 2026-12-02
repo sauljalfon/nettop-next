@@ -245,6 +245,7 @@
   --r-pill: 999px;
 
   --dock-w: 380px;
+  --site-inset: 100px; /* where the site screen's note and cable list start from the left */
   --rail-w: 48px; /* the frame's rail; the narrow dock starts after it */
   --h-control: 32px;
   --h-control-lg: 36px;

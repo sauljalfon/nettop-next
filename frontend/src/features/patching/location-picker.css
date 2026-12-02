@@ -4,12 +4,12 @@
    per line, so no chosen name is clipped (owner, 2026-10-15). */
 .location-picker {
   display: grid;
-  gap: 8px;
+  gap: var(--s-3);
   min-width: 0;
   container-type: inline-size;
 }
 .location-picker .place-row {
-  gap: 8px;
+  gap: var(--s-3);
 }
 @container (max-width: 479px) {
   .location-picker .place-row {
