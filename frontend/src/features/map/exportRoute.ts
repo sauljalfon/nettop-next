@@ -1,3 +1,4 @@
+import { inLightTheme } from '../../shared/themeMode'
 import type { TraceRequest } from '../../shared/types'
 
 export const EXPORT = {
@@ -183,17 +184,21 @@ export async function exportRouteView(options: {
   if (!size.width || !size.height) throw new Error('Nothing to export.')
   const layout = captureLayout(size)
   const { toCanvas } = await import('html-to-image')
-  const pictures = []
-  for (const [i, element] of elements.entries())
-    pictures.push(
-      await toCanvas(element, {
-        width: sizes[i].width,
-        height: sizes[i].height,
-        pixelRatio: layout.ratio,
-        backgroundColor: '#ffffff',
-        skipFonts: true, // the app uses system fonts only
-      }),
-    )
+  // Exports stay light (decision 3): the captured elements are light for the capture only.
+  const pictures = await inLightTheme(elements, async () => {
+    const out = []
+    for (const [i, element] of elements.entries())
+      out.push(
+        await toCanvas(element, {
+          width: sizes[i].width,
+          height: sizes[i].height,
+          pixelRatio: layout.ratio,
+          backgroundColor: '#ffffff',
+          skipFonts: true, // the app uses system fonts only
+        }),
+      )
+    return out
+  })
   const canvas = document.createElement('canvas')
   canvas.width = layout.pixelWidth
   canvas.height = layout.pixelHeight

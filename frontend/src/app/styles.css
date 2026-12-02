@@ -210,6 +210,19 @@ button:hover:not(:disabled) {
   inset: 0;
   background: var(--surface-page);
 }
+.react-flow {
+  --xy-background-color: var(--surface-page);
+  --xy-background-pattern-color: var(--dots);
+  --xy-controls-button-background-color: var(--surface);
+  --xy-controls-button-background-color-hover: var(--surface-hover);
+  --xy-controls-button-color: var(--text-muted);
+  --xy-controls-button-color-hover: var(--text);
+  --xy-controls-button-border-color: var(--border-subtle);
+  --xy-controls-box-shadow: var(--shadow-2);
+  --xy-edge-label-color: var(--text-muted);
+  --xy-edge-label-background-color: var(--surface);
+  --xy-attribution-background-color: transparent;
+}
 .react-flow__controls,
 .react-flow__controls.react-flow__panel {
   /* React Flow's own panel rule sets left too; without this the box stretches across the canvas. */

@@ -338,7 +338,7 @@
   box-shadow: inset 0 0 0 3px var(--route);
 }
 .face-cell.tone-next {
-  outline: 2px dashed var(--surface);
+  outline: 2px dashed var(--focus-on-steel);
   outline-offset: 1px;
 }
 .face-cell .pair-badge {

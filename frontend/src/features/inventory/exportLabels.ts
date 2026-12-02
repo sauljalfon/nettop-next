@@ -1,3 +1,4 @@
+import { inLightTheme } from '../../shared/themeMode'
 import { download, type ExportHeader } from '../map/exportRoute'
 import { asciiLine } from '../physical/sheets'
 
@@ -31,13 +32,16 @@ export async function exportLabelSheets(options: {
   })
   for (const [i, node] of nodes.entries()) {
     if (i > 0) pdf.addPage([width, height], 'portrait')
-    const canvas = await toCanvas(node, {
-      width,
-      height,
-      pixelRatio: ratio,
-      backgroundColor: '#ffffff',
-      skipFonts: true, // the app uses system fonts only
-    })
+    // Print stays light (decision 3): the sheet is light for the capture only.
+    const canvas = await inLightTheme([node], () =>
+      toCanvas(node, {
+        width,
+        height,
+        pixelRatio: ratio,
+        backgroundColor: '#ffffff',
+        skipFonts: true, // the app uses system fonts only
+      }),
+    )
     pdf.addImage(
       canvas.toDataURL('image/png'),
       'PNG',

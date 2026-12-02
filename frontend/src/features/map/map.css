@@ -6,7 +6,7 @@
 }
 
 .flow-surface .react-flow {
-  --xy-background-pattern-color: var(--border);
+  --xy-background-pattern-color: var(--dots);
 }
 
 .flow-surface .react-flow__controls-button {
@@ -85,7 +85,7 @@
   background: var(--surface-page);
 }
 .hierarchy-surface .react-flow__background-pattern {
-  fill: var(--border);
+  fill: var(--dots);
 }
 .hierarchy-empty {
   position: absolute;

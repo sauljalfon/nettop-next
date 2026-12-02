@@ -181,8 +181,9 @@
   min-height: 0;
   background: var(--surface-page);
 }
+/* React Flow follows the theme through tokens (its own light defaults are replaced in app/styles.css). */
 .site-flow .react-flow__background-pattern {
-  fill: var(--border);
+  fill: var(--dots);
 }
 .site-flow .react-flow.site-hidden {
   visibility: hidden;
@@ -246,7 +247,7 @@
   padding: 0;
   font-size: var(--t-xs);
   font-weight: 600;
-  color: var(--surface);
+  color: var(--on-fill);
   border: 2px solid var(--surface);
   border-radius: 50%;
   box-shadow: 0 1px 4px color-mix(in srgb, var(--g12) 40%, transparent);
@@ -345,7 +346,7 @@
   gap: 8px;
   width: 200px;
   padding: 12px;
-  background: var(--surface);
+  background: var(--hw-well);
   border: 1px solid var(--border);
   border-radius: 8px;
 }
@@ -452,7 +453,7 @@
   box-shadow: inset 0 0 0 1px var(--route);
 }
 .rack-block[data-selected='true'] {
-  outline: 2px solid var(--surface);
+  outline: 2px solid var(--focus-on-steel);
   outline-offset: 1px;
 }
 .rack-block[data-proposed='true'] {
@@ -535,7 +536,7 @@
   min-width: 0;
   max-width: 900px;
   padding: 16px 18px;
-  background: var(--surface);
+  background: var(--hw-well); /* the well behind a face */
   border: 1px solid var(--border);
   border-radius: 8px;
 }
@@ -568,11 +569,11 @@
   border-radius: var(--r-hw);
 }
 .face-cell.fill-cabled {
-  color: var(--surface);
+  color: var(--on-fill);
 }
 .face-cell.fill-route {
-  color: var(--surface);
-  background: var(--route);
+  color: var(--on-fill);
+  background: var(--route-jack);
 }
 /* A jack that cannot be chosen steps back in colour (never opacity). */
 .face-cell:disabled {
@@ -591,7 +592,7 @@
   border-color: transparent;
 }
 .face-legend i.fill-route {
-  background: var(--route);
+  background: var(--route-jack);
 }
 .face-legend i.is-selected {
   box-shadow:
@@ -660,6 +661,7 @@
   padding: 14px 20px 14px 12px;
   background: var(--steel-1);
   border-radius: 6px;
+  box-shadow: inset 0 0 0 1px var(--hw-rim);
 }
 .rack-cabinet .rail {
   position: absolute;
@@ -839,6 +841,7 @@
   overflow-x: auto;
   background: var(--steel-1);
   border-radius: 6px;
+  box-shadow: inset 0 0 0 1px var(--hw-rim);
 }
 .plate-head {
   display: flex;
@@ -909,7 +912,7 @@
 }
 .face-cell.jack.hdf-jack.fill-cabled,
 .face-cell.jack.hdf-jack.fill-route {
-  color: var(--surface);
+  color: var(--on-fill);
 }
 .face-cell.jack.hdf-jack .jack-line {
   display: block;
@@ -927,44 +930,46 @@
   font-size: var(--t-xs);
   font-weight: 600;
   line-height: 11px;
-  color: var(--surface);
+  color: var(--on-fill);
   pointer-events: none;
 }
 /* Selected: a 2px paper ring set off by 2px of steel (ink would vanish on the plate). */
 .faceplate .face-cell.is-selected {
   box-shadow:
     0 0 0 2px var(--steel-1),
-    0 0 0 4px var(--surface);
+    0 0 0 4px var(--focus-on-steel);
 }
 .face-cell:focus-visible {
-  outline: 2px solid var(--surface);
+  outline: 2px solid var(--focus-on-steel);
   outline-offset: 2px;
 }
 
 /* Previews: the same drawing, small, with rails. */
+/* The rim (A2): a lit line round the steel, so it keeps its frame in the dark theme. */
 .mini-rack {
   box-shadow:
+    inset 0 0 0 1px var(--hw-rim),
     inset 4px 0 0 var(--steel-2),
     inset -4px 0 0 var(--steel-2);
 }
 .mini-block[data-kind='hdf'] {
   background-image: repeating-linear-gradient(
     0deg,
-    color-mix(in srgb, var(--surface) 13%, transparent) 0 1px,
+    color-mix(in srgb, var(--focus-on-steel) 13%, transparent) 0 1px,
     transparent 1px 3px
   );
 }
 .mini-block[data-kind='panel'] {
   background-image: repeating-linear-gradient(
     90deg,
-    color-mix(in srgb, var(--surface) 19%, transparent) 0 2px,
+    color-mix(in srgb, var(--focus-on-steel) 19%, transparent) 0 2px,
     transparent 2px 4px
   );
 }
 .mini-block[data-kind='switch'] {
   background-image: radial-gradient(
     circle,
-    color-mix(in srgb, var(--surface) 25%, transparent) 0.8px,
+    color-mix(in srgb, var(--focus-on-steel) 25%, transparent) 0.8px,
     transparent 1.2px
   );
   background-size: 4px 4px;

@@ -5,6 +5,26 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#6554d9" />
     <title>Net-Top · Network Studio</title>
+    <script>
+      /* The theme is set before anything is drawn: a choice remembered in this
+         browser wins, otherwise the system's. Keep in step with src/shared/themeMode.ts
+         (initialTheme and STORAGE_KEY). */
+      ;(function () {
+        var t = null
+        try {
+          t = localStorage.getItem('nettop-theme')
+        } catch (e) {
+          t = null
+        }
+        if (t !== 'light' && t !== 'dark')
+          t =
+            window.matchMedia &&
+            matchMedia('(prefers-color-scheme: dark)').matches
+              ? 'dark'
+              : 'light'
+        document.documentElement.setAttribute('data-theme', t)
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

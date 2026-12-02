@@ -733,7 +733,7 @@ function Canvas({
         >
           <Background
             variant={BackgroundVariant.Dots}
-            color="var(--border)"
+            color="var(--dots)"
             gap={20}
             size={1.2}
           />

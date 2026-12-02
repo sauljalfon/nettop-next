@@ -5,8 +5,11 @@ import {
   fitted,
   leaveTrace,
   nodeCardName,
+  oneRoute,
+  openExplore,
   openNodeRacks,
   openRackInPhysical,
+  selectEquipment,
 } from './helpers'
 import { addBox, dragAndOpenBox } from './add-box'
 import { createModel, modelInput, openModelsFromPlan } from './models-api'
@@ -1124,4 +1127,239 @@ test('D52-15 the page title is 20px on every page; a fitted jack number is 11 to
   const plan = await newPlan(request, unique('D52 type'))
   await openModelsFromPlan(page, plan)
   await title('models')
+})
+
+// ---- D52-16 / D52-17: the dark theme (A2 task 3) ----
+
+const theme = (page: Page) =>
+  page.evaluate(() => document.documentElement.getAttribute('data-theme'))
+
+/** The contrast of a named element's text against its effective background (the first opaque one up the tree). */
+async function textContrast(page: Page, selector: string): Promise<number> {
+  const loc = page.locator(selector).first()
+  await expect(loc, selector).toBeVisible()
+  return loc.evaluate((el) => {
+    type RGBA = [number, number, number, number]
+    const parse = (c: string): RGBA => {
+      const m = /^rgba?\(([^)]+)\)$/.exec(c)
+      if (m) {
+        const p = m[1]
+          .split(/[,/ ]+/)
+          .filter(Boolean)
+          .map(Number)
+        return [p[0], p[1], p[2], p[3] ?? 1]
+      }
+      const s = /^color\(srgb ([^)]+)\)$/.exec(c)
+      if (s) {
+        const p = s[1].split(/[ /]+/).filter(Boolean).map(Number)
+        return [p[0] * 255, p[1] * 255, p[2] * 255, p[3] ?? 1]
+      }
+      throw new Error(`cannot read ${c}`)
+    }
+    const over = (top: RGBA, under: RGBA): RGBA => {
+      if (top[3] === 0) return under
+      const a = top[3] + under[3] * (1 - top[3])
+      return [0, 1, 2]
+        .map((i) => (top[i] * top[3] + under[i] * under[3] * (1 - top[3])) / a)
+        .concat(a) as RGBA
+    }
+    let bg: RGBA = [0, 0, 0, 0]
+    for (let n: Element | null = el; n && bg[3] < 1; n = n.parentElement)
+      bg = over(bg, parse(getComputedStyle(n).backgroundColor))
+    if (bg[3] < 1) bg = over(bg, [255, 255, 255, 1])
+    const fg = over(parse(getComputedStyle(el).color), bg)
+    const lum = ([r, g, b]: RGBA) => {
+      const f = (v: number) => {
+        const s = v / 255
+        return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4)
+      }
+      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b)
+    }
+    const [hi, lo] = [lum(fg), lum(bg)].sort((x, y) => y - x)
+    return (hi + 0.05) / (lo + 0.05)
+  })
+}
+
+async function expectReadable(page: Page, where: string, selectors: string[]) {
+  for (const s of selectors)
+    expect(
+      await textContrast(page, s),
+      `${where}: ${s}`,
+    ).toBeGreaterThanOrEqual(4.5)
+}
+
+test('D52-16 the Light | Dark switch sets the theme and keeps it; the system decides until a choice is made; no flash', async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.goto('/')
+  await expect(canvas(page)).toBeVisible()
+  expect(await theme(page)).toBe('light')
+  const sw = page.getByRole('group', { name: 'Theme', exact: true })
+  await expect(sw).toHaveAttribute(
+    'title',
+    'Follows the system until you choose; the choice is remembered in this browser.',
+  )
+  // After Installed | Plan, before the environment badge.
+  const at = async (l: ReturnType<Page['locator']>) =>
+    (await l.boundingBox())!.x
+  expect(await at(sw)).toBeGreaterThan(
+    await at(page.getByRole('button', { name: 'Installed', exact: true })),
+  )
+  expect(await at(sw)).toBeLessThan(
+    await at(page.getByTestId('environment-badge')),
+  )
+  const light = sw.getByRole('button', { name: 'Light', exact: true })
+  const dark = sw.getByRole('button', { name: 'Dark', exact: true })
+  await expect(light).toHaveAttribute('aria-pressed', 'true')
+  await dark.click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await expect(dark).toHaveAttribute('aria-pressed', 'true')
+  expect(
+    await page.evaluate(() => getComputedStyle(document.body).colorScheme),
+  ).toBe('dark')
+  await page.reload()
+  await expect(canvas(page)).toBeVisible()
+  expect(await theme(page)).toBe('dark')
+  // A stored choice beats the system.
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.reload()
+  expect(await theme(page)).toBe('dark')
+  await sw.getByRole('button', { name: 'Light', exact: true }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  await page.reload()
+  expect(await theme(page)).toBe('light')
+})
+
+test('D52-16 with the system dark and no choice, a fresh page opens dark, already set at domcontentloaded', async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({
+    colorScheme: 'dark',
+    baseURL,
+    viewport: { width: 1536, height: 864 },
+  })
+  const page = await context.newPage()
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  expect(await theme(page)).toBe('dark')
+  // A live system change is followed while nothing is stored, and the page flips back.
+  await expect(canvas(page)).toBeVisible()
+  await page.emulateMedia({ colorScheme: 'light' })
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  // After a choice it stops following.
+  await page
+    .getByRole('group', { name: 'Theme', exact: true })
+    .getByRole('button', { name: 'Light', exact: true })
+    .click()
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.emulateMedia({ colorScheme: 'dark' })
+  expect(await theme(page)).toBe('light')
+  await context.close()
+})
+
+test('D52-16 in dark, named text on a rack, an equipment page with a jack and its path card, the tree and Inventory reads at 4.5:1', async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.goto('/')
+  await fitted(page)
+  expect(await theme(page)).toBe('dark')
+  // The tree, with the dock on Explore.
+  await openExplore(page)
+  await expectReadable(page, 'tree', [
+    '.dock-head h2',
+    '.hierarchy-surface .hierarchy-label',
+    '.studio-header .brand',
+  ])
+  // A rack with a unit chosen and its path card.
+  await openRackInPhysical(page, 'Main Campus', 'Building A', 'Rack A03')
+  await unitBlock(page, 'edge-17').click()
+  await chosenUnit(page).locator('[data-endpoint-id="edge-17:p1"]').click()
+  await expect(page.getByTestId('path-bar')).toBeVisible()
+  await expectReadable(page, 'rack', [
+    'h1.page-title',
+    '.crumbs button',
+    '.dock-head h2',
+    '.pathbar-head h3',
+  ])
+  // The equipment page with a cabled jack.
+  await unitBlock(page, 'edge-17').dblclick()
+  await expect(page.getByTestId('equipment-bar')).toContainText('EDGE-17')
+  await page.locator('[data-endpoint-id="edge-17:p1"]').first().click()
+  await expectReadable(page, 'equipment page', [
+    'h1.page-title',
+    '.crumbs button',
+    '.equipment-details',
+    '.dock-head h2',
+    '[data-testid="path-bar"] p, [data-testid="path-bar"] h3, [data-testid="path-bar"] h2',
+  ])
+  // Inventory.
+  await page.getByRole('button', { name: 'Inventory', exact: true }).click()
+  await expectReadable(page, 'inventory', [
+    'h1.page-title',
+    '.inv-scroll thead th',
+    '.inv-scroll tbody td:nth-child(3)',
+    '.inv-scroll tbody td:nth-child(4)',
+  ])
+})
+
+test('D52-17 an export captures the page in the light theme and puts the dark one back', async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  // Watch every data-theme change: what --surface resolves to on the element at that moment.
+  await page.addInitScript(() => {
+    const seen: { value: string; surface: string }[] = []
+    ;(window as unknown as { __themeSeen: typeof seen }).__themeSeen = seen
+    new MutationObserver((records) => {
+      for (const r of records) {
+        const el = r.target as HTMLElement
+        if (el === document.documentElement) continue
+        seen.push({
+          value: el.getAttribute('data-theme') ?? '',
+          surface: getComputedStyle(el).getPropertyValue('--surface').trim(),
+        })
+      }
+    }).observe(document, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    })
+  })
+  await page.goto('/')
+  await fitted(page)
+  await selectEquipment(page, 'EDGE-17')
+  await page
+    .getByRole('button', { name: 'Find AGG / BB from EDGE-17', exact: true })
+    .click()
+  await expect(page.getByTestId('trace-drawing')).toBeVisible()
+  await oneRoute(page)
+  expect(await theme(page)).toBe('dark')
+  const [file] = await Promise.all([
+    page.waitForEvent('download'),
+    page
+      .getByTestId('trace-bar')
+      .getByRole('button', { name: 'PNG', exact: true })
+      .click(),
+  ])
+  expect(file.suggestedFilename()).toMatch(/\.png$/)
+  const seen = await page.evaluate(
+    () =>
+      (
+        window as unknown as {
+          __themeSeen: { value: string; surface: string }[]
+        }
+      ).__themeSeen,
+  )
+  const set = seen.filter((s) => s.value === 'light')
+  expect(set.length).toBeGreaterThan(0)
+  expect(set.every((s) => s.surface.toLowerCase() === '#ffffff')).toBe(true)
+  // Cleared again; the page stays dark.
+  expect(seen[seen.length - 1].value).toBe('')
+  await expect(page.locator('[data-theme="light"]')).toHaveCount(0)
+  expect(await theme(page)).toBe('dark')
 })

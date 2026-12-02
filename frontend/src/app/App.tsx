@@ -97,6 +97,7 @@ import type { RecordedInfo } from '../features/planning/ReviewStep'
 import StaleCard from '../features/planning/StaleCard'
 import type { GoTarget } from '../features/planning/summary'
 import EnvironmentBadge from '../features/environment/EnvironmentBadge'
+import ThemeSwitch from '../features/frame/ThemeSwitch'
 import type { PlanEdit } from '../features/planning/editing'
 import PatchingHost from '../features/patching/PatchingHost'
 import { resolveLocation } from '../features/physical/location'
@@ -387,6 +388,7 @@ export default function App() {
               {selectedPlan ? <Name text={selectedPlan.name} /> : 'New draft'}
             </button>
           </div>
+          <ThemeSwitch />
           <EnvironmentBadge />
         </header>
         <nav className="tool-rail" aria-label="Workspace tools">

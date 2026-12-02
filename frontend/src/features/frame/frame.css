@@ -212,3 +212,13 @@
   color: var(--text-muted);
   font-size: var(--t-sm);
 }
+
+/* Light | Dark in the header (A2 task 3). */
+.theme-switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.studio-header > .theme-switch {
+  margin: 0;
+}
