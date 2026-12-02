@@ -15,9 +15,9 @@
 }
 .trace-page .tag {
   display: inline-block;
-  padding: 0 6px;
+  padding: 0 var(--s-2);
   border: 1px solid var(--border);
-  border-radius: 9px;
+  border-radius: var(--r-lg);
   font-size: var(--t-xs);
   color: var(--text-muted);
 }
@@ -26,10 +26,10 @@
   border-bottom: 1px solid var(--border);
 }
 .tp-start {
-  margin-right: 12px;
+  margin-right: var(--s-4);
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--s-3);
   min-width: 0;
   font-size: var(--t-sm);
 }
@@ -47,20 +47,20 @@
 .tp-list {
   min-height: 0;
   overflow: auto;
-  padding: 12px;
+  padding: var(--s-4);
   display: grid;
   align-content: start;
-  gap: 10px;
+  gap: var(--s-3);
   border-right: 1px solid var(--border);
 }
 .tp-body {
   min-height: 0;
   min-width: 0;
   overflow: auto;
-  padding: 16px 20px 28px;
+  padding: var(--s-5) var(--s-5) var(--s-6);
   display: grid;
   align-content: start;
-  gap: 16px;
+  gap: var(--s-5);
 }
 .tp.pic .tp-body {
   padding: 0;
@@ -70,15 +70,15 @@
 }
 .tp-empty {
   align-self: start;
-  padding: 40px 24px;
+  padding: var(--s-7) var(--s-6);
   display: grid;
-  gap: 6px;
+  gap: var(--s-2);
   justify-items: start;
 }
 .tp-summary {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 14px;
+  gap: var(--s-2) var(--s-4);
   color: var(--text-muted);
 }
 .tp-summary b {
@@ -90,7 +90,7 @@
 }
 .tp-group {
   display: grid;
-  gap: 4px;
+  gap: var(--s-2);
 }
 .trace-page .group-label {
   display: flex;
@@ -115,8 +115,8 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 2px 10px;
-  padding: 7px 10px;
+  gap: var(--s-1) var(--s-3);
+  padding: var(--s-3) var(--s-3);
   border: 0;
   border-top: 1px solid var(--border-subtle);
   background: var(--surface);
@@ -160,7 +160,7 @@
   overflow: hidden;
 }
 .outcomes summary {
-  padding: 7px 10px;
+  padding: var(--s-3) var(--s-3);
   background: var(--surface-sunk);
   cursor: pointer;
   font-weight: 600;
@@ -170,8 +170,8 @@
 .outcomes div {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px;
-  padding: 5px 10px;
+  gap: var(--s-3);
+  padding: var(--s-2) var(--s-3);
   border-top: 1px solid var(--border-subtle);
   font-size: var(--t-xs);
 }
@@ -181,7 +181,7 @@
 
 /* A note: amber for the shared equipment; a mismatch carries the other network's colour. */
 .trace-page .callout {
-  padding: 8px 12px;
+  padding: var(--s-3) var(--s-4);
   border-radius: var(--r-md);
   background: var(--highlight-soft);
   border: 1px solid var(--plan-edge);
@@ -202,6 +202,8 @@
 }
 
 /* The drawing: the jack path's plates (D45), each node's steps in a dashed frame. */
+/* the frame's label row and border put the cable line's top at 21.5px + 18px, so they stay exact */
+/* hardware geometry */
 .nframe {
   flex: none;
   display: grid;
@@ -217,6 +219,7 @@
   color: var(--text-muted);
   white-space: nowrap;
 }
+/* end hardware geometry */
 .nrow {
   display: flex;
   align-items: stretch;
@@ -249,17 +252,17 @@
 }
 .tp-pic-route {
   display: grid;
-  gap: 4px;
+  gap: var(--s-2);
 }
 .tp-pic-route .lbl {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--s-3);
   min-height: 26px;
 }
 .tp-pic-route .lbl .btn {
   height: 24px;
-  padding: 0 8px;
+  padding: 0 var(--s-3);
 }
 .tp-pic-route[aria-current='true'] .lbl b {
   color: var(--route-text);
@@ -277,9 +280,9 @@
 .tp-canvas {
   overflow: auto;
   max-height: 80vh;
-  padding: 44px 14px 14px;
+  padding: var(--trace-bar-clear) var(--s-4) var(--s-4);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--r-lg);
   background: var(--surface);
   cursor: grab;
 }
@@ -293,7 +296,7 @@
   border: 0;
   border-radius: 0;
   background: var(--surface-page);
-  padding: 52px 24px 24px;
+  padding: calc(var(--trace-bar-clear) + var(--s-3)) var(--s-6) var(--s-6);
 }
 .tp-sizer {
   position: relative;
@@ -307,7 +310,7 @@
 }
 .tp-zoomed [data-testid='trace-drawing'] {
   display: grid;
-  gap: 16px;
+  gap: var(--s-5);
 }
 .tp-zoom {
   position: absolute;
@@ -325,7 +328,7 @@
 .tp-zoom button {
   height: 28px;
   min-width: 30px;
-  padding: 0 8px;
+  padding: 0 var(--s-3);
   border: 0;
   border-left: 1px solid var(--border);
   background: var(--surface);
@@ -380,13 +383,13 @@
   font-weight: 600;
   font-size: var(--t-xs);
   color: var(--text-muted);
-  padding: 6px 10px;
+  padding: var(--s-2) var(--s-3);
   background: var(--surface-sunk);
   border-bottom: 1px solid var(--border);
   white-space: nowrap;
 }
 .walk td {
-  padding: 6px 10px;
+  padding: var(--s-2) var(--s-3);
   border-top: 1px solid var(--border-subtle);
   white-space: nowrap;
   vertical-align: middle;
@@ -394,7 +397,7 @@
 .walk tr.cable td {
   color: var(--text-muted);
   font-size: var(--t-xs);
-  padding-block: 3px;
+  padding-block: var(--s-1);
   background: var(--surface);
 }
 .walk tr.cable td:first-child {
@@ -410,7 +413,7 @@
 }
 .walk .btn {
   height: 24px;
-  padding: 0 8px;
+  padding: 0 var(--s-3);
 }
 
 @media (max-width: 760px) {
@@ -443,7 +446,7 @@
   max-width: min(640px, calc(100% - 160px));
   background: var(--route-soft);
   border: 1px solid var(--route);
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   box-shadow: var(--shadow-2);
   font-size: var(--t-sm);
   color: var(--text);
@@ -463,7 +466,7 @@
 }
 .route-chip-open {
   min-width: 0;
-  padding: 5px 6px 5px 12px;
+  padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -472,6 +475,6 @@
 .route-chip-clear {
   display: grid;
   place-items: center;
-  padding: 5px 8px 5px 4px;
-  border-radius: 999px;
+  padding: var(--s-2) var(--s-3) var(--s-2) var(--s-2);
+  border-radius: var(--r-pill);
 }

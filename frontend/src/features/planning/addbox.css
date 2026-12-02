@@ -8,7 +8,7 @@
   overflow-x: hidden;
   overflow-y: auto;
   grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
+  gap: var(--s-3);
   /* A popover: its own opaque surface above the page, with a caret to the unit. */
   background: var(--surface);
   box-shadow: var(--shadow-2);
@@ -16,7 +16,7 @@
 .add-box::before {
   content: '';
   position: absolute;
-  inset-inline-start: -7px;
+  inset-inline-start: calc(-1 * var(--s-3));
   top: clamp(12px, var(--caret, 14px), calc(100% - 28px));
   width: 11px;
   height: 11px;
@@ -52,7 +52,7 @@
 }
 .add-box .add-box-model {
   display: flex;
-  gap: 0.35em;
+  gap: var(--s-2);
   min-width: 0;
 }
 .add-box .add-box-model > span {
@@ -63,7 +63,7 @@
   grid-template-columns: auto minmax(0, 1fr);
 }
 .add-box .seg button {
-  padding: 0 9px;
+  padding: 0 var(--s-3);
   white-space: nowrap;
 }
 .add-box .field select,
@@ -73,13 +73,13 @@
   box-sizing: border-box;
 }
 .add-box .add-box-why {
-  margin-top: -4px;
+  margin-top: calc(-1 * var(--s-2));
 }
 .add-box-stepper,
 .add-box-positions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--s-3);
 }
 .add-box-stepper .btn {
   width: var(--h-control);
@@ -103,13 +103,13 @@
 /* The library (Add tab). */
 .lib-group {
   display: grid;
-  gap: 6px;
-  margin-bottom: 14px;
+  gap: var(--s-2);
+  margin-bottom: var(--s-4);
 }
 .lib-group-head {
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: var(--s-3);
 }
 .lib-group-head h3 {
   margin: 0;
@@ -124,22 +124,22 @@
   font-size: var(--t-xs);
 }
 .lib-empty {
-  padding: 12px;
+  padding: var(--s-4);
   font-size: var(--t-xs);
   color: var(--text-muted);
   border: 1px dashed var(--border);
-  border-radius: 8px;
+  border-radius: var(--r-lg);
 }
 .pick-note {
   display: grid;
-  gap: 8px;
-  padding: 8px 10px;
-  margin-bottom: 12px;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-3);
+  margin-bottom: var(--s-4);
   font-size: var(--t-xs);
   color: var(--text-muted);
   background: var(--surface-sunk);
   border: 1px solid var(--border-subtle);
-  border-radius: 8px;
+  border-radius: var(--r-lg);
 }
 .pick-note strong {
   color: var(--text);
@@ -148,6 +148,8 @@
   border-color: var(--g12);
   box-shadow: 0 0 0 2px var(--border);
 }
+/* the library card's mini faceplate is a 40 by 18 icon whose jack bars sit 1px apart, drawn by hand rather than to scale */
+/* hardware geometry */
 .library-item .face-icon {
   display: flex;
   align-items: center;
@@ -166,6 +168,7 @@
   background: var(--tape);
   border-radius: 1px;
 }
+/* end hardware geometry */
 .library-item .face-icon.panel i {
   background: var(--steel-8);
 }

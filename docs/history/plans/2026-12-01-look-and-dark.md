@@ -1,8 +1,8 @@
 # One look and a dark theme (A2): implementation plan
 
-> **For agentic workers:** the process is in [way-of-work.md](../way-of-work.md). A Sonnet subagent implements one task at a time, test first, and never commits. Opus reviews each task.
+> **For agentic workers:** the process is in [way-of-work.md](../../way-of-work.md). A Sonnet subagent implements one task at a time, test first, and never commits. Opus reviews each task.
 
-**Goal:** the second half of D52 and of [roadmap.md, "Queue after switch models", A](../roadmap.md) ("One look on every page", "A dark theme"), as in [the frame and look demo](../history/demos/frame-and-look-demo.html). Its token sheet (the `:root, [data-theme="light"]` and `[data-theme="dark"]` blocks, lines 36–106) and its Look page are **the reference for every value**. [The look research](../history/look-details-research-2026-11-26.md) gives the reasons.
+**Goal:** the second half of D52 and of [roadmap.md, "Queue after switch models", A](../../roadmap.md) ("One look on every page", "A dark theme"), as in [the frame and look demo](../demos/frame-and-look-demo.html). Its token sheet (the `:root, [data-theme="light"]` and `[data-theme="dark"]` blocks, lines 36–106) and its Look page are **the reference for every value**. [The look research](../look-details-research-2026-11-26.md) gives the reasons.
 
 **Two parts, each deployed on its own** (the owner, 2026-12-01: A2a first, then A2b):
 - **A2a, tasks 1–4: fonts, colours and the dark theme.** This is what the owner sees.

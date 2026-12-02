@@ -20,38 +20,38 @@
   font-size: var(--t-sm);
   color: var(--text-muted);
   display: inline-flex;
-  gap: 8px;
+  gap: var(--s-3);
   align-items: center;
 }
 .inv-wrap {
-  padding: 0 25px 14px 24px;
+  padding: 0 var(--s-6) var(--s-4) var(--s-6);
   flex: 1;
   min-height: 0;
   display: grid;
   grid-template-columns: 196px minmax(0, 1fr);
-  gap: 16px;
+  gap: var(--s-5);
 }
 .inv-menu {
   align-self: start;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--r-xl);
-  padding: 8px;
+  padding: var(--s-3);
 }
 .inv-menu h3 {
   font-size: var(--t-xs);
   color: var(--text-muted);
   font-weight: 500;
-  padding: 4px 8px 6px;
+  padding: var(--s-2) var(--s-3) var(--s-2);
 }
 .inv-menu button {
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--s-3);
   border: 0;
   background: none;
-  padding: 7px 8px;
+  padding: var(--s-3) var(--s-3);
   border-radius: var(--r-md);
   font-size: var(--t-sm);
   color: var(--text);
@@ -83,25 +83,25 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px;
-  padding: 6px 8px;
+  gap: var(--s-1);
+  padding: var(--s-2) var(--s-3);
   border-bottom: 1px solid var(--border-subtle);
 }
 .inv-filters {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  padding: 10px 12px 4px;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4) var(--s-2);
 }
 .inv-search {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--s-2);
   height: var(--h-control);
   border: 1px solid var(--border-field);
   border-radius: var(--r-md);
-  padding: 0 8px;
+  padding: 0 var(--s-3);
   width: 240px;
   color: var(--text-muted);
 }
@@ -128,13 +128,13 @@
   height: 26px;
   border: 1px solid var(--border);
   background: var(--surface-sunk);
-  border-radius: 999px;
-  padding: 0 10px;
+  border-radius: var(--r-pill);
+  padding: 0 var(--s-3);
   font-size: var(--t-xs);
   color: var(--text-muted);
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--s-2);
 }
 .inv-pill b {
   font-family: var(--mono);
@@ -159,10 +159,10 @@
   border: 1px solid var(--border);
   border-radius: var(--r-xl);
   box-shadow: var(--shadow-2);
-  padding: 12px;
+  padding: var(--s-4);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--s-3);
 }
 .inv-op {
   display: flex;
@@ -171,7 +171,7 @@
   color: var(--text-muted);
   border: 1px solid var(--border-subtle);
   border-radius: var(--r-md);
-  padding: 4px 8px;
+  padding: var(--s-2) var(--s-3);
 }
 .inv-pop-label {
   font-size: var(--t-xs);
@@ -181,28 +181,28 @@
   height: 30px;
   border: 1px solid var(--border);
   border-radius: var(--r-md);
-  padding: 0 8px;
+  padding: 0 var(--s-3);
   font-size: var(--t-sm);
 }
 .inv-pop-actions {
   display: flex;
-  gap: 8px;
+  gap: var(--s-3);
 }
 .inv-checks {
   max-height: 220px;
   overflow: auto;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--s-1);
   border-top: 1px solid var(--border-subtle);
-  padding-top: 6px;
+  padding-top: var(--s-2);
 }
 .inv-checks label {
   display: flex;
-  gap: 8px;
+  gap: var(--s-3);
   align-items: center;
   font-size: var(--t-sm);
-  padding: 3px 2px;
+  padding: var(--s-1) var(--s-1);
 }
 .inv-checks input {
   accent-color: var(--g12);
@@ -211,8 +211,8 @@
 .inv-meta {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 6px 12px 8px;
+  gap: var(--s-3);
+  padding: var(--s-2) var(--s-4) var(--s-3);
   font-size: var(--t-sm);
   color: var(--text-muted);
 }
@@ -224,7 +224,7 @@
   width: auto;
   height: 28px;
   font-size: var(--t-sm);
-  padding: 0 6px;
+  padding: 0 var(--s-2);
 }
 .inv-grow {
   flex: 1;
@@ -254,7 +254,7 @@
   color: var(--text-muted);
   border-bottom: 1px solid var(--border);
   height: var(--inv-row-h);
-  padding: 0 8px;
+  padding: 0 var(--s-3);
   white-space: nowrap;
 }
 .inv-scroll th button {
@@ -262,7 +262,7 @@
   background: none;
   padding: 0;
   display: inline-flex;
-  gap: 4px;
+  gap: var(--s-2);
   align-items: center;
   color: inherit;
   font: inherit;
@@ -282,7 +282,7 @@
 }
 .inv-scroll td {
   height: var(--inv-row-h);
-  padding: 0 8px;
+  padding: 0 var(--s-3);
   border-bottom: 1px solid var(--border-subtle);
   white-space: nowrap;
   overflow: hidden;
@@ -291,7 +291,7 @@
 .inv-scroll td.inv-check,
 .inv-scroll th.inv-check {
   width: 36px;
-  padding: 0 0 0 12px;
+  padding: 0 0 0 var(--s-4);
 }
 .inv-check input {
   accent-color: var(--g12);
@@ -318,7 +318,7 @@
   border: 0;
   background: none;
   display: inline-flex;
-  gap: 8px;
+  gap: var(--s-3);
   align-items: center;
   padding: 0;
   font-weight: 600;
@@ -330,7 +330,7 @@
 }
 .inv-first {
   display: inline-flex;
-  gap: 6px;
+  gap: var(--s-2);
   align-items: center;
   max-width: 100%;
   min-width: 0;
@@ -358,7 +358,7 @@
 .inv-status,
 .inv-net {
   display: inline-flex;
-  gap: 6px;
+  gap: var(--s-2);
   align-items: center;
 }
 .inv-status.bad {
@@ -366,15 +366,15 @@
   font-weight: 500;
 }
 .inv-empty {
-  padding: 40px 12px;
+  padding: var(--s-7) var(--s-4);
   text-align: center;
   color: var(--text-muted);
 }
 .inv-pager {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
   border-top: 1px solid var(--border-subtle);
   font-size: var(--t-sm);
   color: var(--text-muted);
@@ -401,7 +401,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 18px;
+  padding: var(--s-5) var(--s-5);
   border-bottom: 1px solid var(--border-subtle);
 }
 .inv-pane-h h2 {
@@ -410,16 +410,16 @@
 .inv-pane-b {
   flex: 1;
   overflow: auto;
-  padding: 16px 18px;
+  padding: var(--s-5) var(--s-5);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--s-4);
   font-size: var(--t-sm);
 }
 .inv-pane-f {
   display: flex;
-  gap: 8px;
-  padding: 12px 18px;
+  gap: var(--s-3);
+  padding: var(--s-4) var(--s-5);
   border-top: 1px solid var(--border-subtle);
 }
 .inv-pane .inv-checks {
@@ -433,7 +433,7 @@
   font-size: var(--t-xs);
   border: 1px solid var(--border-field);
   border-radius: var(--r-md);
-  padding: 8px;
+  padding: var(--s-3);
   resize: vertical;
   white-space: pre;
 }
@@ -460,7 +460,7 @@
 .inv-sep {
   width: 1px;
   align-self: stretch;
-  margin: 2px 6px;
+  margin: var(--s-1) var(--s-2);
   background: var(--border);
 }
 .inv-cmdbar .btn.danger-outline:disabled {
@@ -470,7 +470,7 @@
 /* The last, narrow column and its ⋯ button. */
 .inv-scroll td.inv-more,
 .inv-scroll th.inv-more {
-  padding: 0 4px;
+  padding: 0 var(--s-2);
   text-align: center;
   /* Stays in view when the table scrolls sideways. */
   position: sticky;
@@ -513,16 +513,16 @@
   border: 1px solid var(--border);
   border-radius: var(--r-xl);
   box-shadow: var(--shadow-2);
-  padding: 4px;
+  padding: var(--s-2);
 }
 .inv-menu-pop button {
   display: flex;
-  gap: 10px;
+  gap: var(--s-3);
   align-items: center;
   width: 100%;
   border: 0;
   background: none;
-  padding: 7px 10px;
+  padding: var(--s-3) var(--s-3);
   border-radius: var(--r-md);
   font-size: var(--t-sm);
   text-align: start;
@@ -537,7 +537,7 @@
 .inv-menu-pop hr {
   border: 0;
   border-top: 1px solid var(--border-subtle);
-  margin: 4px 0;
+  margin: var(--s-2) 0;
 }
 
 /* An item that cannot be picked says why in its title. */
@@ -557,7 +557,7 @@
   font-size: var(--t-xs);
 }
 .chip.inv-action {
-  gap: 4px;
+  gap: var(--s-2);
 }
 
 /* The side: the lists, and under them the saved views. */
@@ -565,7 +565,7 @@
   align-self: start;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--s-4);
   min-width: 0;
 }
 .inv-side > .inv-menu {
@@ -603,7 +603,7 @@
 .inv-small-note {
   font-size: var(--t-xs);
   color: var(--text-muted);
-  padding: 2px 8px 4px;
+  padding: var(--s-1) var(--s-3) var(--s-2);
   margin: 0;
 }
 
@@ -618,7 +618,7 @@
   height: 30px;
   border: 1px solid var(--border);
   border-radius: var(--r-md);
-  padding: 0 8px;
+  padding: 0 var(--s-3);
   font-size: var(--t-sm);
 }
 .inv-save-error {
@@ -631,9 +631,9 @@
 .inv-note {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 0 12px 8px;
-  padding: 6px 10px;
+  gap: var(--s-3);
+  margin: 0 var(--s-4) var(--s-3);
+  padding: var(--s-2) var(--s-3);
   border: 1px solid var(--border);
   background: var(--surface-sunk);
   border-radius: var(--r-md);
@@ -655,7 +655,7 @@
   }
   .inv-side .inv-menu {
     display: flex;
-    gap: 4px;
+    gap: var(--s-2);
     overflow-x: auto;
     align-items: center;
   }
@@ -678,12 +678,12 @@
 .inv-form {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--s-4);
 }
 .inv-field {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--s-2);
   font-size: var(--t-sm);
 }
 .inv-field > label {
@@ -696,13 +696,13 @@
   height: var(--h-input);
   border: 1px solid var(--border-field);
   border-radius: var(--r-md);
-  padding: 0 8px;
+  padding: 0 var(--s-3);
   background: var(--surface);
   min-width: 0;
 }
 .inv-field-row {
   display: flex;
-  gap: 8px;
+  gap: var(--s-3);
   align-items: center;
 }
 .inv-field-row input:not([type]) {
@@ -710,7 +710,7 @@
 }
 .inv-clear {
   display: inline-flex;
-  gap: 4px;
+  gap: var(--s-2);
   align-items: center;
   font-size: var(--t-xs);
   color: var(--text-muted);
@@ -723,9 +723,9 @@
 }
 .inv-list-box > div {
   display: flex;
-  gap: 8px;
+  gap: var(--s-3);
   justify-content: space-between;
-  padding: 5px 8px;
+  padding: var(--s-2) var(--s-3);
   border-bottom: 1px solid var(--border-subtle);
   font-size: var(--t-sm);
 }
@@ -734,7 +734,7 @@
 }
 .inv-pane ul.cut {
   margin: 0;
-  padding-left: 18px;
+  padding-left: var(--s-5);
   font-size: var(--t-sm);
 }
 
@@ -742,15 +742,15 @@
 .inv-labels {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  gap: var(--s-3);
 }
 .inv-label {
   border: 1px dashed var(--border);
   border-radius: var(--r-hw);
-  padding: 8px;
+  padding: var(--s-3);
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--s-1);
   font-size: var(--t-xs);
   min-width: 0;
 }
@@ -773,12 +773,12 @@
   width: 794px;
   height: 1123px;
   box-sizing: border-box;
-  padding: 32px;
+  padding: var(--s-7);
   background: var(--surface);
   color: var(--text);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--s-4);
 }
 .inv-sheet-h {
   font-size: var(--t-xs);
@@ -789,11 +789,11 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-rows: repeat(8, minmax(0, 1fr));
-  gap: 8px;
+  gap: var(--s-3);
 }
 .inv-sheet .inv-label {
   justify-content: center;
-  padding: 10px 14px;
+  padding: var(--s-3) var(--s-4);
   font-size: var(--t-sm);
 }
 .inv-sheet .inv-label b {

@@ -250,6 +250,8 @@
   --h-control: 32px;
   --h-control-lg: 36px;
   --h-input: 34px;
+  --trace-bar-clear: 44px; /* the Trace picture's top padding: clear of the zoom bar */
+  --tree-panel-inset: 100px; /* the tree's network panel starts this far from the left */
 
   font-synthesis: none;
 }

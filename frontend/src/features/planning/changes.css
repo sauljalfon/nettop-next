@@ -1,8 +1,8 @@
 /* The Changes drawer: drafts, the grouped summary, the review step, stale drafts. */
 .changes {
   display: grid;
-  gap: 12px;
-  padding: 4px 26px 14px;
+  gap: var(--s-4);
+  padding: var(--s-2) var(--s-6) var(--s-4);
   font-size: var(--t-xs);
   color: var(--text);
 }
@@ -28,29 +28,29 @@
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--s-3);
 }
 .plan-row {
   display: grid;
-  gap: 4px;
-  padding: 10px 12px;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-4);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--r-lg);
 }
 .plan-row .top-line {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--s-3);
 }
 .chip.behind {
   border-color: var(--border-strong);
   background: var(--surface-sunk);
 }
 .change-group h3 {
-  margin: 8px 0 2px;
+  margin: var(--s-3) 0 var(--s-1);
   font-size: var(--t-sm);
   font-weight: 600;
   color: var(--text);
@@ -62,9 +62,9 @@
 .chg-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 10px;
+  gap: var(--s-3);
   align-items: center;
-  padding: 8px 0;
+  padding: var(--s-3) 0;
   font-size: var(--t-sm);
   border-top: 1px solid var(--border-subtle);
 }
@@ -73,7 +73,7 @@
 }
 .chg-row .why {
   display: block;
-  margin-top: 2px;
+  margin-top: var(--s-1);
   font-size: var(--t-xs);
   color: var(--danger);
 }
@@ -93,11 +93,11 @@
 .changes .notice,
 .changes .callout-box {
   display: grid;
-  gap: 6px;
-  padding: 10px 12px;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-4);
   background: var(--surface);
   border: 1px solid var(--border-strong);
-  border-radius: 8px;
+  border-radius: var(--r-lg);
 }
 .changes .notice.info {
   background: var(--surface-sunk);
@@ -109,17 +109,17 @@
 }
 .changes .review-list {
   max-height: 260px;
-  padding: 4px 12px;
+  padding: var(--s-2) var(--s-4);
   overflow-y: auto;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--r-lg);
 }
 .changes textarea {
   box-sizing: border-box;
   width: 100%;
   min-height: 84px;
-  padding: 8px 10px;
+  padding: var(--s-3) var(--s-3);
   font: inherit;
   font-size: var(--t-md);
   color: var(--text);
@@ -136,13 +136,13 @@
 .changes .row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--s-3);
 }
 .changes .record {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding-top: 12px;
+  gap: var(--s-3);
+  padding-top: var(--s-4);
   border-top: 1px solid var(--border);
 }
 .changes .record p {
@@ -160,14 +160,14 @@
   left: 50%;
   z-index: 5;
   display: grid;
-  gap: 10px;
+  gap: var(--s-3);
   width: min(520px, calc(100% - 200px));
-  padding: 20px 22px;
+  padding: var(--s-5) var(--s-6);
   font-size: var(--t-sm);
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--border-strong);
-  border-radius: 10px;
+  border-radius: var(--r-lg);
   box-shadow: var(--shadow-2);
   transform: translateX(-50%);
 }
@@ -177,7 +177,7 @@
 .stale-card .row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--s-3);
 }
 .changes .review-list {
   max-height: 330px;
@@ -188,5 +188,5 @@
 }
 .draft-picker .head {
   align-items: flex-end;
-  gap: 8px;
+  gap: var(--s-3);
 }

@@ -12,15 +12,15 @@
 .mp-body {
   display: grid;
   grid-template-columns: 280px minmax(0, 1fr);
-  gap: 18px;
+  gap: var(--s-5);
   align-items: start;
-  padding: 12px 24px 24px; /* lined up with the page heading's 24px */
+  padding: var(--s-4) var(--s-6) var(--s-6); /* lined up with the page heading's 24px */
   overflow: auto;
   min-height: 0;
 }
 .mp-side {
   display: grid;
-  gap: 10px;
+  gap: var(--s-3);
   justify-items: start;
 }
 .mp-side .model-list,
@@ -32,7 +32,7 @@
 }
 .mp-main {
   display: grid;
-  gap: 12px;
+  gap: var(--s-4);
   min-width: 0;
 }
 .card {
@@ -45,16 +45,16 @@
   overflow: hidden;
 }
 .mp-empty {
-  padding: 12px;
+  padding: var(--s-4);
 }
 .model-item {
   display: grid;
-  gap: 1px;
+  gap: 0;
   text-align: start;
   border: 0;
   border-bottom: 1px solid var(--border-subtle);
   background: none;
-  padding: 9px 12px;
+  padding: var(--s-3) var(--s-4);
   min-width: 0;
 }
 .model-item:last-child {
@@ -77,18 +77,18 @@
 
 .model-editor {
   display: grid;
-  gap: 12px;
-  padding: 16px;
+  gap: var(--s-4);
+  padding: var(--s-5);
   min-width: 0;
 }
 .model-basic {
   display: grid;
   grid-template-columns: 2fr 1.4fr 90px;
-  gap: 10px;
+  gap: var(--s-3);
 }
 .model-h {
   display: flex;
-  gap: 8px;
+  gap: var(--s-3);
   align-items: baseline;
   font-size: var(--t-md);
 }
@@ -98,7 +98,7 @@
 }
 .model-groups {
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--r-lg);
   overflow: auto;
 }
 .model-groups table {
@@ -110,12 +110,12 @@
   font-weight: 500;
   font-size: var(--t-xs);
   color: var(--text-muted);
-  padding: 6px 8px;
+  padding: var(--s-2) var(--s-3);
   background: var(--surface-sunk);
   border-bottom: 1px solid var(--border);
 }
 .model-groups td {
-  padding: 5px 6px;
+  padding: var(--s-2) var(--s-2);
   border-bottom: 1px solid var(--border-subtle);
 }
 .model-groups tr:last-child td {
@@ -128,7 +128,7 @@
 .model-groups select {
   height: var(--h-control);
   min-width: 70px;
-  padding-inline: 6px;
+  padding-inline: var(--s-2);
 }
 .model-x {
   display: inline-grid;
@@ -136,7 +136,7 @@
   width: 26px;
   height: 26px;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   background: none;
   color: var(--text-muted);
 }
@@ -157,11 +157,11 @@
 }
 .model-look {
   display: grid;
-  gap: 8px;
-  padding: 12px;
+  gap: var(--s-3);
+  padding: var(--s-4);
   background: var(--surface-sunk);
   border: 1px solid var(--border-subtle);
-  border-radius: 8px;
+  border-radius: var(--r-lg);
   min-width: 0;
 }
 .model-preview {
@@ -188,13 +188,13 @@
 }
 .model-actions {
   display: flex;
-  gap: 8px;
+  gap: var(--s-3);
   align-items: center;
 }
 .rename-offer {
   display: grid;
-  gap: 8px;
-  padding: 12px 14px;
+  gap: var(--s-3);
+  padding: var(--s-4) var(--s-4);
   background: var(--highlight-soft);
   border: 1px solid var(--highlight-edge);
   border-radius: var(--r-xl);
@@ -209,18 +209,18 @@
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding-top: 56px;
+  padding-top: calc(var(--s-7) + var(--s-6));
   background: var(--scrim);
 }
 .set-model {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--s-3);
   width: 620px;
   max-width: calc(100vw - 32px);
   max-height: calc(100vh - 72px);
   overflow: hidden;
-  padding: 18px;
+  padding: var(--s-5);
   outline: none;
 }
 .set-model > * {
@@ -229,31 +229,31 @@
 .set-model-pick {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px;
+  gap: var(--s-3);
   align-items: end;
 }
 .set-model .changes {
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--r-lg);
   /* Whatever height the dialog has: the footer and Apply stay reachable below it. */
   flex: 0 1 auto;
   min-height: 140px;
   overflow: auto;
 }
 .set-model .changes .sec {
-  padding: 8px 12px;
+  padding: var(--s-3) var(--s-4);
   border-bottom: 1px solid var(--border-subtle);
 }
 .set-model .changes .sec:last-child {
   border-bottom: 0;
 }
 .set-model h4 {
-  margin: 0 0 4px;
+  margin: 0 0 var(--s-2);
   font-size: var(--t-xs);
 }
 .set-model .ln {
   font-size: var(--t-xs);
-  padding: 1px 0;
+  padding: 0;
 }
 .set-model .faint {
   color: var(--text-muted);
@@ -262,14 +262,14 @@
   background: var(--highlight-soft);
 }
 .set-model-skipped {
-  padding: 8px 12px;
+  padding: var(--s-3) var(--s-4);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--r-lg);
 }
 .set-model .tag {
   font-size: var(--t-xs);
-  padding: 0 6px;
-  border-radius: 8px;
+  padding: 0 var(--s-2);
+  border-radius: var(--r-lg);
   font-weight: 400;
 }
 .set-model .tag.ok {

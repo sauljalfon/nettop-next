@@ -3,19 +3,19 @@
 .inline-confirm,
 .inline-form {
   display: grid;
-  gap: 12px;
-  padding: 14px;
+  gap: var(--s-4);
+  padding: var(--s-4);
   font-size: var(--t-sm);
   color: var(--text);
   text-align: left;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--r-lg);
   outline: none;
 }
 .inline-confirm {
-  gap: 8px;
-  padding: 12px;
+  gap: var(--s-3);
+  padding: var(--s-4);
 }
 .connect-box {
   background: var(--surface);
@@ -40,7 +40,7 @@
 .form-head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--s-3);
 }
 .form-title {
   font-size: var(--t-md);
@@ -53,7 +53,7 @@
 }
 .summary-line {
   margin: 0;
-  padding: 8px 10px;
+  padding: var(--s-3) var(--s-3);
   font-size: var(--t-sm);
   color: var(--text-muted);
   background: var(--surface);
@@ -63,11 +63,11 @@
 .form-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--s-3);
 }
 .inline-confirm ul {
   margin: 0;
-  padding-inline-start: 16px;
+  padding-inline-start: var(--s-5);
   font-size: var(--t-sm);
   color: var(--text-muted);
 }
@@ -84,7 +84,7 @@
 .inline-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--s-3);
 }
 .edit-error {
   font-size: var(--t-xs);
@@ -92,8 +92,8 @@
 }
 .container-foot {
   display: grid;
-  gap: 6px;
-  margin-top: 6px;
+  gap: var(--s-2);
+  margin-top: var(--s-2);
 }
 .container-foot .quiet,
 .installed-hint {
@@ -102,19 +102,19 @@
 }
 .installed-hint {
   grid-column: 1 / -1;
-  margin: 12px 0 0;
+  margin: var(--s-4) 0 0;
 }
 .site-item {
   display: grid;
   align-content: start;
-  gap: 6px;
+  gap: var(--s-2);
 }
 /* The item is the card (so its foot sits inside it); the button is its face. */
 .site-item {
-  padding-bottom: 12px;
+  padding-bottom: var(--s-4);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--r-xl);
 }
 .site-item:hover {
   border-color: var(--border-strong);
@@ -131,13 +131,13 @@
 .site-item .site-card.proposed-container {
   width: 100%;
   box-sizing: border-box;
-  padding: 16px;
+  padding: var(--s-5);
   background: transparent !important;
   border: 0 !important;
   box-shadow: none;
 }
 .site-item .container-foot {
-  padding: 0 16px;
+  padding: 0 var(--s-5);
 }
 .site-card.proposed-container .proposed-tag,
 .node-card.proposed-container .proposed-tag,
@@ -146,8 +146,8 @@
 }
 .delete-equipment {
   display: grid;
-  gap: 6px;
-  margin: 6px 0 2px;
+  gap: var(--s-2);
+  margin: var(--s-2) 0 var(--s-1);
   justify-items: start;
 }
 .delete-equipment[data-testid='delete-equipment-page'] {
@@ -159,21 +159,21 @@
 .add-card {
   display: grid;
   align-content: start;
-  gap: 6px;
+  gap: var(--s-2);
   min-width: 190px;
 }
 .add-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: var(--s-2);
   min-height: 56px;
-  padding: 10px 14px;
+  padding: var(--s-3) var(--s-4);
   font-size: var(--t-sm);
   color: var(--text-muted);
   background: transparent;
   border: 1px dashed var(--border-strong);
-  border-radius: 12px;
+  border-radius: var(--r-xl);
   cursor: pointer;
 }
 .add-button:hover,
@@ -188,9 +188,9 @@
 }
 .endpoint-edit {
   display: grid;
-  gap: 8px;
-  margin-top: 14px;
-  padding-top: 12px;
+  gap: var(--s-3);
+  margin-top: var(--s-4);
+  padding-top: var(--s-4);
   border-top: 1px solid var(--border-subtle);
 }
 .endpoint-edit .section-label {
@@ -202,7 +202,7 @@
   justify-self: start;
 }
 .port-confirm-row td {
-  padding: 4px 6px 8px;
+  padding: var(--s-2) var(--s-2) var(--s-3);
 }
 .site-edit .add-card {
   width: 260px;
@@ -224,7 +224,7 @@
 .range-pairs {
   list-style: none;
   margin: 0;
-  padding: 4px 8px;
+  padding: var(--s-2) var(--s-3);
   max-height: 180px;
   overflow-y: auto;
   border: 1px solid var(--border);
@@ -236,11 +236,11 @@
   color: var(--danger);
 }
 .range-pairs li {
-  padding: 2px 0;
+  padding: var(--s-1) 0;
 }
 .range-pairs li em {
   display: block;
-  padding-inline-start: 14px;
+  padding-inline-start: var(--s-4);
   font-style: normal;
 }
 .range-skip {
@@ -268,14 +268,14 @@
 /* Port group rows of a switch's Add form (step 11b). */
 .port-groups {
   display: grid;
-  gap: 8px;
+  gap: var(--s-3);
   min-width: 0;
 }
 .port-group {
   display: grid;
   min-width: 0;
-  gap: 6px;
-  padding: 8px;
+  gap: var(--s-2);
+  padding: var(--s-3);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
   background: var(--surface);
@@ -283,7 +283,7 @@
 .group-line {
   display: flex;
   min-width: 0;
-  gap: 6px;
+  gap: var(--s-2);
   align-items: flex-end;
 }
 .group-line .field {
@@ -319,7 +319,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px 4px;
+  gap: var(--s-1) var(--s-2);
   white-space: normal;
 }
 .copy-preview li:has(.copy-name) em {
@@ -329,7 +329,7 @@
   width: 9em;
   min-width: 0;
   height: 28px;
-  padding: 0 8px;
+  padding: 0 var(--s-3);
   font-size: var(--t-xs);
 }
 .group-caption {

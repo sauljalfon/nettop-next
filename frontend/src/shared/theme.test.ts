@@ -564,21 +564,8 @@ describe('disabled is drawn with colour (A2, research 5.4)', () => {
   })
 })
 
-// The spacing and radius scales (A2b, research 5.2). In CSS files under src/,
+// The spacing and radius scales (A2b, research 5.2). In every CSS file under src/,
 // padding, margin, gap, inset and border-radius take only scale tokens.
-// Each A2b task removes its files from this list; the item is done when it is empty.
-const SPACING_ALLOWLIST: string[] = [
-  'src/features/trace/trace.css',
-  'src/features/pathfinding/picker.css',
-  'src/features/planning/addbox.css',
-  'src/features/planning/editing.css',
-  'src/features/planning/changes.css',
-  'src/features/planning/planning.css',
-  'src/features/models/models.css',
-  'src/features/map/map.css',
-  'src/features/inventory/inventory.css',
-]
-
 // Named size tokens (besides --s-* and --r-*) that a spacing value may use.
 const SIZE_TOKENS = [
   '--rail-w',
@@ -587,6 +574,8 @@ const SIZE_TOKENS = [
   '--h-control',
   '--h-control-lg',
   '--h-input',
+  '--trace-bar-clear',
+  '--tree-panel-inset',
 ]
 
 // Lines inside `/* hardware geometry */ … /* end hardware geometry */`.
@@ -628,26 +617,11 @@ function spacingViolations(text: string): string[] {
 }
 
 describe('the spacing and radius scales (A2b)', () => {
-  it('lists only CSS files that exist', () => {
-    const rels = new Set(all.map((f) => f.rel))
-    for (const a of SPACING_ALLOWLIST)
-      expect(rels.has(a), `${a} is allowlisted but missing`).toBe(true)
-  })
-
-  for (const f of all) {
-    const allowed = SPACING_ALLOWLIST.includes(f.rel)
-    it(`${f.rel}${allowed ? ' (allowlisted)' : ''}`, () => {
+  for (const f of all)
+    it(f.rel, () => {
       const v = spacingViolations(readFileSync(f.path, 'utf8'))
-      if (allowed) {
-        expect(
-          v.length,
-          `${f.rel} already passes: remove it from SPACING_ALLOWLIST`,
-        ).toBeGreaterThan(0)
-      } else {
-        expect(v.map((x) => f.rel + x)).toEqual([])
-      }
+      expect(v.map((x) => f.rel + x)).toEqual([])
     })
-  }
 
   it('the checker accepts tokens and rejects raw values', () => {
     const bad = (css: string) => spacingViolations(css).length > 0
