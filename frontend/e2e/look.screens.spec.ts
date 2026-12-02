@@ -1,0 +1,83 @@
+// Opt-in review screenshots (A2): every view at the owner's sizes, light and dark,
+// dock closed and open, with long Hebrew names. Nothing is asserted beyond the
+// views opening. Run: `SHOTS=1 npx playwright test e2e/look.screens.spec.ts`
+// (pictures land in e2e-shots/, which is gitignored by the remote copy).
+import { expect, test } from './fixtures'
+import { findAggBb, fitted, leaveTrace, openNodeRacks } from './helpers'
+import { openModelsFromPlan } from './models-api'
+import { addRoom, addSwitch, newPlan } from './plan-api'
+
+test.skip(!process.env.SHOTS, 'review screenshots: set SHOTS=1')
+
+const HE = 'חדר-תקשורת-ראשי-בניין-שתים-עשרה-אגף-מזרחי'
+const SW = 'מתג-גישה-קומה-שלישית-חדר-שרתים-מזרחי-מספר-שבע'
+const dir = 'e2e-shots'
+
+for (const theme of ['light', 'dark'] as const)
+  for (const [w, h] of [
+    [1536, 864],
+    [1920, 1080],
+  ] as const)
+    test(`look ${theme} ${w}x${h}`, async ({ page, request }) => {
+      test.setTimeout(240_000)
+      await page.addInitScript((t) => {
+        try {
+          localStorage.setItem('nettop-theme', t)
+        } catch {
+          /* private window */
+        }
+      }, theme)
+      await page.setViewportSize({ width: w, height: h })
+      const plan = await newPlan(request, 'תכנית בדיקה ארוכה')
+      const room = await addRoom(request, plan, HE)
+      await addSwitch(request, plan, room.rackId, SW, 10, 24)
+
+      const inspector = page.getByRole('button', {
+        name: 'Open inspector',
+        exact: true,
+      })
+      const shot = async (name: string, withDock = true) => {
+        await page.waitForTimeout(400)
+        await page.screenshot({
+          path: `${dir}/${theme}-${w}-${name}-closed.png`,
+        })
+        if (!withDock) return
+        await inspector.click()
+        await expect(inspector).toHaveAttribute('aria-expanded', 'true')
+        await page.waitForTimeout(400)
+        await page.screenshot({ path: `${dir}/${theme}-${w}-${name}-open.png` })
+        await inspector.click()
+        await expect(inspector).toHaveAttribute('aria-expanded', 'false')
+      }
+
+      await page.goto(`/?plan=${plan}`)
+      await fitted(page)
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+      await shot('01-tree')
+      await page.getByRole('button', { name: 'Physical', exact: true }).click()
+      await shot('02-sites')
+      await page
+        .getByRole('button', { name: `Open ${HE} Site`, exact: true })
+        .click()
+      await shot('03-site')
+      await openNodeRacks(page, `${HE} Hall`)
+      await shot('04-node')
+      await page
+        .getByRole('button', { name: `Open ${HE} R1`, exact: true })
+        .click({ position: { x: 2, y: 2 } })
+      await shot('05-rack-only')
+      await page.locator('.rack-block', { hasText: SW }).click()
+      await shot('06-rack-unit')
+      await page.locator('.rack-block', { hasText: SW }).dblclick()
+      await shot('07-equipment')
+      await page.getByRole('button', { name: 'Inventory', exact: true }).click()
+      await shot('08-inventory')
+
+      await page.goto('/')
+      await fitted(page)
+      await findAggBb(page)
+      await shot('09-trace', false)
+      await leaveTrace(page)
+      await openModelsFromPlan(page, plan)
+      await shot('10-models', false)
+    })

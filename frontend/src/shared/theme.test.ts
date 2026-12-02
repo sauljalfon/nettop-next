@@ -69,7 +69,7 @@ const TOKENS: Record<string, string> = {
   '--unresolved': '#9bacc0',
   '--focus-on-steel': '#ffffff',
   '--on-fill': '#ffffff',
-  '--mixed-networks': '#8a97ab',
+  '--mixed-networks': '#7d8a9e',
   '--shadow-1': '0 1px 2px #1c2b3a14',
   '--shadow-2': '0 4px 12px -2px #1c2b3a29',
   '--shadow-3': '0 16px 40px -12px #1c2b3a47',

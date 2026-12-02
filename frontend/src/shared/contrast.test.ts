@@ -105,9 +105,8 @@ const CHECKS: [string, string, string, number][] = [
   ['Amber halo on steel', '--halo-on-steel', '--steel-1', 3],
 ]
 
-// Not in the demo: the dark value of --mixed-networks (a line that carries several
-// networks) must show on the dark floor and card. Light keeps Task 2's value, which
-// is under 3:1 on the floor (2.6) and the card (2.96): reported, not changed here.
+// Not in the demo: --mixed-networks (a line that carries several networks) must show
+// at 3:1 on the floor and on a card, in both themes (light #7d8a9e since A2 task 4).
 const MIXED: [string, string, string, number][] = [
   [
     'A line of several networks on the floor',
@@ -121,9 +120,7 @@ const MIXED: [string, string, string, number][] = [
 describe.each(['light', 'dark'] as const)('%s theme contrast', (theme) => {
   const t = themeTokens(theme)
   const val = (v: string) => (v.startsWith('#') ? v : t[v])
-  for (const [label, fg, bg, need] of theme === 'dark'
-    ? [...CHECKS, ...MIXED]
-    : CHECKS)
+  for (const [label, fg, bg, need] of [...CHECKS, ...MIXED])
     it(`${label}: ${fg} on ${bg} (${need})`, () => {
       expect(
         contrast(val(fg), val(bg)),

@@ -9,16 +9,12 @@
   grid-template-rows: auto minmax(0, 1fr);
   background: var(--surface-page);
 }
-.models-page .page-head {
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
-}
 .mp-body {
   display: grid;
   grid-template-columns: 280px minmax(0, 1fr);
   gap: 18px;
   align-items: start;
-  padding: 18px;
+  padding: 12px 24px 24px; /* lined up with the page heading's 24px */
   overflow: auto;
   min-height: 0;
 }

@@ -248,6 +248,17 @@ D52; [plan](history/plans/2026-11-26-frame-left.md).
 | D52-13 | Browser: Tab to a site's node card, Enter (and Space) opens its racks | `frame` |
 | D52-14 | Browser: at 1536×864 a switch with a long Hebrew name keeps its face inside its card when the dock opens on its page (the plate's head never sets the plate's width) | `equipment-page` (EP-22) |
 
+## One look and a dark theme, A2a (2026-12-02)
+
+D52; [plan](plans/2026-12-01-look-and-dark.md).
+
+| ID | Scenario | Where it runs |
+| --- | --- | --- |
+| D52-15 | The type roles and their values; no 26px or 11px outside jack numbers; weights 400/500/600 only. Browser: the page title is 20px on every page; a fitted jack number is 11–16px | `theme.test.ts`; `frame` |
+| D52-16 | The demo's contrast checks in light and dark (`contrast`), every light token redefined in dark, the theme choice (`themeMode`: stored wins, then the system, junk ignored, no follow once chosen). Browser: Light \| Dark sets the theme and survives a reload; a dark system opens dark with the attribute set before the first paint; in dark the main pages' text is 4.5:1 or more | `contrast.test.ts`, `theme.test.ts`, `themeMode.test.ts`; `frame` |
+| D52-17 | A PNG export in dark captures in light (`inLightTheme`, restored after an error too) | `themeMode.test.ts`; `frame` |
+| — | Review screenshots of every view, light and dark, 1536×864 and 1920×1080, dock open and closed, long Hebrew names (opt-in: `SHOTS=1`) | `look.screens` |
+
 ## One conceptual view (2026-10-30)
 
 Frontend only; the specs use the acceptance fixture unless said.

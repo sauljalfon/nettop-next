@@ -72,7 +72,7 @@
   --unresolved: #9bacc0; /* a network that cannot be resolved */
   --focus-on-steel: #ffffff;
   --on-fill: #ffffff; /* text on a network, route or danger fill, in both themes */
-  --mixed-networks: #8a97ab; /* a line that carries several networks */
+  --mixed-networks: #7d8a9e; /* a line that carries several networks (3:1 on the floor) */
 
   --shadow-1: 0 1px 2px #1c2b3a14;
   --shadow-2: 0 4px 12px -2px #1c2b3a29; /* popovers, toasts, map controls */
@@ -85,8 +85,8 @@
 /* Dark (A2 task 3): the demo's dark values. Paper becomes a deep neutral surface; the
    hardware stays steel, set in a darker well with a lit rim. Every token of the light
    block is declared again, so a themed element never inherits the other theme's value.
-   Not in the demo, chosen here: --scrim, a darker veil; --mixed-networks and --unresolved
-   keep their light value (3:1 or more on the dark surfaces). */
+   Not in the demo, chosen here: --scrim, a darker veil; --unresolved keeps its light value
+   and --mixed-networks the old light #8a97ab (3:1 or more on the dark surfaces). */
 [data-theme='dark'] {
   --g1: #151a20;
   --g2: #1d242c;

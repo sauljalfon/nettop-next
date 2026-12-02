@@ -588,7 +588,7 @@ test('the count pill is a filled circle in the line color with a white border an
   await expect(pill).toHaveCSS('color', 'rgb(255, 255, 255)')
   await expect(pill).toHaveCSS('border-radius', '50%')
   const mixed = page.locator('.site-pill[data-cable-ids~="cable-a03"]')
-  await expect(mixed).toHaveCSS('background-color', 'rgb(138, 151, 171)') // #8a97ab
+  await expect(mixed).toHaveCSS('background-color', 'rgb(125, 138, 158)') // #7d8a9e
 })
 
 test('the site canvas stays hidden until its fit is done, and says so on the root', async ({
