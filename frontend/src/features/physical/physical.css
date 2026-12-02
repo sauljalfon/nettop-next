@@ -259,7 +259,7 @@
   font-size: var(--t-xs);
   color: var(--on-ink);
   background: var(--g12);
-  border-radius: var(--r-control);
+  border-radius: var(--r-md);
   pointer-events: none;
 }
 .cable-list {
@@ -324,7 +324,7 @@
   padding: 3px 8px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--r-control);
+  border-radius: var(--r-md);
 }
 .rack-search input {
   width: 220px;
@@ -595,6 +595,8 @@
   background: var(--route-jack);
 }
 .face-legend i.is-selected {
+  /* Its ring is drawn 3px outside the swatch: keep it clear of the label. */
+  margin-inline: var(--s-1);
   box-shadow:
     0 0 0 2px var(--surface),
     0 0 0 3px var(--g12);

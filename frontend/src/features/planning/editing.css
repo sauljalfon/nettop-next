@@ -58,7 +58,7 @@
   color: var(--text-muted);
   background: var(--surface);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--r-control);
+  border-radius: var(--r-md);
 }
 .form-actions {
   display: flex;
@@ -228,7 +228,7 @@
   max-height: 180px;
   overflow-y: auto;
   border: 1px solid var(--border);
-  border-radius: var(--r-control);
+  border-radius: var(--r-md);
   background: var(--surface);
   font-size: var(--t-xs);
 }
@@ -277,7 +277,7 @@
   gap: 6px;
   padding: 8px;
   border: 1px solid var(--border);
-  border-radius: var(--r-control);
+  border-radius: var(--r-md);
   background: var(--surface);
 }
 .group-line {

@@ -16,7 +16,7 @@
 .dock-tabs {
   display: flex;
   align-items: stretch;
-  padding: 0 4px 0 6px;
+  padding: 0 var(--s-2) 0 var(--s-2);
   border-bottom: 1px solid var(--border);
   min-width: 0;
 }
@@ -64,7 +64,7 @@
   flex: none;
   border: 0;
   background: transparent;
-  padding: 0 7px;
+  padding: 0 var(--s-3);
   white-space: nowrap;
   color: var(--text-muted);
   border-bottom: 2px solid transparent;
@@ -77,14 +77,14 @@
 }
 .dock-tabs .x {
   flex: none;
-  margin-left: 4px;
+  margin-left: var(--s-2);
   align-self: center;
   display: grid;
   place-items: center;
   width: 28px;
   height: 28px;
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--r-sm);
   background: transparent;
   color: var(--text-muted);
   padding: 0;
@@ -101,13 +101,13 @@
   min-height: 0;
   min-width: 0;
   overflow: auto;
-  padding: 14px 16px 20px;
+  padding: var(--s-4) var(--s-5) var(--s-5);
 }
 .dock-body[hidden] {
   display: none;
 }
 .dock-head {
-  margin-bottom: 14px;
+  margin-bottom: var(--s-4);
 }
 .dock-head h2 {
   font: var(--type-section);
@@ -116,13 +116,13 @@
 .dock-head p {
   font-size: var(--t-sm);
   color: var(--text-muted);
-  margin: 2px 0 0;
+  margin: var(--s-1) 0 0;
 }
 @media (max-width: 760px) {
   .dock {
     position: fixed;
-    inset: 0 auto 0 48px;
-    width: min(var(--dock-w), calc(100vw - 48px));
+    inset: 0 auto 0 var(--rail-w);
+    width: min(var(--dock-w), calc(100vw - var(--rail-w)));
     z-index: 70;
   }
 }
@@ -134,21 +134,21 @@
 /* The Trace tab: the form, then the results as a list (the demo's .dlist). */
 .trace-results {
   display: grid;
-  gap: 8px;
-  margin-top: 14px;
+  gap: var(--s-3);
+  margin-top: var(--s-4);
   min-width: 0;
 }
 .trace-results .group-label {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--s-3);
   font-size: var(--t-sm);
 }
 .trace-results .group-label .btn {
   margin-left: auto;
   height: 22px;
-  padding: 0 6px;
+  padding: 0 var(--s-2);
 }
 .trace-summary {
   margin: 0;
@@ -161,7 +161,7 @@
   padding: 0;
   display: grid;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--r-md);
   overflow: hidden;
 }
 .trace-results .dlist > li {
@@ -174,8 +174,8 @@
 .trace-results .route-row {
   width: 100%;
   display: grid;
-  gap: 2px;
-  padding: 7px 10px;
+  gap: var(--s-1);
+  padding: var(--s-3) var(--s-3);
   border: 0;
   background: var(--surface);
   text-align: left;
@@ -194,7 +194,7 @@
 }
 .trace-results .route-detail {
   display: grid;
-  gap: 8px;
+  gap: var(--s-3);
 }
 .trace-results .trace-explanation {
   margin: 0;
@@ -206,8 +206,8 @@
 }
 .trace-results .dock-note {
   margin: 0;
-  padding: 8px 10px;
-  border-radius: 6px;
+  padding: var(--s-3) var(--s-3);
+  border-radius: var(--r-md);
   background: var(--surface-sunk);
   color: var(--text-muted);
   font-size: var(--t-sm);
@@ -217,7 +217,7 @@
 .theme-switch button {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--s-2);
 }
 .studio-header > .theme-switch {
   margin: 0;

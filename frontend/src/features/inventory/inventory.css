@@ -35,7 +35,7 @@
   align-self: start;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--r-drawer);
+  border-radius: var(--r-xl);
   padding: 8px;
 }
 .inv-menu h3 {
@@ -52,7 +52,7 @@
   border: 0;
   background: none;
   padding: 7px 8px;
-  border-radius: var(--r-control);
+  border-radius: var(--r-md);
   font-size: var(--t-sm);
   color: var(--text);
   text-align: start;
@@ -77,7 +77,7 @@
   flex-direction: column;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--r-drawer);
+  border-radius: var(--r-xl);
 }
 .inv-cmdbar {
   display: flex;
@@ -100,7 +100,7 @@
   gap: 6px;
   height: var(--h-control);
   border: 1px solid var(--border-field);
-  border-radius: var(--r-control);
+  border-radius: var(--r-md);
   padding: 0 8px;
   width: 240px;
   color: var(--text-muted);
@@ -157,7 +157,7 @@
   width: 260px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--r-drawer);
+  border-radius: var(--r-xl);
   box-shadow: var(--shadow-2);
   padding: 12px;
   display: flex;
@@ -170,7 +170,7 @@
   font-size: var(--t-sm);
   color: var(--text-muted);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--r-control);
+  border-radius: var(--r-md);
   padding: 4px 8px;
 }
 .inv-pop-label {
@@ -180,7 +180,7 @@
 .inv-find {
   height: 30px;
   border: 1px solid var(--border);
-  border-radius: var(--r-control);
+  border-radius: var(--r-md);
   padding: 0 8px;
   font-size: var(--t-sm);
 }
@@ -393,7 +393,7 @@
   bottom: 0;
   width: 420px;
   max-width: 100vw;
-  border-radius: var(--r-drawer) 0 0 var(--r-drawer);
+  border-radius: var(--r-xl) 0 0 var(--r-xl);
   display: flex;
   flex-direction: column;
 }
@@ -432,7 +432,7 @@
   font-family: var(--mono);
   font-size: var(--t-xs);
   border: 1px solid var(--border-field);
-  border-radius: var(--r-control);
+  border-radius: var(--r-md);
   padding: 8px;
   resize: vertical;
   white-space: pre;
@@ -442,7 +442,7 @@
   height: 30px;
   border: 0;
   background: none;
-  border-radius: var(--r-control);
+  border-radius: var(--r-md);
   font-size: var(--t-xl);
   color: var(--text-muted);
 }
@@ -490,7 +490,7 @@
   height: 26px;
   border: 1px solid transparent;
   background: none;
-  border-radius: var(--r-control);
+  border-radius: var(--r-md);
   color: var(--text-muted);
   font-weight: 600;
   letter-spacing: 1px;
@@ -511,7 +511,7 @@
   flex-direction: column;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--r-drawer);
+  border-radius: var(--r-xl);
   box-shadow: var(--shadow-2);
   padding: 4px;
 }
@@ -523,7 +523,7 @@
   border: 0;
   background: none;
   padding: 7px 10px;
-  border-radius: var(--r-control);
+  border-radius: var(--r-md);
   font-size: var(--t-sm);
   text-align: start;
 }
@@ -617,7 +617,7 @@
 .inv-save-name {
   height: 30px;
   border: 1px solid var(--border);
-  border-radius: var(--r-control);
+  border-radius: var(--r-md);
   padding: 0 8px;
   font-size: var(--t-sm);
 }
@@ -636,7 +636,7 @@
   padding: 6px 10px;
   border: 1px solid var(--border);
   background: var(--surface-sunk);
-  border-radius: var(--r-control);
+  border-radius: var(--r-md);
   color: var(--text-muted);
   font-size: var(--t-sm);
 }
@@ -695,7 +695,7 @@
 .inv-field input:not([type]) {
   height: var(--h-input);
   border: 1px solid var(--border-field);
-  border-radius: var(--r-control);
+  border-radius: var(--r-md);
   padding: 0 8px;
   background: var(--surface);
   min-width: 0;
@@ -717,7 +717,7 @@
 }
 .inv-list-box {
   border: 1px solid var(--border-subtle);
-  border-radius: var(--r-control);
+  border-radius: var(--r-md);
   max-height: 220px;
   overflow: auto;
 }

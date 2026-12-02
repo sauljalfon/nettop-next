@@ -17,7 +17,7 @@ button:hover:not(:disabled) {
   overflow: hidden;
   position: relative;
   display: grid;
-  grid-template-columns: 48px auto minmax(0, 1fr);
+  grid-template-columns: var(--rail-w) auto minmax(0, 1fr);
   grid-template-rows: 44px minmax(0, 1fr);
   background: var(--surface);
 }
@@ -39,8 +39,8 @@ button:hover:not(:disabled) {
   border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 0 12px;
+  gap: var(--s-4);
+  padding: 0 var(--s-4);
   position: relative;
   z-index: 60;
 }
@@ -62,15 +62,15 @@ button:hover:not(:disabled) {
   display: grid;
   place-items: center;
   color: var(--text);
-  margin-right: 8px;
+  margin-right: var(--s-3);
 }
 .view-switch,
 .context-switch {
   display: inline-flex;
   align-items: center;
   border: 1px solid var(--border);
-  border-radius: var(--r-control);
-  padding: 2px;
+  border-radius: var(--r-md);
+  padding: var(--s-1);
   background: var(--surface-sunk);
 }
 .studio-header > .view-switch,
@@ -82,15 +82,15 @@ button:hover:not(:disabled) {
   margin-inline-start: auto;
 }
 .studio-header .network-select {
-  gap: 8px;
+  gap: var(--s-3);
   font-size: var(--t-sm);
   color: var(--text-muted);
 }
 .studio-header .network-select select {
   width: 170px;
   height: 30px;
-  padding: 0 10px;
-  border-radius: var(--r-control);
+  padding: 0 var(--s-3);
+  border-radius: var(--r-md);
   background: var(--surface);
   font-size: var(--t-sm);
   color: var(--text);
@@ -100,13 +100,13 @@ button:hover:not(:disabled) {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: var(--s-3);
   border: 0;
   background: transparent;
   color: var(--text-muted);
-  padding: 5px 12px;
+  padding: var(--s-2) var(--s-4);
   font-size: var(--t-sm);
-  border-radius: 4px;
+  border-radius: var(--r-sm);
 }
 .context-switch .active,
 .view-switch .active {
@@ -124,8 +124,8 @@ button:hover:not(:disabled) {
   right: 1px;
   min-width: 16px;
   height: 16px;
-  padding: 0 3px;
-  border-radius: 8px;
+  padding: 0 var(--s-1);
+  border-radius: var(--r-lg);
   background: var(--surface-sunk);
   color: var(--text);
   border: 1px solid var(--border);
@@ -141,8 +141,8 @@ button:hover:not(:disabled) {
   font-size: var(--t-xs);
   font-weight: 600;
   border: 1px solid var(--border);
-  padding: 2px 6px;
-  border-radius: 4px;
+  padding: var(--s-1) var(--s-2);
+  border-radius: var(--r-sm);
   color: var(--text-muted);
   background: var(--surface-sunk);
 }
@@ -162,8 +162,8 @@ button:hover:not(:disabled) {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 8px 0;
+  gap: var(--s-2);
+  padding: var(--s-3) 0;
   border-right: 1px solid var(--border);
   background: var(--surface);
 }
@@ -172,7 +172,7 @@ button:hover:not(:disabled) {
   background: transparent;
   width: 38px;
   height: 38px;
-  border-radius: var(--r-control);
+  border-radius: var(--r-md);
   display: grid;
   place-items: center;
   color: var(--text-muted);
@@ -232,7 +232,7 @@ button:hover:not(:disabled) {
   bottom: 17px;
   border: 1px solid var(--border);
   box-shadow: var(--shadow-2);
-  border-radius: 8px;
+  border-radius: var(--r-lg);
   overflow: hidden;
 }
 .react-flow__controls-button {
@@ -255,7 +255,7 @@ button:hover:not(:disabled) {
   place-items: center;
   width: 32px;
   height: 32px;
-  border-radius: 8px;
+  border-radius: var(--r-lg);
   color: var(--text-muted);
   background: var(--surface-sunk);
   flex-shrink: 0;
@@ -264,8 +264,8 @@ button:hover:not(:disabled) {
   display: inline-block;
   background: var(--surface-sunk);
   color: var(--text-muted);
-  border-radius: 4px;
-  padding: 4px 6px;
+  border-radius: var(--r-sm);
+  padding: var(--s-2) var(--s-2);
   font-size: var(--t-xs);
 }
 .badge.green {
@@ -282,7 +282,7 @@ button:hover:not(:disabled) {
   background: transparent;
   padding: 0;
   color: var(--text-muted);
-  border-radius: var(--r-control);
+  border-radius: var(--r-md);
 }
 .icon-button:hover {
   background: var(--surface-sunk);
@@ -291,9 +291,9 @@ button:hover:not(:disabled) {
 .notice {
   border: 1px solid var(--border-subtle);
   background: var(--surface-sunk);
-  border-radius: 9px;
-  padding: 14px;
-  margin-bottom: 18px;
+  border-radius: var(--r-lg);
+  padding: var(--s-4);
+  margin-bottom: var(--s-5);
 }
 .notice strong {
   font-size: var(--t-sm);
@@ -303,7 +303,7 @@ button:hover:not(:disabled) {
   font-size: var(--t-xs);
   color: var(--text-muted);
   line-height: 1.8;
-  margin-top: 6px;
+  margin-top: var(--s-2);
 }
 .drag-grip {
   margin-left: auto;
@@ -314,13 +314,13 @@ button:hover:not(:disabled) {
   font-size: var(--t-xs);
   color: var(--text-muted);
   line-height: 1.8;
-  margin-top: 13px;
+  margin-top: var(--s-4);
 }
 .search {
   position: relative;
   display: block;
   color: var(--text-muted);
-  margin-bottom: 20px;
+  margin-bottom: var(--s-5);
 }
 .search > svg {
   position: absolute;
@@ -334,16 +334,16 @@ button:hover:not(:disabled) {
   width: 100%;
   height: var(--h-input);
   border: 1px solid var(--border);
-  border-radius: var(--r-control);
+  border-radius: var(--r-md);
   background: var(--surface);
-  padding: 0 10px 0 34px;
+  padding: 0 var(--s-3) 0 var(--s-7);
   font-size: var(--t-md);
   color: var(--text);
 }
 .explorer-site h3,
 .explorer-node h4 {
   display: flex;
-  gap: 8px;
+  gap: var(--s-3);
   align-items: center;
   font-size: var(--t-md);
   font-weight: 600;
@@ -355,24 +355,24 @@ button:hover:not(:disabled) {
   color: var(--text-muted);
 }
 .explorer-node {
-  margin: 19px 0 0 14px;
+  margin: var(--s-5) 0 0 var(--s-4);
   border-left: 1px solid var(--border-subtle);
-  padding-left: 15px;
+  padding-left: var(--s-5);
 }
 .explorer-node h4 {
   font-size: var(--t-sm);
   font-weight: 600;
 }
 .tree-rack {
-  margin: 12px 0 16px;
+  margin: var(--s-4) 0 var(--s-5);
 }
 .rack-link {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--s-3);
   border: 0;
   background: transparent;
-  padding: 8px 0;
+  padding: var(--s-3) 0;
   width: 100%;
   text-align: left;
   font-size: var(--t-sm);
@@ -388,12 +388,12 @@ button:hover:not(:disabled) {
 .search-hit {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--s-3);
   border: 0;
   background: transparent;
-  border-radius: 6px;
+  border-radius: var(--r-md);
   width: 100%;
-  padding: 10px 9px;
+  padding: var(--s-3) var(--s-3);
   text-align: left;
   font-size: var(--t-sm);
 }
@@ -419,26 +419,26 @@ button:hover:not(:disabled) {
   font-size: var(--t-xs);
   color: var(--text-muted);
   line-height: 1.8;
-  margin-bottom: 13px;
+  margin-bottom: var(--s-4);
 }
 .section-label {
   font-size: var(--t-sm);
   color: var(--text);
   font-weight: 600;
-  margin: 0 0 4px;
+  margin: 0 0 var(--s-2);
 }
 .trace-form .btn.primary {
   width: 100%;
-  margin-top: 16px;
+  margin-top: var(--s-5);
 }
 .trace-form label {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--s-2);
   font-size: var(--t-sm);
   font-weight: 500;
   color: var(--text);
-  margin: 12px 0;
+  margin: var(--s-4) 0;
 }
 .trace-form select {
   min-width: 0;
@@ -447,7 +447,7 @@ button:hover:not(:disabled) {
   font-size: var(--t-xs);
   color: var(--danger);
   line-height: 1.8;
-  margin-top: 14px;
+  margin-top: var(--s-4);
 }
 .text-button {
   border: 0;
@@ -457,19 +457,19 @@ button:hover:not(:disabled) {
   text-decoration: underline;
   text-decoration-color: var(--border);
   text-underline-offset: 3px;
-  padding: 8px;
+  padding: var(--s-3);
 }
 .text-button:hover {
   text-decoration-color: var(--text);
 }
 .empty-state {
-  padding: 15px 5px;
+  padding: var(--s-5) var(--s-2);
   color: var(--text-muted);
   line-height: 1.8;
 }
 .empty-state h3 {
   font-size: var(--t-lg);
-  margin: 12px 0;
+  margin: var(--s-4) 0;
 }
 .empty-state p {
   font-size: var(--t-sm);
@@ -480,10 +480,10 @@ button:hover:not(:disabled) {
   top: 40%;
   left: 50%;
   transform: translate(-50%, -50%);
-  padding: 25px;
+  padding: var(--s-6);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--r-xl);
   max-width: 540px;
   line-height: 1.8;
 }
@@ -492,7 +492,7 @@ button:hover:not(:disabled) {
 }
 .workspace-message p {
   font-size: var(--t-sm);
-  margin: 10px 0;
+  margin: var(--s-3) 0;
   color: var(--text-muted);
 }
 .save-toast,
@@ -506,8 +506,8 @@ button:hover:not(:disabled) {
   border: 1px solid var(--route);
   color: var(--text);
   font-size: var(--t-xs);
-  border-radius: 8px;
-  padding: 12px 18px;
+  border-radius: var(--r-lg);
+  padding: var(--s-4) var(--s-5);
   box-shadow: var(--shadow-2);
 }
 .error-toast {
@@ -516,7 +516,7 @@ button:hover:not(:disabled) {
   color: var(--danger);
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--s-4);
 }
 .results-drawer {
   position: absolute;
@@ -527,7 +527,7 @@ button:hover:not(:disabled) {
   background: var(--surface);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-2);
-  border-radius: 12px;
+  border-radius: var(--r-xl);
   overflow: hidden;
   max-height: 290px;
 }
@@ -536,21 +536,21 @@ button:hover:not(:disabled) {
   color: var(--text-muted);
   background: transparent;
   border: 0;
-  padding: 10px 18px;
+  padding: var(--s-3) var(--s-5);
 }
 .results-drawer.collapsed {
   display: flex;
   align-items: center;
   font-size: var(--t-xs);
-  gap: 20px;
+  gap: var(--s-5);
 }
 .trace-panel {
-  padding: 0 18px 16px;
+  padding: 0 var(--s-5) var(--s-5);
 }
 .trace-heading {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--s-3);
   color: var(--text-muted);
 }
 .trace-heading h2 {
@@ -563,8 +563,8 @@ button:hover:not(:disabled) {
 }
 .trace-empty {
   display: flex;
-  gap: 15px;
-  margin: 20px;
+  gap: var(--s-5);
+  margin: var(--s-5);
   color: var(--text-muted);
   font-size: var(--t-xs);
 }
@@ -575,22 +575,22 @@ button:hover:not(:disabled) {
 .hop-list {
   display: flex;
   overflow: auto;
-  gap: 9px;
-  padding: 15px 0 8px;
+  gap: var(--s-3);
+  padding: var(--s-5) 0 var(--s-3);
 }
 .hop-step {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: var(--s-3);
   color: var(--text-muted);
 }
 .hop {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--r-lg);
   min-width: 185px;
   text-align: left;
-  padding: 11px;
+  padding: var(--s-4);
   font-size: var(--t-xs);
   color: var(--text);
   flex-shrink: 0;
@@ -598,13 +598,13 @@ button:hover:not(:disabled) {
 .hop small {
   display: block;
   font-size: var(--t-xs);
-  margin-bottom: 8px;
+  margin-bottom: var(--s-3);
   color: var(--text-muted);
 }
 .hop span {
   font-size: var(--t-xs);
   display: block;
-  margin-top: 8px;
+  margin-top: var(--s-3);
   color: var(--text-muted);
 }
 .hop.internal {
@@ -620,37 +620,37 @@ button:hover:not(:disabled) {
   font-size: var(--t-xs);
   color: var(--text-muted);
   line-height: 1.7;
-  margin-top: 10px;
+  margin-top: var(--s-3);
 }
 .route-choice {
   display: flex;
-  gap: 8px;
+  gap: var(--s-3);
   align-items: center;
   font-size: var(--t-xs);
-  margin-top: 10px;
+  margin-top: var(--s-3);
 }
 .route-choice select {
   border: 1px solid var(--border);
-  border-radius: 5px;
-  padding: 6px;
+  border-radius: var(--r-sm);
+  padding: var(--s-2);
   font-size: var(--t-xs);
 }
 .library-note {
   font-size: var(--t-xs);
   color: var(--text-muted);
   line-height: 1.8;
-  margin-top: 15px;
+  margin-top: var(--s-5);
 }
 @media (max-width: 900px) {
   .local-label {
     display: none;
   }
   .studio-header {
-    gap: 10px;
-    padding: 0 14px;
+    gap: var(--s-3);
+    padding: 0 var(--s-4);
   }
   .context-switch button {
-    padding: 5px 8px;
+    padding: var(--s-2) var(--s-3);
   }
   .trace-context {
     display: none;
@@ -661,7 +661,7 @@ button:hover:not(:disabled) {
     font-size: var(--t-xs);
   }
   .view-switch button {
-    padding: 5px 7px;
+    padding: var(--s-2) var(--s-3);
   }
   .results-drawer {
     left: 70px;
@@ -683,7 +683,7 @@ button:hover:not(:disabled) {
 .location-name {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--s-2);
 }
 
 .location-name:hover {
@@ -692,10 +692,10 @@ button:hover:not(:disabled) {
   text-underline-offset: 3px;
 }
 .explore-hits {
-  margin-top: 14px;
+  margin-top: var(--s-4);
 }
 .explore-heading {
-  margin: 0 0 6px;
+  margin: 0 0 var(--s-2);
   font-size: var(--t-sm);
   font-weight: 600;
   color: var(--text);
@@ -706,5 +706,5 @@ button:hover:not(:disabled) {
 }
 .search-hit .dot {
   /* centred on the first line of the hit: (13px × 1.45 − 5px) ÷ 2 */
-  margin-top: 7px;
+  margin-top: var(--s-3);
 }

@@ -38,7 +38,7 @@
 .library-item .equipment-icon {
   width: 32px;
   height: 32px;
-  border-radius: var(--r-control);
+  border-radius: var(--r-md);
   background: var(--surface-sunk);
   color: var(--text-muted);
 }

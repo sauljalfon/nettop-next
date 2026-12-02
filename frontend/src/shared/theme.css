@@ -229,11 +229,23 @@
   --rack-unit-label: 26px; /* its unit-number column */
   --work-connects-max: 330px; /* Connects to scrolls inside itself past this */
 
-  --r-drawer: 10px;
-  --r-control: 6px;
+  --s-1: 2px;
+  --s-2: 4px;
+  --s-3: 8px;
+  --s-4: 12px;
+  --s-5: 16px;
+  --s-6: 24px;
+  --s-7: 32px;
+
   --r-hw: 2px;
+  --r-sm: 4px;
+  --r-md: 6px;
+  --r-lg: 8px;
+  --r-xl: 12px;
+  --r-pill: 999px;
 
   --dock-w: 380px;
+  --rail-w: 48px; /* the frame's rail; the narrow dock starts after it */
   --h-control: 32px;
   --h-control-lg: 36px;
   --h-input: 34px;
@@ -297,9 +309,9 @@ input[type='text'],
 input[type='number'] {
   height: var(--h-input);
   border: 1px solid var(--border-field);
-  border-radius: var(--r-control);
+  border-radius: var(--r-md);
   background: var(--surface);
-  padding: 0 10px;
+  padding: 0 var(--s-3);
   font-size: var(--t-md);
   width: 100%;
 }
@@ -321,10 +333,10 @@ input:focus-visible {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--s-2);
   height: var(--h-control);
-  padding: 0 12px;
-  border-radius: var(--r-control);
+  padding: 0 var(--s-4);
+  border-radius: var(--r-md);
   font-size: var(--t-sm);
   font-weight: 500;
   border: 1px solid var(--border);
@@ -346,7 +358,7 @@ input:focus-visible {
   border-color: transparent;
   background: transparent;
   color: var(--text-muted);
-  padding-inline: 8px;
+  padding-inline: var(--s-3);
 }
 .btn.quiet:hover {
   color: var(--text);
@@ -354,7 +366,7 @@ input:focus-visible {
 }
 .btn.lg {
   height: var(--h-control-lg);
-  padding-inline: 16px;
+  padding-inline: var(--s-5);
   font-size: var(--t-md);
 }
 /* Destructive actions: the filled one confirms, the outlined one asks. */
@@ -397,19 +409,19 @@ input:focus-visible {
 .seg {
   display: inline-flex;
   flex: none;
-  padding: 2px;
+  padding: var(--s-1);
   background: var(--surface-sunk);
   border: 1px solid var(--border);
-  border-radius: var(--r-control);
+  border-radius: var(--r-md);
 }
 .seg button {
   height: 26px;
-  padding: 0 12px;
+  padding: 0 var(--s-4);
   font-size: var(--t-sm);
   color: var(--text-muted);
   background: none;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--r-sm);
 }
 .seg button.active,
 .seg button[aria-pressed='true'] {
@@ -423,7 +435,7 @@ input:focus-visible {
 .field {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--s-2);
   min-width: 0;
   font-size: var(--t-sm);
   color: var(--text-muted);
@@ -445,19 +457,19 @@ input:focus-visible {
 .field-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  gap: var(--s-4);
 }
 .place-row {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--s-4);
 }
 
 /* The one floating panel; the only shadowed element besides popovers. */
 .drawer {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--r-drawer);
+  border-radius: var(--r-xl);
   box-shadow: var(--shadow-3);
 }
 
@@ -467,7 +479,7 @@ input:focus-visible {
   background: var(--tape);
   color: var(--tape-ink);
   border-radius: var(--r-hw);
-  padding: 0 6px;
+  padding: 0 var(--s-2);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -486,14 +498,14 @@ input:focus-visible {
 .legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 16px;
+  gap: var(--s-2) var(--s-5);
   align-items: center;
   font-size: var(--t-sm);
   color: var(--text-muted);
 }
 .legend span {
   display: inline-flex;
-  gap: 6px;
+  gap: var(--s-2);
   align-items: center;
 }
 .legend i {
@@ -518,10 +530,10 @@ input:focus-visible {
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--s-2);
   height: 22px;
-  padding: 0 8px;
-  border-radius: 999px;
+  padding: 0 var(--s-3);
+  border-radius: var(--r-pill);
   border: 1px solid var(--border);
   background: var(--surface);
   font: var(--type-label);
@@ -567,13 +579,13 @@ input:focus-visible {
 .page-head {
   flex: none;
   min-width: 0;
-  padding: 8px 24px 6px;
+  padding: var(--s-3) var(--s-6) var(--s-2);
 }
 .page-head .crumbs {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 2px 6px;
+  gap: var(--s-1) var(--s-2);
   min-height: 22px;
   font: var(--type-small);
   letter-spacing: var(--ls-label);
@@ -582,16 +594,16 @@ input:focus-visible {
 .page-head .crumb-back {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--s-2);
   height: 22px;
-  padding: 0 8px 0 4px;
-  margin-right: 6px;
+  padding: 0 var(--s-3) 0 var(--s-2);
+  margin-right: var(--s-2);
   font: var(--type-small);
   letter-spacing: var(--ls-label);
   color: var(--text);
   background: none;
   border: 0;
-  border-radius: var(--r-control);
+  border-radius: var(--r-md);
 }
 .page-head .crumb-back:hover:not(:disabled) {
   background: var(--surface-sunk);
@@ -625,7 +637,7 @@ input:focus-visible {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px 14px;
+  gap: var(--s-2) var(--s-4);
   min-width: 0;
 }
 .page-title {
@@ -644,7 +656,7 @@ input:focus-visible {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--s-3);
   margin-left: auto;
 }
 .page-actions .btn {

@@ -108,7 +108,7 @@
 .trace-page .dlist {
   display: grid;
   border: 1px solid var(--border);
-  border-radius: var(--r-control);
+  border-radius: var(--r-md);
   overflow: hidden;
 }
 .trace-page .dlist > button {
@@ -156,7 +156,7 @@
 .outcomes {
   display: grid;
   border: 1px solid var(--border);
-  border-radius: var(--r-control);
+  border-radius: var(--r-md);
   overflow: hidden;
 }
 .outcomes summary {
@@ -182,7 +182,7 @@
 /* A note: amber for the shared equipment; a mismatch carries the other network's colour. */
 .trace-page .callout {
   padding: 8px 12px;
-  border-radius: var(--r-control);
+  border-radius: var(--r-md);
   background: var(--highlight-soft);
   border: 1px solid var(--plan-edge);
   color: var(--warn-text);
@@ -318,7 +318,7 @@
   align-items: center;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--r-control);
+  border-radius: var(--r-md);
   overflow: hidden;
   box-shadow: var(--shadow-2);
 }
@@ -367,7 +367,7 @@
 /* Walk, step by step. */
 .walk {
   border: 1px solid var(--border);
-  border-radius: var(--r-control);
+  border-radius: var(--r-md);
   overflow: auto;
 }
 .walk table {

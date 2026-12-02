@@ -361,7 +361,7 @@ button.pn:hover {
   padding: 0;
   background: transparent;
   border: 0;
-  border-radius: var(--r-control);
+  border-radius: var(--r-md);
   cursor: pointer;
 }
 .pcell.link .cable-hit:hover,
@@ -387,7 +387,7 @@ button.pn:hover {
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--r-drawer);
+  border-radius: var(--r-xl);
   box-shadow: var(--shadow-2);
 }
 .cable-card h3 {

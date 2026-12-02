@@ -1,7 +1,7 @@
 /* The table follows the inspector's port table (inspector.css). */
 .network-table .col-dot {
   width: 18px;
-  padding-left: 8px;
+  padding-left: var(--s-3);
   vertical-align: middle;
 }
 .network-table td {
@@ -27,7 +27,7 @@
 .network-editing {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--s-2);
 }
 .network-input {
   flex: 1;
@@ -35,13 +35,13 @@
   height: 26px;
   box-sizing: border-box;
   /* The text lines up with the network names: the box hangs out by the cell's padding. */
-  padding: 0 6px 0 3px;
-  margin-left: -4px;
+  padding: 0 var(--s-2) 0 var(--s-1);
+  margin-left: calc(-1 * var(--s-2));
   font: inherit;
   font-size: var(--t-sm);
   font-weight: 600;
   border: 1px solid var(--border);
-  border-radius: var(--r-control);
+  border-radius: var(--r-md);
   background: var(--surface);
 }
 .network-edit-actions {
@@ -49,14 +49,14 @@
   flex: none;
 }
 .network-add-row td {
-  padding: 2px 4px;
+  padding: var(--s-1) var(--s-2);
   border-bottom: 0;
 }
 .network-add {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px;
+  gap: var(--s-2);
+  padding: var(--s-2);
   border: 0;
   background: none;
   font-size: var(--t-xs);
@@ -68,7 +68,7 @@
   color: var(--text);
 }
 .network-error td {
-  padding: 0 4px 4px 22px;
+  padding: 0 var(--s-2) var(--s-2) var(--s-6);
   border-bottom: 1px solid var(--border-subtle);
 }
 .field-error {
@@ -76,7 +76,7 @@
   font-size: var(--t-xs);
 }
 .network-note {
-  margin: 8px 4px 0;
+  margin: var(--s-3) var(--s-2) 0;
   font-size: var(--t-xs);
   color: var(--text-muted);
 }

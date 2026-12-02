@@ -1,14 +1,14 @@
 /* Details blocks (inspector Overview, endpoint detail) and their inline form. */
 .details-section {
   display: grid;
-  gap: 8px;
-  margin-top: 14px;
+  gap: var(--s-3);
+  margin-top: var(--s-4);
 }
 .details-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--s-3);
 }
 .details-values .mono,
 .details-form .mono {
@@ -22,7 +22,7 @@
 }
 .details-fields {
   display: grid;
-  gap: 12px;
+  gap: var(--s-4);
 }
 @container (min-width: 320px) {
   .details-fields {
@@ -36,10 +36,10 @@
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  padding: 8px 10px;
+  padding: var(--s-3) var(--s-3);
   font-size: var(--t-md);
   border: 1px solid var(--border-field);
-  border-radius: var(--r-control);
+  border-radius: var(--r-md);
   background: var(--surface);
   resize: vertical;
 }
@@ -54,18 +54,18 @@
 }
 .history-list {
   display: grid;
-  gap: 8px;
+  gap: var(--s-3);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .history-list li {
   display: grid;
-  gap: 2px;
-  padding: 8px 10px;
+  gap: var(--s-1);
+  padding: var(--s-3) var(--s-3);
   font-size: var(--t-xs);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--r-lg);
 }
 .history-list time,
 .history-list .who {

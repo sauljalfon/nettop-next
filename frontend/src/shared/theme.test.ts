@@ -116,9 +116,19 @@ const TOKENS: Record<string, string> = {
   '--ls-label': '0.025em',
   '--ls-tape': '0.02em',
   '--ls-hw': '0.03em',
-  '--r-drawer': '10px',
-  '--r-control': '6px',
+  '--s-1': '2px',
+  '--s-2': '4px',
+  '--s-3': '8px',
+  '--s-4': '12px',
+  '--s-5': '16px',
+  '--s-6': '24px',
+  '--s-7': '32px',
   '--r-hw': '2px',
+  '--r-sm': '4px',
+  '--r-md': '6px',
+  '--r-lg': '8px',
+  '--r-xl': '12px',
+  '--r-pill': '999px',
   '--h-control': '32px',
   '--h-control-lg': '36px',
   '--h-input': '34px',
@@ -551,5 +561,118 @@ describe('disabled is drawn with colour (A2, research 5.4)', () => {
       }
     }
     expect(found).toEqual([])
+  })
+})
+
+// The spacing and radius scales (A2b, research 5.2). In CSS files under src/,
+// padding, margin, gap, inset and border-radius take only scale tokens.
+// Each A2b task removes its files from this list; the item is done when it is empty.
+const SPACING_ALLOWLIST: string[] = [
+  'src/features/trace/trace.css',
+  'src/features/pathfinding/picker.css',
+  'src/features/physical/physical.css',
+  'src/features/planning/addbox.css',
+  'src/features/planning/editing.css',
+  'src/features/planning/changes.css',
+  'src/features/planning/planning.css',
+  'src/features/paths/paths.css',
+  'src/features/paths/pathBar.css',
+  'src/features/models/models.css',
+  'src/features/map/map.css',
+  'src/features/inventory/inventory.css',
+  'src/features/patching/patching.css',
+  'src/features/patching/location-picker.css',
+]
+
+// Named size tokens (besides --s-* and --r-*) that a spacing value may use.
+const SIZE_TOKENS = [
+  '--rail-w',
+  '--work-gap',
+  '--h-control',
+  '--h-control-lg',
+  '--h-input',
+]
+
+// Lines inside `/* hardware geometry */ … /* end hardware geometry */`.
+function hardwareLines(text: string): Set<number> {
+  const exempt = new Set<number>()
+  let inside = false
+  text.split('\n').forEach((line, i) => {
+    if (line.includes('/* end hardware geometry */')) inside = false
+    if (inside) exempt.add(i)
+    if (line.includes('/* hardware geometry */')) inside = true
+  })
+  return exempt
+}
+
+const SPACING_PROP =
+  /(?:^|[;{\s])((?:padding|margin|inset)(?:-[\w-]+)?|gap|row-gap|column-gap|border(?:-[a-z]+)*-radius)\s*:\s*([^;}]+)/g
+
+function spacingBad(value: string): boolean {
+  let v = value.replace(/!important/g, '')
+  v = v.replace(/var\(\s*(--[\w-]+)\s*\)/g, (m, name: string) =>
+    /^--(?:s|r)-[\w-]+$/.test(name) || SIZE_TOKENS.includes(name) ? ' ' : m,
+  )
+  v = v.replace(/\b(?:calc|min|max|clamp|auto|inherit|initial|unset)\b/g, ' ')
+  v = v.replace(/(^|[\s(,*/+-])50%/g, '$1 ')
+  return !/^[\s()*+/,.\d-]*$/.test(v)
+}
+
+function spacingViolations(text: string): string[] {
+  const exempt = hardwareLines(text)
+  const out: string[] = []
+  stripComments(text)
+    .split('\n')
+    .forEach((line, i) => {
+      if (exempt.has(i)) return
+      for (const m of line.matchAll(SPACING_PROP))
+        if (spacingBad(m[2])) out.push(`:${i + 1} ${m[1]}: ${m[2].trim()}`)
+    })
+  return out
+}
+
+describe('the spacing and radius scales (A2b)', () => {
+  it('lists only CSS files that exist', () => {
+    const rels = new Set(all.map((f) => f.rel))
+    for (const a of SPACING_ALLOWLIST)
+      expect(rels.has(a), `${a} is allowlisted but missing`).toBe(true)
+  })
+
+  for (const f of all) {
+    const allowed = SPACING_ALLOWLIST.includes(f.rel)
+    it(`${f.rel}${allowed ? ' (allowlisted)' : ''}`, () => {
+      const v = spacingViolations(readFileSync(f.path, 'utf8'))
+      if (allowed) {
+        expect(
+          v.length,
+          `${f.rel} already passes: remove it from SPACING_ALLOWLIST`,
+        ).toBeGreaterThan(0)
+      } else {
+        expect(v.map((x) => f.rel + x)).toEqual([])
+      }
+    })
+  }
+
+  it('the checker accepts tokens and rejects raw values', () => {
+    const bad = (css: string) => spacingViolations(css).length > 0
+    expect(bad('a{padding: var(--s-2) var(--s-3)}')).toBe(false)
+    expect(bad('a{margin: 0 auto}')).toBe(false)
+    expect(bad('a{margin-left: calc(-1 * var(--s-2))}')).toBe(false)
+    expect(bad('a{padding: max(var(--s-3), calc(var(--s-2) + 1px))}')).toBe(
+      true,
+    )
+    expect(bad('a{border-radius: 50%}')).toBe(false)
+    expect(bad('a{border-radius: var(--r-md) var(--r-md) 0 0}')).toBe(false)
+    expect(bad('a{padding: 6px 10px}')).toBe(true)
+    expect(bad('a{gap: 0.5em}')).toBe(true)
+    expect(bad('a{border-radius: 999px}')).toBe(true)
+    expect(bad('a{border-top-left-radius: 3px}')).toBe(true)
+    expect(bad('a{inset: 0 auto 0 48px}')).toBe(true)
+    expect(bad('a{box-shadow: inset 3px 0 0 var(--route)}')).toBe(false)
+    expect(
+      bad(
+        'a{\n/* hardware geometry */\npadding: 3px;\n/* end hardware geometry */\n}',
+      ),
+    ).toBe(false)
   })
 })

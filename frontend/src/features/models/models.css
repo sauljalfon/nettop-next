@@ -38,7 +38,7 @@
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--r-drawer);
+  border-radius: var(--r-xl);
 }
 .model-list {
   display: grid;
@@ -197,7 +197,7 @@
   padding: 12px 14px;
   background: var(--highlight-soft);
   border: 1px solid var(--highlight-edge);
-  border-radius: var(--r-drawer);
+  border-radius: var(--r-xl);
   font-size: var(--t-sm);
 }
 
