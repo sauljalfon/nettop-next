@@ -25,15 +25,3 @@ export function numberOn(hex: string): '#ffffff' | '#1c2b3a' {
     ? NUMBER_WHITE
     : NUMBER_INK
 }
-
-/** The readable number colour per network. */
-export function numberColors(
-  networks: readonly Pick<Network, 'id' | 'color'>[],
-): Map<string, string> {
-  return new Map(networks.map((n) => [n.id, numberOn(n.color)]))
-}
-
-export const numberOf = (
-  colors: ReadonlyMap<string, string>,
-  networkId: string,
-): string => colors.get(networkId) ?? NUMBER_WHITE

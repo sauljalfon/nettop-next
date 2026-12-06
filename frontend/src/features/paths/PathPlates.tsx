@@ -4,7 +4,7 @@ import Name from '../../shared/ui/Name'
 import { OPENER } from '../planning/useInlineDialog'
 import CableCard from './CableCard'
 import PlacePath from '../../shared/ui/PlacePath'
-import { colorOf } from '../map/networkColors'
+import { colorOf, numberOn } from '../map/networkColors'
 import type { SnapshotIndex } from '../map/snapshotIndex'
 import { hdfJackName, panelJackName } from '../physical/faces'
 import type { HdfNumbering } from '../physical/hdfNumbering'
@@ -168,7 +168,11 @@ export function PathStepCell({ env, i }: { env: PathEnv; i: number }) {
       <span
         key={j.endpointId}
         className={`pj${color ? ' lit' : ''}${j.selected ? ' sel' : ''}`}
-        style={color ? ({ '--net': color } as CSSProperties) : undefined}
+        style={
+          color
+            ? ({ '--net': color, '--net-on': numberOn(color) } as CSSProperties)
+            : undefined
+        }
       >
         {squareText(index, j)}
       </span>

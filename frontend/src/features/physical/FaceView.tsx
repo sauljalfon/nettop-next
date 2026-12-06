@@ -4,12 +4,13 @@ import NumberingSwitch from './NumberingSwitch'
 import {
   useRef,
   useState,
+  type CSSProperties,
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
 } from 'react'
 import type { Equipment, Network } from '../../shared/types'
-import { colorOf } from '../map/networkColors'
+import { colorOf, numberOn } from '../map/networkColors'
 import {
   blockOnRoute,
   cellLook,
@@ -216,12 +217,14 @@ export default function FaceView({
     const look = cellLook(cell)
     const mark = cell.endpointId ? decorate?.(cell.endpointId) : undefined
     const uplink = !!cell.endpointId && !!uplinkIds?.has(cell.endpointId)
+    const fill = colorOf(colors, cell.networkId ?? '')
     const style =
       look.fill === 'cabled' && !mark?.tone
-        ? {
-            backgroundColor: colorOf(colors, cell.networkId ?? ''),
+        ? ({
+            backgroundColor: fill,
             borderColor: 'transparent',
-          }
+            '--net-on': numberOn(fill),
+          } as CSSProperties)
         : undefined
     return (
       <button

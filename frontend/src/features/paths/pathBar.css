@@ -204,7 +204,7 @@ button.pn:hover {
 }
 .pn-jacks .pj.lit {
   background: var(--net);
-  color: var(--on-fill);
+  color: var(--net-on, var(--on-fill));
 }
 .pn-jacks .pj.sel {
   outline: 2px solid var(--focus-on-steel);

@@ -324,10 +324,13 @@ export default function App() {
     installed.error ??
     plans.error
   const networks = topology.data?.networks ?? installed.data?.networks ?? []
-  // A network that does not exist in this context falls back to All networks.
+  // A chosen network that no longer exists falls back to the first network (D54);
+  // no choice at all is All networks.
   const networkId = networks.some((n) => n.id === networkChoice)
     ? networkChoice
-    : undefined
+    : networkChoice
+      ? networks[0]?.id
+      : undefined
   // The Inventory's Network pill may hold several networks: the header says how many.
   const inventory = useSyncExternalStore(
     inventorySession.subscribe,

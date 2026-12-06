@@ -1,8 +1,21 @@
 import { expect, test, type Page } from './fixtures'
-import { addBox, BUILDING_A_RACK, pickAndOpenBox } from './add-box'
+import {
+  addBox,
+  BUILDING_A_RACK,
+  boxAdd,
+  dragAndOpenBox,
+  pickAndOpenBox,
+} from './add-box'
 import { createModel, modelInput } from './models-api'
-import { unique } from './plan-api'
-import { fitted, selectEquipment, settledViewport, viewport } from './helpers'
+import {
+  fitted,
+  openEquipmentPage,
+  openRackInPhysical,
+  selectEquipment,
+  settledViewport,
+  viewport,
+} from './helpers'
+import { getPlan, newPlan, unique } from './plan-api'
 
 // The test database is shared by every spec in a run, so this spec uses unique
 // names, removes what it adds and puts Network A back.
@@ -347,4 +360,119 @@ test('NET-08 Remove… refuses a network that is used and removes one nothing us
   await expect(select(page).locator('option')).not.toContainText([name])
   const left = (await (await request.get('/api/topology')).json()).networks
   expect(left.map((n: { id: string }) => n.id)).not.toContain(id)
+})
+
+test('NET-09 a light colour gives the jacks ink numbers, on the face and the path card', async ({
+  page,
+  request,
+}) => {
+  const ink = 'rgb(28, 43, 58)'
+  await request.patch('/api/networks/net-a', { data: { color: '#67b4f4' } })
+  await page.goto('/')
+  await fitted(page)
+  await openEquipmentPage(page, 'EDGE-17')
+  const cabled = page
+    .locator('[data-testid="face-endpoint"][data-state="cabled"]')
+    .first()
+  await expect(cabled).toHaveCSS('background-color', rgb('#67b4f4'))
+  await expect(cabled).toHaveCSS('color', ink)
+  // A dark colour keeps white numbers.
+  await request.patch('/api/networks/net-a', { data: { color: '#2f6fdb' } })
+  await page.reload()
+  await openEquipmentPage(page, 'EDGE-17')
+  await expect(cabled).toHaveCSS('background-color', rgb('#2f6fdb'))
+  await expect(cabled).toHaveCSS('color', 'rgb(255, 255, 255)')
+})
+
+test('NET-10 a switch added in a draft keeps its network from being removed, until the draft is deleted', async ({
+  page,
+  request,
+}) => {
+  const name = `Drafted ${Date.now()}`
+  const made = await request.post('/api/networks', { data: { name } })
+  expect(made.status()).toBe(201)
+  const net = await made.json()
+  // A fresh draft, so the lane's Expansion draft stays as other specs expect.
+  const draftName = unique('NET10 draft')
+  const plan = await newPlan(request, draftName)
+  const model = await createModel(request, modelInput(unique('NET10')))
+  try {
+    await page.goto(`/?plan=${plan}`)
+    await openRackInPhysical(page, 'Main Campus', 'Building A', 'Rack A03')
+    await dragAndOpenBox(page, model.name, 'rack-a03', 6)
+    await addBox(page).getByLabel('Network').selectOption(net.id)
+    await boxAdd(page).click()
+    await expect(addBox(page)).toHaveCount(0)
+    expect((await getPlan(request, plan)).equipment[0].networkId).toBe(net.id)
+
+    await openDrawer(page)
+    await removeButton(page, name).click()
+    const refusal = drawer(page).getByRole('alert')
+    await expect(refusal).toContainText(
+      `${name} can't be removed. Used by 1 switch in the draft ${draftName}.`,
+    )
+    await expect(refusal).toContainText(
+      'Remove those switches in a plan, or remove them from the drafts, first.',
+    )
+    await refusal.getByRole('button', { name: 'OK' }).click()
+    expect((await request.delete(`/api/networks/${net.id}`)).status()).toBe(409)
+  } finally {
+    await request.delete(`/api/plans/${plan}`)
+  }
+  expect((await request.delete(`/api/networks/${net.id}`)).status()).toBe(204)
+})
+
+test('NET-11 removing the network the header shows falls back to the first network', async ({
+  page,
+  request,
+}) => {
+  const name = `Header ${Date.now()}`
+  const made = await request.post('/api/networks', { data: { name } })
+  const id = (await made.json()).id as string
+  await page.goto('/')
+  await fitted(page)
+  await select(page).selectOption(id)
+  await expect(select(page)).toHaveValue(id)
+  await openDrawer(page)
+  // Opening the drawer left the choice alone.
+  await expect(select(page)).toHaveValue(id)
+  await removeButton(page, name).click()
+  await drawer(page)
+    .getByRole('button', { name: 'Remove', exact: true })
+    .click()
+  await expect(rows(page).filter({ hasText: name })).toHaveCount(0)
+  await expect(select(page)).toHaveValue('net-a')
+  await expect(page.locator('.hierarchy-panel')).toBeVisible()
+})
+
+test('NET-12 removing the network the Inventory shows opens it on the first network, not an empty table', async ({
+  page,
+  request,
+}) => {
+  const name = `Inventory ${Date.now()}`
+  const id = (
+    await (await request.post('/api/networks', { data: { name } })).json()
+  ).id as string
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Inventory', exact: true }).click()
+  await select(page).selectOption(id)
+  await expect(page.locator('.inventory-page')).toHaveAttribute(
+    'data-inventory-total',
+    '0',
+  )
+  await openDrawer(page)
+  await removeButton(page, name).click()
+  await drawer(page)
+    .getByRole('button', { name: 'Remove', exact: true })
+    .click()
+  await expect(rows(page).filter({ hasText: name })).toHaveCount(0)
+  await expect(select(page)).toHaveValue('net-a')
+  await expect(page.locator('.inventory-page')).toHaveAttribute(
+    'data-inventory-filters',
+    /net-a/,
+  )
+  await expect(page.locator('.inventory-page')).not.toHaveAttribute(
+    'data-inventory-total',
+    '0',
+  )
 })

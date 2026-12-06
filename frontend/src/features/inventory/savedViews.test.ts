@@ -194,4 +194,17 @@ describe('opening a view', () => {
     )
     expect(r.view.filters).toEqual({ net: [''] })
   })
+
+  it('drops a removed network and opens on the first network (D54)', () => {
+    const v = view('Net', { filters: { net: ['gone'], state: ['faulty'] } })
+    const { view: r, dropped } = resolveView(v, valuesOf, ['net-a', 'net-b'])
+    expect(r.filters).toEqual({ net: ['net-a'], state: ['faulty'] })
+    expect(dropped).toContain('net gone')
+  })
+
+  it('keeps the networks that still exist and drops only the removed one', () => {
+    const v = view('Net', { filters: { net: ['net-b', 'gone'] } })
+    const { view: r } = resolveView(v, valuesOf, ['net-a', 'net-b'])
+    expect(r.filters).toEqual({ net: ['net-b'] })
+  })
 })

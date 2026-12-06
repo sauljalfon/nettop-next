@@ -208,6 +208,17 @@ export default function InventoryPage({
   // The header's network and the Network pill are one choice (D37); a list
   // shown afresh takes it from the session.
   useEffect(() => inventorySession.setHeaderNetwork(networkId), [networkId])
+  // A removed network leaves the Network pill; a pill left empty shows the first network (D54).
+  useEffect(() => {
+    const ids = new Set(snapshot.networks.map((n) => n.id))
+    const chosen = inventorySession.getSnapshot().lists[list].filters.net ?? []
+    const kept = chosen.filter((id) => ids.has(id))
+    if (kept.length === chosen.length) return
+    inventorySession.setFilter(
+      'net',
+      kept.length ? kept : snapshot.networks.slice(0, 1).map((n) => n.id),
+    )
+  }, [snapshot.networks, list])
 
   // The search box: typing is local, the query gets it after 150 ms.
   const [text, setText] = useState(q.search)
@@ -353,7 +364,11 @@ export default function InventoryPage({
   const openView = (view: SavedView) => {
     const valuesOf = (key: string) =>
       valueOptions(rowsOf(view.list), view.list, key).map((o) => o.value)
-    const { view: resolved, dropped } = resolveView(view, valuesOf)
+    const { view: resolved, dropped } = resolveView(
+      view,
+      valuesOf,
+      snapshot.networks.map((n) => n.id),
+    )
     const result = inventorySession.openView(resolved)
     if (!result.ok) {
       setNote(result.reason)

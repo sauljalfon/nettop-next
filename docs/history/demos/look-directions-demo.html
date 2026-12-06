@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Net-Top: three looks (demo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&family=Overpass:wght@400;500;600;700;800&family=Overpass+Mono:wght@400;500;600&family=Saira+Semi+Condensed:wght@400;500;600;700&family=Noto+Sans+Hebrew:wght@400;600&display=swap" rel="stylesheet">
+<!--
+  Design material for the owner (D30), 2026-12-06. Three directions for the
+  look (A the rack room, B the drawing sheet, C the instrument), each light and
+  dark, on four real screens, with the frontend research of 2026-12-06
+  (docs/research/reports/Frontend improvements by part.md) built in.
+  Nothing here is product code. State is in the URL hash: #a-light-rack.
+-->
+<style>
+/* ------------------------------------------------------------------ */
+/* Tokens per direction and theme                                     */
+/* ------------------------------------------------------------------ */
+:root{
+  --demo-bar:44px;
+}
+[data-dir=a]{
+  --font-ui:"Barlow","Noto Sans Hebrew",system-ui,sans-serif;
+  --font-name:"Barlow Condensed","Noto Sans Hebrew",system-ui,sans-serif;
+  --font-num:"Barlow","Noto Sans Hebrew",system-ui,sans-serif;
+  --r:3px; --r-big:4px;
+  --netA:#2f6fdb; --netB:#8e4fc7;
+}
+[data-dir=a][data-theme=light]{
+  --page:#e4e8e6; --surface:#f6f7f5; --surface-2:#eceeec; --sunk:#dde1df;
+  --line:#cbd1ce; --line-strong:#98a19d;
+  --ink:#15191c; --ink-2:#47515a; --ink-3:#69737b; --on-ink:#f6f7f5;
+  --steel:#2a2f35; --steel-2:#353b42; --steel-line:#4a525b; --steel-text:#b3bbc3;
+  --tape:#fbfbf7; --tape-ink:#15191c;
+  --socket:#3d444c; --socket-ink:#9aa3ab;
+  --route:#00a3ad; --route-soft:#d3eff0; --plan:#c98a00; --plan-soft:#fbefcf; --plan-edge:#c98a00;
+  --danger:#c8371e; --danger-soft:#f8dcd5; --ok:#2e8b57; --warn:#a86a00;
+  --focus:#00a3ad;
+}
+[data-dir=a][data-theme=dark]{
+  --page:#111417; --surface:#191d21; --surface-2:#21262b; --sunk:#0d0f12;
+  --line:#2d3339; --line-strong:#4a535c;
+  --ink:#e8ecee; --ink-2:#b2bbc3; --ink-3:#8a949d; --on-ink:#111417;
+  --steel:#0b0d10; --steel-2:#16191d; --steel-line:#2d3339; --steel-text:#9099a3;
+  --tape:#f2f2ec; --tape-ink:#15191c;
+  --socket:#2a3037; --socket-ink:#8a949d;
+  --route:#2cc4cc; --route-soft:#0f3436; --plan:#f0b429; --plan-soft:#3a2e10; --plan-edge:#f0b429;
+  --danger:#ff6b4a; --danger-soft:#3b1a13; --ok:#4cc38a; --warn:#f0b429;
+  --focus:#2cc4cc;
+}
+[data-dir=b]{
+  --font-ui:"Overpass","Noto Sans Hebrew",system-ui,sans-serif;
+  --font-name:"Overpass","Noto Sans Hebrew",system-ui,sans-serif;
+  --font-num:"Overpass Mono",ui-monospace,monospace;
+  --r:1px; --r-big:2px;
+  --netA:#2f6fdb; --netB:#8e4fc7;
+}
+[data-dir=b][data-theme=light]{
+  --page:#d7dfe7; --surface:#ffffff; --surface-2:#f2f5f8; --sunk:#e8edf2;
+  --line:#c5d0db; --line-strong:#7d8fa2;
+  --ink:#13233a; --ink-2:#41546b; --ink-3:#65788d; --on-ink:#ffffff;
+  --steel:#ffffff; --steel-2:#f2f5f8; --steel-line:#13233a; --steel-text:#41546b;
+  --tape:transparent; --tape-ink:#13233a;
+  --socket:#ffffff; --socket-ink:#65788d;
+  --route:#0e7a5c; --route-soft:#fbef8f; --plan:#1f5fd1; --plan-soft:#e3ecfb; --plan-edge:#1f5fd1;
+  --danger:#cf3128; --danger-soft:#fbe2df; --ok:#0e7a5c; --warn:#9a6400;
+  --focus:#1f5fd1; --grid:#e6ecf2;
+}
+[data-dir=b][data-theme=dark]{
+  --page:#08172a; --surface:#0d2139; --surface-2:#122a47; --sunk:#0a1b30;
+  --line:#21436a; --line-strong:#5a83ae;
+  --ink:#eaf2fb; --ink-2:#a8c0da; --ink-3:#7e9ab8; --on-ink:#0d2139;
+  --steel:#0d2139; --steel-2:#122a47; --steel-line:#cfe0f3; --steel-text:#a8c0da;
+  --tape:transparent; --tape-ink:#eaf2fb;
+  --socket:#0d2139; --socket-ink:#7e9ab8;
+  --route:#f5d90a; --route-soft:rgba(245,217,10,.22); --plan:#8fc1ff; --plan-soft:#123457; --plan-edge:#8fc1ff;
+  --danger:#ff8a80; --danger-soft:#3c1d22; --ok:#7ee0b8; --warn:#f5d90a;
+  --focus:#8fc1ff; --grid:#11294a;
+}
+[data-dir=c]{
+  --font-ui:"Saira Semi Condensed","Noto Sans Hebrew",system-ui,sans-serif;
+  --font-name:"Saira Semi Condensed","Noto Sans Hebrew",system-ui,sans-serif;
+  --font-num:"Saira Semi Condensed","Noto Sans Hebrew",system-ui,sans-serif;
+  --r:6px; --r-big:10px;
+  --netA:#3b82f6; --netB:#a463f2;
+}
+[data-dir=c][data-theme=light]{
+  --page:#c9ced3; --surface:#e3e6e9; --surface-2:#d7dbdf; --sunk:#bfc5cb;
+  --line:#b0b7be; --line-strong:#7f8891;
+  --ink:#191c20; --ink-2:#454c54; --ink-3:#646c75; --on-ink:#e3e6e9;
+  --steel:#15181c; --steel-2:#1f2328; --steel-line:#353b42; --steel-text:#a3b1be;
+  --tape:#1f2328; --tape-ink:#e6edf3;
+  --socket:#2a2f35; --socket-ink:#7c8794;
+  --route:#22c36f; --route-soft:#cdeedc; --plan:#2f8cff; --plan-soft:#d6e7fb; --plan-edge:#2f8cff;
+  --danger:#e5483d; --danger-soft:#f4d6d3; --ok:#22c36f; --warn:#e89a00;
+  --focus:#2f8cff;
+}
+/* C light "daylight", owner 2026-12-06: not black, not white, not muddy.
+   Neutral off-white panels (no glare), ink at 7:1 or more, light aluminium hardware
+   with darker sockets; the network colours and the status lights stay the only colour. */
+[data-dir=c][data-theme=light]{
+  --page:#e4e5e7; --surface:#f3f3f4; --surface-2:#ebecee; --sunk:#dcdee1;
+  --line:#cfd2d6; --line-strong:#9a9fa6;
+  --ink:#17191c; --ink-2:#41454b; --ink-3:#5d6269; --on-ink:#f3f3f4;
+  --steel:#c9ccd1; --steel-2:#dadde1; --steel-line:#a7acb3; --steel-text:#3a3e44;
+  --tape:#f3f3f4; --tape-ink:#17191c;
+  --socket:#8e949c; --socket-ink:#f3f3f4;
+  --route:#16834a; --route-soft:#cfe8d9; --plan:#8f5600; --plan-soft:#f5e7cc; --plan-edge:#d98e00;
+  --ok:#17914f; --warn:#b8430c; --warn-soft:#f8e1d4; --danger:#b8312a; --danger-soft:#f3dcda; --focus:#1c5fc4;
+}
+[data-dir=c][data-theme=light] .jack{box-shadow:inset 0 2px 3px rgba(0,0,0,.25)}
+[data-dir=c][data-theme=light] .jack.used{background:#3b70cf;color:#ffffff;box-shadow:inset 0 2px 3px rgba(0,0,0,.22)}
+[data-dir=c][data-theme=light] .jack.route{background:#1f8a52;color:#ffffff;box-shadow:inset 0 2px 3px rgba(0,0,0,.22)}
+[data-dir=c][data-theme=light] .jack.used::after{background:#4bf09a;box-shadow:0 0 5px #4bf09a}
+[data-dir=c][data-theme=light] .bench{box-shadow:inset 0 0 0 1px var(--steel-line),inset 0 -10px 18px rgba(0,0,0,.06)}
+[data-dir=c][data-theme=light] .rack{box-shadow:inset 0 0 0 1px var(--steel-line)}
+[data-dir=c][data-theme=light] .canvas{box-shadow:inset 0 1px 4px rgba(0,0,0,.1)}
+[data-dir=c][data-theme=light] .mini .slot{background:#dadde1}
+[data-dir=c][data-theme=light] .mini .slot.u{background:#6b7178}
+[data-dir=c][data-theme=light] .rack .free{opacity:1}
+[data-dir=c][data-theme=light] .legend i{background:var(--socket)}
+[data-dir=c][data-theme=light] .legend i.u{background:#3b70cf}
+[data-dir=c][data-theme=light] .legend i.r{background:#1f8a52}
+
+[data-dir=c][data-theme=dark]{
+  --page:#0f1114; --surface:#181b1f; --surface-2:#20242a; --sunk:#0a0c0e;
+  --line:#2b3036; --line-strong:#434a52;
+  --ink:#dce3e8; --ink-2:#9aa5af; --ink-3:#747f89; --on-ink:#0f1114;
+  --steel:#08090b; --steel-2:#121417; --steel-line:#262b31; --steel-text:#8d9aa6;
+  --tape:#121417; --tape-ink:#dce3e8;
+  --socket:#1c2025; --socket-ink:#6f7a85;
+  --route:#3ddc84; --route-soft:#10301f; --plan:#f0b429; --plan-soft:#352a10; --plan-edge:#f0b429;
+  --danger:#ff5a4f; --danger-soft:#3a1715; --ok:#3ddc84; --warn:#ff8a3d; --warn-soft:#3a2012;
+  --focus:#4da3ff;
+}
+
+/* ------------------------------------------------------------------ */
+/* Base                                                               */
+/* ------------------------------------------------------------------ */
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--page);color:var(--ink);font:400 14px/20px var(--font-ui);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+bdi{unicode-bidi:isolate}
+.he{font-family:"Noto Sans Hebrew",var(--font-ui)}
+[data-dir=b] .num, [data-dir=b] .u{font-family:var(--font-num);font-size:12.5px}
+
+/* Demo bar: not part of the app */
+.demo{position:fixed;inset:0 0 auto 0;height:var(--demo-bar);display:flex;align-items:center;gap:18px;padding:0 16px;background:#fff;color:#111;border-bottom:1px solid #ccc;font:500 13px/1 system-ui,sans-serif;z-index:50}
+.demo b{font-weight:650}
+.demo .grp{display:flex;align-items:center;gap:4px}
+.demo .grp span{color:#666;margin-right:4px}
+.demo button{border:1px solid #bbb;background:#f5f5f5;border-radius:4px;padding:6px 10px;font:500 13px system-ui}
+.demo button[aria-pressed=true]{background:#111;color:#fff;border-color:#111}
+.demo .spacer{flex:1}
+.demo .what{color:#444}
+
+/* ------------------------------------------------------------------ */
+/* Frame: header, rail, dock, page, status line                       */
+/* ------------------------------------------------------------------ */
+.app{position:fixed;inset:var(--demo-bar) 0 0 0;display:grid;grid-template-rows:48px 1fr 30px;grid-template-columns:52px auto 1fr;grid-template-areas:"top top top" "rail dock page" "status status status"}
+.top{grid-area:top;display:flex;align-items:center;gap:14px;padding:0 14px 0 0;background:var(--surface);border-bottom:1px solid var(--line);position:relative}
+.app[data-mode=plan] .top{box-shadow:inset 0 -3px 0 var(--plan-edge)}
+.brand{width:52px;height:48px;display:grid;place-items:center;border-right:1px solid var(--line)}
+.brand svg{width:22px;height:22px}
+.views{display:flex;gap:2px}
+.views button{border:0;background:none;padding:6px 12px;border-radius:var(--r);color:var(--ink-2);font-weight:500;position:relative}
+.views button[aria-current=page]{color:var(--ink);font-weight:650}
+.views button[aria-current=page]::after{content:"";position:absolute;left:10px;right:10px;bottom:-9px;height:3px;background:var(--ink);border-radius:2px}
+.netpick{display:flex;align-items:center;gap:8px;padding:4px 10px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface-2)}
+.netpick .dot{width:10px;height:10px;border-radius:50%;background:var(--netA);box-shadow:0 0 0 1.5px var(--surface),0 0 0 2.5px var(--line-strong)}
+.search{flex:0 1 340px;display:flex;align-items:center;gap:8px;padding:5px 10px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface-2);color:var(--ink-3)}
+.search kbd{margin-left:auto;font:500 11px var(--font-ui);border:1px solid var(--line);border-radius:3px;padding:1px 5px;color:var(--ink-3)}
+.grow{flex:1}
+.ctx{display:flex;border:1px solid var(--line-strong);border-radius:var(--r);overflow:hidden}
+.ctx button{border:0;background:var(--surface);padding:5px 12px;color:var(--ink-2);font-weight:500;max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctx button[aria-pressed=true]{background:var(--ink);color:var(--on-ink);font-weight:600}
+.app[data-mode=plan] .ctx button.plan[aria-pressed=true]{background:var(--plan-edge);color:#111}
+.menu-btn{border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:5px 10px}
+.menu{position:absolute;right:14px;top:44px;background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r-big);padding:6px;min-width:200px;box-shadow:0 8px 24px rgba(0,0,0,.18);display:none;z-index:20}
+.menu.open{display:block}
+.menu h4{margin:4px 8px 6px;font:600 12px var(--font-ui);color:var(--ink-3)}
+.menu button{display:flex;width:100%;border:0;background:none;padding:6px 8px;border-radius:var(--r);text-align:left;gap:8px}
+.menu button[aria-checked=true]::before{content:"✓"}
+.menu button:not([aria-checked=true])::before{content:"";width:9px}
+.menu button:hover{background:var(--surface-2)}
+.env{font:700 11px var(--font-ui);padding:3px 7px;border-radius:3px;background:var(--warn);color:#111}
+
+.rail{grid-area:rail;background:var(--surface);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding-top:8px;gap:4px}
+.rail button{width:44px;border:0;background:none;border-radius:var(--r);padding:6px 0 4px;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--ink-2);font:500 10.5px var(--font-ui);position:relative}
+.rail button svg{width:18px;height:18px}
+.rail button[aria-expanded=true]{color:var(--ink)}
+.rail button[aria-expanded=true]::before{content:"";position:absolute;left:-4px;top:6px;bottom:6px;width:3px;border-radius:2px;background:var(--ink)}
+.rail .count{position:absolute;top:2px;right:6px;font:700 10px var(--font-ui);background:var(--plan);color:#111;border-radius:8px;padding:0 4px}
+
+.dock{grid-area:dock;width:340px;background:var(--surface);border-right:1px solid var(--line);overflow:auto;display:none}
+.dock.open{display:block}
+.dock-head{display:flex;align-items:center;gap:8px;padding:12px 16px 10px;border-bottom:1px solid var(--line)}
+.dock-head h2{margin:0;font:650 15px/20px var(--font-ui)}
+.dock-head .close{margin-left:auto;border:0;background:none;color:var(--ink-3);font-size:18px}
+.dock-body{padding:14px 16px}
+
+.page{grid-area:page;overflow:auto;position:relative}
+.status{grid-area:status;display:flex;align-items:center;gap:0;background:var(--surface);border-top:1px solid var(--line);font:500 12px var(--font-ui);color:var(--ink-2);padding:0 12px}
+.status > span{padding:0 12px;border-right:1px solid var(--line);display:flex;gap:6px;align-items:center}
+.status > span:last-child{border-right:0}
+.status .k{color:var(--ink-3);font-weight:400}
+.status .ok::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.status .bad{color:var(--danger)}
+
+/* ------------------------------------------------------------------ */
+/* Shared pieces                                                      */
+/* ------------------------------------------------------------------ */
+.head{display:flex;align-items:flex-end;gap:24px;padding:18px 24px 14px;flex-wrap:wrap}
+.crumbs{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--ink-3);padding:14px 24px 0}
+.crumbs a{color:var(--ink-2);text-decoration:none;border-bottom:1px solid var(--line-strong)}
+.crumbs .sep{color:var(--line-strong)}
+h1{margin:0;font:650 26px/32px var(--font-ui);letter-spacing:-.01em}
+[data-dir=a] h1{font:700 30px/34px var(--font-name);letter-spacing:0}
+[data-dir=b] h1{font:800 26px/32px var(--font-ui);letter-spacing:-.015em}
+[data-dir=c] h1{font:600 28px/32px var(--font-ui)}
+.facts{display:flex;gap:22px;margin:0;padding:0}
+.facts div{display:flex;flex-direction:column}
+.facts dt{font-size:12px;color:var(--ink-3)}
+.facts dd{margin:0;font:600 16px/22px var(--font-num)}
+[data-dir=c] .facts dd{font:600 20px/24px var(--font-num)}
+.btn{border:1px solid var(--line-strong);background:var(--surface);border-radius:var(--r);padding:6px 12px;font-weight:550}
+.btn.primary{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
+.btn.quiet{border-color:transparent;background:none;color:var(--ink-2)}
+.btn.danger{color:var(--danger);border-color:var(--danger)}
+.btn:disabled{opacity:1;color:var(--ink-3);border-color:var(--line);cursor:not-allowed}
+.seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:var(--r);overflow:hidden}
+.seg button{border:0;background:var(--surface);padding:5px 12px;color:var(--ink-2)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--on-ink);font-weight:600}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line-strong);border-radius:999px;padding:3px 10px;background:var(--surface);font-size:13px}
+.pill .x{color:var(--ink-3)}
+.mark{display:inline-flex;align-items:center;gap:4px;font:600 12px var(--font-ui);padding:1px 7px;border-radius:999px}
+.mark.warn{background:var(--warn-soft,var(--plan-soft));color:var(--warn)}
+.mark.bad{background:var(--danger-soft);color:var(--danger)}
+.mark.plan{border:1.5px dashed var(--plan);color:var(--plan);background:var(--plan-soft)}
+.mark.ok{color:var(--ok)}
+.netdot{width:9px;height:9px;border-radius:50%;display:inline-block;background:var(--netA)}
+.netdot.b{background:var(--netB)}
+
+/* Names: the identity of each direction */
+.name{font:600 14px/18px var(--font-name);white-space:nowrap}
+[data-dir=a] .name{display:inline-block;background:var(--tape);color:var(--tape-ink);font:700 14px/18px var(--font-name);letter-spacing:.02em;padding:1px 7px 1px 7px;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.12),0 1px 0 rgba(0,0,0,.18);position:relative}
+[data-dir=a] .name::after{content:"";position:absolute;right:-1px;top:3px;bottom:3px;width:3px;background:repeating-linear-gradient(to bottom,transparent 0 2px,rgba(0,0,0,.13) 2px 3px)}
+[data-dir=b] .name{font:700 14px/18px var(--font-name);border-bottom:1.5px solid currentColor;padding-bottom:1px}
+[data-dir=c] .name{background:var(--tape);color:var(--tape-ink);font:600 14px/18px var(--font-name);padding:2px 8px;border-radius:4px;border:1px solid var(--steel-line)}
+.name.big{font-size:22px;line-height:28px}
+[data-dir=a] .name.big{padding:2px 10px}
+.name.plan{outline:1.5px dashed var(--plan);outline-offset:2px}
+
+/* Direction-only pieces */
+body:not([data-dir=a]) .only-a,body:not([data-dir=b]) .only-b,body:not([data-dir=c]) .only-c{display:none!important}
+[data-dir=b] .canvas-bg{background-color:var(--surface);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+.titleblock{border:1.5px solid var(--ink);background:var(--surface);font:500 12px/16px var(--font-ui);display:grid;grid-template-columns:auto auto;min-width:300px;z-index:3}
+.titleblock div{padding:5px 9px;border-right:1px solid var(--ink);border-bottom:1px solid var(--ink)}
+.titleblock div:nth-child(2n){border-right:0}
+.titleblock .k{color:var(--ink-3)}
+.titleblock .big{grid-column:1/3;font:800 16px/20px var(--font-ui);border-right:0}
+.titleblock div:nth-last-child(-n+2){border-bottom:0}
+
+/* ------------------------------------------------------------------ */
+/* Screen switching                                                   */
+/* ------------------------------------------------------------------ */
+.screen{display:none;min-height:100%}
+[data-screen=tree] .screen.scr-tree,[data-screen=rack] .screen.scr-rack,[data-screen=inventory] .screen.scr-inventory,[data-screen=changes] .screen.scr-changes{display:block}
+.dock .for{display:none}
+[data-screen=tree] .dock .for.for-tree,[data-screen=changes] .dock .for.for-changes,[data-screen=rack] .dock .for.for-rack,[data-screen=inventory] .dock .for.for-inventory{display:block}
+
+/* ------------------------------------------------------------------ */
+/* Tree                                                               */
+/* ------------------------------------------------------------------ */
+.tree-wrap{display:flex;flex-direction:column;height:100%}
+.tree-bar{display:flex;align-items:center;gap:14px;padding:0 24px 12px;flex-wrap:wrap}
+.problems{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:4px 6px 4px 10px}
+.problems button.k{border:0;background:none;padding:2px 6px;border-radius:var(--r);font-size:13px}
+.problems button.k[aria-pressed=true]{background:var(--surface-2);font-weight:650}
+.problems .step{border:1px solid var(--line);background:var(--surface);border-radius:var(--r);width:26px;height:26px}
+.canvas{position:relative;flex:1;min-height:560px;margin:0 24px 24px;border:1px solid var(--line);border-radius:var(--r-big);overflow:hidden;background:var(--surface-2)}
+[data-dir=a] .canvas{background:var(--surface-2)}
+[data-dir=c] .canvas{background:var(--sunk);box-shadow:inset 0 2px 8px rgba(0,0,0,.25)}
+.tree{position:absolute;left:50%;top:40px;width:1060px;height:500px;margin-left:-530px}
+.colh{position:absolute;top:0;font:600 12px var(--font-ui);color:var(--ink-3)}
+.tree svg.lines{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.lines path{fill:none;stroke:var(--line-strong);stroke-width:1.5}
+.lines path.lit{stroke:var(--route);stroke-width:3}
+.lines path.plan{stroke:var(--plan);stroke-dasharray:6 5;stroke-width:2}
+.lines path.cut{stroke:var(--danger);stroke-dasharray:3 4}
+.card{position:absolute;background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r-big);padding:10px 12px;cursor:pointer;text-align:left}
+.card:hover{border-color:var(--ink-2)}
+.card[aria-selected=true]{box-shadow:0 0 0 2px var(--route);border-color:var(--route)}
+.card.faded{background:var(--surface-2);border-color:var(--line);color:var(--ink-3)}
+.card.faded .name{opacity:1}
+.card.plan{border:1.5px dashed var(--plan);background:var(--plan-soft)}
+.card.problem{border-color:var(--danger)}
+.card .row{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.card .sub{display:flex;gap:12px;margin-top:6px;font-size:12.5px;color:var(--ink-2)}
+.card .sub b{font:600 13px var(--font-num);color:var(--ink)}
+.card .sw{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.card .sw .name{font-size:12.5px;line-height:16px}
+.frame{position:absolute;border:1px solid var(--line);border-radius:var(--r-big);background:color-mix(in srgb,var(--surface-2) 60%,transparent);padding:8px}
+.frame.none{border-style:dashed}
+.frame .fl{font:600 12px var(--font-ui);color:var(--ink-3);margin-bottom:6px}
+.frame .card{position:relative;display:block;margin-bottom:6px}
+[data-dir=c] .card{background:var(--surface);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 1px 2px rgba(0,0,0,.3)}
+[data-dir=b] .card{border-color:var(--ink);border-width:1.25px}
+[data-dir=b] .card.plan{border-color:var(--plan)}
+.led{width:8px;height:8px;border-radius:50%;display:inline-block;background:var(--ok);box-shadow:0 0 6px var(--ok)}
+.led.warn{background:var(--warn);box-shadow:0 0 6px var(--warn)}
+.led.bad{background:var(--danger);box-shadow:0 0 6px var(--danger)}
+.led.plan{background:var(--plan);box-shadow:0 0 6px var(--plan)}
+.key{position:absolute;left:16px;bottom:16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-big);padding:10px 12px;font-size:12.5px;display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;z-index:2}
+.key i{display:inline-block;width:28px;height:0;border-top:3px solid var(--route)}
+.key i.p{border-top:2px dashed var(--plan)}
+.key i.c{border-top:2px dotted var(--danger)}
+.key i.n{border-top:1.5px solid var(--line-strong)}
+.outline{display:none;margin:0 24px 24px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-big);padding:12px 16px}
+.list-on .outline{display:block}
+.list-on .canvas{display:none}
+.outline ul{list-style:none;margin:0;padding-left:20px}
+.outline > ul{padding-left:0}
+.outline li{padding:3px 0}
+.outline li .meta{color:var(--ink-3);font-size:12.5px;margin-left:8px}
+
+/* Dock: node details */
+.dl{display:grid;grid-template-columns:96px 1fr;gap:8px 12px;margin:0 0 16px;font-size:13.5px}
+.dl dt{color:var(--ink-3)}
+.dl dd{margin:0}
+.dock h3{font:650 13px var(--font-ui);margin:18px 0 8px;color:var(--ink-2)}
+.swlist{list-style:none;padding:0;margin:0}
+.swlist li{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.swlist .meta{color:var(--ink-3);font-size:12.5px}
+.wayup{display:flex;flex-direction:column;gap:0;margin:0;padding:0;list-style:none}
+.wayup li{display:flex;align-items:center;gap:8px;padding:4px 0 4px 14px;position:relative;font-size:13px}
+.wayup li::before{content:"";position:absolute;left:3px;top:0;bottom:0;border-left:2px solid var(--route)}
+.wayup li.cable{color:var(--ink-3);font-size:12.5px}
+.wayup .clabel{font:600 12px var(--font-num);color:var(--ink-2)}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+
+/* ------------------------------------------------------------------ */
+/* Rack and equipment                                                 */
+/* ------------------------------------------------------------------ */
+.rackpage{display:grid;grid-template-columns:auto 1fr;gap:28px;padding:0 24px 24px;align-items:start}
+.roomrow{display:flex;gap:10px;padding:0 24px 18px;align-items:flex-end}
+.mini{width:78px;background:var(--steel);border-radius:var(--r);padding:6px 6px 8px;cursor:pointer;border:2px solid transparent}
+.mini[aria-current=true]{border-color:var(--route)}
+.mini .mname{font:600 12px var(--font-name);color:var(--steel-text);margin-bottom:5px;display:block}
+[data-dir=a] .mini .mname{color:var(--tape-ink);background:var(--tape);padding:0 4px;border-radius:2px;display:inline-block}
+.mini .slot{height:6px;margin-top:2px;background:var(--steel-2);border-radius:1px;position:relative}
+.mini .slot.u{background:#7d8a98}
+.mini .slot.u.na{background:var(--steel-text)}
+.mini .slot.u::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--netA)}
+.mini .slot.u.pas::before{background:#9aa3ab}
+.mini.empty{background:none;border:1.5px dashed var(--line-strong);display:grid;place-items:center;height:118px;color:var(--ink-3);font-size:12px}
+[data-dir=b] .mini{background:var(--surface);border:1.25px solid var(--ink)}
+[data-dir=b] .mini[aria-current=true]{box-shadow:0 0 0 3px var(--route-soft);border-color:var(--ink)}
+[data-dir=b] .mini .slot{background:var(--surface-2);border:1px solid var(--line)}
+[data-dir=b] .mini .slot.u{background:var(--surface);border-color:var(--ink)}
+.rack{width:300px;background:var(--steel);border-radius:var(--r-big);padding:10px 10px 12px 38px;position:relative}
+[data-dir=b] .rack{background:var(--surface);border:1.5px solid var(--ink)}
+[data-dir=c] .rack{box-shadow:inset 0 0 0 1px var(--steel-line),0 6px 18px rgba(0,0,0,.25)}
+.rack .u{position:absolute;left:0;width:32px;text-align:right;font:500 11px/22px var(--font-num);color:var(--steel-text)}
+.rack .slots{display:flex;flex-direction:column;gap:2px}
+.rack .free{height:22px;border:1px dashed var(--steel-line);border-radius:2px;opacity:.7}
+[data-dir=b] .rack .free{border-color:var(--line);opacity:1}
+.rack .blk{border-radius:2px;background:var(--steel-2);border:1px solid var(--steel-line);display:flex;align-items:center;gap:8px;padding:0 8px;cursor:pointer;position:relative;overflow:hidden}
+.rack .blk::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--netA)}
+.rack .blk.pas::before{background:#9aa3ab}
+.rack .blk.item::before{background:transparent}
+.rack .blk[aria-selected=true]{outline:2px solid var(--route);outline-offset:1px}
+.rack .blk .name{font-size:12.5px;line-height:16px}
+.rack .blk .what{font-size:11.5px;color:var(--steel-text);margin-left:auto;white-space:nowrap}
+.rack .blk.plan{border:1.5px dashed var(--plan);background:repeating-linear-gradient(135deg,transparent 0 6px,color-mix(in srgb,var(--plan) 18%,transparent) 6px 8px)}
+.rack .ghost{border:2px dashed var(--route);border-radius:2px;display:flex;align-items:center;padding:0 10px;font-size:12px;color:var(--route);font-weight:600;background:color-mix(in srgb,var(--route) 12%,transparent)}
+[data-dir=b] .rack .blk{background:var(--surface);border-color:var(--ink)}
+[data-dir=b] .rack .blk .what{color:var(--ink-3)}
+.rackfoot{margin-top:10px;font-size:12.5px;color:var(--ink-3);max-width:300px}
+
+.work{min-width:0}
+.eqhead{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+.eqhead .facts dd{font-size:14px}
+.bench{background:var(--steel);border-radius:var(--r-big);padding:22px 24px 18px;display:inline-block;max-width:100%}
+[data-dir=a] .bench{background:linear-gradient(180deg,var(--steel-2),var(--steel));box-shadow:0 1px 0 rgba(255,255,255,.06) inset}
+[data-dir=b] .bench{background:var(--surface);border:1.5px solid var(--ink)}
+[data-dir=c] .bench{box-shadow:inset 0 0 0 1px var(--steel-line),inset 0 -14px 24px rgba(0,0,0,.35)}
+.plate{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.plate .model{font:500 12px var(--font-ui);color:var(--steel-text);margin-left:auto}
+.jacks{display:grid;grid-template-columns:repeat(12,44px);gap:7px}
+.jack{height:40px;border-radius:4px;border:0;background:var(--socket);color:var(--socket-ink);font:600 14px var(--font-num);display:grid;place-items:center;position:relative}
+[data-dir=b] .jack{border:1.25px solid var(--ink);background:var(--surface);color:var(--ink-2)}
+[data-dir=c] .jack{box-shadow:inset 0 2px 4px rgba(0,0,0,.6)}
+.jack.used{background:var(--netA);color:#fff}
+[data-dir=b] .jack.used{background:var(--surface);color:var(--ink);border-width:2px;border-color:var(--netA);box-shadow:inset 0 -4px 0 var(--netA)}
+[data-dir=c] .jack.used{background:#10213a;color:#cfe2ff;box-shadow:inset 0 2px 4px rgba(0,0,0,.6)}
+[data-dir=c] .jack.used::after{content:"";position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 6px var(--ok)}
+.jack.light{background:#67b4f4;color:#13202e}
+.jack.route{background:var(--route);color:#06201f}
+[data-dir=b] .jack.route{background:var(--route-soft);color:var(--ink);border-color:var(--route)}
+[data-dir=c] .jack.route{background:#0e2e1d;color:#c9f7de}
+[data-dir=c] .jack.route::after{background:var(--route)}
+.jack[aria-pressed=true]{outline:3px solid var(--focus);outline-offset:3px}
+.jack.fault{background:repeating-linear-gradient(135deg,var(--socket) 0 5px,var(--danger) 5px 7px);color:#fff}
+.legend{display:flex;gap:16px;margin-top:12px;font-size:12px;color:var(--steel-text);flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:14px;height:12px;border-radius:2px;display:inline-block;background:var(--socket)}
+.legend i.u{background:var(--netA)}
+.legend i.r{background:var(--route)}
+[data-dir=b] .legend i{border:1px solid var(--ink);background:var(--surface)}
+[data-dir=b] .legend i.u{box-shadow:inset 0 -3px 0 var(--netA)}
+[data-dir=b] .legend i.r{background:var(--route-soft)}
+
+.side > *{min-width:0}
+.side{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;margin-top:20px;align-items:start}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-big);padding:14px 16px}
+[data-dir=a] .panel{border:0;border-top:3px solid var(--ink);border-radius:0;background:var(--surface)}
+[data-dir=b] .panel{border:1.25px solid var(--ink);border-radius:0}
+[data-dir=c] .panel{box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.panel h3{margin:0 0 10px;font:650 14px var(--font-ui)}
+.path{display:flex;align-items:stretch;gap:0;overflow-x:auto;padding-bottom:4px}
+.hop{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px solid var(--line-strong);border-radius:var(--r);background:var(--surface);min-width:122px}
+[data-dir=b] .hop{border:1.25px solid var(--ink);border-radius:0}
+.hop .where{font-size:11.5px;color:var(--ink-3)}
+.hop .pj{font:600 13px var(--font-num)}
+.hop.plan{border:1.5px dashed var(--plan)}
+.wire{display:flex;flex-direction:column;justify-content:center;align-items:center;min-width:92px;padding:0 4px;position:relative}
+.wire::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:3px solid var(--route)}
+.wire span{position:relative;background:var(--surface);padding:1px 6px;font:600 11.5px var(--font-num);color:var(--ink-2);border:1px solid var(--line);border-radius:999px}
+[data-dir=a] .wire span{background:var(--tape);color:var(--tape-ink);border-radius:2px;border:0;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+.jackcard dl{display:grid;grid-template-columns:90px 1fr;gap:6px 10px;margin:0 0 12px;font-size:13px}
+.jackcard dt{color:var(--ink-3)}
+.jackcard dd{margin:0}
+.connects{list-style:none;margin:0;padding:0;font-size:13px}
+.connects li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.connects li:last-child{border-bottom:0}
+.connects .n{color:var(--ink-3)}
+
+/* ------------------------------------------------------------------ */
+/* Inventory                                                          */
+/* ------------------------------------------------------------------ */
+.inv{display:grid;grid-template-columns:210px 1fr;gap:20px;padding:0 24px 24px;align-items:start}
+.lists{display:flex;flex-direction:column;gap:2px}
+.lists button{display:flex;justify-content:space-between;border:0;background:none;padding:7px 10px;border-radius:var(--r);text-align:left;color:var(--ink-2)}
+.lists button[aria-current=true]{background:var(--surface);color:var(--ink);font-weight:650;box-shadow:inset 3px 0 0 var(--ink)}
+.lists .c{font:500 13px var(--font-num);color:var(--ink-3)}
+.lists .c.bad{color:var(--danger);font-weight:650}
+.views-saved{margin-top:18px;font-size:13px}
+.views-saved h4{margin:0 0 6px;font:600 12px var(--font-ui);color:var(--ink-3)}
+.saved{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:var(--r);background:var(--surface)}
+.saved em{color:var(--warn);font-style:italic}
+.saved-act{display:flex;gap:6px;margin-top:6px}
+.tablebox{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-big);overflow:hidden}
+[data-dir=b] .tablebox{border:1.25px solid var(--ink);border-radius:0}
+.tbar{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap;position:relative}
+.tbar .find{flex:0 1 260px;border:1px solid var(--line-strong);border-radius:var(--r);padding:5px 10px;background:var(--surface-2)}
+.picker{position:absolute;top:44px;left:282px;background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r-big);box-shadow:0 10px 28px rgba(0,0,0,.2);padding:8px;width:250px;z-index:5;display:none}
+.picker.open{display:block}
+.picker label{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:var(--r);font-size:13px}
+.picker label:hover{background:var(--surface-2)}
+.picker label .n{margin-left:auto;font:500 12px var(--font-num);color:var(--ink-3)}
+.picker label.zero{color:var(--ink-3)}
+.picker .only{border:0;background:none;color:var(--ink-3);font-size:12px;padding:0 4px}
+.cmds{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--surface-2);font-size:13px}
+.cmds .sel{font-weight:650}
+.cmds .why{color:var(--ink-3);margin-left:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{position:sticky;top:0;background:var(--surface-2);text-align:left;font:600 12.5px var(--font-ui);color:var(--ink-2);padding:8px 10px;border-bottom:1px solid var(--line-strong);white-space:nowrap}
+td{padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td.r,th.r{text-align:right;font-family:var(--font-num)}
+tr[aria-selected=true] td{background:color-mix(in srgb,var(--focus) 10%,transparent)}
+td.first,th.first{position:sticky;left:0;background:inherit}
+tbody tr{background:var(--surface)}
+tbody tr:hover{background:var(--surface-2)}
+.tfoot{display:flex;align-items:center;gap:12px;padding:10px 12px;font-size:13px;color:var(--ink-2)}
+
+/* ------------------------------------------------------------------ */
+/* Changes                                                            */
+/* ------------------------------------------------------------------ */
+.review{padding:0 24px 24px;max-width:980px}
+.notice{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;border:1px solid var(--plan);background:var(--plan-soft);border-radius:var(--r-big);padding:12px 14px;margin-bottom:16px}
+.notice.bad{border-color:var(--danger);background:var(--danger-soft)}
+.notice .t{font-weight:650}
+.notice .acts{display:flex;gap:8px}
+.groups{display:flex;flex-direction:column;gap:10px}
+.group{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-big)}
+[data-dir=b] .group{border:1.25px solid var(--ink);border-radius:0}
+.group > button{display:flex;width:100%;align-items:center;gap:10px;border:0;background:none;padding:10px 14px;font:650 14px var(--font-ui);text-align:left}
+.group > button .n{font:600 13px var(--font-num);color:var(--ink-3);margin-left:auto}
+.group > button::before{content:"▾";color:var(--ink-3);transition:transform .15s}
+.group[data-open=false] > button::before{transform:rotate(-90deg)}
+.group[data-open=false] ul{display:none}
+.group ul{list-style:none;margin:0;padding:0 14px 8px}
+.group li{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:13.5px}
+.group li .where{margin-left:6px;color:var(--ink-3);font-size:12.5px}
+.group li.removed .name{text-decoration:line-through}
+[data-dir=b] .group li.removed{color:var(--danger)}
+[data-dir=b] .group li.added .name{color:var(--plan);border-color:var(--plan)}
+.cutbox{border:1px solid var(--danger);border-radius:var(--r);padding:8px 10px;margin:4px 0 6px;font-size:13px;background:var(--danger-soft);grid-column:1/4}
+.recordbox{margin-top:18px;display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end}
+.field{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--ink-2)}
+.field input{border:1px solid var(--line-strong);border-radius:var(--r);padding:7px 10px;background:var(--surface);font-size:14px;color:var(--ink)}
+.changes-mini{list-style:none;margin:0;padding:0;font-size:13px}
+.changes-mini li{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line)}
+.changes-mini .n{font:600 13px var(--font-num)}
+
+/* Notes drawer: what this screen takes from the research */
+.notes{position:fixed;right:0;top:var(--demo-bar);bottom:0;width:360px;background:#fff;color:#111;border-left:1px solid #ccc;padding:16px 18px;overflow:auto;font:400 13px/19px system-ui,sans-serif;z-index:40;display:none}
+.notes.open{display:block}
+.notes h3{font:650 14px system-ui;margin:14px 0 6px}
+.notes ul{margin:0;padding-left:18px}
+.notes li{margin:3px 0}
+.notes code{font-size:12px;background:#f2f2f2;padding:0 3px;border-radius:3px}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* C: names are chips only on hardware and the tree; in tables and lists they are plain bold text */
+[data-dir=c] td .name,[data-dir=c] .group .name,[data-dir=c] .swlist .name,[data-dir=c] .wayup .name,[data-dir=c] .connects .name,[data-dir=c] .notice .name,[data-dir=c] .jackcard .name,[data-dir=c] .hop .name,[data-dir=c] .outline .name{background:none;border:0;padding:0;font-weight:650;color:var(--ink)}
+[data-dir=c] td .name.plan,[data-dir=c] .group .name.plan,[data-dir=c] .swlist .name.plan,[data-dir=c] .outline .name.plan{outline:none;border-bottom:1.5px dashed var(--plan)}
+/* C: a faulty jack is a quiet hatch with a small red light, like the green link light */
+[data-dir=c] .jack.fault{background:repeating-linear-gradient(135deg,var(--socket) 0 5px,color-mix(in srgb,var(--socket-ink) 30%,var(--socket)) 5px 7px);color:var(--socket-ink)}
+[data-dir=c] .jack.fault::after{content:"";position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:50%;background:var(--danger);box-shadow:0 0 6px var(--danger)}
+</style>
+</head>
+<body data-dir="a" data-theme="light" data-screen="rack">
+
+<!-- ================= Demo controls (not the app) ================= -->
+<div class="demo" role="toolbar" aria-label="Demo controls">
+  <b>Demo: three looks</b>
+  <div class="grp"><span>Direction</span>
+    <button data-set-dir="a" aria-pressed="true">A Rack room</button>
+    <button data-set-dir="b" aria-pressed="false">B Drawing sheet</button>
+    <button data-set-dir="c" aria-pressed="false">C Instrument</button>
+  </div>
+  <div class="grp"><span>Theme</span>
+    <button data-set-theme="light" aria-pressed="true">Light</button>
+    <button data-set-theme="dark" aria-pressed="false">Dark</button>
+  </div>
+  <div class="grp"><span>Screen</span>
+    <button data-set-screen="tree" aria-pressed="false">Tree</button>
+    <button data-set-screen="rack" aria-pressed="true">Rack</button>
+    <button data-set-screen="inventory" aria-pressed="false">Inventory</button>
+    <button data-set-screen="changes" aria-pressed="false">Changes</button>
+  </div>
+  <span class="spacer"></span>
+  <button id="notesBtn" aria-expanded="false">What's on this screen</button>
+</div>
+
+<!-- ================= The app ================= -->
+<div class="app" data-mode="plan">
+  <header class="top">
+    <div class="brand" title="Net-Top">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M4 8h16M4 13h16M4 18h16"/><circle cx="7.5" cy="10.5" r=".8" fill="currentColor"/><circle cx="7.5" cy="15.5" r=".8" fill="currentColor"/></svg>
+    </div>
+    <nav class="views" aria-label="Views">
+      <button data-go="tree">Map</button>
+      <button data-go="rack" aria-current="page">Physical</button>
+      <button data-go="inventory">Inventory</button>
+    </nav>
+    <div class="netpick"><span class="dot"></span><span>Network A</span><span style="color:var(--ink-3)">▾</span></div>
+    <div class="search" role="search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Find equipment, a port, a cable label<kbd>Ctrl K</kbd></div>
+    <span class="grow"></span>
+    <div class="ctx" role="group" aria-label="What you are looking at">
+      <button class="inst" aria-pressed="false">Installed</button>
+      <button class="plan" aria-pressed="true">Plan: Expansion</button>
+    </div>
+    <button class="menu-btn" id="displayBtn" aria-haspopup="true" aria-expanded="false">Display</button>
+    <span class="env" title="Development server">DEV</span>
+    <div class="menu" id="displayMenu" role="menu">
+      <h4>Theme</h4>
+      <button role="menuitemradio" data-theme-pick="light" aria-checked="true">Light</button>
+      <button role="menuitemradio" data-theme-pick="dark" aria-checked="false">Dark</button>
+      <button role="menuitemradio" data-theme-pick="auto" aria-checked="false">Auto, follow the system</button>
+    </div>
+  </header>
+
+  <nav class="rail" aria-label="Panels">
+    <button aria-expanded="false" title="Add equipment"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>Add</button>
+    <button aria-expanded="false" title="Explore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Explore</button>
+    <button id="railDetails" aria-expanded="false" title="Details of the selection"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>Details</button>
+    <button id="railChanges" aria-expanded="false" title="Changes in this plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg>Changes<span class="count">7</span></button>
+  </nav>
+
+  <!-- Dock first in the reading order (Frame-F1); its head is the title only, the rail switches (Frame-F8) -->
+  <aside class="dock" id="dock" aria-labelledby="dockTitle">
+    <div class="for for-tree">
+      <div class="dock-head"><h2 id="dockTitle" tabindex="-1">Building A</h2><button class="close" aria-label="Close the details">×</button></div>
+      <div class="dock-body">
+        <dl class="dl">
+          <dt>Where</dt><dd>Main Campus › Building A</dd>
+          <dt>Network</dt><dd><span class="netdot"></span> Network A</dd>
+          <dt>Way up</dt><dd>2 AGG and 1 BB, through 3 passives</dd>
+        </dl>
+        <h3>Switches here</h3>
+        <ul class="swlist">
+          <li><span class="name">EDGE-17</span><span class="meta">Access, 22 of 24 cabled</span><span class="led"></span></li>
+          <li><span class="name">EDGE-18</span><span class="meta">Access, 19 of 24 cabled</span><span class="led"></span></li>
+          <li><span class="name plan">EDGE-19</span><span class="meta">Access, added in this plan</span><span class="led plan"></span></li>
+        </ul>
+        <h3>Way up from EDGE-17</h3>
+        <ol class="wayup">
+          <li><span class="name">EDGE-17</span> Port 1</li>
+          <li class="cable">cable <span class="clabel">A03-0117</span></li>
+          <li><span class="name">PANEL-A</span> 1, front to rear</li>
+          <li class="cable">cable <span class="clabel">BB-0231</span></li>
+          <li><span class="name">HDF-01</span> 3C/5</li>
+          <li class="cable">cable <span class="clabel">SM-0412</span></li>
+          <li><span class="name">HDF-02</span> 2B/3</li>
+          <li class="cable">cable <span class="clabel">MD-0518</span></li>
+          <li><span class="name">AGG-03</span> Port 1</li>
+        </ol>
+        <h3>Depends on it</h3>
+        <p style="margin:0;font-size:13.5px">Nothing is cut off if Building A goes down.</p>
+        <div class="actions"><button class="btn primary">Open in Physical</button><button class="btn">Trace every route</button></div>
+      </div>
+    </div>
+    <div class="for for-changes">
+      <div class="dock-head"><h2 tabindex="-1">Changes in Expansion</h2><button class="close" aria-label="Close the changes">×</button></div>
+      <div class="dock-body">
+        <ul class="changes-mini">
+          <li>Added<span class="n">2</span></li>
+          <li>Moved<span class="n">1</span></li>
+          <li>Cabled<span class="n">2</span></li>
+          <li>Details changed<span class="n">1</span></li>
+          <li>Removed<span class="n">1</span></li>
+        </ul>
+        <p style="font-size:13px;color:var(--ink-2)">7 changes. 1 needs your attention before it can be recorded.</p>
+        <div class="actions"><button class="btn primary">Review and record…</button><button class="btn quiet">Delete draft…</button></div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="page" id="main">
+
+    <!-- ============================ TREE ============================ -->
+    <section class="screen scr-tree" aria-label="Network tree">
+      <div class="tree-wrap" id="treeWrap">
+        <div class="head" style="padding-bottom:10px">
+          <h1>Network A</h1>
+          <dl class="facts">
+            <div><dt>Backbone</dt><dd class="num">1</dd></div>
+            <div><dt>Aggregation</dt><dd class="num">3</dd></div>
+            <div><dt>Nodes</dt><dd class="num">4</dd></div>
+            <div><dt>Switches</dt><dd class="num">9</dd></div>
+          </dl>
+        </div>
+        <div class="tree-bar">
+          <div class="problems" role="group" aria-label="Problems">
+            <span style="font-weight:650;font-size:13px">3 problems</span>
+            <button class="k" aria-pressed="false">No uplink <b>1</b></button>
+            <button class="k" aria-pressed="false">No BB <b>2</b></button>
+            <button class="k" aria-pressed="false">Another network <b>0</b></button>
+            <button class="step" id="probPrev" aria-label="Previous problem">‹</button>
+            <span id="probPos" style="font-size:12.5px;color:var(--ink-3)">1 of 3</span>
+            <button class="step" id="probNext" aria-label="Next problem">›</button>
+          </div>
+          <span class="grow"></span>
+          <div class="titleblock only-b" aria-hidden="true">
+            <div class="big">Network A, logical tree</div>
+            <div><span class="k">Site</span><br>Main Campus</div><div><span class="k">Plan</span><br>Expansion</div>
+            <div><span class="k">Base</span><br>revision 41</div><div><span class="k">Drawn</span><br>6 Dec 2026</div>
+          </div>
+          <div class="seg" role="group" aria-label="Show as"><button id="asTree" aria-pressed="true">Tree</button><button id="asList" aria-pressed="false">List</button></div>
+        </div>
+        <div class="canvas canvas-bg">
+          <div class="tree">
+            <span class="colh" style="left:20px">Backbone</span>
+            <span class="colh" style="left:320px">Aggregation</span>
+            <span class="colh" style="left:660px">Nodes</span>
+            <svg class="lines" viewBox="0 0 1060 500" preserveAspectRatio="none" aria-hidden="true">
+              <path class="lit" d="M220 234 C270 234 270 115 320 115"/>
+              <path d="M220 234 C270 234 270 290 320 290"/>
+              <path class="lit" d="M560 92 C610 92 610 98 660 98"/>
+              <path d="M560 138 C610 138 610 236 660 236"/>
+              <path class="plan" d="M560 290 C610 290 610 340 660 340"/>
+              <path class="cut" d="M560 432 C610 432 610 440 660 440"/>
+            </svg>
+            <button class="card" data-prob="0" style="left:20px;top:206px;width:200px" aria-selected="false">
+              <div class="row"><span class="name">BB-01</span><span class="led"></span></div>
+              <div class="sub"><span><b>3</b> AGG below</span></div>
+            </button>
+            <div class="frame" style="left:320px;top:40px;width:240px">
+              <div class="fl">Pair</div>
+              <button class="card" data-prob="1"><div class="row"><span class="name">AGG-03</span><span class="mark warn">no BB</span></div></button>
+              <button class="card"><div class="row"><span class="name">AGG-08</span><span class="mark warn">no BB</span></div></button>
+            </div>
+            <button class="card" data-prob="2" style="left:320px;top:262px;width:240px">
+              <div class="row"><span class="name">AGG-15</span><span class="led"></span></div>
+              <div class="sub"><span><b>1</b> node below</span></div>
+            </button>
+            <div class="frame none" style="left:320px;top:400px;width:240px"><div class="fl" style="margin:4px 2px">No AGG above</div></div>
+            <button class="card" id="buildingA" style="left:660px;top:40px;width:300px" aria-selected="true">
+              <div class="row"><span class="name">Building A</span><span class="led"></span></div>
+              <div class="sub"><span><b>3</b> switches</span><span><b>60</b> of 72 ports cabled</span></div>
+              <div class="sw"><span class="name">EDGE-17</span><span class="name">EDGE-18</span><span class="name plan">EDGE-19</span></div>
+            </button>
+            <button class="card" style="left:660px;top:196px;width:300px">
+              <div class="row"><span class="name">Building C</span><span class="led"></span></div>
+              <div class="sub"><span><b>2</b> switches</span><span><b>31</b> of 48 ports cabled</span></div>
+            </button>
+            <button class="card plan" style="left:660px;top:304px;width:300px">
+              <div class="row"><bdi class="name he" dir="rtl">אולם-מזרחי</bdi><span class="mark plan">Proposed</span></div>
+              <div class="sub"><span><b>1</b> switch</span><span>added in this plan</span></div>
+            </button>
+            <button class="card problem" data-prob="3" style="left:660px;top:410px;width:300px">
+              <div class="row"><span class="name">Lab 2</span><span class="mark bad">no uplink</span></div>
+              <div class="sub"><span><b>1</b> switch</span><span>no cable leads up</span></div>
+            </button>
+          </div>
+          <div class="key" aria-label="Key">
+            <i></i><span>The selected node's way up</span>
+            <i class="n"></i><span>A cable path</span>
+            <i class="p"></i><span>Proposed in this plan</span>
+            <i class="c"></i><span>Cut off: no way up</span>
+            <span class="mark warn" style="justify-self:start">no BB</span><span>An AGG that reaches no backbone</span>
+          </div>
+        </div>
+        <div class="outline" role="tree" aria-label="Network A as a list">
+          <ul>
+            <li role="treeitem" aria-expanded="true"><span class="name">BB-01</span><span class="meta">Backbone</span>
+              <ul>
+                <li role="treeitem"><span class="name">AGG-03</span> and <span class="name">AGG-08</span><span class="meta">pair, no BB</span>
+                  <ul>
+                    <li role="treeitem"><span class="name">Building A</span><span class="meta">3 switches</span></li>
+                    <li role="treeitem"><span class="name">Building C</span><span class="meta">2 switches</span></li>
+                  </ul></li>
+                <li role="treeitem"><span class="name">AGG-15</span>
+                  <ul><li role="treeitem"><bdi class="name he" dir="rtl">אולם-מזרחי</bdi><span class="meta">proposed</span></li></ul></li>
+              </ul></li>
+            <li role="treeitem"><span class="name">Lab 2</span><span class="meta">no uplink</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================ RACK ============================ -->
+    <section class="screen scr-rack" aria-label="Rack A03">
+      <nav class="crumbs" aria-label="Where you are"><a href="#">Sites</a><span class="sep">›</span><a href="#">Main Campus</a><span class="sep">›</span><a href="#">Building A</a><span class="sep">›</span><span>Rack A03</span></nav>
+      <div class="head">
+        <h1>Rack A03</h1>
+        <dl class="facts">
+          <div><dt>Height</dt><dd class="num">24U</dd></div>
+          <div><dt>Used</dt><dd class="num">9U</dd></div>
+          <div><dt>Free</dt><dd class="num">15U</dd></div>
+          <div><dt>Largest gap</dt><dd class="num">8U, U3–10</dd></div>
+        </dl>
+      </div>
+      <div class="roomrow" aria-label="Racks in Building A, as they stand">
+        <div class="mini"><span class="mname">A01</span><div class="slot u"></div><div class="slot u"></div><div class="slot"></div><div class="slot u pas"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div></div>
+        <div class="mini"><span class="mname">A02</span><div class="slot u pas"></div><div class="slot u"></div><div class="slot u"></div><div class="slot u"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot u pas"></div><div class="slot u pas"></div></div>
+        <div class="mini" aria-current="true"><span class="mname">A03</span><div class="slot u pas"></div><div class="slot"></div><div class="slot"></div><div class="slot u"></div><div class="slot u"></div><div class="slot u"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot u pas"></div><div class="slot u pas"></div></div>
+        <div class="mini"><span class="mname">A04</span><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div></div>
+        <div class="mini empty">Empty place</div>
+      </div>
+      <div class="rackpage">
+        <div>
+          <div class="rack" id="rack"></div>
+          <p class="rackfoot">Drag a rack's name to arrange the room. Click a unit to open it; Enter does the same from the keyboard.</p>
+        </div>
+        <div class="work">
+          <div class="eqhead">
+            <span class="name big">EDGE-17</span>
+            <dl class="facts">
+              <div><dt>Kind</dt><dd>Access switch</dd></div>
+              <div><dt>Model</dt><dd>C9200-24T</dd></div>
+              <div><dt>Place</dt><dd class="u">U20</dd></div>
+              <div><dt>Ports</dt><dd class="num">22 of 24 cabled</dd></div>
+            </dl>
+            <span class="grow"></span>
+            <button class="btn">Edit details</button><button class="btn quiet" aria-label="More for EDGE-17">⋯</button>
+          </div>
+          <div class="bench">
+            <div class="plate"><span class="name">EDGE-17</span><span class="model">C9200-24T, front</span></div>
+            <div class="jacks" id="jacks" role="grid" aria-label="Ports of EDGE-17"></div>
+            <div class="legend"><span><i class="u"></i>Cabled, Network A</span><span><i></i>Free</span><span><i class="r"></i>The selected route</span><span class="only-c"><span class="led"></span> Link up</span></div>
+          </div>
+          <div class="side">
+            <div class="panel">
+              <h3>Path of port 1 to AGG-03</h3>
+              <div class="path">
+                <div class="hop"><span class="where">Rack A03</span><span class="name">EDGE-17</span><span class="pj">Port 1</span></div>
+                <div class="wire"><span>A03-0117</span></div>
+                <div class="hop"><span class="where">Rack A03</span><span class="name">PANEL-A</span><span class="pj">1 front, rear</span></div>
+                <div class="wire"><span>BB-0231</span></div>
+                <div class="hop"><span class="where">Rack SM01</span><span class="name">HDF-01</span><span class="pj">3C/5</span></div>
+                <div class="wire"><span>SM-0412</span></div>
+                <div class="hop"><span class="where">Rack Core 01</span><span class="name">HDF-02</span><span class="pj">2B/3</span></div>
+                <div class="wire"><span>MD-0518</span></div>
+                <div class="hop"><span class="where">Rack Core 01</span><span class="name">AGG-03</span><span class="pj">Port 1</span></div>
+              </div>
+            </div>
+            <div class="panel jackcard">
+              <h3>Port 1</h3>
+              <dl><dt>Cable</dt><dd>A03-0117, both ends labelled</dd><dt>Goes to</dt><dd><span class="name">PANEL-A</span> 1 front</dd><dt>Speed</dt><dd>1G, copper</dd></dl>
+              <div class="actions" style="margin-top:0"><button class="btn primary">Trace</button><button class="btn danger">Disconnect…</button></div>
+              <h3 style="margin-top:16px">Connects to</h3>
+              <ul class="connects"><li><span><span class="name">PANEL-A</span></span><span class="n">20 ports</span></li><li><span><span class="name">AGG-03</span></span><span class="n">1 port, via 3 passives</span></li><li><span><span class="name">AGG-08</span></span><span class="n">1 port, via 3 passives</span></li></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================ INVENTORY ============================ -->
+    <section class="screen scr-inventory" aria-label="Inventory">
+      <div class="head"><h1>Inventory</h1>
+        <dl class="facts"><div><dt>Equipment</dt><dd class="num">15</dd></div><div><dt>Ports</dt><dd class="num">624</dd></div><div><dt>Cables</dt><dd class="num">16</dd></div><div><dt>Problems</dt><dd class="num" style="color:var(--danger)">12</dd></div></dl>
+      </div>
+      <div class="inv">
+        <div>
+          <nav class="lists" aria-label="Lists">
+            <button>Work list<span class="c">7</span></button>
+            <button aria-current="true">Equipment<span class="c">11</span></button>
+            <button>Ports<span class="c">412</span></button>
+            <button>Cables<span class="c">16</span></button>
+            <button>Racks<span class="c">5</span></button>
+            <button>Problems<span class="c bad">9</span></button>
+          </nav>
+          <p style="font-size:12px;color:var(--ink-3);margin:6px 10px 0">Counts follow Network A and the filters.</p>
+          <div class="views-saved">
+            <h4>Saved views</h4>
+            <div class="saved"><span>Building A switches</span><em>changed</em></div>
+            <div class="saved-act"><button class="btn" style="padding:3px 9px;font-size:12.5px">Update</button><button class="btn quiet" style="padding:3px 9px;font-size:12.5px">Save as new…</button></div>
+          </div>
+        </div>
+        <div class="tablebox">
+          <div class="tbar">
+            <input class="find" placeholder="Filter: every word must match" aria-label="Filter">
+            <button class="pill" id="sitePill" aria-expanded="false">Site: Main Campus <span class="x" aria-hidden="true">▾</span></button>
+            <span class="pill">Kind: Switch <span class="x">×</span></span>
+            <button class="btn quiet" style="padding:3px 8px">+ Filter</button>
+            <span class="grow"></span>
+            <button class="btn quiet">Columns</button><button class="btn quiet">Export CSV</button><button class="btn quiet">Print labels…</button>
+            <div class="picker" id="sitePicker" role="dialog" aria-label="Site">
+              <label><input type="checkbox" checked> Main Campus <span class="n">11</span><button class="only">Only</button></label>
+              <label><input type="checkbox"> DR Site <span class="n">3</span><button class="only">Only</button></label>
+              <label class="zero"><input type="checkbox"> Annex <span class="n">0</span></label>
+              <label><input type="checkbox"> <bdi class="he" dir="rtl">חדר-תקשורת-ראשי</bdi> <span class="n">1</span><button class="only">Only</button></label>
+            </div>
+          </div>
+          <div class="cmds"><span class="sel">2 selected</span><button class="btn" style="padding:3px 10px">Edit details…</button><button class="btn" style="padding:3px 10px">Set model…</button><button class="btn" style="padding:3px 10px" disabled>Delete…</button><span class="why">Delete is off: the selection holds installed equipment, and Installed is read-only. Open the plan's rows instead.</span></div>
+          <table>
+            <thead><tr><th class="first"><input type="checkbox" aria-label="Select all 11 matching" checked style="accent-color:var(--focus)"></th><th>Name ↑</th><th>Kind</th><th>Role</th><th>Network</th><th>Node</th><th>Rack</th><th>Place</th><th class="r">Used</th><th class="r">Free</th></tr></thead>
+            <tbody id="invRows"></tbody>
+          </table>
+          <div class="tfoot">Showing 11 of 11 <span class="grow"></span> Rows per page <select style="border:1px solid var(--line);border-radius:var(--r);background:var(--surface);padding:2px 6px"><option>50</option></select></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================ CHANGES ============================ -->
+    <section class="screen scr-changes" aria-label="Review the plan">
+      <nav class="crumbs" aria-label="Where you are"><a href="#">Plans</a><span class="sep">›</span><span>Expansion</span></nav>
+      <div class="head"><h1>Review Expansion</h1>
+        <dl class="facts"><div><dt>Changes</dt><dd class="num">7</dd></div><div><dt>Based on</dt><dd class="num">revision 41</dd></div><div><dt>Installed now</dt><dd class="num">revision 42</dd></div><div><dt>Last edited</dt><dd>today, 11:40</dd></div></dl>
+      </div>
+      <div class="review">
+        <div class="notice" role="status">
+          <span class="led warn only-c"></span><span class="only-a only-b" style="font-weight:800;color:var(--warn)">!</span>
+          <div><div class="t">Installed changed after this draft was made.</div><div style="font-size:13px">One change no longer fits: <span class="name">EDGE-22</span> was moved on Installed, and this draft moves it too.</div></div>
+          <div class="acts"><button class="btn primary">Update draft</button><button class="btn">Drop that change</button></div>
+        </div>
+        <div style="display:flex;gap:10px;margin-bottom:12px"><input class="find" style="flex:0 1 280px;border:1px solid var(--line-strong);border-radius:var(--r);padding:6px 10px;background:var(--surface)" placeholder="Find in the changes"><span class="grow"></span><button class="btn quiet" id="foldAll">Fold all</button></div>
+        <div class="groups" id="groups">
+          <div class="group" data-open="true"><button>Added<span class="n">2</span></button><ul>
+            <li class="added"><span><span class="name plan">EDGE-19</span> <span class="where">Rack A03, U19, Network A</span></span><span></span><button class="btn quiet">Undo</button></li>
+            <li class="added"><span><bdi class="name plan he" dir="rtl">אולם-מזרחי</bdi> <span class="where">a new node in Main Campus</span></span><span></span><button class="btn quiet">Undo</button></li></ul></div>
+          <div class="group" data-open="true"><button>Moved<span class="n">1</span></button><ul>
+            <li><span><span class="name">EDGE-22</span> <span class="where">from Rack D01 U8 to Rack D01 U12</span></span><span class="mark bad">conflict</span><button class="btn quiet">Undo</button></li></ul></div>
+          <div class="group" data-open="true"><button>Cabled<span class="n">2</span></button><ul>
+            <li><span><span class="name plan">EDGE-19</span> 1 to <span class="name">PANEL-A</span> 13 front <span class="where">cable A03-0140</span></span><span></span><button class="btn quiet">Undo</button></li>
+            <li><span><span class="name plan">EDGE-19</span> 2 to <span class="name">PANEL-A</span> 14 front <span class="where">cable A03-0141</span></span><span></span><button class="btn quiet">Undo</button></li></ul></div>
+          <div class="group" data-open="true"><button>Details changed<span class="n">1</span></button><ul>
+            <li><span><span class="name plan">EDGE-19</span> <span class="where">serial number set to FOC2611X0QZ</span></span><span></span><button class="btn quiet">Undo</button></li></ul></div>
+          <div class="group" data-open="true"><button>Removed<span class="n">1</span></button><ul>
+            <li class="removed"><span><span class="name">PANEL-DR</span> <span class="where">Rack D01, U11</span></span><span></span><button class="btn quiet">Undo</button></li>
+            <li style="border-top:0;padding-top:0"><div class="cutbox"><b>This cuts 1 circuit.</b> <span class="name">EDGE-22</span> loses its only way up, and with it the switches below it.</div></li></ul></div>
+        </div>
+        <div class="recordbox">
+          <label class="field">What was done, for the history<input value="Building A expansion, phase 1"></label>
+          <label class="field">Recorded by<input value="S. Jalfon"></label>
+          <button class="btn primary" disabled title="Update the draft first">Record as installed</button>
+        </div>
+        <p style="font-size:12.5px;color:var(--ink-3)">Record is off until the conflict above is settled. The check runs again whenever Installed changes.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="status" aria-label="Workspace status">
+    <span class="ok">Saved</span>
+    <span><span class="k">Plan</span> Expansion</span>
+    <span><span class="k">Changes</span> 7</span>
+    <span class="bad">1 conflict</span>
+    <span><span class="k">Installed</span> revision 42</span>
+    <span><span class="k">Server</span> development</span>
+  </footer>
+</div>
+
+<aside class="notes" id="notes" aria-label="What this screen takes from the research"></aside>
+
+<script>
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+const app = $('.app');
+
+/* ---------- rack ---------- */
+const rack = [
+  {u:24, h:1, name:'PANEL-A', what:'Patch panel, 24', cls:'pas'},
+  {u:23, h:1, name:'CM-A03', what:'Cable manager', cls:'item'},
+  {u:22, h:0},{u:21, h:0},
+  {u:20, h:1, name:'EDGE-17', what:'Access, 24 ports', sel:true},
+  {u:19, h:1, name:'EDGE-19', what:'Access, proposed', cls:'plan'},
+  {u:18, h:1, name:'EDGE-18', what:'Access, 24 ports'},
+  {u:17, h:0},{u:16, h:0},{u:15, h:0},{u:14, h:0},
+  {u:13, h:2, name:'HDF-03', what:'HDF, 2 rows', cls:'pas'},
+  {u:11, h:0, ghost:'Drop: C9200-48 fits at U11'},
+  {u:10, h:0},{u:9,h:0},{u:8,h:0},{u:7,h:0},{u:6,h:0},{u:5,h:0},{u:4,h:0},{u:3,h:0},
+  {u:2, h:2, name:'UPS-A03', what:'UPS, 2U', cls:'item'},
+];
+function drawRack(){
+  const el = $('#rack'); el.innerHTML='';
+  const slots = document.createElement('div'); slots.className='slots';
+  let top = 10;
+  for (const r of rack){
+    const hgt = (r.h||1)*22 + ((r.h||1)-1)*2;
+    const lab = document.createElement('span'); lab.className='u'; lab.style.top=top+'px';
+    lab.textContent = r.h>1 ? 'U'+(r.u-r.h+1)+'–'+r.u : 'U'+r.u;
+    el.appendChild(lab);
+    let d;
+    if (r.ghost){ d=document.createElement('div'); d.className='ghost'; d.style.height=hgt+'px'; d.textContent=r.ghost; }
+    else if (!r.name){ d=document.createElement('div'); d.className='free'; d.style.height=hgt+'px'; }
+    else {
+      d=document.createElement('button'); d.className='blk '+(r.cls||''); d.style.height=hgt+'px';
+      d.setAttribute('aria-selected', r.sel?'true':'false');
+      d.setAttribute('aria-label', r.name+', '+(r.h>1?'U'+(r.u-r.h+1)+'–'+r.u:'U'+r.u));
+      d.innerHTML = '<span class="name">'+r.name+'</span><span class="what">'+r.what+'</span>';
+    }
+    slots.appendChild(d); top += hgt+2;
+  }
+  el.appendChild(slots);
+}
+
+/* ---------- jacks ---------- */
+function drawJacks(){
+  const el = $('#jacks'); el.innerHTML='';
+  const free = new Set([9,16]);
+  const order = []; for (let i=1;i<=23;i+=2) order.push(i); for (let i=2;i<=24;i+=2) order.push(i);
+  for (const n of order){
+    const b=document.createElement('button'); b.className='jack'; b.textContent=n;
+    if (!free.has(n)) b.classList.add('used');
+    if (n===1) {b.classList.add('route'); b.setAttribute('aria-pressed','true');}
+    if (n===14) {b.classList.remove('used'); b.classList.add('fault'); b.title='Port 14, faulty';}
+    b.setAttribute('aria-label','Port '+n+(free.has(n)?', free':', cabled'));
+    b.addEventListener('click',()=>{ $$('.jack',el).forEach(j=>j.setAttribute('aria-pressed','false')); b.setAttribute('aria-pressed','true'); $('.jackcard h3').textContent='Port '+n; });
+    el.appendChild(b);
+  }
+}
+
+/* ---------- inventory ---------- */
+const rows = [
+  ['AGG-03','Switch','Aggregation','A','Main Distribution','Core 01','U8',1,23],
+  ['AGG-08','Switch','Aggregation','A','Main Distribution','Core 02','U8',1,23],
+  ['AGG-15','Switch','Aggregation','A','Main Distribution','Core 01','U6',0,24],
+  ['BB-01','Switch','Backbone','A','Main Distribution','Core 03','U8',1,47],
+  ['EDGE-17','Switch','Access','A','Building A','A03','U20',22,2,true],
+  ['EDGE-18','Switch','Access','A','Building A','A03','U18',19,5,true],
+  ['EDGE-19','Switch','Access','A','Building A','A03','U19',2,22,false,true],
+  ['EDGE-20','Switch','Access','A','Building C','C01','U10',17,7],
+  ['EDGE-21','Switch','Access','A','Building C','C01','U12',14,10],
+  ['EDGE-31','Switch','Access','A','Lab 2','L01','U4',3,21],
+  ['HALL-01','Switch','Access','A','אולם-מזרחי','R1','U10–11',0,48,false,true],
+];
+function drawRows(){
+  const tb=$('#invRows'); tb.innerHTML='';
+  for (const r of rows){
+    const tr=document.createElement('tr'); if (r[9]) tr.setAttribute('aria-selected','true');
+    const he = /[֐-׿]/.test(r[4]);
+    tr.innerHTML = '<td class="first"><input type="checkbox" '+(r[9]?'checked':'')+' aria-label="Select '+r[0]+'" style="accent-color:var(--focus)"></td>'+
+      '<td><span class="name'+(r[10]?' plan':'')+'">'+r[0]+'</span>'+(r[10]?' <span class="mark plan">Proposed</span>':'')+'</td>'+
+      '<td>'+r[1]+'</td><td>'+r[2]+'</td><td><span class="netdot"></span> Network '+r[3]+'</td>'+
+      '<td>'+(he?'<bdi class="he" dir="rtl">'+r[4]+'</bdi>':r[4])+'</td><td>'+r[5]+'</td><td class="u">'+r[6]+'</td><td class="r">'+r[7]+'</td><td class="r">'+r[8]+'</td>';
+    tb.appendChild(tr);
+  }
+}
+
+/* ---------- notes per screen ---------- */
+const NOTES = {
+  common: `<h3>On every screen</h3><ul>
+    <li>The dock comes before the page for the keyboard, and its head is just the title; the rail is the only switcher <code>Frame-F1, F8</code>.</li>
+    <li>Plan mode is a strong edge under the header and an amber Plan button, readable in dark <code>Frame-T2</code>.</li>
+    <li>The selected view and the selected side of a switch are clearly marked <code>Frame-T1</code>.</li>
+    <li>Search everything with Ctrl K <code>Frame-F12</code>; the theme moved to a Display menu with Auto <code>Frame-2, F12</code>.</li>
+    <li>A status line says what you're working on: saved, plan, changes, conflicts, revision, server <code>Frame-F12</code>.</li>
+    <li>Facts are label and value pairs, never long "·" lines; a name appears once per screen.</li>
+    <li>Hebrew names stay isolated and readable (bdi) <code>Names</code>.</li></ul>`,
+  tree: `<h3>The tree</h3><ul>
+    <li>The tree spreads over the canvas instead of a thin strip in a blank page.</li>
+    <li>Problems are counted by kind, and ‹ › steps through them <code>Map-5</code>.</li>
+    <li>The key explains every line and mark <code>Map-16</code>; card numbers say what they count <code>Map-14</code>.</li>
+    <li>Nothing is washed out with opacity: other things use quieter colours <code>Map-6</code>.</li>
+    <li>Tree | List: the same tree as a keyboard list <code>Map-2</code>.</li>
+    <li>The Node details: the way up names each cable by its label; "Depends on it" in words <code>Map-25</code>.</li></ul>`,
+  rack: `<h3>The rack and the equipment</h3><ul>
+    <li>The crumbs say where; the title says the rack once; how full it is, in the heading <code>Phys-2</code>.</li>
+    <li>The room's racks in a row of up to 5, with names and a network stripe <code>C2</code>.</li>
+    <li>One unit format everywhere: U20, U13–14.</li>
+    <li>Dragging shows where it would land and whether it fits <code>Phys-1</code>.</li>
+    <li>The faceplate is the hero: bigger jacks, free jacks a socket, the selected jack a ring outside <code>C2</code>, a faulty jack hatched.</li>
+    <li>The path names every cable by its label <code>Trace-2</code>.</li></ul>`,
+  inventory: `<h3>The Inventory</h3><ul>
+    <li>Pills say what they filter ("Site: Main Campus") <code>INV-18</code>, and the picker counts each value, with Only <code>INV-05, INV-17</code>.</li>
+    <li>Counts follow the header's network <code>INV-25</code>.</li>
+    <li>A saved view shows when it changed, with Update and Save as new <code>INV-01</code>.</li>
+    <li>A disabled command says why, in words.</li>
+    <li>Numbers right-aligned; the name column stays put <code>INV-33</code>.</li>
+    <li>Print labels… prints one label for each end <code>INV-19</code>.</li></ul>`,
+  changes: `<h3>Reviewing a plan</h3><ul>
+    <li>A stale draft's conflicts show as soon as it opens, with Update draft and Drop right there <code>Plan-2, Plan-3</code>.</li>
+    <li>Details changes are counted and listed, so such a draft can be recorded <code>Plan-1</code>.</li>
+    <li>Groups fold, with a find box, for long drafts <code>Plan-6</code>.</li>
+    <li>A removal says who loses their only way up <code>Plan-20</code>.</li>
+    <li>Record says why it is off; the check runs again when Installed moves <code>Plan-4</code>.</li>
+    <li>Draft age is shown ("Last edited") <code>Plan</code>.</li></ul>`,
+};
+const DIRS = {
+  a:`<h3>A, the rack room</h3><p>Built from the room's own materials. Names are printed label tape; the hardware is steel and is the biggest thing on the screen; the only strong colours are the cables: the network's colour, and the route in OM3 fiber aqua. Paper is calm concrete grey. Type: Barlow, with Barlow Condensed for names.</p>`,
+  b:`<h3>B, the drawing sheet</h3><p>The app as an engineering drawing being drafted. Hardware is drawn as ink line drawings on a gridded sheet; a plan's additions are in blue pencil, removals in red; the route is a highlighter stroke. A title block names the sheet. Dark is a restrained blueprint. Type: Overpass, with Overpass Mono for units and numbers.</p>`,
+  c:`<h3>C, the instrument</h3><p>The app as a cable tester. A plain casing, dark screens even in light mode, and colour only from status lights: link green, fault amber, plan blue, error red. The faceplate is lit like real hardware. Type: Saira Semi Condensed.</p>`,
+};
+function drawNotes(){
+  const s=document.body.dataset.screen, d=document.body.dataset.dir;
+  $('#notes').innerHTML = DIRS[d] + (NOTES[s]||'') + NOTES.common +
+    `<h3>Not in this demo</h3><ul><li>The Trace page, patching and switch models take the same look; their research items are in the report.</li><li>Fonts here come from Google Fonts; Hebrew falls back to Noto Sans Hebrew.</li></ul>`;
+}
+
+/* ---------- state ---------- */
+function set(k, v){
+  document.body.dataset[k]=v;
+  $$('[data-set-'+k+']').forEach(b=>b.setAttribute('aria-pressed', b.getAttribute('data-set-'+k)===v?'true':'false'));
+  if (k==='theme') $$('[data-theme-pick]').forEach(b=>b.setAttribute('aria-checked', b.dataset.themePick===v?'true':'false'));
+  if (k==='screen'){
+    $$('.views button').forEach(b=>b.removeAttribute('aria-current'));
+    const map={tree:'tree',rack:'rack',inventory:'inventory',changes:'rack'};
+    const cur=$('.views button[data-go="'+map[v]+'"]'); if (cur) cur.setAttribute('aria-current','page');
+    const dockOpen = v==='tree' || v==='changes';
+    $('#dock').classList.toggle('open', dockOpen);
+    $('#railDetails').setAttribute('aria-expanded', v==='tree'?'true':'false');
+    $('#railChanges').setAttribute('aria-expanded', v==='changes'?'true':'false');
+  }
+  drawNotes();
+  history.replaceState(null,'','#'+[document.body.dataset.dir,document.body.dataset.theme,document.body.dataset.screen].join('-'));
+}
+$$('[data-set-dir]').forEach(b=>b.onclick=()=>set('dir',b.dataset.setDir));
+$$('[data-set-theme]').forEach(b=>b.onclick=()=>set('theme',b.dataset.setTheme));
+$$('[data-set-screen]').forEach(b=>b.onclick=()=>set('screen',b.dataset.setScreen));
+$$('.views button').forEach(b=>b.onclick=()=>set('screen',b.dataset.go));
+$('#railChanges').onclick=()=>set('screen','changes');
+$('#railDetails').onclick=()=>set('screen','tree');
+$$('.dock .close').forEach(b=>b.onclick=()=>{ $('#dock').classList.remove('open'); $$('.rail button').forEach(r=>r.setAttribute('aria-expanded','false')); });
+$('#notesBtn').onclick=()=>{ const o=$('#notes').classList.toggle('open'); $('#notesBtn').setAttribute('aria-expanded',o); };
+$('#displayBtn').onclick=()=>{ const o=$('#displayMenu').classList.toggle('open'); $('#displayBtn').setAttribute('aria-expanded',o); };
+$$('[data-theme-pick]').forEach(b=>b.onclick=()=>{ const t=b.dataset.themePick==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):b.dataset.themePick; set('theme',t); $$('[data-theme-pick]').forEach(x=>x.setAttribute('aria-checked',x===b?'true':'false')); $('#displayMenu').classList.remove('open'); });
+$$('.ctx button').forEach(b=>b.onclick=()=>{ $$('.ctx button').forEach(x=>x.setAttribute('aria-pressed','false')); b.setAttribute('aria-pressed','true'); app.dataset.mode=b.classList.contains('plan')?'plan':'installed'; });
+$('#asTree').onclick=()=>{ $('#treeWrap').classList.remove('list-on'); $('#asTree').setAttribute('aria-pressed','true'); $('#asList').setAttribute('aria-pressed','false'); };
+$('#asList').onclick=()=>{ $('#treeWrap').classList.add('list-on'); $('#asList').setAttribute('aria-pressed','true'); $('#asTree').setAttribute('aria-pressed','false'); };
+$$('.tree .card').forEach(c=>c.addEventListener('click',()=>{ $$('.tree .card').forEach(x=>x.setAttribute('aria-selected','false')); c.setAttribute('aria-selected','true'); const n=c.querySelector('.name'); $('#dockTitle').textContent=n?n.textContent:''; set('screen','tree'); }));
+let prob=0; const probs=$$('.tree [data-prob]').filter(c=>c.dataset.prob!=='0');
+function stepProb(d){ prob=(prob+d+probs.length)%probs.length; probs[prob].click(); $('#probPos').textContent=(prob+1)+' of '+probs.length; }
+$('#probNext').onclick=()=>stepProb(1); $('#probPrev').onclick=()=>stepProb(-1);
+$('#sitePill').onclick=()=>{ const o=$('#sitePicker').classList.toggle('open'); $('#sitePill').setAttribute('aria-expanded',o); };
+$$('#groups .group > button').forEach(b=>b.onclick=()=>{ const g=b.parentElement; g.dataset.open = g.dataset.open==='false'?'true':'false'; });
+$('#foldAll').onclick=()=>$$('#groups .group').forEach(g=>g.dataset.open='false');
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ $('#displayMenu').classList.remove('open'); $('#sitePicker').classList.remove('open'); } });
+
+drawRack(); drawJacks(); drawRows();
+const [d,t,s]=(location.hash.slice(1)||'a-light-rack').split('-');
+set('dir',d||'a'); set('theme',t||'light'); set('screen',s||'rack');
+</script>
+</body>
+</html>

@@ -124,11 +124,14 @@ export const savedViews = createSavedViews()
 /**
  * A view as it can be opened now: columns, pills, values, sort and group that
  * no longer exist are dropped (and named in `dropped`). `valuesOf` gives a
- * pill's current values for the view's list.
+ * pill's current values for the view's list. `networkIds` are the networks
+ * that exist: a removed one is dropped from the Network pill, and a pill left
+ * with none opens on the first network (D54).
  */
 export function resolveView(
   view: SavedView,
   valuesOf: (key: string) => readonly string[] | undefined,
+  networkIds?: readonly string[],
 ): { view: SavedView; dropped: string[] } {
   const { list } = view
   const dropped: string[] = []
@@ -144,11 +147,14 @@ export function resolveView(
       dropped.push(`filter ${key}`)
       continue
     }
-    const known = new Set(valuesOf(key) ?? [])
+    const known = new Set(
+      key === 'net' && networkIds ? networkIds : (valuesOf(key) ?? []),
+    )
     const kept = chosen.filter((v) => known.has(v))
     for (const v of chosen)
       if (!known.has(v)) dropped.push(`${key} ${v || '(empty)'}`)
     if (kept.length > 0) filters[key] = kept
+    else if (key === 'net' && networkIds?.length) filters[key] = [networkIds[0]]
   }
   const sortOk =
     !!columnOf(list, view.sort.key) && sortable(list, view.sort.key)

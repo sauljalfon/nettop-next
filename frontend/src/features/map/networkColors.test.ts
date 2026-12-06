@@ -3,8 +3,6 @@ import {
   UNRESOLVED_COLOR,
   colorOf,
   networkColors,
-  numberColors,
-  numberOf,
   numberOn,
 } from './networkColors'
 
@@ -37,11 +35,5 @@ describe('C1 readable numbers', () => {
   it('picks white on dark colours and ink on light ones', () => {
     expect(numberOn('#67b4f4')).toBe('#1c2b3a')
     expect(numberOn('#2f6fdb')).toBe('#ffffff')
-  })
-  it('maps every network, defaulting to white', () => {
-    const m = numberColors(nets)
-    expect(numberOf(m, 'A')).toBe('#ffffff')
-    expect(numberOf(m, 'B')).toBe('#1c2b3a')
-    expect(numberOf(m, 'ZZ')).toBe('#ffffff')
   })
 })
