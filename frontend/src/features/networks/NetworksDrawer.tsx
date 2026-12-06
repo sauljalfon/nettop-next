@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { createNetwork, updateNetwork } from '../../shared/api'
 import type { Network, Snapshot } from '../../shared/types'
 import { colorOf, networkColors } from '../map/networkColors'
+import { nextColor as nextNetworkColor } from './colors'
 import { activeDeviceCounts, validateNetworkName } from './model'
 import '../inspector/inspector.css'
 import './networks.css'
@@ -46,10 +47,7 @@ export default function NetworksDrawer({
           ))}
           <AddRow
             networks={snapshot.networks}
-            nextColor={colorOf(
-              networkColors([...snapshot.networks, { id: '' }]),
-              '',
-            )}
+            nextColor={nextNetworkColor(snapshot.networks)}
             onChanged={onChanged}
           />
         </tbody>

@@ -3,38 +3,45 @@ import {
   UNRESOLVED_COLOR,
   colorOf,
   networkColors,
-  PALETTE,
+  numberColors,
+  numberOf,
+  numberOn,
 } from './networkColors'
 
-const nets = (...ids: string[]) =>
-  ids.map((id) => ({ id, name: `Network ${id}` }))
+const nets = [
+  { id: 'A', name: 'Network A', color: '#2f6fdb' },
+  { id: 'B', name: 'Network B', color: '#67b4f4' },
+]
 
 describe('POL-17 network colors', () => {
-  it('gives each network a palette color in network order', () => {
-    const colors = networkColors(nets('A', 'B'))
-    expect(colors.get('A')).toBe(PALETTE[0])
-    expect(colors.get('B')).toBe(PALETTE[1])
-    expect(PALETTE[0]).not.toBe(PALETTE[1])
+  it('returns each network its stored colour', () => {
+    const colors = networkColors(nets)
+    expect(colors.get('A')).toBe('#2f6fdb')
+    expect(colors.get('B')).toBe('#67b4f4')
   })
 
-  it('is stable: a network keeps its color when later networks are added', () => {
-    expect(networkColors(nets('A', 'B', 'C')).get('A')).toBe(
-      networkColors(nets('A')).get('A'),
-    )
-  })
-
-  it('wraps around when there are more networks than colors', () => {
-    const ids = Array.from({ length: PALETTE.length + 1 }, (_, i) => `N${i}`)
-    expect(networkColors(nets(...ids)).get(`N${PALETTE.length}`)).toBe(
-      PALETTE[0],
-    )
+  it('is stable: a network keeps its colour when later networks are added', () => {
+    const more = [...nets, { id: 'C', color: '#288520' }]
+    expect(networkColors(more).get('A')).toBe(networkColors(nets).get('A'))
   })
 
   it('uses grey for an unresolved or unknown network', () => {
-    const colors = networkColors(nets('A'))
+    const colors = networkColors(nets)
     expect(colorOf(colors, '')).toBe(UNRESOLVED_COLOR)
     expect(colorOf(colors, 'ZZ')).toBe(UNRESOLVED_COLOR)
-    expect(colorOf(colors, 'A')).toBe(PALETTE[0])
-    expect(PALETTE).not.toContain(UNRESOLVED_COLOR)
+    expect(colorOf(colors, 'A')).toBe('#2f6fdb')
+  })
+})
+
+describe('C1 readable numbers', () => {
+  it('picks white on dark colours and ink on light ones', () => {
+    expect(numberOn('#67b4f4')).toBe('#1c2b3a')
+    expect(numberOn('#2f6fdb')).toBe('#ffffff')
+  })
+  it('maps every network, defaulting to white', () => {
+    const m = numberColors(nets)
+    expect(numberOf(m, 'A')).toBe('#ffffff')
+    expect(numberOf(m, 'B')).toBe('#1c2b3a')
+    expect(numberOf(m, 'ZZ')).toBe('#ffffff')
   })
 })

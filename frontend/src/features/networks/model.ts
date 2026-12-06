@@ -1,4 +1,4 @@
-import type { Network, Snapshot } from '../../shared/types'
+import type { Network, NetworkUsage, Snapshot } from '../../shared/types'
 
 /** The selector entry that opens the drawer; it can never be a network ID. */
 export const MANAGE_NETWORKS = '\u0000manage-networks'
@@ -34,4 +34,15 @@ export function validateNetworkName(
   if (networks.some((n) => n.id !== selfId && same(n.name, trimmed)))
     return `“${trimmed}” is already used by another network.`
   return undefined
+}
+
+const switches = (n: number) => (n === 1 ? '1 switch' : `${n} switches`)
+
+/** What uses a network, worded as the server's refusal (after "is used by "). */
+export function usageText(usage: NetworkUsage): string {
+  const parts: string[] = []
+  if (usage.installed > 0) parts.push(switches(usage.installed))
+  for (const d of usage.drafts)
+    parts.push(`${switches(d.switches)} in the draft ${d.name}`)
+  return parts.join(' and by ')
 }
