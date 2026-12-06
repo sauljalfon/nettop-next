@@ -422,7 +422,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/NetworkName'}
+            schema: {$ref: '#/components/schemas/NetworkCreate'}
       responses:
         '201':
           description: The new network
@@ -440,17 +440,17 @@ paths:
         required: true
         schema: {type: string}
     patch:
-      operationId: renameNetwork
-      summary: Rename a network
-      description: Changes only the display name. The ID, device membership, circuits, drafts, and creation order are unchanged, and no topology revision changes.
+      operationId: updateNetwork
+      summary: Rename a network or change its colour
+      description: Changes the display name, the colour, or both (at least one is required; an empty body is 422). The ID, device membership, circuits, drafts, and creation order are unchanged, and no topology revision changes.
       requestBody:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/NetworkName'}
+            schema: {$ref: '#/components/schemas/NetworkChange'}
       responses:
         '200':
-          description: The renamed network
+          description: The updated network
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Network'}
@@ -1117,11 +1117,12 @@ components:
         notes: {type: string, maxLength: 1000, description: Cables only.}
     Network:
       type: object
-      description: Created and renamed through /networks; snapshots list networks in creation order (existing ones in ID order).
-      required: [id, name]
+      description: Created, renamed and recoloured through /networks; snapshots list networks in creation order (existing ones in ID order).
+      required: [id, name, color]
       properties:
         id: {type: string}
         name: {type: string}
+        color: {type: string, pattern: '^#[0-9a-f]{6}$', description: 'Lowercase #rrggbb.'}
     SwitchModelInput:
       type: object
       additionalProperties: false
@@ -1157,12 +1158,19 @@ components:
           required: [id]
           properties:
             id: {type: string}
-    NetworkName:
+    NetworkCreate:
       type: object
       additionalProperties: false
       required: [name]
       properties:
         name: {type: string, minLength: 1, maxLength: 64, description: 'Trimmed, 1–64 characters, unique ignoring case.'}
+        color: {type: string, pattern: '^#[0-9a-fA-F]{6}$', description: 'Stored lowercase. Omitted: the first default colour no network uses. Anything else is 422.'}
+    NetworkChange:
+      type: object
+      additionalProperties: false
+      properties:
+        name: {type: string, minLength: 1, maxLength: 64, description: 'Trimmed, 1–64 characters, unique ignoring case.'}
+        color: {type: string, pattern: '^#[0-9a-fA-F]{6}$', description: Stored lowercase.}
     NodePosition:
       type: object
       required: [nodeId, x, y]

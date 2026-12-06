@@ -168,11 +168,11 @@ func TestPHY16LayoutAndNetworkWritesDoNotChangeRevisionsOrPlans(t *testing.T) {
 	if err = s.SaveNodePosition(ctx, mainCampus, northSub, 9, 9); err != nil {
 		t.Fatal(err)
 	}
-	created, err := s.CreateNetwork(ctx, "Network C")
+	created, err := s.CreateNetwork(ctx, "Network C", "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = s.RenameNetwork(ctx, "net-a", "Campus A"); err != nil {
+	if _, err = s.UpdateNetwork(ctx, "net-a", ptr("Campus A"), nil); err != nil {
 		t.Fatal(err)
 	}
 	if err = s.ResetSiteLayout(ctx, mainCampus); err != nil {
@@ -244,14 +244,14 @@ func networkNames(t *testing.T, s *Store) []string {
 func TestNET01CreatedNetworkAppearsAfterExistingOnes(t *testing.T) {
 	s, _ := seededAcceptance(t)
 	ctx := context.Background()
-	created, err := s.CreateNetwork(ctx, "  Network C ")
+	created, err := s.CreateNetwork(ctx, "  Network C ", "")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if created.Name != "Network C" || !strings.HasPrefix(created.ID, "network-") || len(created.ID) <= len("network-") {
 		t.Fatalf("name trimmed and ID server-generated: %+v", created)
 	}
-	other, err := s.CreateNetwork(ctx, "Network D")
+	other, err := s.CreateNetwork(ctx, "Network D", "")
 	if err != nil || other.ID == created.ID {
 		t.Fatalf("each network gets its own ID: %+v %v", other, err)
 	}
@@ -280,17 +280,17 @@ func TestNET01CreatedNetworkAppearsAfterExistingOnes(t *testing.T) {
 func TestNET02RenameKeepsIDMembershipAndOrder(t *testing.T) {
 	s, _ := seededAcceptance(t)
 	ctx := context.Background()
-	c, err := s.CreateNetwork(ctx, "Network C")
+	c, err := s.CreateNetwork(ctx, "Network C", "")
 	if err != nil {
 		t.Fatal(err)
 	}
 	before, _ := s.Installed(ctx)
-	got, err := s.RenameNetwork(ctx, "net-a", " Campus A ")
+	got, err := s.UpdateNetwork(ctx, "net-a", ptr(" Campus A "), nil)
 	if err != nil || got.ID != "net-a" || got.Name != "Campus A" {
 		t.Fatalf("%+v %v", got, err)
 	}
 	// Renaming a network to its own name in another case is the same network.
-	if _, err = s.RenameNetwork(ctx, "net-b", "NETWORK b"); err != nil {
+	if _, err = s.UpdateNetwork(ctx, "net-b", ptr("NETWORK b"), nil); err != nil {
 		t.Fatalf("case-only rename of itself: %v", err)
 	}
 	after, _ := s.Installed(ctx)
@@ -312,25 +312,25 @@ func TestNET03NetworkNameAndIDRules(t *testing.T) {
 	ctx := context.Background()
 	long := strings.Repeat("é", 65)
 	for name, n := range map[string]string{"empty": "", "blank": "  \t", "too long": long} {
-		if _, err := s.CreateNetwork(ctx, n); !errors.Is(err, topology.ErrInvalidInput) {
+		if _, err := s.CreateNetwork(ctx, n, ""); !errors.Is(err, topology.ErrInvalidInput) {
 			t.Errorf("create %s: %v", name, err)
 		}
-		if _, err := s.RenameNetwork(ctx, "net-a", n); !errors.Is(err, topology.ErrInvalidInput) {
+		if _, err := s.UpdateNetwork(ctx, "net-a", ptr(n), nil); !errors.Is(err, topology.ErrInvalidInput) {
 			t.Errorf("rename %s: %v", name, err)
 		}
 	}
-	if _, err := s.CreateNetwork(ctx, strings.Repeat("é", 64)); err != nil {
+	if _, err := s.CreateNetwork(ctx, strings.Repeat("é", 64), ""); err != nil {
 		t.Fatalf("64 characters are allowed (counted as characters, not bytes): %v", err)
 	}
 	for _, dup := range []string{"network a", "NETWORK A", "  Network A  "} {
-		if _, err := s.CreateNetwork(ctx, dup); !errors.Is(err, topology.ErrDuplicateName) {
+		if _, err := s.CreateNetwork(ctx, dup, ""); !errors.Is(err, topology.ErrDuplicateName) {
 			t.Errorf("create %q: %v", dup, err)
 		}
-		if _, err := s.RenameNetwork(ctx, "net-b", dup); !errors.Is(err, topology.ErrDuplicateName) {
+		if _, err := s.UpdateNetwork(ctx, "net-b", ptr(dup), nil); !errors.Is(err, topology.ErrDuplicateName) {
 			t.Errorf("rename %q: %v", dup, err)
 		}
 	}
-	if _, err := s.RenameNetwork(ctx, "net-gone", "Whatever"); !errors.Is(err, topology.ErrNetworkNotFound) {
+	if _, err := s.UpdateNetwork(ctx, "net-gone", ptr("Whatever"), nil); !errors.Is(err, topology.ErrNetworkNotFound) {
 		t.Fatalf("unknown ID: %v", err)
 	}
 	if got := networkNames(t, s); len(got) != 3 || got[0] != "net-a=Network A" || got[1] != "net-b=Network B" {
@@ -368,9 +368,10 @@ func rewindToBeforeNetworkOrder(t *testing.T, s *Store) {
 	t.Helper()
 	_, err := s.pool.Exec(context.Background(), `
 DROP INDEX networks_name_unique;
+ALTER TABLE networks DROP COLUMN color;
 ALTER TABLE networks DROP COLUMN seq;
 DROP SEQUENCE IF EXISTS networks_seq;
-DELETE FROM schema_migrations WHERE name='006_network_order.sql'`)
+DELETE FROM schema_migrations WHERE name IN ('006_network_order.sql','012_network_colors.sql')`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -403,7 +404,7 @@ func TestMigration006ExistingNetworksKeepIDOrder(t *testing.T) {
 	if !reflect.DeepEqual(ids, []string{"alpha", "mid", "zeta"}) {
 		t.Fatalf("creation order must follow today's ID order: %v", ids)
 	}
-	next, err := s.CreateNetwork(ctx, "Newest")
+	next, err := s.CreateNetwork(ctx, "Newest", "")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -21,7 +21,10 @@ describe('NET-04 the drawer lists each network with its active-device count', ()
 
   it('a network with no devices has no entry (read it as 0)', () => {
     const s = acceptanceSnapshot()
-    s.networks = [...s.networks, { id: 'C', name: 'Network C' }]
+    s.networks = [
+      ...s.networks,
+      { id: 'C', name: 'Network C', color: '#c2542d' },
+    ]
     expect(activeDeviceCounts(s).get('C') ?? 0).toBe(0)
   })
 

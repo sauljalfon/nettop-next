@@ -80,7 +80,7 @@ func TestSavedPlanAPI(t *testing.T) {
 	call("GET", "/api/plans/"+p.ID, "", 200)
 	call("GET", "/api/plans", "", 200)
 	w = call("GET", "/api/topology?context=planned&planId="+p.ID, "", 200)
-	if !strings.Contains(w.Body.String(), `"networks":[{"id":"net-prototype","name":"Prototype network"}]`) || !strings.Contains(w.Body.String(), `"networkId":"net-prototype"`) {
+	if !strings.Contains(w.Body.String(), `"networks":[{"id":"net-prototype","name":"Prototype network","color":"#2f6fdb"}]`) || !strings.Contains(w.Body.String(), `"networkId":"net-prototype"`) {
 		t.Fatalf("topology JSON lacks networks/membership: %s", w.Body.String())
 	}
 	call(http.MethodPost, "/api/traces?context=planned&planId="+p.ID, fmt.Sprintf(`{"mode":"distribution","device":%q}`, p.Equipment[0].ID), 200)

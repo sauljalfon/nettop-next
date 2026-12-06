@@ -1,6 +1,6 @@
 import { Check, Pencil, Plus, X } from 'lucide-react'
 import { useState } from 'react'
-import { createNetwork, renameNetwork } from '../../shared/api'
+import { createNetwork, updateNetwork } from '../../shared/api'
 import type { Network, Snapshot } from '../../shared/types'
 import { colorOf, networkColors } from '../map/networkColors'
 import { activeDeviceCounts, validateNetworkName } from './model'
@@ -159,7 +159,7 @@ function NetworkRow({
     if (problem) return setError(problem)
     setBusy(true)
     try {
-      await renameNetwork(network.id, draft)
+      await updateNetwork(network.id, { name: draft })
       await onChanged(`Renamed ${network.name} to ${draft.trim()}`)
       stop()
     } catch (e) {

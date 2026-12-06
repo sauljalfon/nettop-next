@@ -23,8 +23,8 @@ func Installed() topology.Snapshot {
 		Site: "Main Campus",
 		Room: "Building A",
 		Networks: []topology.Network{
-			{ID: "net-a", Name: "Network A"},
-			{ID: "net-b", Name: "Network B"},
+			{ID: "net-a", Name: "Network A", Color: "#2f6fdb"},
+			{ID: "net-b", Name: "Network B", Color: "#9a4fc7"},
 		},
 		Sites: []topology.Site{
 			{ID: "site-main-campus", Name: "Main Campus"},

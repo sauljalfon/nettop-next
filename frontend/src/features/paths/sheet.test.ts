@@ -13,8 +13,8 @@ import type { TextPiece } from '../../shared/textPieces'
 import { indexOf, withLinks, withoutLink } from './testSnapshots'
 
 const NETWORKS = [
-  { id: 'A', name: 'Network A' },
-  { id: 'B', name: 'Network B' },
+  { id: 'A', name: 'Network A', color: '#2f6fdb' },
+  { id: 'B', name: 'Network B', color: '#9a4fc7' },
 ]
 
 const joined = (pieces: TextPiece[]) =>

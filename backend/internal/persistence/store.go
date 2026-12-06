@@ -56,13 +56,13 @@ func loadInstalled(ctx context.Context, tx pgx.Tx) (topology.Snapshot, error) {
 	if err != nil {
 		return s, err
 	}
-	rows, err := tx.Query(ctx, `SELECT id,name FROM networks ORDER BY seq`)
+	rows, err := tx.Query(ctx, `SELECT id,name,color FROM networks ORDER BY seq`)
 	if err != nil {
 		return s, err
 	}
 	for rows.Next() {
 		var n topology.Network
-		if err = rows.Scan(&n.ID, &n.Name); err != nil {
+		if err = rows.Scan(&n.ID, &n.Name, &n.Color); err != nil {
 			rows.Close()
 			return s, err
 		}
@@ -207,8 +207,15 @@ func (s *Store) Seed(ctx context.Context, base topology.Snapshot, plans ...plann
 		return fmt.Errorf("seed refused (database may already be initialized): %w", err)
 	}
 	b := &seedBatch{tx: tx}
-	for _, n := range base.Networks {
-		if _, err = b.Exec(ctx, `INSERT INTO networks(id,name) VALUES($1,$2)`, n.ID, n.Name); err != nil {
+	for i, n := range base.Networks {
+		color := n.Color
+		if color == "" {
+			color = topology.TodaysNetworkColors[i%len(topology.TodaysNetworkColors)]
+		}
+		if color, err = topology.NetworkColor(color); err != nil {
+			return err
+		}
+		if _, err = b.Exec(ctx, `INSERT INTO networks(id,name,color) VALUES($1,$2,$3)`, n.ID, n.Name, color); err != nil {
 			return err
 		}
 	}

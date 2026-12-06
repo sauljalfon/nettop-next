@@ -98,27 +98,80 @@ func duplicateName(err error) error {
 }
 
 // CreateNetwork adds a network with a server-generated, permanent ID. It takes
-// the next place in the creation order.
-func (s *Store) CreateNetwork(ctx context.Context, name string) (topology.Network, error) {
+// the next place in the creation order. An empty color is the first default
+// colour no network uses.
+func (s *Store) CreateNetwork(ctx context.Context, name, color string) (topology.Network, error) {
 	name, err := networkName(name)
 	if err != nil {
 		return topology.Network{}, err
 	}
-	n := topology.Network{ID: "network-" + rand.Text(), Name: name}
-	if _, err = s.pool.Exec(ctx, `INSERT INTO networks(id,name) VALUES($1,$2)`, n.ID, n.Name); err != nil {
+	if color != "" {
+		if color, err = topology.NetworkColor(color); err != nil {
+			return topology.Network{}, err
+		}
+	}
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return topology.Network{}, err
+	}
+	defer tx.Rollback(ctx)
+	if color == "" {
+		// Serialise creators so two networks do not take the same default.
+		if _, err = tx.Exec(ctx, `LOCK TABLE networks IN SHARE ROW EXCLUSIVE MODE`); err != nil {
+			return topology.Network{}, err
+		}
+		rows, err := tx.Query(ctx, `SELECT color FROM networks`)
+		if err != nil {
+			return topology.Network{}, err
+		}
+		var existing []topology.Network
+		for rows.Next() {
+			var c string
+			if err = rows.Scan(&c); err != nil {
+				rows.Close()
+				return topology.Network{}, err
+			}
+			existing = append(existing, topology.Network{Color: c})
+		}
+		rows.Close()
+		if err = rows.Err(); err != nil {
+			return topology.Network{}, err
+		}
+		color = topology.NextNetworkColor(existing)
+	}
+	n := topology.Network{ID: "network-" + rand.Text(), Name: name, Color: color}
+	if _, err = tx.Exec(ctx, `INSERT INTO networks(id,name,color) VALUES($1,$2,$3)`, n.ID, n.Name, n.Color); err != nil {
 		return topology.Network{}, duplicateName(err)
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return topology.Network{}, err
 	}
 	return n, nil
 }
 
-// RenameNetwork changes only the display name.
-func (s *Store) RenameNetwork(ctx context.Context, id, name string) (topology.Network, error) {
-	name, err := networkName(name)
-	if err != nil {
-		return topology.Network{}, err
+// UpdateNetwork changes the display name and/or the colour; a nil field is
+// left as it is. No revision, plan or draft is touched.
+func (s *Store) UpdateNetwork(ctx context.Context, id string, name, color *string) (topology.Network, error) {
+	if name == nil && color == nil {
+		return topology.Network{}, fmt.Errorf("%w: nothing to change", topology.ErrInvalidInput)
 	}
-	n := topology.Network{ID: id}
-	err = s.pool.QueryRow(ctx, `UPDATE networks SET name=$2 WHERE id=$1 RETURNING name`, id, name).Scan(&n.Name)
+	var newName, newColor any
+	if name != nil {
+		v, err := networkName(*name)
+		if err != nil {
+			return topology.Network{}, err
+		}
+		newName = v
+	}
+	if color != nil {
+		v, err := topology.NetworkColor(*color)
+		if err != nil {
+			return topology.Network{}, err
+		}
+		newColor = v
+	}
+	var n topology.Network
+	err := s.pool.QueryRow(ctx, `UPDATE networks SET name=COALESCE($2,name), color=COALESCE($3,color) WHERE id=$1 RETURNING id,name,color`, id, newName, newColor).Scan(&n.ID, &n.Name, &n.Color)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return topology.Network{}, fmt.Errorf("%w: %s", topology.ErrNetworkNotFound, id)
 	}

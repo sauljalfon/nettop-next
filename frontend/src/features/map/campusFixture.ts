@@ -69,7 +69,7 @@ export function campusSnapshot(): Snapshot {
     revision: '1',
     site: 'S',
     room: '',
-    networks: [{ id: 'A', name: 'A' }],
+    networks: [{ id: 'A', name: 'A', color: '#2f6fdb' }],
     subpanels: [],
     sites: [{ id: 's', name: 'S' }],
     nodes,

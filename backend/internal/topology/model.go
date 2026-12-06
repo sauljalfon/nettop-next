@@ -19,8 +19,9 @@ type LocationNode struct {
 }
 
 type Network struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	Color string `json:"color"`
 }
 
 type Equipment struct {

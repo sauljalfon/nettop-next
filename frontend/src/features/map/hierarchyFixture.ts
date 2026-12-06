@@ -136,7 +136,7 @@ export function hierarchyFixture() {
         room: '',
         networks: [...networks]
           .sort()
-          .map((id) => ({ id, name: `Network ${id}` })),
+          .map((id) => ({ id, name: `Network ${id}`, color: '#2f6fdb' })),
         subpanels: [],
         sites: [...sites],
         nodes: [...nodes],

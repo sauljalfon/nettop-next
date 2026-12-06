@@ -906,9 +906,9 @@ describe('OV-01 elsewhere', () => {
     f.run('ACC2', 'AGG2')
     const s = f.snapshot()
     s.networks = [
-      { id: 'A', name: 'Net A' },
-      { id: 'B', name: 'Zulu' },
-      { id: 'C', name: 'Alpha' },
+      { id: 'A', name: 'Net A', color: '#2f6fdb' },
+      { id: 'B', name: 'Zulu', color: '#9a4fc7' },
+      { id: 'C', name: 'Alpha', color: '#c2542d' },
     ]
     const card = of(s).groups.find((g) => g.key === 'AGG1')!.nodes[0]
     expect(card.elsewhere).toEqual([

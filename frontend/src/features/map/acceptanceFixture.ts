@@ -164,8 +164,8 @@ export function acceptanceSnapshot(): Snapshot {
     site: 'Main Campus',
     room: '',
     networks: [
-      { id: 'A', name: 'Network A' },
-      { id: 'B', name: 'Network B' },
+      { id: 'A', name: 'Network A', color: '#2f6fdb' },
+      { id: 'B', name: 'Network B', color: '#9a4fc7' },
     ],
     subpanels,
     sites: [

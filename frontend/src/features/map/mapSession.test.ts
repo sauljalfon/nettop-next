@@ -84,7 +84,7 @@ describe('OV-06 nothing of the retired Focus is left in the session', () => {
 
 describe('HI-07 the hierarchy in the session', () => {
   const nets = (...ids: string[]) =>
-    ids.map((id) => ({ id, name: `Network ${id}` }))
+    ids.map((id) => ({ id, name: `Network ${id}`, color: '#2f6fdb' }))
 
   it('shows the first chosen network that exists, else the snapshot’s first, else none', () => {
     expect(shownNetworks(['B'], nets('A', 'B'))).toEqual(['B'])

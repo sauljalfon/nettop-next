@@ -52,8 +52,8 @@ type Repository interface {
 	SiteLayout(context.Context, string) (topology.SiteLayout, error)
 	SaveNodePosition(ctx context.Context, siteID, nodeID string, x, y float64) error
 	ResetSiteLayout(context.Context, string) error
-	CreateNetwork(context.Context, string) (topology.Network, error)
-	RenameNetwork(ctx context.Context, id, name string) (topology.Network, error)
+	CreateNetwork(ctx context.Context, name, color string) (topology.Network, error)
+	UpdateNetwork(ctx context.Context, id string, name, color *string) (topology.Network, error)
 	// Switch models (D51) are library data like networks: no revision, no draft.
 	SwitchModels(context.Context) ([]planning.SwitchModel, error)
 	CreateSwitchModel(context.Context, planning.SwitchModel) (planning.SwitchModel, error)
@@ -433,12 +433,13 @@ func New(repo Repository, environment string) http.Handler {
 	})
 	mux.HandleFunc("POST /api/networks", func(w http.ResponseWriter, r *http.Request) {
 		var input struct {
-			Name string `json:"name"`
+			Name  string `json:"name"`
+			Color string `json:"color"`
 		}
 		if !decode(w, r, &input) {
 			return
 		}
-		n, err := repo.CreateNetwork(r.Context(), input.Name)
+		n, err := repo.CreateNetwork(r.Context(), input.Name, input.Color)
 		if err != nil {
 			repositoryError(w, err)
 			return
@@ -447,12 +448,13 @@ func New(repo Repository, environment string) http.Handler {
 	})
 	mux.HandleFunc("PATCH /api/networks/{id}", func(w http.ResponseWriter, r *http.Request) {
 		var input struct {
-			Name string `json:"name"`
+			Name  *string `json:"name"`
+			Color *string `json:"color"`
 		}
 		if !decode(w, r, &input) {
 			return
 		}
-		n, err := repo.RenameNetwork(r.Context(), r.PathValue("id"), input.Name)
+		n, err := repo.UpdateNetwork(r.Context(), r.PathValue("id"), input.Name, input.Color)
 		if err != nil {
 			repositoryError(w, err)
 			return

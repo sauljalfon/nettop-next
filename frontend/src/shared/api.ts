@@ -205,13 +205,16 @@ export async function deletePlan(id: string): Promise<void> {
   }
 }
 
-export const createNetwork = (name: string) =>
-  request<Network>('/networks', json('POST', { name }))
-export const renameNetwork = (id: string, name: string) =>
+export const createNetwork = (name: string, color?: string) =>
   request<Network>(
-    `/networks/${encodeURIComponent(id)}`,
-    json('PATCH', { name }),
+    '/networks',
+    json('POST', color === undefined ? { name } : { name, color }),
   )
+export const updateNetwork = (
+  id: string,
+  change: { name?: string; color?: string },
+) =>
+  request<Network>(`/networks/${encodeURIComponent(id)}`, json('PATCH', change))
 
 export const switchModels = (signal?: AbortSignal) =>
   request<SwitchModel[]>('/switch-models', { signal })

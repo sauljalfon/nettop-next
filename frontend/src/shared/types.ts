@@ -329,6 +329,8 @@ export interface Subpanel {
 export interface Network {
   id: string
   name: string
+  /** Lowercase #rrggbb, stored. */
+  color: string
 }
 /** A group of a model's ports: count and names, never the labels form. */
 export type ModelPortGroup = Omit<PortGroupInput, 'labels'>

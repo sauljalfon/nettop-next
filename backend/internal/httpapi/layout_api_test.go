@@ -145,11 +145,11 @@ func TestNET01CreateNetworkOverHTTP(t *testing.T) {
 func TestNET02RenameNetworkOverHTTP(t *testing.T) {
 	call := newCaller(t, handlerFor(t, acceptance.Installed()))
 	got := decodeBody[topology.Network](t, call("PATCH", "/api/networks/net-a", `{"name":"Campus A"}`, 200))
-	if got != (topology.Network{ID: "net-a", Name: "Campus A"}) {
+	if got != (topology.Network{ID: "net-a", Name: "Campus A", Color: "#2f6fdb"}) {
 		t.Fatalf("%+v", got)
 	}
 	s := decodeBody[topology.Snapshot](t, call("GET", "/api/topology?context=installed", "", 200))
-	if s.Networks[0] != (topology.Network{ID: "net-a", Name: "Campus A"}) || s.Networks[1].ID != "net-b" {
+	if s.Networks[0] != (topology.Network{ID: "net-a", Name: "Campus A", Color: "#2f6fdb"}) || s.Networks[1].ID != "net-b" {
 		t.Fatalf("%+v", s.Networks)
 	}
 	for _, e := range s.Equipment {
@@ -171,7 +171,10 @@ func TestNET03NetworkRejectionsOverHTTP(t *testing.T) {
 		{"POST", "/api/networks", `{}`, 422},
 		{"POST", "/api/networks", long, 422},
 		{"POST", "/api/networks", `{"name":"network A"}`, 409},
-		{"POST", "/api/networks", `{"name":"Network C","color":"red"}`, 400},
+		{"POST", "/api/networks", `{"name":"Network C","color":"red"}`, 422},
+		{"PATCH", "/api/networks/net-b", `{}`, 422},
+		{"PATCH", "/api/networks/net-b", `{"color":"#12"}`, 422},
+		{"PATCH", "/api/networks/net-gone", `{"color":"#123456"}`, 404},
 		{"POST", "/api/networks", `not json`, 400},
 		{"PATCH", "/api/networks/net-b", `{"name":" NETWORK a "}`, 409},
 		{"PATCH", "/api/networks/net-b", `{"name":""}`, 422},
@@ -198,6 +201,8 @@ type layoutFake struct {
 	err                  error
 	siteID, nodeID, name string
 	x, y                 float64
+	color                string
+	namePtr, colorPtr    *string
 }
 
 func (f *layoutFake) SiteLayout(_ context.Context, site string) (topology.SiteLayout, error) {
@@ -212,13 +217,13 @@ func (f *layoutFake) ResetSiteLayout(_ context.Context, site string) error {
 	f.siteID = site
 	return f.err
 }
-func (f *layoutFake) CreateNetwork(_ context.Context, name string) (topology.Network, error) {
-	f.name = name
-	return topology.Network{ID: "network-x", Name: name}, f.err
+func (f *layoutFake) CreateNetwork(_ context.Context, name, color string) (topology.Network, error) {
+	f.name, f.color = name, color
+	return topology.Network{ID: "network-x", Name: name, Color: color}, f.err
 }
-func (f *layoutFake) RenameNetwork(_ context.Context, id, name string) (topology.Network, error) {
-	f.nodeID, f.name = id, name
-	return topology.Network{ID: id, Name: name}, f.err
+func (f *layoutFake) UpdateNetwork(_ context.Context, id string, name, color *string) (topology.Network, error) {
+	f.nodeID, f.namePtr, f.colorPtr = id, name, color
+	return topology.Network{ID: id}, f.err
 }
 
 func TestLayoutAndNetworkHandlersMapRepositoryErrorsWithoutADatabase(t *testing.T) {
@@ -229,8 +234,16 @@ func TestLayoutAndNetworkHandlersMapRepositoryErrorsWithoutADatabase(t *testing.
 		t.Fatalf("handler passed %+v", f)
 	}
 	call("PATCH", "/api/networks/n9", `{"name":"  X "}`, 200)
-	if f.nodeID != "n9" || f.name != "  X " && f.name != "X" {
+	if f.nodeID != "n9" || f.namePtr == nil || *f.namePtr != "  X " || f.colorPtr != nil {
 		t.Fatalf("handler passed %+v", f)
+	}
+	call("PATCH", "/api/networks/n9", `{"color":"#ABCDEF"}`, 200)
+	if f.namePtr != nil || f.colorPtr == nil || *f.colorPtr != "#ABCDEF" {
+		t.Fatalf("handler passed %+v", f)
+	}
+	w := call("POST", "/api/networks", `{"name":"N","color":"#abcdef"}`, 201)
+	if got := decodeBody[topology.Network](t, w); got.Color != "#abcdef" || f.color != "#abcdef" {
+		t.Fatalf("%+v %q", got, f.color)
 	}
 	for _, c := range []struct {
 		err    error

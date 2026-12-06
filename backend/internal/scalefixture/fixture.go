@@ -76,9 +76,9 @@ func Campus() topology.Snapshot {
 		Site:     "Campus",
 		Room:     "Main Distribution",
 		Networks: []topology.Network{
-			{ID: "net-a", Name: "Network A"},
-			{ID: "net-b", Name: "Network B"},
-			{ID: "net-c", Name: "Network C"},
+			{ID: "net-a", Name: "Network A", Color: "#2f6fdb"},
+			{ID: "net-b", Name: "Network B", Color: "#9a4fc7"},
+			{ID: "net-c", Name: "Network C", Color: "#c2542d"},
 		},
 		Sites: []topology.Site{
 			{ID: "site-campus", Name: "Campus"},
@@ -340,9 +340,9 @@ func Empty() topology.Snapshot {
 		Site:     "Rehearsal",
 		Room:     "",
 		Networks: []topology.Network{
-			{ID: "net-a", Name: "Network A"},
-			{ID: "net-b", Name: "Network B"},
-			{ID: "net-c", Name: "Network C"},
+			{ID: "net-a", Name: "Network A", Color: "#2f6fdb"},
+			{ID: "net-b", Name: "Network B", Color: "#9a4fc7"},
+			{ID: "net-c", Name: "Network C", Color: "#c2542d"},
 		},
 		Sites:     []topology.Site{},
 		Nodes:     []topology.LocationNode{},

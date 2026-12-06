@@ -21,7 +21,7 @@ import {
   fixInstalledMany,
   getChangeLog,
   getSiteLayout,
-  renameNetwork,
+  updateNetwork,
   resetSiteLayout,
   saveNodePosition,
 } from './api'
@@ -136,11 +136,22 @@ it('NET-01/02/03 client: creates and renames networks and keeps the status on er
   expect(fetchMock.mock.calls[0][0]).toBe('/api/networks')
   expect(fetchMock.mock.calls[0][1].method).toBe('POST')
   expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ name: 'C' })
-  await renameNetwork('net/a', 'Campus')
+  await updateNetwork('net/a', { name: 'Campus' })
   expect(fetchMock.mock.calls[1][0]).toBe('/api/networks/net%2Fa')
   expect(fetchMock.mock.calls[1][1].method).toBe('PATCH')
   expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({
     name: 'Campus',
+  })
+  await updateNetwork('net-a', { color: '#abcdef' })
+  expect(JSON.parse(fetchMock.mock.calls[2][1].body)).toEqual({
+    color: '#abcdef',
+  })
+  await createNetwork('D', '#abcdef')
+  expect(fetchMock.mock.calls[3][0]).toBe('/api/networks')
+  expect(fetchMock.mock.calls[3][1].method).toBe('POST')
+  expect(JSON.parse(fetchMock.mock.calls[3][1].body)).toEqual({
+    name: 'D',
+    color: '#abcdef',
   })
   fetchMock.mockResolvedValue({
     ok: false,
