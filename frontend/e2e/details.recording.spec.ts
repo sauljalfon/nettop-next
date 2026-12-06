@@ -82,7 +82,12 @@ test('FD-04 a refused fix keeps the form open with the reason; Escape closes it 
     'AGG-08 already exists',
   )
   await expect(form(page)).toBeVisible()
+  // The name is changed, so Escape asks before it is dropped.
   await page.keyboard.press('Escape')
+  await page
+    .getByRole('group', { name: 'Discard changes' })
+    .getByRole('button', { name: 'Discard' })
+    .click()
   await expect(form(page)).toHaveCount(0)
   await expect(button).toBeFocused()
 })
@@ -104,6 +109,7 @@ test('FD-04 in a plan: a proposed switch is edited with update_details (and its 
   await editLink(page).click()
   await expect(form(page).getByLabel('Model')).toHaveValue('C9300-48P')
   await page.keyboard.press('Escape')
+  await expect(form(page)).toHaveCount(0)
   const plan = await getPlan(request, id)
   expect(JSON.stringify(plan.details)).toContain('C9300-48P')
 

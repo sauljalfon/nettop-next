@@ -82,8 +82,14 @@ test('D51-01 the Switch models page: make a model with two groups, see its facep
     root.getByTestId('model-item').filter({ hasText: other.name }),
   ).toHaveCount(1)
 
-  // Delete… asks, and says the switches keep their ports.
+  // The unsaved lower-case name asks before another model opens.
   await root.getByTestId('model-item').filter({ hasText: name }).click()
+  await page
+    .getByRole('group', { name: 'Discard changes' })
+    .getByRole('button', { name: 'Discard' })
+    .click()
+
+  // Delete… asks, and says the switches keep their ports.
   await editor(page).getByRole('button', { name: 'Delete…' }).click()
   const confirm = page.getByTestId('inline-confirm')
   await expect(confirm).toContainText(
@@ -112,4 +118,53 @@ test('D51-01 the Switch models page: make a model with two groups, see its facep
   await root.getByRole('button', { name: 'Back' }).click()
   await expect(page.getByTestId('models-page')).toHaveCount(0)
   await fitted(page)
+})
+
+test('Model-3 an unsaved edit asks before another model, + New model or Back drops it; Keep editing keeps the typing', async ({
+  page,
+  request,
+}) => {
+  const first = await createModel(request, modelInput(unique('Disc A')))
+  const second = await createModel(request, modelInput(unique('Disc B')))
+  const plan = await newPlan(request, unique('Models'))
+  await openModelsFromPlan(page, plan)
+  const root = page.getByTestId('models-page')
+  const item = (name: string) =>
+    root.getByTestId('model-item').filter({ hasText: name })
+  const ask = page.getByRole('group', { name: 'Discard changes' })
+  await item(first.name).click()
+  const typed = `${first.name} typed`
+  await editor(page).getByLabel('Model name').fill(typed)
+
+  // Another model: asks, in the model's name.
+  await item(second.name).click()
+  await expect(ask).toContainText(`Discard the changes to ${first.name}?`)
+  await expect(ask.locator('bdi')).toHaveText(first.name)
+  await ask.getByRole('button', { name: 'Keep editing' }).click()
+  await expect(ask).toHaveCount(0)
+  await expect(editor(page).getByLabel('Model name')).toHaveValue(typed)
+
+  // + New model asks too; Escape is Keep editing.
+  await root.getByRole('button', { name: '+ New model' }).click()
+  await expect(ask).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(ask).toHaveCount(0)
+  await expect(editor(page).getByLabel('Model name')).toHaveValue(typed)
+
+  // Back asks too.
+  await root.getByRole('button', { name: 'Back' }).click()
+  await expect(ask).toBeVisible()
+  await ask.getByRole('button', { name: 'Keep editing' }).click()
+  await expect(root).toBeVisible()
+
+  // Discard goes where it was going.
+  await item(second.name).click()
+  await ask.getByRole('button', { name: 'Discard' }).click()
+  await expect(editor(page).getByLabel('Model name')).toHaveValue(second.name)
+  // No edit: no question.
+  await root.getByRole('button', { name: '+ New model' }).click()
+  await expect(ask).toHaveCount(0)
+  await expect(editor(page).getByLabel('Model name')).toHaveValue('')
+  await root.getByRole('button', { name: 'Back' }).click()
+  await expect(page.getByTestId('models-page')).toHaveCount(0)
 })

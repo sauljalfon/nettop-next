@@ -94,3 +94,18 @@ test('save a plan, add equipment through the box at a unit, reload, and reject s
     page.locator('[data-card-key="agg-03+agg-08|node-building-a"]'),
   ).toBeVisible()
 })
+
+test('Plan-10 the New draft form on Installed: Escape closes it, focus returns to New draft, the name is limited to 100 like DraftPicker', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: /^Changes/ }).click()
+  const opener = page.getByRole('button', { name: 'New draft', exact: true })
+  await opener.click()
+  const name = page.getByLabel('Draft name')
+  await expect(name).toHaveAttribute('maxlength', '100')
+  await name.fill('half typed')
+  await page.keyboard.press('Escape')
+  await expect(page.getByLabel('Draft name')).toHaveCount(0)
+  await expect(opener).toBeFocused()
+})

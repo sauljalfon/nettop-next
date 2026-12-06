@@ -11,6 +11,7 @@ import Name from '../../shared/ui/Name'
 import Chip from '../../shared/ui/Chip'
 import Field from '../../shared/ui/Field'
 import DeleteDraft from './DeleteDraft'
+import { useInlineDialog } from './useInlineDialog'
 
 /**
  * The Changes drawer on Installed: the drafts (current, or "Installed
@@ -33,26 +34,7 @@ export default function InstalledChanges({
   const drafts = draftsOf(plans)
   const recorded = recordedOf([...plans])
   const [creating, setCreating] = useState(false)
-  const [name, setName] = useState('')
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
   const [open, setOpen] = useState<string>()
-  const create = async (event: FormEvent) => {
-    event.preventDefault()
-    if (!name.trim()) return setError('Enter a name.')
-    setBusy(true)
-    setError('')
-    try {
-      const plan = await createPlan(name.trim(), installed.revision)
-      setCreating(false)
-      setName('')
-      await onCreated(plan)
-    } catch (e) {
-      setError(errorMessage(e))
-    } finally {
-      setBusy(false)
-    }
-  }
   return (
     <div className="changes" data-testid="installed-changes">
       <span className="section-label">Drafts</span>
@@ -95,36 +77,16 @@ export default function InstalledChanges({
         )
       })}
       {creating ? (
-        <form className="inline-form" onSubmit={create} noValidate>
-          <Field label="Draft name" error={error}>
-            {(id) => (
-              <input
-                id={id}
-                type="text"
-                autoFocus
-                value={name}
-                placeholder="e.g. Building B fit-out"
-                onChange={(e) => setName(e.target.value)}
-              />
-            )}
-          </Field>
-          <div className="form-actions">
-            <button className="btn primary" disabled={busy}>
-              Create draft
-            </button>
-            <button
-              type="button"
-              className="btn"
-              onClick={() => setCreating(false)}
-            >
-              Cancel
-            </button>
-          </div>
-        </form>
+        <NewDraftForm
+          installedRevision={installed.revision}
+          onClose={() => setCreating(false)}
+          onCreated={onCreated}
+        />
       ) : (
         <button
           className="btn"
           style={{ justifySelf: 'start' }}
+          data-opener="draft:new"
           onClick={() => setCreating(true)}
         >
           New draft
@@ -179,5 +141,66 @@ export default function InstalledChanges({
         )
       })}
     </div>
+  )
+}
+
+/** The New draft form: Escape or Cancel closes it and focus returns to New draft. */
+function NewDraftForm({
+  installedRevision,
+  onClose,
+  onCreated,
+}: {
+  installedRevision: string
+  onClose: () => void
+  onCreated: (plan: Plan) => Promise<void>
+}) {
+  const [name, setName] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const dialog = useInlineDialog<HTMLFormElement>(onClose, 'draft:new')
+  const create = async (event: FormEvent) => {
+    event.preventDefault()
+    if (!name.trim()) return setError('Enter a name.')
+    setBusy(true)
+    setError('')
+    try {
+      const plan = await createPlan(name.trim(), installedRevision)
+      onClose()
+      await onCreated(plan)
+    } catch (e) {
+      setError(errorMessage(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <form
+      {...dialog}
+      className="inline-form"
+      onSubmit={create}
+      noValidate
+      aria-label="New draft"
+    >
+      <Field label="Draft name" error={error}>
+        {(id) => (
+          <input
+            id={id}
+            type="text"
+            value={name}
+            maxLength={100}
+            placeholder="e.g. Building B fit-out"
+            onChange={(e) => setName(e.target.value)}
+          />
+        )}
+      </Field>
+      <div className="form-actions">
+        <button className="btn primary" disabled={busy}>
+          Create draft
+        </button>
+        <button type="button" className="btn" onClick={onClose}>
+          Cancel
+        </button>
+      </div>
+    </form>
   )
 }

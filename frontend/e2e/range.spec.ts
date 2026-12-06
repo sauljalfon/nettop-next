@@ -303,3 +303,29 @@ test('BK-08 Escape closes only the confirm; Done with no pairs closes at once; o
   await done(page).click()
   await expect(box(page)).toHaveCount(0)
 })
+
+test('Plan-22 Escape and × with pairs waiting ask the same question as Done; Cancel keeps the pairs', async ({
+  page,
+  request,
+}) => {
+  const id = await sixWaiting(page, request)
+  await page.keyboard.press('Escape')
+  await expect(pairsDialog(page)).toContainText(
+    '6 pairs are not connected yet.',
+  )
+  await pairsDialog(page).getByRole('button', { name: 'Cancel' }).click()
+  await expect(pairsDialog(page)).toHaveCount(0)
+  await expect(pairs(page)).toHaveCount(6)
+  await box(page).getByRole('button', { name: 'Close patching' }).click()
+  await expect(pairsDialog(page)).toBeVisible()
+  await expect(box(page)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(pairsDialog(page)).toHaveCount(0)
+  await expect(pairs(page)).toHaveCount(6)
+  await box(page).getByRole('button', { name: 'Close patching' }).click()
+  await pairsDialog(page)
+    .getByRole('button', { name: 'Close without connecting' })
+    .click()
+  await expect(box(page)).toHaveCount(0)
+  expect((await getPlan(request, id)).links).toHaveLength(0)
+})

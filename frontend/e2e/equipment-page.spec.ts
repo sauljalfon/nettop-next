@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './fixtures'
-import { fitted, openRackInPhysical } from './helpers'
+import { fitted, openEquipmentPage, openRackInPhysical } from './helpers'
 import {
   addRoom,
   addSwitch,
@@ -891,4 +891,47 @@ test('EP-22 (D50, A1) a long name never stops the face fitting its card when the
     .toBe(true)
   // The name still reads, truncated inside the plate's head.
   await expect(plate.locator('.plate-name')).toBeVisible()
+})
+
+test('Edit details: Cancel or Escape with a changed field asks first; unchanged closes at once', async ({
+  page,
+  request,
+}) => {
+  const label = unique('Disc')
+  const id = await newPlan(request, `Discard ${label}`)
+  await addSwitch(request, id, 'rack-a03', `SW-${label}`, 6)
+  await page.goto(`/?plan=${id}`)
+  await fitted(page)
+  await openEquipmentPage(page, `SW-${label}`)
+  const form = page.getByTestId('details-form')
+  const edit = page
+    .getByTestId('equipment-details')
+    .getByRole('button', { name: 'Edit details' })
+  await edit.click()
+  // Unchanged: closes at once.
+  await page.keyboard.press('Escape')
+  await expect(form).toHaveCount(0)
+  await edit.click()
+  await form.getByRole('button', { name: 'Cancel' }).click()
+  await expect(form).toHaveCount(0)
+
+  await edit.click()
+  await form.getByLabel('Serial number').fill('SN-KEEP')
+  const ask = page.getByRole('group', { name: 'Discard changes' })
+  await form.getByRole('button', { name: 'Cancel' }).click()
+  await expect(ask).toContainText('Discard the changes?')
+  await ask.getByRole('button', { name: 'Keep editing' }).click()
+  await expect(ask).toHaveCount(0)
+  await expect(form.getByLabel('Serial number')).toHaveValue('SN-KEEP')
+  await page.keyboard.press('Escape')
+  await expect(ask).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(ask).toHaveCount(0)
+  await expect(form).toBeVisible()
+  await page.keyboard.press('Escape')
+  await ask.getByRole('button', { name: 'Discard' }).click()
+  await expect(form).toHaveCount(0)
+  await expect(edit).toBeFocused()
+  await edit.click()
+  await expect(form.getByLabel('Serial number')).toHaveValue('')
 })

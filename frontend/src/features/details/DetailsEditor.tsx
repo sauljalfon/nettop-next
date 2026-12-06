@@ -3,6 +3,7 @@ import type { DirectFix } from '../../shared/types'
 import { EditError } from '../planning/ConfirmShell'
 import { useAsyncAction } from '../planning/useAsyncAction'
 import { useInlineDialog } from '../planning/useInlineDialog'
+import DiscardConfirm from '../planning/DiscardConfirm'
 import Name from '../../shared/ui/Name'
 import '../planning/editing.css'
 import './details.css'
@@ -81,9 +82,13 @@ export default function DetailsEditor({
   const [values, setValues] = useState<Values>(before)
   const [note, setNote] = useState('')
   const action = useAsyncAction()
-  const dialog = useInlineDialog<HTMLFormElement>(onClose, openerKey)
+  const [asking, setAsking] = useState(false)
   const shownFields = typeof fields === 'function' ? fields(values) : fields
   const fix = changedFix(shownFields, before, values, withNote ? note : '')
+  // A changed field (or a typed note) is typing worth keeping: ask before it goes.
+  const dirty = hasChanges(fix) || note.trim() !== ''
+  const leave = () => (dirty ? setAsking(true) : onClose())
+  const dialog = useInlineDialog<HTMLFormElement>(leave, openerKey)
   return (
     <form
       {...dialog}
@@ -179,10 +184,23 @@ export default function DetailsEditor({
         <button className="btn primary" type="submit" disabled={action.pending}>
           {saveLabel}
         </button>
-        <button className="btn" type="button" onClick={onClose}>
+        <button
+          className="btn"
+          type="button"
+          data-opener="details-cancel"
+          onClick={leave}
+        >
           Cancel
         </button>
       </div>
+      {asking && (
+        <DiscardConfirm
+          question={[{ text: 'Discard the changes?' }]}
+          openerKey="details-cancel"
+          onDiscard={onClose}
+          onKeep={() => setAsking(false)}
+        />
+      )}
     </form>
   )
 }

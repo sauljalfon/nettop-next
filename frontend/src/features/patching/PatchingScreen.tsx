@@ -288,7 +288,7 @@ export default function PatchingScreen({
     if (event.defaultPrevented) return
     if (event.key === 'Escape') {
       event.preventDefault()
-      onClose()
+      leave()
       return
     }
     const tag = (event.target as HTMLElement).tagName
@@ -409,6 +409,8 @@ export default function PatchingScreen({
       : !live || action.pending || makeable === 0 || (blocked > 0 && !skip)
   /** Pairs previewed and ready: Done asks before they are lost. */
   const waiting = mode === 'range' && !connectDisabled
+  /** Escape, × and Done: pairs waiting ask first, nothing waiting closes at once. */
+  const leave = () => (waiting ? setAsking(true) : onClose())
   const connectLabel =
     mode === 'one' || pairs.length === 0 ? 'Connect' : `Connect ${makeable}`
   return createPortal(
@@ -438,7 +440,7 @@ export default function PatchingScreen({
           type="button"
           className="patching-close"
           aria-label="Close patching"
-          onClick={onClose}
+          onClick={leave}
         >
           ×
         </button>
@@ -748,7 +750,7 @@ export default function PatchingScreen({
           type="button"
           className="btn"
           data-opener="patching-done"
-          onClick={() => (waiting ? setAsking(true) : onClose())}
+          onClick={leave}
         >
           Done
         </button>
@@ -810,6 +812,9 @@ function DoneConfirm({
         them.
       </p>
       <div className="patching-done-buttons">
+        <button type="button" className="btn" onClick={onStay}>
+          Cancel
+        </button>
         <button type="button" className="btn" onClick={onClose}>
           Close without connecting
         </button>

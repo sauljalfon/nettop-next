@@ -1,5 +1,5 @@
 import { Trash2, X } from 'lucide-react'
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { APIError } from '../../shared/api'
 import type { TextPiece } from '../../shared/textPieces'
 import type { SwitchModel, SwitchModelInput } from '../../shared/types'
@@ -43,6 +43,8 @@ interface Props {
   /** After a save: the saved model and, for a rename, the name it had. */
   onSaved: (saved: SwitchModel, oldName?: string) => void
   onDeleted: () => void
+  /** Whether the form holds typing that is not saved, and the model's name (typed, for a new one). */
+  onDirty: (dirty: { name: string } | undefined) => void
 }
 
 /**
@@ -57,6 +59,7 @@ export default function ModelEditor({
   onDelete,
   onSaved,
   onDeleted,
+  onDirty,
 }: Props) {
   const [name, setName] = useState(model?.name ?? '')
   const [maker, setMaker] = useState(model?.manufacturer ?? '')
@@ -71,6 +74,21 @@ export default function ModelEditor({
   const inFlight = useRef(false)
   const del = useAsyncAction()
   const listId = useId()
+  // What the form was last saved (or opened) as: typing that differs from it is not yet kept.
+  const initial = (m?: SwitchModel) =>
+    JSON.stringify([
+      m?.name ?? '',
+      m?.manufacturer ?? '',
+      String(m?.height ?? 1),
+      m ? modelRows(m) : NEW_ROWS,
+    ])
+  const [baseline, setBaseline] = useState(() => initial(model))
+  const now = JSON.stringify([name, maker, height, rows])
+  const dirtyName = now === baseline ? undefined : (model?.name ?? name)
+  useEffect(() => {
+    onDirty(dirtyName === undefined ? undefined : { name: dirtyName })
+  }, [dirtyName, onDirty])
+  useEffect(() => () => onDirty(undefined), [onDirty])
 
   const setRow = (i: number, patch: Partial<GroupRow>) =>
     setRows((rs) => rs.map((r, k) => (k === i ? { ...r, ...patch } : r)))
@@ -86,6 +104,7 @@ export default function ModelEditor({
       const saved = model
         ? await onUpdate(model.id, made.input)
         : await onCreate(made.input)
+      setBaseline(now)
       onSaved(
         saved,
         model && model.name !== saved.name ? model.name : undefined,

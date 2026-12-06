@@ -20,7 +20,13 @@ export default function PageHead({
   testId,
 }: {
   crumbs?: Crumb[]
-  back?: { label: string; onClick(): void; disabled?: boolean }
+  back?: {
+    label: string
+    onClick(): void
+    disabled?: boolean
+    /** The `data-opener` key, so a question it opens can return focus to it. */
+    opener?: string
+  }
   title: ReactNode
   meta?: ReactNode
   actions?: ReactNode
@@ -35,6 +41,7 @@ export default function PageHead({
               type="button"
               className="crumb-back"
               disabled={back.disabled}
+              data-opener={back.opener}
               onClick={back.onClick}
             >
               <ArrowLeft size={13} aria-hidden />
