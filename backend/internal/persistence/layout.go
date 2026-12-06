@@ -180,3 +180,90 @@ func (s *Store) UpdateNetwork(ctx context.Context, id string, name, color *strin
 	}
 	return n, nil
 }
+
+// networkUsage is the one count behind NetworkUsage and DeleteNetwork: the
+// installed equipment on the network, plus the switches each plan that is not
+// recorded adds on it (stale drafts included; placements never count).
+func networkUsage(ctx context.Context, tx pgx.Tx, id string) (topology.Network, topology.NetworkUsage, error) {
+	n := topology.Network{}
+	usage := topology.NetworkUsage{Drafts: []topology.DraftUse{}}
+	err := tx.QueryRow(ctx, `SELECT id,name,color FROM networks WHERE id=$1`, id).Scan(&n.ID, &n.Name, &n.Color)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return n, usage, fmt.Errorf("%w: %s", topology.ErrNetworkNotFound, id)
+	}
+	if err != nil {
+		return n, usage, err
+	}
+	if err = tx.QueryRow(ctx, `SELECT count(*) FROM equipment WHERE network_id=$1`, id).Scan(&usage.Installed); err != nil {
+		return n, usage, err
+	}
+	rows, err := tx.Query(ctx, `SELECT id FROM plans WHERE status <> 'recorded' ORDER BY created_at,id`)
+	if err != nil {
+		return n, usage, err
+	}
+	var ids []string
+	for rows.Next() {
+		var pid string
+		if err = rows.Scan(&pid); err != nil {
+			rows.Close()
+			return n, usage, err
+		}
+		ids = append(ids, pid)
+	}
+	rows.Close()
+	if err = rows.Err(); err != nil {
+		return n, usage, err
+	}
+	for _, pid := range ids {
+		p, err := loadPlan(ctx, tx, pid, false)
+		if err != nil {
+			return n, usage, err
+		}
+		switches := 0
+		for _, e := range p.Equipment {
+			if e.Kind == "switch" && e.NetworkID == id {
+				switches++
+			}
+		}
+		if switches > 0 {
+			usage.Drafts = append(usage.Drafts, topology.DraftUse{PlanID: p.ID, Name: p.Name, Switches: switches})
+		}
+	}
+	return n, usage, nil
+}
+
+// NetworkUsage says what uses a network, without locking anything.
+func (s *Store) NetworkUsage(ctx context.Context, id string) (topology.NetworkUsage, error) {
+	tx, err := s.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
+	if err != nil {
+		return topology.NetworkUsage{}, err
+	}
+	defer tx.Rollback(ctx)
+	_, usage, err := networkUsage(ctx, tx, id)
+	return usage, err
+}
+
+// DeleteNetwork removes a network nothing uses. The installed root is locked
+// first (the order every writer uses), so a plan edit or a Record cannot add a
+// use between the count and the delete. No revision or plan changes.
+func (s *Store) DeleteNetwork(ctx context.Context, id string) error {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if _, err = tx.Exec(ctx, `SELECT revision FROM installed_topology WHERE singleton=true FOR UPDATE`); err != nil {
+		return err
+	}
+	n, usage, err := networkUsage(ctx, tx, id)
+	if err != nil {
+		return err
+	}
+	if usage.InUse() {
+		return &topology.NetworkInUseError{Network: n, Usage: usage}
+	}
+	if _, err = tx.Exec(ctx, `DELETE FROM networks WHERE id=$1`, id); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}

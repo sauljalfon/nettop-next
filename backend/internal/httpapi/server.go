@@ -54,6 +54,8 @@ type Repository interface {
 	ResetSiteLayout(context.Context, string) error
 	CreateNetwork(ctx context.Context, name, color string) (topology.Network, error)
 	UpdateNetwork(ctx context.Context, id string, name, color *string) (topology.Network, error)
+	NetworkUsage(ctx context.Context, id string) (topology.NetworkUsage, error)
+	DeleteNetwork(ctx context.Context, id string) error
 	// Switch models (D51) are library data like networks: no revision, no draft.
 	SwitchModels(context.Context) ([]planning.SwitchModel, error)
 	CreateSwitchModel(context.Context, planning.SwitchModel) (planning.SwitchModel, error)
@@ -160,6 +162,10 @@ func repositoryError(w http.ResponseWriter, err error) {
 		problem(w, 404, "Site not found")
 	case errors.Is(err, topology.ErrNodeNotFound):
 		problem(w, 404, "Node not found")
+	case errors.As(err, new(*topology.NetworkInUseError)):
+		var u *topology.NetworkInUseError
+		errors.As(err, &u)
+		respond(w, 409, map[string]any{"error": u.Error(), "usage": u.Usage})
 	case errors.Is(err, topology.ErrNetworkNotFound):
 		problem(w, 404, "Network not found")
 	case errors.Is(err, topology.ErrModelNotFound):
@@ -460,6 +466,21 @@ func New(repo Repository, environment string) http.Handler {
 			return
 		}
 		respond(w, 200, n)
+	})
+	mux.HandleFunc("GET /api/networks/{id}/usage", func(w http.ResponseWriter, r *http.Request) {
+		usage, err := repo.NetworkUsage(r.Context(), r.PathValue("id"))
+		if err != nil {
+			repositoryError(w, err)
+			return
+		}
+		respond(w, 200, usage)
+	})
+	mux.HandleFunc("DELETE /api/networks/{id}", func(w http.ResponseWriter, r *http.Request) {
+		if err := repo.DeleteNetwork(r.Context(), r.PathValue("id")); err != nil {
+			repositoryError(w, err)
+			return
+		}
+		w.WriteHeader(204)
 	})
 	mux.HandleFunc("GET /api/switch-models", func(w http.ResponseWriter, r *http.Request) {
 		list, err := repo.SwitchModels(r.Context())

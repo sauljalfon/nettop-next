@@ -15,6 +15,7 @@ import type {
   CheckResult,
   Health,
   PlanConflict,
+  NetworkUsage,
   RecordResult,
   RemoveChangeResult,
   Snapshot,
@@ -29,6 +30,8 @@ export class APIError extends Error {
     message: string,
     /** Set by Update draft (409): every change that cannot move. */
     public conflicts?: PlanConflict[],
+    /** Set by removing a network that is in use (409): what uses it. */
+    public usage?: NetworkUsage,
   ) {
     super(message)
   }
@@ -43,6 +46,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       body?.error ??
         `API request failed (${response.status}). Check the Go server is running.`,
       Array.isArray(body?.conflicts) ? body.conflicts : undefined,
+      body?.usage && typeof body.usage === 'object' ? body.usage : undefined,
     )
   }
   return response.json() as Promise<T>
@@ -201,6 +205,26 @@ export async function deletePlan(id: string): Promise<void> {
     throw new APIError(
       response.status,
       body?.error ?? `API request failed (${response.status}).`,
+    )
+  }
+}
+
+/** What uses a network: installed switches and switches added by drafts. */
+export const networkUsage = (id: string) =>
+  request<NetworkUsage>(`/networks/${encodeURIComponent(id)}/usage`)
+
+/** Removes an unused network (204); in use answers 409 with `error.usage`. */
+export async function deleteNetwork(id: string): Promise<void> {
+  const response = await fetch(`/api/networks/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  })
+  if (!response.ok) {
+    const body = await response.json().catch(() => null)
+    throw new APIError(
+      response.status,
+      body?.error ?? `API request failed (${response.status}).`,
+      undefined,
+      body?.usage && typeof body.usage === 'object' ? body.usage : undefined,
     )
   }
 }

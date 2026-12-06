@@ -22,6 +22,8 @@ import {
   getChangeLog,
   getSiteLayout,
   updateNetwork,
+  networkUsage,
+  deleteNetwork,
   resetSiteLayout,
   saveNodePosition,
 } from './api'
@@ -506,4 +508,44 @@ it('deletePlan sends DELETE and raises the server message', async () => {
     status: 409,
     message: 'A recorded plan is history and is never deleted',
   })
+})
+
+it('C1 client: networkUsage and deleteNetwork use their URLs and methods, and a 409 carries the usage', async () => {
+  const usage = {
+    installed: 12,
+    drafts: [{ planId: 'p1', name: 'Expansion', switches: 2 }],
+  }
+  const fetchMock = vi
+    .fn()
+    .mockResolvedValueOnce({ ok: true, json: async () => usage })
+    .mockResolvedValueOnce({ ok: true, status: 204 })
+  vi.stubGlobal('fetch', fetchMock)
+  expect(await networkUsage('net/b')).toEqual(usage)
+  expect(fetchMock.mock.calls[0][0]).toBe('/api/networks/net%2Fb/usage')
+  expect(fetchMock.mock.calls[0][1]?.method).toBeUndefined()
+  await deleteNetwork('net/b')
+  expect(fetchMock.mock.calls[1][0]).toBe('/api/networks/net%2Fb')
+  expect(fetchMock.mock.calls[1][1].method).toBe('DELETE')
+  fetchMock.mockResolvedValueOnce({
+    ok: false,
+    status: 409,
+    json: async () => ({
+      error:
+        'Network B is used by 12 switches and by 2 switches in the draft Expansion',
+      usage,
+    }),
+  })
+  const error = await deleteNetwork('net-b').catch((e) => e)
+  expect(error).toBeInstanceOf(APIError)
+  expect(error.status).toBe(409)
+  expect(error.usage).toEqual(usage)
+  expect(error.message).toContain('is used by 12 switches')
+  fetchMock.mockResolvedValueOnce({
+    ok: false,
+    status: 404,
+    json: async () => ({ error: 'Network not found' }),
+  })
+  const gone = await deleteNetwork('net-x').catch((e) => e)
+  expect(gone.status).toBe(404)
+  expect(gone.usage).toBeUndefined()
 })

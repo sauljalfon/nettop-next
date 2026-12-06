@@ -192,7 +192,7 @@ func TestNET03NetworkRejectionsOverHTTP(t *testing.T) {
 		t.Fatalf("rejected requests changed networks: %+v", s.Networks)
 	}
 	// Delete is not part of this API.
-	call("DELETE", "/api/networks/net-a", "", 405)
+	call("DELETE", "/api/networks/net-a", "", 409)
 }
 
 // layoutFake records what the handlers pass to the repository.
@@ -203,6 +203,7 @@ type layoutFake struct {
 	x, y                 float64
 	color                string
 	namePtr, colorPtr    *string
+	usage                topology.NetworkUsage
 }
 
 func (f *layoutFake) SiteLayout(_ context.Context, site string) (topology.SiteLayout, error) {
@@ -224,6 +225,43 @@ func (f *layoutFake) CreateNetwork(_ context.Context, name, color string) (topol
 func (f *layoutFake) UpdateNetwork(_ context.Context, id string, name, color *string) (topology.Network, error) {
 	f.nodeID, f.namePtr, f.colorPtr = id, name, color
 	return topology.Network{ID: id}, f.err
+}
+
+func (f *layoutFake) NetworkUsage(_ context.Context, id string) (topology.NetworkUsage, error) {
+	f.nodeID = id
+	return f.usage, f.err
+}
+func (f *layoutFake) DeleteNetwork(_ context.Context, id string) error {
+	f.nodeID = id
+	return f.err
+}
+
+func TestNetworkUsageAndRemoveHandlersWithoutADatabase(t *testing.T) {
+	f := &layoutFake{usage: topology.NetworkUsage{Installed: 12, Drafts: []topology.DraftUse{{PlanID: "p1", Name: "Expansion", Switches: 2}}}}
+	call := newCaller(t, New(f, "dev"))
+	w := call("GET", "/api/networks/net-b/usage", "", 200)
+	if f.nodeID != "net-b" || w.Body.String() != `{"installed":12,"drafts":[{"planId":"p1","name":"Expansion","switches":2}]}`+"\n" {
+		t.Fatalf("%q %q", f.nodeID, w.Body.String())
+	}
+	f.usage = topology.NetworkUsage{Drafts: []topology.DraftUse{}}
+	if w = call("GET", "/api/networks/net-c/usage", "", 200); w.Body.String() != `{"installed":0,"drafts":[]}`+"\n" {
+		t.Fatal(w.Body.String())
+	}
+	if w = call("DELETE", "/api/networks/net-c", "", 204); w.Body.Len() != 0 || f.nodeID != "net-c" {
+		t.Fatalf("%q %q", w.Body.String(), f.nodeID)
+	}
+	f.err = &topology.NetworkInUseError{Network: topology.Network{ID: "net-b", Name: "Network B"}, Usage: topology.NetworkUsage{Installed: 12, Drafts: []topology.DraftUse{{PlanID: "p1", Name: "Expansion", Switches: 2}}}}
+	w = call("DELETE", "/api/networks/net-b", "", 409)
+	got := decodeBody[struct {
+		Error string                `json:"error"`
+		Usage topology.NetworkUsage `json:"usage"`
+	}](t, w)
+	if got.Error != "Network B is used by 12 switches and by 2 switches in the draft Expansion" || got.Usage.Installed != 12 || len(got.Usage.Drafts) != 1 || got.Usage.Drafts[0].PlanID != "p1" {
+		t.Fatalf("%+v", got)
+	}
+	f.err = fmt.Errorf("%w: net-x", topology.ErrNetworkNotFound)
+	call("GET", "/api/networks/net-x/usage", "", 404)
+	call("DELETE", "/api/networks/net-x", "", 404)
 }
 
 func TestLayoutAndNetworkHandlersMapRepositoryErrorsWithoutADatabase(t *testing.T) {

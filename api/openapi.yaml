@@ -417,7 +417,7 @@ paths:
     post:
       operationId: createNetwork
       summary: Create a network
-      description: Networks are reference data, not physical topology. The server generates a permanent ID and the network takes the next place in the creation order (snapshots list networks in that order). Creating a network never changes a topology revision, so it never makes a draft stale. There is no delete.
+      description: Networks are reference data, not physical topology. The server generates a permanent ID and the network takes the next place in the creation order (snapshots list networks in that order). Creating a network never changes a topology revision, so it never makes a draft stale.
       requestBody:
         required: true
         content:
@@ -458,6 +458,42 @@ paths:
         '404': {$ref: '#/components/responses/Error'}
         '409': {$ref: '#/components/responses/Error'}
         '422': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: deleteNetwork
+      summary: Remove a network nothing uses
+      description: Removes the network only when no installed equipment is on it and no plan that is not recorded (a draft, stale ones included) adds a switch on it; placements and recorded plans never count. The topology revision and every draft are unchanged. When something uses it the answer is 409 with the readable message and the usage.
+      responses:
+        '204': {description: Removed}
+        '404': {$ref: '#/components/responses/Error'}
+        '409':
+          description: In use
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error, usage]
+                properties:
+                  error: {type: string, example: 'Network B is used by 12 switches and by 2 switches in the draft Expansion'}
+                  usage: {$ref: '#/components/schemas/NetworkUsage'}
+        '500': {$ref: '#/components/responses/Error'}
+  /networks/{id}/usage:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: {type: string}
+    get:
+      operationId: networkUsage
+      summary: What uses a network
+      description: Counts installed equipment on the network and, per plan that is not recorded (stale drafts included, in plan creation order), the switches it adds on it. Takes no lock.
+      responses:
+        '200':
+          description: The usage
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NetworkUsage'}
+        '404': {$ref: '#/components/responses/Error'}
         '500': {$ref: '#/components/responses/Error'}
   /installed/{kind}/{id}:
     parameters:
@@ -1123,6 +1159,21 @@ components:
         id: {type: string}
         name: {type: string}
         color: {type: string, pattern: '^#[0-9a-f]{6}$', description: 'Lowercase #rrggbb.'}
+    NetworkUsage:
+      type: object
+      required: [installed, drafts]
+      properties:
+        installed: {type: integer, minimum: 0, description: Installed equipment on the network.}
+        drafts:
+          type: array
+          description: Plans that are not recorded and add switches on the network, in plan creation order; never null.
+          items:
+            type: object
+            required: [planId, name, switches]
+            properties:
+              planId: {type: string}
+              name: {type: string}
+              switches: {type: integer, minimum: 1}
     SwitchModelInput:
       type: object
       additionalProperties: false
