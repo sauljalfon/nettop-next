@@ -86,3 +86,12 @@ it('still counts the legacy updates of a plan saved before placements', () => {
   }
   expect(changeCount(legacy)).toBe(1)
 })
+
+it("counts a draft's detail edits, one per object", () => {
+  expect(
+    changeCount({
+      ...empty,
+      details: [{ id: 'e1', details: { serialNumber: 'X' } }],
+    }),
+  ).toBe(1)
+})

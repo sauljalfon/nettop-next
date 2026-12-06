@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import type { Plan, Snapshot } from '../../shared/types'
 import { acceptanceSnapshot } from '../map/acceptanceFixture'
 import {
@@ -77,6 +77,7 @@ const plan: Plan = {
     { id: `${HDF}:bridge`, a: 'x', b: 'y', kind: 'internal' },
   ],
   placements: [{ equipmentId: 'AGG-08', rackId: 'rack-core-03', unit: 3 }],
+  details: [{ id: EQ, details: { serialNumber: 'SN-1' } }],
   removals: {
     equipment: ['PANEL-A'],
     links: ['A03'],
@@ -95,6 +96,7 @@ it('RC-04 groups every change in the documented order, each with its key', () =>
     `add_equipment:${EQ}`,
     `add_equipment:${HDF}`,
     'place_equipment:AGG-08',
+    `update_details:${EQ}`,
     'remove_equipment:PANEL-A',
     'remove_rack:rack-dr01',
     'remove_node:node-dr1',
@@ -104,7 +106,7 @@ it('RC-04 groups every change in the documented order, each with its key', () =>
   ])
   expect(groupLines(lines).map((g) => g.group)).toEqual([...GROUPS])
   expect(groupLines(lines).map((g) => g.lines.length)).toEqual([
-    3, 2, 1, 4, 1, 1,
+    3, 2, 1, 1, 4, 1, 1,
   ])
 })
 
@@ -377,4 +379,55 @@ it('RI-12 a rack item’s line is its type, then its name, then its place', () =
     { name: 'Rack A03' },
     { text: ' U7' },
   ])
+})
+
+describe('Details changed', () => {
+  const added = {
+    id: 'e1',
+    name: 'SW-שלום 3',
+    kind: 'switch' as const,
+    role: 'access' as const,
+    rackId: 'rack-a03',
+    unit: 6,
+    height: 1,
+  }
+  const withDetails = (details: Record<string, string>): Plan => ({
+    ...empty,
+    equipment: [added],
+    details: [{ id: 'e1', details }],
+  })
+  const line = (details: Record<string, string>) =>
+    planSummary(withDetails(details), installed).find(
+      (l) => l.group === 'Details changed',
+    )
+
+  it('is after Moved and before Removed', () => {
+    expect(GROUPS.indexOf('Details changed')).toBe(GROUPS.indexOf('Moved') + 1)
+    expect(GROUPS.indexOf('Removed')).toBe(
+      GROUPS.indexOf('Details changed') + 1,
+    )
+  })
+
+  it('is one line per entry, the name its own piece, going to the equipment', () => {
+    const l = line({ serialNumber: 'X' })
+    expect(l?.key).toBe('update_details:e1')
+    expect(l?.pieces).toEqual([
+      { name: 'SW-שלום 3' },
+      { text: ' serial number set to ' },
+      { name: 'X' },
+    ])
+    expect(l?.go).toEqual({ kind: 'equipment', equipmentId: 'e1' })
+  })
+
+  it('joins several fields with commas and says cleared for an empty one', () => {
+    expect(line({ serialNumber: 'X', description: '' })?.text).toBe(
+      'SW-שלום 3 serial number set to X, description cleared',
+    )
+  })
+
+  it('keeps a value apart as its own piece (a Hebrew location)', () => {
+    expect(line({ location: 'קומה 2' })?.pieces.at(-1)).toEqual({
+      name: 'קומה 2',
+    })
+  })
 })

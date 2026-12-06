@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './fixtures'
-import { fitted } from './helpers'
+import { fitted, openEquipmentPage } from './helpers'
 import {
   addRoom,
   addSwitch,
@@ -171,4 +171,49 @@ test('ED-15 Undo on a removal brings the object back; Undo on an added switch al
   await expect(
     line(page, 'AGG-15 · Rack Core 02 U6 → Rack Core 03 U3'),
   ).toHaveCount(1)
+})
+
+test('Plan-1 a detail edit in a draft is counted and listed as Details changed, and Undo removes only it', async ({
+  page,
+  request,
+}) => {
+  const label = unique('Det')
+  const id = await newPlan(request, `Details ${label}`)
+  await addSwitch(request, id, 'rack-a03', `SW-${label}`, 6)
+  await page.goto(`/?plan=${id}`)
+  await fitted(page)
+  await openEquipmentPage(page, `SW-${label}`)
+  await page
+    .getByTestId('equipment-details')
+    .getByRole('button', { name: 'Edit details' })
+    .click()
+  const form = page.getByTestId('details-form')
+  await form.getByLabel('Serial number').fill('SN-PLAN-1')
+  await form.getByRole('button', { name: 'Save in plan' }).click()
+  await expect(form).toHaveCount(0)
+
+  await expect(page.getByRole('button', { name: 'Changes, 2' })).toBeVisible()
+  await openChanges(page)
+  await expect(page.getByTestId('change-group').locator('h3')).toHaveText([
+    'Equipment added · 1',
+    'Details changed · 1',
+  ])
+  await expect(line(page, 'serial number set to SN-PLAN-1')).toHaveText(
+    new RegExp(`SW-${label} serial number set to SN-PLAN-1`),
+  )
+
+  await page.getByRole('button', { name: 'Delete draft…' }).click()
+  await expect(page.getByRole('group', { name: 'Delete draft' })).toContainText(
+    'Its 2 changes are lost.',
+  )
+  await page.keyboard.press('Escape')
+
+  await page
+    .getByRole('button', { name: /^Undo: .*serial number set to SN-PLAN-1/ })
+    .click()
+  await expect(line(page, 'serial number')).toHaveCount(0)
+  const plan = await getPlan(request, id)
+  expect(plan.details ?? []).toEqual([])
+  expect(plan.equipment).toHaveLength(1)
+  await expect(page.getByRole('button', { name: 'Changes, 1' })).toBeVisible()
 })

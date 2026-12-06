@@ -2,7 +2,7 @@ import type { Plan } from '../../shared/types'
 
 /**
  * How many changes a draft holds, for the Changes badge: container additions,
- * equipment additions, renames, placements (and the legacy `updates` of old plans),
+ * equipment additions, renames, detail edits, placements (and the legacy `updates` of old plans),
  * removals of every kind, and cable additions. Bridges and endpoints belong to
  * their equipment and are not counted.
  */
@@ -17,6 +17,7 @@ export function changeCount(plan: Plan | undefined): number {
     (plan.placements?.length ?? 0) +
     (plan.updates?.length ?? 0) +
     (plan.renames?.length ?? 0) +
+    (plan.details?.length ?? 0) +
     (r
       ? (r.equipment?.length ?? 0) +
         (r.links?.length ?? 0) +

@@ -285,6 +285,17 @@ describe('INV-11 work list', () => {
     ])
   })
 
+  it('lists a detail edit as an Edit row on its equipment, after the additions', () => {
+    const rows = build({
+      ...expansion,
+      details: [{ id: 'EDGE-18', details: { serialNumber: 'X' } }],
+    })
+    const edit = rows.find((r) => r.values.action === 'Edit')!
+    expect(edit.key).toBe('update_details:EDGE-18')
+    expect(edit.equipmentId).toBe('EDGE-18')
+    expect(rows.map((r) => r.values.action)).toEqual(['Add', 'Edit', 'Connect'])
+  })
+
   it('marks what is removed as gone: nothing to open in the plan', () => {
     const rows = build({
       ...empty,

@@ -1,12 +1,14 @@
 import type { TextPiece } from '../../shared/textPieces'
 import type { Plan, Snapshot } from '../../shared/types'
 import { plural } from '../physical/text'
+import { FIELD_LABELS } from '../details/model'
 import { rackItemPieces } from '../../shared/rackItems'
 
 export const GROUPS = [
   'Containers added',
   'Equipment added',
   'Moved',
+  'Details changed',
   'Removed',
   'Cables connected',
   'Cables disconnected',
@@ -207,6 +209,40 @@ export function planSummary(plan: Plan, installed: Snapshot): ChangeLine[] {
       group: 'Moved',
       ...text,
       go: was ? { kind: 'equipment', equipmentId: pl.equipmentId } : undefined,
+    })
+  }
+  const fieldOrder = Object.keys(FIELD_LABELS)
+  for (const u of plan.details ?? []) {
+    const fields = Object.entries(u.details)
+      .filter(([, v]) => v !== undefined)
+      .sort(([a], [b]) => fieldOrder.indexOf(a) - fieldOrder.indexOf(b))
+      .flatMap(([k, v], i): Part[] => {
+        const label = `${i ? ', ' : ' '}${(FIELD_LABELS[k] ?? k).toLowerCase()}`
+        return v === '' ? [`${label} cleared`] : [`${label} set to `, nm(v)]
+      })
+    const owner = equipment.get(u.id)
+    const subject: Part[] = owner
+      ? [nm(owner.name)]
+      : endpoints.has(u.id)
+        ? endpointParts(u.id)
+        : [
+            named(
+              racks.get(u.id)?.name ??
+                nodes.get(u.id)?.name ??
+                sites.get(u.id)?.name,
+              u.id,
+              'An object',
+            ),
+          ]
+    add({
+      key: `update_details:${u.id}`,
+      group: 'Details changed',
+      ...parts(...subject, ...fields),
+      go: owner
+        ? { kind: 'equipment', equipmentId: u.id }
+        : endpoints.has(u.id)
+          ? { kind: 'endpoint', endpointId: u.id }
+          : undefined,
     })
   }
   const cablesOf = (equipmentId: string) => {

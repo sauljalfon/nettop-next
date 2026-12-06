@@ -13,7 +13,7 @@ import type { TypeIconKind } from './icons'
 import type { InventoryRow } from './rows'
 
 export type WorkAction =
-  'Remove' | 'Move' | 'Add' | 'Rename' | 'Connect' | 'Disconnect'
+  'Remove' | 'Move' | 'Add' | 'Rename' | 'Edit' | 'Connect' | 'Disconnect'
 
 const ACTIONS: Record<string, WorkAction> = {
   remove_equipment: 'Remove',
@@ -26,6 +26,7 @@ const ACTIONS: Record<string, WorkAction> = {
   add_rack: 'Add',
   add_equipment: 'Add',
   rename_equipment: 'Rename',
+  update_details: 'Edit',
   add_cable: 'Connect',
   remove_cable: 'Disconnect',
 }
@@ -36,8 +37,9 @@ const ORDER: Record<ChangeGroup, number> = {
   Moved: 1,
   'Containers added': 2,
   'Equipment added': 3,
-  'Cables connected': 4,
-  'Cables disconnected': 5,
+  'Details changed': 4,
+  'Cables connected': 5,
+  'Cables disconnected': 6,
 }
 
 const name = (n: string): TextPiece => ({ name: n })
@@ -213,6 +215,11 @@ export function buildWorkList(
         if (was) detail = [text('Was '), name(was)]
         break
       }
+      case 'update_details': {
+        onEquipment()
+        detail = line.pieces
+        break
+      }
       case 'add_site':
       case 'remove_site':
         icon = 'rack'
@@ -296,7 +303,11 @@ export function buildWorkList(
       icon,
       ...(place ? { place } : {}),
       ...(gone ? { gone: true as const } : {}),
-      proposed: action === 'Add' || action === 'Connect' || action === 'Rename',
+      proposed:
+        action === 'Add' ||
+        action === 'Connect' ||
+        action === 'Rename' ||
+        action === 'Edit',
       i,
       values: {
         what,
