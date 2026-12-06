@@ -80,3 +80,162 @@
   font-size: var(--t-xs);
   color: var(--text-muted);
 }
+.network-meta {
+  margin: 0 var(--s-2) var(--s-3);
+  font-size: var(--t-xs);
+  color: var(--text-muted);
+}
+.network-swatch {
+  border: 1px solid var(--border);
+  box-sizing: content-box;
+  flex: none;
+}
+.network-swatch-button {
+  display: inline-flex;
+  padding: var(--s-2);
+  border: 0;
+  background: none;
+  border-radius: var(--r-pill);
+  cursor: pointer;
+}
+.network-swatch-button[aria-expanded='true'] {
+  background: var(--surface-selected);
+}
+.network-actions {
+  white-space: nowrap;
+}
+.network-actions .btn {
+  height: auto;
+  padding: var(--s-2) var(--s-3);
+  font-size: var(--t-xs);
+}
+.network-editing {
+  display: table-cell;
+}
+.network-edit-line {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.network-well {
+  margin: var(--s-2) var(--s-2) var(--s-3);
+  padding: var(--s-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface-sunk);
+  font-size: var(--t-sm);
+}
+.network-well:focus {
+  outline: none;
+}
+.network-label {
+  display: block;
+  margin: 0 0 var(--s-3);
+  font: var(--type-label);
+  letter-spacing: var(--ls-label);
+  color: var(--text);
+}
+.network-add-line,
+.network-pk-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+.network-add-line .network-input {
+  margin-left: 0;
+}
+.network-pk-native {
+  flex: none;
+  width: 32px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: none;
+}
+.network-pk-hex {
+  flex: none;
+  width: 88px;
+  margin-left: 0;
+  font-family: var(--mono);
+}
+.network-pk-preview {
+  display: inline-flex;
+  gap: var(--s-2);
+  margin-left: auto;
+}
+.network-pk-preview i,
+.network-pk-preset {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--c);
+  color: var(--num);
+  font-size: var(--t-xs);
+  font-style: normal;
+  font-family: var(--mono);
+}
+.network-pk-preview i.free {
+  background: var(--socket);
+  color: var(--socket-ink);
+}
+.network-pk-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin: var(--s-3) 0;
+}
+.network-pk-preset {
+  cursor: pointer;
+}
+.network-facts,
+.network-hint {
+  margin: var(--s-3) 0;
+  font-size: var(--t-xs);
+  color: var(--text-muted);
+}
+.network-ok,
+.network-warn,
+.network-refuse {
+  display: flex;
+  gap: var(--s-3);
+  margin: var(--s-3) 0;
+  font-size: var(--t-xs);
+}
+.network-ok {
+  color: var(--success);
+}
+.network-warn,
+.network-refuse {
+  color: var(--warn-text);
+}
+.network-warn ul {
+  margin: 0;
+  padding-left: var(--s-5);
+}
+.network-warn p {
+  margin: var(--s-2) 0 0;
+}
+.network-refuse {
+  margin: var(--s-2) var(--s-2) var(--s-3);
+}
+.network-refuse .network-sentence {
+  color: var(--text);
+}
+.network-sentence {
+  margin: 0 0 var(--s-3);
+}
+.network-buttons {
+  display: flex;
+  gap: var(--s-3);
+  margin-top: var(--s-4);
+}
+.network-below td,
+.network-add-row td {
+  border-bottom: 1px solid var(--border-subtle);
+}

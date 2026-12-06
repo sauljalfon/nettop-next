@@ -1,26 +1,28 @@
-import { Check, Pencil, Plus, X } from 'lucide-react'
-import { useState } from 'react'
-import { createNetwork, updateNetwork } from '../../shared/api'
-import type { Network, Snapshot } from '../../shared/types'
-import { colorOf, networkColors } from '../map/networkColors'
-import { nextColor as nextNetworkColor } from './colors'
-import { activeDeviceCounts, validateNetworkName } from './model'
+import { Fragment, useState, type ReactNode } from 'react'
+import { networkUsage } from '../../shared/api'
+import type { Snapshot } from '../../shared/types'
 import '../inspector/inspector.css'
+import { colorOf, networkColors } from '../map/networkColors'
+import AddNetwork from './AddNetwork'
+import ColorPicker from './ColorPicker'
+import { failure, isGone } from './failure'
+import { activeDeviceCounts } from './model'
+import NetworkRow, { type RowMode } from './NetworkRow'
+import RemoveNetwork, { type RemoveCheck } from './RemoveNetwork'
 import './networks.css'
-import Name from '../../shared/ui/Name'
 
-/** Message for a failed save: the server's own text for 409/422, else a generic one. */
-function failure(error: unknown) {
-  return error instanceof Error && error.message
-    ? error.message
-    : 'Could not save. Check the API logs.'
-}
+/** The one open form: a rename or picker on a network, its remove check, or the add form. */
+type Open =
+  | { kind: 'rename' | 'picker' | 'checking'; id: string }
+  | { kind: 'remove'; id: string; check: RemoveCheck }
+  | { kind: 'add' }
 
 /**
- * A compact table of networks in snapshot order with the map's colors and
- * active-device counts, renamed in place, with a quiet last row to add one.
- * `onChanged` refetches the topology and plans; this component never edits a
- * snapshot itself.
+ * Networks in snapshot order with their stored colours and active-device
+ * counts: a swatch opens the colour picker, the pencil renames in place,
+ * `Remove…` asks the server what uses the network first, and a quiet last row
+ * adds one. One form is open at a time. `onChanged` refetches the topology and
+ * plans; this component never edits a snapshot itself.
  */
 export default function NetworksDrawer({
   snapshot,
@@ -29,273 +31,98 @@ export default function NetworksDrawer({
   snapshot: Snapshot
   onChanged: (message: string) => Promise<void>
 }) {
+  const [open, setOpen] = useState<Open>()
   const colors = networkColors(snapshot.networks)
   const counts = activeDeviceCounts(snapshot)
+  const close = () => setOpen(undefined)
+  const n = snapshot.networks.length
+
+  const startRemove = async (id: string) => {
+    setOpen({ kind: 'checking', id })
+    let check: RemoveCheck
+    try {
+      check = { usage: await networkUsage(id) }
+    } catch (e) {
+      check = isGone(e) ? { gone: true } : { error: failure(e) }
+    }
+    // Only if the check is still the open form: another click replaced it.
+    setOpen((now) =>
+      now?.kind === 'checking' && now.id === id
+        ? { kind: 'remove', id, check }
+        : now,
+    )
+  }
+
   return (
     <div className="networks-drawer">
+      <p className="network-meta">
+        {n === 1 ? '1 network' : `${n} networks`} · click a swatch to change its
+        colour
+      </p>
       <table className="port-table network-table" aria-label="Networks">
         <tbody>
-          {snapshot.networks.map((n) => (
-            <NetworkRow
-              key={n.id}
-              network={n}
-              networks={snapshot.networks}
-              color={colorOf(colors, n.id)}
-              count={counts.get(n.id) ?? 0}
-              onChanged={onChanged}
-            />
-          ))}
-          <AddRow
+          {snapshot.networks.map((network) => {
+            const mode: RowMode =
+              open && 'id' in open && open.id === network.id
+                ? open.kind
+                : undefined
+            return (
+              <Fragment key={network.id}>
+                <NetworkRow
+                  network={network}
+                  networks={snapshot.networks}
+                  color={colorOf(colors, network.id)}
+                  count={counts.get(network.id) ?? 0}
+                  mode={mode}
+                  onOpen={(kind) => setOpen({ kind, id: network.id })}
+                  onClose={close}
+                  onRemove={() => void startRemove(network.id)}
+                  onChanged={onChanged}
+                />
+                {open?.kind === 'picker' && mode === 'picker' && (
+                  <BelowRow>
+                    <ColorPicker
+                      network={network}
+                      networks={snapshot.networks}
+                      color={colorOf(colors, network.id)}
+                      onChanged={onChanged}
+                      onClose={close}
+                    />
+                  </BelowRow>
+                )}
+                {open?.kind === 'remove' && mode === 'remove' && (
+                  <BelowRow>
+                    <RemoveNetwork
+                      network={network}
+                      check={open.check}
+                      onChanged={onChanged}
+                      onClose={close}
+                    />
+                  </BelowRow>
+                )}
+              </Fragment>
+            )
+          })}
+          <AddNetwork
             networks={snapshot.networks}
-            nextColor={nextNetworkColor(snapshot.networks)}
+            open={open?.kind === 'add'}
+            onOpen={() => setOpen({ kind: 'add' })}
+            onClose={close}
             onChanged={onChanged}
           />
         </tbody>
       </table>
       <p className="network-note">
-        Colors follow the order networks were added, so renaming never changes
-        one.
+        A network can be removed only when nothing uses it, counting switches
+        added in any open draft.
       </p>
     </div>
   )
 }
 
-/** The text field with ✓ (save) and ✕ (cancel); Enter saves and Esc cancels. */
-function InlineField({
-  label,
-  value,
-  busy,
-  invalid,
-  cancelLabel,
-  onChange,
-  onSave,
-  onCancel,
-}: {
-  label: string
-  value: string
-  busy: boolean
-  invalid: boolean
-  cancelLabel: string
-  onChange: (value: string) => void
-  onSave: () => void
-  onCancel: () => void
-}) {
-  return (
-    <>
-      <input
-        autoFocus
-        className="network-input"
-        aria-label={label}
-        aria-invalid={invalid}
-        value={value}
-        disabled={busy}
-        onChange={(e) => onChange(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') onSave()
-          if (e.key === 'Escape') onCancel()
-        }}
-      />
-      <span className="network-edit-actions">
-        <button
-          className="row-action"
-          aria-label="Save name"
-          title="Save name"
-          disabled={busy}
-          onClick={onSave}
-        >
-          <Check size={14} />
-        </button>
-        <button
-          className="row-action"
-          aria-label={cancelLabel}
-          title={cancelLabel}
-          disabled={busy}
-          onClick={onCancel}
-        >
-          <X size={14} />
-        </button>
-      </span>
-    </>
-  )
-}
-
-/** One line under a row, in the error color. */
-const ErrorLine = ({ message }: { message: string }) => (
-  <tr className="network-error">
-    <td colSpan={4}>
-      <span className="field-error" role="alert">
-        {message}
-      </span>
-    </td>
+/** A form under its row, across every column. */
+const BelowRow = ({ children }: { children: ReactNode }) => (
+  <tr className="network-below">
+    <td colSpan={4}>{children}</td>
   </tr>
 )
-
-function NetworkRow({
-  network,
-  networks,
-  color,
-  count,
-  onChanged,
-}: {
-  network: Network
-  networks: readonly Network[]
-  color: string
-  count: number
-  onChanged: (message: string) => Promise<void>
-}) {
-  const [draft, setDraft] = useState<string>()
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
-
-  const stop = () => {
-    setDraft(undefined)
-    setError('')
-  }
-  const save = async () => {
-    if (draft === undefined || busy) return
-    const problem = validateNetworkName(draft, networks, network.id)
-    if (problem) return setError(problem)
-    setBusy(true)
-    try {
-      await updateNetwork(network.id, { name: draft })
-      await onChanged(`Renamed ${network.name} to ${draft.trim()}`)
-      stop()
-    } catch (e) {
-      setError(failure(e))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <>
-      <tr
-        className="network-row"
-        data-testid="network-row"
-        data-network-id={network.id}
-      >
-        <td className="col-dot">
-          <span
-            className="network-swatch"
-            data-testid="network-swatch"
-            style={{ background: color }}
-            aria-hidden
-          />
-        </td>
-        {draft !== undefined ? (
-          <td colSpan={3} className="network-editing">
-            <InlineField
-              label="Network name"
-              value={draft}
-              busy={busy}
-              invalid={!!error}
-              cancelLabel="Cancel rename"
-              onChange={(v) => {
-                setDraft(v)
-                setError('')
-              }}
-              onSave={() => void save()}
-              onCancel={stop}
-            />
-          </td>
-        ) : (
-          <>
-            <td className="col-label network-name">
-              <Name text={network.name} />
-            </td>
-            <td className="network-count">
-              {count} {count === 1 ? 'device' : 'devices'}
-            </td>
-            <td className="col-actions">
-              <button
-                className="row-action"
-                aria-label={`Rename ${network.name}`}
-                title={`Rename ${network.name}`}
-                onClick={() => setDraft(network.name)}
-              >
-                <Pencil size={13} />
-              </button>
-            </td>
-          </>
-        )}
-      </tr>
-      {error && <ErrorLine message={error} />}
-    </>
-  )
-}
-
-function AddRow({
-  networks,
-  nextColor,
-  onChanged,
-}: {
-  networks: readonly Network[]
-  /** The color the new network will take: the next one in the palette. */
-  nextColor: string
-  onChanged: (message: string) => Promise<void>
-}) {
-  const [name, setName] = useState<string>()
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
-
-  const stop = () => {
-    setName(undefined)
-    setError('')
-  }
-  const add = async () => {
-    if (name === undefined || busy) return
-    const problem = validateNetworkName(name, networks)
-    if (problem) return setError(problem)
-    setBusy(true)
-    try {
-      const created = await createNetwork(name)
-      await onChanged(`Added ${created.name}`)
-      stop()
-    } catch (e) {
-      setError(failure(e))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <>
-      <tr className="network-add-row" data-testid="network-add-row">
-        {name === undefined ? (
-          <td colSpan={4}>
-            <button className="network-add" onClick={() => setName('')}>
-              <Plus size={13} /> Add network
-            </button>
-          </td>
-        ) : (
-          <>
-            <td className="col-dot">
-              <span
-                className="network-swatch"
-                data-testid="network-swatch"
-                style={{ background: nextColor }}
-                aria-hidden
-              />
-            </td>
-            <td colSpan={3} className="network-editing">
-              <InlineField
-                label="New network name"
-                value={name}
-                busy={busy}
-                invalid={!!error}
-                cancelLabel="Cancel add"
-                onChange={(v) => {
-                  setName(v)
-                  setError('')
-                }}
-                onSave={() => void add()}
-                onCancel={stop}
-              />
-            </td>
-          </>
-        )}
-      </tr>
-      {error && <ErrorLine message={error} />}
-    </>
-  )
-}

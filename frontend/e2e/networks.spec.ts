@@ -4,9 +4,26 @@ import { createModel, modelInput } from './models-api'
 import { unique } from './plan-api'
 import { fitted, selectEquipment, settledViewport, viewport } from './helpers'
 
-// The test database is shared by every spec in a run and networks cannot be
-// deleted, so this spec uses unique names and puts Network A back.
-const PALETTE = ['rgb(47, 111, 219)', 'rgb(154, 79, 199)', 'rgb(194, 84, 45)']
+// The test database is shared by every spec in a run, so this spec uses unique
+// names, removes what it adds and puts Network A back.
+const DEFAULTS = [
+  '#2f6fdb',
+  '#288520',
+  '#c33e94',
+  '#7f5bdd',
+  '#017ab0',
+  '#a252b9',
+  '#67b4f4',
+  '#86bd52',
+  '#f38fb7',
+  '#c39def',
+  '#373ba7',
+  '#85204a',
+]
+const rgb = (hex: string) =>
+  `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`
+const firstUnused = (used: string[]) =>
+  DEFAULTS.find((c) => !used.includes(c)) ?? DEFAULTS[used.length % 12]
 
 const select = (page: Page) =>
   page.getByRole('combobox', { name: 'Show network' })
@@ -26,10 +43,12 @@ async function openDrawer(page: Page) {
 }
 
 test.afterEach(async ({ request }) => {
-  await request.patch('/api/networks/net-a', { data: { name: 'Network A' } })
+  await request.patch('/api/networks/net-a', {
+    data: { name: 'Network A', color: '#2f6fdb' },
+  })
 })
 
-test('NET-04 adding a network shows it in the selector, the drawer and the add box, in the third palette color', async ({
+test('NET-04 adding a network shows it in the selector, the drawer and the add box, in the next default colour', async ({
   page,
   request,
 }) => {
@@ -44,8 +63,14 @@ test('NET-04 adding a network shows it in the selector, the drawer and the add b
   await expect(select(page)).toHaveValue('net-a')
   await expect(drawer(page)).toContainText('Networks are shared by every view.')
   await expect(drawer(page)).toContainText(
-    'Colors follow the order networks were added, so renaming never changes one.',
+    'click a swatch to change its colour',
   )
+  await expect(drawer(page)).toContainText(
+    'A network can be removed only when nothing uses it, counting switches added in any open draft.',
+  )
+  const before0 = (await (await request.get('/api/topology')).json()).networks
+  const colours: string[] = before0.map((n: { color: string }) => n.color)
+  const nextHex = firstUnused(colours)
   const existing = await rows(page).count()
   expect(existing).toBeGreaterThanOrEqual(2)
   await expect(rows(page).nth(0)).toHaveText(/Network A.*5 devices/)
@@ -55,23 +80,18 @@ test('NET-04 adding a network shows it in the selector, the drawer and the add b
   ).map((n) => n.trim())
   const dot = (i: number) => rows(page).nth(i).getByTestId('network-swatch')
   for (let i = 0; i < existing; i++)
-    await expect(dot(i)).toHaveCSS('background-color', PALETTE[i % 6])
+    await expect(dot(i)).toHaveCSS('background-color', rgb(colours[i]))
 
   // A duplicate (ignoring case) is rejected on one line under the field; nothing is added.
   const addRow = drawer(page).getByTestId('network-add-row')
   await addRow.getByRole('button', { name: 'Add network' }).click()
-  const newField = drawer(page).getByLabel('New network name')
-  // The field shows the color the new network will get and lines up with the names.
+  const newField = drawer(page).getByLabel('Network name')
+  // The form shows the colour the new network will get.
   await expect(addRow.getByTestId('network-swatch')).toHaveCSS(
     'background-color',
-    PALETTE[existing % 6],
+    rgb(nextHex),
   )
-  const nameBox = await rows(page)
-    .first()
-    .locator('.network-name')
-    .boundingBox()
-  const fieldBox = await newField.boundingBox()
-  expect(Math.abs(fieldBox!.x - nameBox!.x)).toBeLessThan(1.5)
+  await expect(drawer(page)).toContainText('It starts with the next colour,')
   await newField.fill('network a')
   await newField.press('Enter')
   await expect(errorLine(page)).toContainText('already used by another network')
@@ -82,11 +102,10 @@ test('NET-04 adding a network shows it in the selector, the drawer and the add b
   await expect(rows(page)).toHaveCount(existing + 1)
   await expect(rows(page).nth(existing)).toContainText(name)
   await expect(rows(page).nth(existing)).toContainText('0 devices')
-  await expect(dot(existing)).toHaveCSS(
-    'background-color',
-    PALETTE[existing % 6],
-  )
-  await expect(drawer(page).getByLabel('New network name')).toHaveCount(0)
+  await expect(dot(existing)).toHaveCSS('background-color', rgb(nextHex))
+  // On the lane's two networks the next colour is Green.
+  if (existing === 2) expect(nextHex).toBe('#288520')
+  await expect(drawer(page).getByLabel('Network name')).toHaveCount(0)
   const created = (await (await request.get('/api/topology')).json()).networks
   expect(created.map((n: { name: string }) => n.name)).toEqual([...names, name])
 
@@ -166,7 +185,7 @@ test('NET-05 renaming Network A updates the selector, badges and inspector; its 
   await expect(panel).toContainText(renamed)
   await expect(rows(page).first().getByTestId('network-swatch')).toHaveCSS(
     'background-color',
-    PALETTE[0],
+    rgb('#2f6fdb'),
   )
   // The map did not refit or move.
   expect(await viewport(page)).toBe(before)
@@ -204,15 +223,128 @@ test('NET-06 renaming and adding work with the mouse alone (✓ and ✕)', async
   // ✕ cancels adding; ✓ adds.
   const addRow = drawer(page).getByTestId('network-add-row')
   await addRow.getByRole('button', { name: 'Add network' }).click()
-  await drawer(page).getByLabel('New network name').fill('Never added')
-  await drawer(page).getByRole('button', { name: 'Cancel add' }).click()
+  await drawer(page).getByLabel('Network name').fill('Never added')
+  await drawer(page).getByRole('button', { name: 'Cancel' }).click()
   await expect(rows(page)).toHaveCount(before)
   await expect(
     addRow.getByRole('button', { name: 'Add network' }),
   ).toBeVisible()
   await addRow.getByRole('button', { name: 'Add network' }).click()
-  await drawer(page).getByLabel('New network name').fill(added)
-  await drawer(page).getByRole('button', { name: 'Save name' }).click()
+  await drawer(page).getByLabel('Network name').fill(added)
+  await addRow.getByRole('button', { name: 'Add network' }).click()
   await expect(rows(page)).toHaveCount(before + 1)
   await expect(rows(page).last()).toContainText(added)
+})
+
+const picker = (page: Page) => drawer(page).getByTestId('network-picker')
+const swatchButton = (page: Page, name: string) =>
+  drawer(page).getByRole('button', { name: `Change the colour of ${name}` })
+const removeButton = (page: Page, name: string) =>
+  rows(page).filter({ hasText: name }).getByRole('button', { name: 'Remove…' })
+
+test('NET-07 a swatch opens the picker: presets, hex, warnings that never refuse, Use saves', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await fitted(page)
+  await openDrawer(page)
+  const swatch = rows(page).first().getByTestId('network-swatch')
+  await expect(swatchButton(page, 'Network A')).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  )
+  await swatchButton(page, 'Network A').click()
+  await expect(swatchButton(page, 'Network A')).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  )
+  await expect(picker(page)).toContainText('Colour of Network A')
+  await expect(picker(page).getByLabel('Hex colour')).toHaveValue('#2f6fdb')
+  await expect(picker(page).getByLabel('Pick any colour')).toBeVisible()
+  await expect(picker(page)).toContainText(
+    'Easy to tell apart from the other networks and the state colours, in light and in dark.',
+  )
+  await expect(picker(page)).toContainText('Numbers in white')
+  await expect(picker(page).getByRole('button', { name: /#/ })).toHaveCount(12)
+
+  // A preset fills the field.
+  await picker(page).getByRole('button', { name: 'Green #288520' }).click()
+  await expect(picker(page).getByLabel('Hex colour')).toHaveValue('#288520')
+
+  // An invalid colour says how to type one and cannot be used.
+  await picker(page).getByLabel('Hex colour').fill('#zzz')
+  await expect(picker(page)).toContainText(
+    'Type a colour as # and six hex digits, like #2f6fdb.',
+  )
+  await expect(
+    picker(page).getByRole('button', { name: 'Use this colour' }),
+  ).toBeDisabled()
+
+  // A route-like colour warns, and Use still works.
+  await picker(page).getByLabel('Hex colour').fill('#13907c')
+  await expect(picker(page).getByRole('status')).toContainText(
+    'Looks like the route colour',
+  )
+  await expect(picker(page).getByRole('status')).toContainText(
+    'You can still use it.',
+  )
+  await page.screenshot({ path: 'test-results/networks-picker.png' })
+  await picker(page).getByRole('button', { name: 'Use this colour' }).click()
+  await expect(picker(page)).toHaveCount(0)
+  await expect(swatch).toHaveCSS('background-color', rgb('#13907c'))
+
+  // Escape closes the picker without saving and focus returns to the swatch.
+  await swatchButton(page, 'Network A').click()
+  await picker(page).getByLabel('Hex colour').fill('#c33e94')
+  await page.keyboard.press('Escape')
+  await expect(picker(page)).toHaveCount(0)
+  await expect(swatchButton(page, 'Network A')).toBeFocused()
+  await expect(swatch).toHaveCSS('background-color', rgb('#13907c'))
+})
+
+test('NET-08 Remove… refuses a network that is used and removes one nothing uses', async ({
+  page,
+  request,
+}) => {
+  const name = `Unused ${Date.now()}`
+  const made = await request.post('/api/networks', { data: { name } })
+  expect(made.status()).toBe(201)
+  const id = (await made.json()).id as string
+  await page.goto('/')
+  await fitted(page)
+  await openDrawer(page)
+
+  // Used: the refusal names the count and says what to do; OK closes it.
+  const usage = await (await request.get('/api/networks/net-a/usage')).json()
+  expect(usage.installed).toBeGreaterThan(0)
+  await removeButton(page, 'Network A').click()
+  const refusal = drawer(page).getByRole('alert')
+  await expect(refusal).toContainText(
+    `Network A can't be removed. Used by ${usage.installed} switch`,
+  )
+  await expect(refusal).toContainText(
+    'Remove those switches in a plan, or remove them from the drafts, first.',
+  )
+  await page.screenshot({ path: 'test-results/networks-refusal.png' })
+  await refusal.getByRole('button', { name: 'OK' }).click()
+  await expect(refusal).toHaveCount(0)
+  await expect(removeButton(page, 'Network A')).toBeFocused()
+
+  // Unused: confirm, then it is gone from the drawer, the selector and the server.
+  await removeButton(page, name).click()
+  await expect(drawer(page)).toContainText(
+    `Remove ${name}? Nothing uses it, in Installed or in any draft.`,
+  )
+  await page.screenshot({ path: 'test-results/networks-remove.png' })
+  // One open form at a time: opening a picker closes the confirm.
+  await swatchButton(page, name).click()
+  await expect(drawer(page)).not.toContainText('Nothing uses it')
+  await removeButton(page, name).click()
+  await drawer(page)
+    .getByRole('button', { name: 'Remove', exact: true })
+    .click()
+  await expect(rows(page).filter({ hasText: name })).toHaveCount(0)
+  await expect(select(page).locator('option')).not.toContainText([name])
+  const left = (await (await request.get('/api/topology')).json()).networks
+  expect(left.map((n: { id: string }) => n.id)).not.toContain(id)
 })

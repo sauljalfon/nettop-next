@@ -1,3 +1,4 @@
+import { piecesText, type TextPiece } from '../../shared/textPieces'
 import type { Network, NetworkUsage, Snapshot } from '../../shared/types'
 
 /** The selector entry that opens the drawer; it can never be a network ID. */
@@ -39,10 +40,16 @@ export function validateNetworkName(
 const switches = (n: number) => (n === 1 ? '1 switch' : `${n} switches`)
 
 /** What uses a network, worded as the server's refusal (after "is used by "). */
-export function usageText(usage: NetworkUsage): string {
-  const parts: string[] = []
-  if (usage.installed > 0) parts.push(switches(usage.installed))
+export function usagePieces(usage: NetworkUsage): TextPiece[] {
+  const parts: TextPiece[][] = []
+  if (usage.installed > 0) parts.push([{ text: switches(usage.installed) }])
   for (const d of usage.drafts)
-    parts.push(`${switches(d.switches)} in the draft ${d.name}`)
-  return parts.join(' and by ')
+    parts.push([
+      { text: `${switches(d.switches)} in the draft ` },
+      { name: d.name },
+    ])
+  return parts.flatMap((p, i) => (i > 0 ? [{ text: ' and by ' }, ...p] : p))
 }
+
+/** The same as one string, for messages that cannot hold pieces. */
+export const usageText = (usage: NetworkUsage) => piecesText(usagePieces(usage))

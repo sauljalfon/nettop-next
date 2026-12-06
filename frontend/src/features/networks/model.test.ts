@@ -3,6 +3,7 @@ import { acceptanceSnapshot } from '../map/acceptanceFixture'
 import {
   activeDeviceCounts,
   MANAGE_NETWORKS,
+  usagePieces,
   usageText,
   validateNetworkName,
 } from './model'
@@ -64,6 +65,22 @@ describe('NET-03 name validation mirrors the server rules', () => {
     expect(validateNetworkName('Network B', networks, 'a')).toBe(
       '“Network B” is already used by another network.',
     )
+  })
+})
+
+describe('C1 usagePieces', () => {
+  it('keeps each draft name as its own piece, never joined', () => {
+    expect(
+      usagePieces({
+        installed: 2,
+        drafts: [{ planId: 'p', name: 'הרחבה 3', switches: 1 }],
+      }),
+    ).toEqual([
+      { text: '2 switches' },
+      { text: ' and by ' },
+      { text: '1 switch in the draft ' },
+      { name: 'הרחבה 3' },
+    ])
   })
 })
 
