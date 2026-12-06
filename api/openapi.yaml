@@ -571,6 +571,11 @@ paths:
           name: entityId
           required: true
           schema: {type: string}
+        - in: query
+          name: withPorts
+          required: false
+          description: "Only with entityKind=equipment (any other kind is 400): the list also holds the fixes of that equipment's endpoints (entityKind endpoint), in the same newest-first order."
+          schema: {type: boolean, default: false}
       responses:
         '200':
           description: Newest first; empty when the object has none

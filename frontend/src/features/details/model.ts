@@ -282,7 +282,10 @@ export function planEditCommand(
 export const hasChanges = (fix: DirectFix) =>
   fix.name !== undefined || fix.details !== undefined
 
-export function fixLine(e: ChangeLogEntry) {
+export function fixLine(
+  e: ChangeLogEntry,
+  portLabels: ReadonlyMap<string, string> = new Map(),
+) {
   const value = (v: string) =>
     !v ? '(empty)' : e.field === 'itemType' ? typeLabel(v) : v
   return {
@@ -291,8 +294,54 @@ export function fixLine(e: ChangeLogEntry) {
     field: FIELD_LABELS[e.field] ?? e.field,
     from: value(e.oldValue),
     to: value(e.newValue),
+    ...(e.entityKind === 'endpoint'
+      ? { port: portLabels.get(e.entityId) ?? e.entityId }
+      : {}),
     ...(e.note ? { note: e.note } : {}),
   }
+}
+
+export type FixLine = ReturnType<typeof fixLine>
+
+/** A History row: one fix, or the port fixes of one moment folded together. */
+export type HistoryItem =
+  | { kind: 'fix'; line: FixLine }
+  | { kind: 'ports'; at: string; lines: FixLine[] }
+
+/** More port lines than this from one moment fold into one row. */
+export const PORT_FOLD_OVER = 10
+
+/**
+ * The fixes in order (newest first), with the port fixes of one moment folded
+ * when there are more than ten. Set model writes all its fixes in one
+ * transaction, so they share one `at`; that is the moment.
+ */
+export function historyItems(
+  entries: ChangeLogEntry[],
+  portLabels: ReadonlyMap<string, string>,
+): HistoryItem[] {
+  const lines = entries.map((e) => ({ e, line: fixLine(e, portLabels) }))
+  const perMoment = new Map<string, number>()
+  for (const { e } of lines)
+    if (e.entityKind === 'endpoint')
+      perMoment.set(e.at, (perMoment.get(e.at) ?? 0) + 1)
+  const out: HistoryItem[] = []
+  const folds = new Map<string, Extract<HistoryItem, { kind: 'ports' }>>()
+  for (const { e, line } of lines) {
+    if (
+      e.entityKind === 'endpoint' &&
+      (perMoment.get(e.at) ?? 0) > PORT_FOLD_OVER
+    ) {
+      let group = folds.get(e.at)
+      if (!group) {
+        group = { kind: 'ports', at: e.at, lines: [] }
+        folds.set(e.at, group)
+        out.push(group)
+      }
+      group.lines.push(line)
+    } else out.push({ kind: 'fix', line })
+  }
+  return out
 }
 
 export function recordedLine(p: Plan) {

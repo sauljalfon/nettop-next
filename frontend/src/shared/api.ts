@@ -293,13 +293,16 @@ export const fixInstalledMany = (fixes: DirectFixItem[], note?: string) =>
       ...(note === undefined ? {} : { note }),
     }),
   )
-/** An object's direct fixes, newest first. */
+/** An object's direct fixes, newest first; `withPorts` (equipment only) adds its ports' fixes. */
 export const getChangeLog = (
   kind: ChangeLogKind,
   id: string,
   signal?: AbortSignal,
+  options: { withPorts?: boolean } = {},
 ) =>
   request<ChangeLogEntry[]>(
-    `/change-log?entityKind=${kind}&entityId=${encodeURIComponent(id)}`,
+    `/change-log?entityKind=${kind}&entityId=${encodeURIComponent(id)}${
+      options.withPorts ? '&withPorts=true' : ''
+    }`,
     { signal },
   )

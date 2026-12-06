@@ -66,7 +66,7 @@ type Repository interface {
 	Fix(ctx context.Context, f fixes.Fix) ([]fixes.Entry, error)
 	// FixMany applies up to 500 fixes in one transaction, all or nothing.
 	FixMany(ctx context.Context, list []fixes.Fix, note string) ([]fixes.Entry, error)
-	ChangeLog(ctx context.Context, entityKind, entityID string) ([]fixes.Entry, error)
+	ChangeLog(ctx context.Context, entityKind, entityID string, withPorts bool) ([]fixes.Entry, error)
 }
 
 // maxFixes is the most fixes one POST /api/installed/fixes applies.
@@ -614,7 +614,20 @@ func New(repo Repository, environment string) http.Handler {
 			problem(w, 400, "entityKind and entityId are required")
 			return
 		}
-		entries, err := repo.ChangeLog(r.Context(), kind, id)
+		withPorts := false
+		switch r.URL.Query().Get("withPorts") {
+		case "", "false":
+		case "true":
+			withPorts = true
+		default:
+			problem(w, 400, "withPorts must be true or false")
+			return
+		}
+		if withPorts && kind != "equipment" {
+			problem(w, 400, "withPorts applies to equipment only")
+			return
+		}
+		entries, err := repo.ChangeLog(r.Context(), kind, id, withPorts)
 		if err != nil {
 			repositoryError(w, err)
 			return

@@ -1115,7 +1115,11 @@ function Workspace({
                   }
                 />
               </p>
-              <HistoryTab key={dock.historyFor} equipmentId={dock.historyFor} />
+              <HistoryTab
+                key={dock.historyFor}
+                equipmentId={dock.historyFor}
+                endpoints={installed.endpoints}
+              />
             </>
           )}
         </DockBody>

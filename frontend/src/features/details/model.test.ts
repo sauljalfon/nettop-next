@@ -10,6 +10,7 @@ import {
   PORT_FIELDS,
   canRenamePort,
   changedFix,
+  historyItems,
   editMode,
   equipmentFields,
   planEditCommand,
@@ -353,5 +354,65 @@ describe('RI-10 a rack item’s type is a detail', () => {
         newValue: 'Fan tray',
       }),
     ).toMatchObject({ field: 'What it is', from: '(empty)', to: 'Fan tray' })
+  })
+})
+
+describe('M5d Model-1 port lines in History', () => {
+  const port = (
+    id: number,
+    at: string,
+    entityId = 'sw:p3',
+  ): ChangeLogEntry => ({
+    id,
+    at,
+    entityKind: 'endpoint',
+    entityId,
+    field: 'speed',
+    oldValue: '1G',
+    newValue: '10G',
+  })
+
+  it('a port fix names the port from the snapshot, apart from the words', () => {
+    const ports = new Map([['sw:p3', 'Gi1/0/3']])
+    expect(fixLine(port(1, 'a'), ports)).toMatchObject({
+      port: 'Gi1/0/3',
+      field: 'Speed',
+      from: '1G',
+      to: '10G',
+    })
+  })
+
+  it('a port that is gone shows its ID; equipment lines have no port', () => {
+    expect(fixLine(port(1, 'a'), new Map()).port).toBe('sw:p3')
+    expect(
+      fixLine({ ...port(1, 'a'), entityKind: 'equipment' }, new Map()),
+    ).not.toHaveProperty('port')
+  })
+
+  it('more than 10 port lines from one moment fold into one group; 10 or fewer stay', () => {
+    const at = '2026-12-06T10:00:00Z'
+    const many = Array.from({ length: 11 }, (_, i) =>
+      port(100 - i, at, `sw:p${i}`),
+    )
+    const eq: ChangeLogEntry = {
+      ...port(200, at),
+      entityKind: 'equipment',
+      entityId: 'sw',
+      field: 'model',
+    }
+    const items = historyItems([eq, ...many], new Map())
+    expect(items.map((i) => i.kind)).toEqual(['fix', 'ports'])
+    const group = items[1]
+    expect(group.kind === 'ports' && group.lines).toHaveLength(11)
+    const few = historyItems(many.slice(0, 10), new Map())
+    expect(few.every((i) => i.kind === 'fix')).toBe(true)
+    // two moments of 6 are not folded together
+    const two = [
+      ...many.slice(0, 6),
+      ...many.slice(6, 11).map((e) => ({ ...e, at: 'later' })),
+    ]
+    expect(historyItems(two, new Map()).every((i) => i.kind === 'fix')).toBe(
+      true,
+    )
   })
 })

@@ -41,7 +41,7 @@ func TestFixManyWritesEveryFixAndItsLogRowsWithTheNote(t *testing.T) {
 	if e := installedEquipment(t, s, "agg-08"); e.Manufacturer != "Cisco" {
 		t.Fatalf("agg-08 = %+v", e)
 	}
-	log, err := s.ChangeLog(ctx, fixes.Equipment, "agg-03")
+	log, err := s.ChangeLog(ctx, fixes.Equipment, "agg-03", false)
 	if err != nil || len(log) != 3 {
 		t.Fatalf("log = %+v, err = %v", log, err)
 	}

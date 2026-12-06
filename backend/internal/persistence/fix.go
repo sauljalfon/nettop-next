@@ -126,10 +126,15 @@ func writeFixed(ctx context.Context, tx pgx.Tx, next topology.Snapshot, f fixes.
 	return err
 }
 
-// ChangeLog lists the direct fixes of one object, newest first.
-func (s *Store) ChangeLog(ctx context.Context, entityKind, entityID string) ([]fixes.Entry, error) {
-	rows, err := s.pool.Query(ctx, `SELECT id, at, entity_kind, entity_id, field, COALESCE(old_value,''), COALESCE(new_value,''), COALESCE(note,'')
-		FROM change_log WHERE entity_kind=$1 AND entity_id=$2 ORDER BY at DESC, id DESC`, entityKind, entityID)
+// ChangeLog lists the direct fixes of one object, newest first. With ports,
+// an equipment's list also holds the fixes of its endpoints.
+func (s *Store) ChangeLog(ctx context.Context, entityKind, entityID string, withPorts bool) ([]fixes.Entry, error) {
+	query := `SELECT id, at, entity_kind, entity_id, field, COALESCE(old_value,''), COALESCE(new_value,''), COALESCE(note,'')
+		FROM change_log WHERE (entity_kind=$1 AND entity_id=$2)`
+	if withPorts {
+		query += ` OR (entity_kind='endpoint' AND entity_id IN (SELECT id FROM endpoints WHERE equipment_id=$2))`
+	}
+	rows, err := s.pool.Query(ctx, query+` ORDER BY at DESC, id DESC`, entityKind, entityID)
 	if err != nil {
 		return nil, err
 	}

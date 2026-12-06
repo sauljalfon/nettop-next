@@ -60,7 +60,7 @@ func TestFX01RenameWritesOneLogRowAndKeepsRevisionAndDrafts(t *testing.T) {
 	if err != nil || again == nil || len(again) != 0 {
 		t.Fatalf("again = %v, err = %v", again, err)
 	}
-	log, err := s.ChangeLog(ctx, fixes.Equipment, "agg-03")
+	log, err := s.ChangeLog(ctx, fixes.Equipment, "agg-03", false)
 	if err != nil || len(log) != 1 {
 		t.Fatalf("log = %+v, err = %v", log, err)
 	}
@@ -79,14 +79,14 @@ func TestFX03ChangeLogListsNewestFirst(t *testing.T) {
 	if _, err := s.Fix(ctx, fixes.Fix{Kind: fixes.Equipment, ID: "agg-08", Name: ptr("AGG-08B")}); err != nil {
 		t.Fatal(err)
 	}
-	log, err := s.ChangeLog(ctx, fixes.Equipment, "agg-03")
+	log, err := s.ChangeLog(ctx, fixes.Equipment, "agg-03", false)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(log) != 2 || log[0].Field != "model" || log[1].Field != "manufacturer" {
 		t.Fatalf("log = %+v", log)
 	}
-	none, err := s.ChangeLog(ctx, fixes.Rack, "rack-a03")
+	none, err := s.ChangeLog(ctx, fixes.Rack, "rack-a03", false)
 	if err != nil || none == nil || len(none) != 0 {
 		t.Fatalf("none = %v, err = %v", none, err)
 	}
@@ -176,8 +176,46 @@ func TestRI04RackItemFixWritesChangeLog(t *testing.T) {
 	if got := installedRevision(t, s); got != revision {
 		t.Fatalf("revision changed: %s -> %s", revision, got)
 	}
-	log, err := s.ChangeLog(ctx, fixes.Equipment, "ri")
+	log, err := s.ChangeLog(ctx, fixes.Equipment, "ri", false)
 	if err != nil || len(log) != 6 {
 		t.Fatalf("log = %+v, err = %v", log, err)
+	}
+}
+
+// M5d Task 2: with ports, an equipment's log also lists its endpoints' fixes, newest first.
+func TestChangeLogWithPortsListsTheEquipmentsEndpointsToo(t *testing.T) {
+	s, _ := seeded(t)
+	ctx := context.Background()
+	ports := []string{}
+	for _, e := range acceptance.Installed().Endpoints {
+		if e.EquipmentID == "edge-17" {
+			ports = append(ports, e.ID)
+		}
+	}
+	if len(ports) < 2 {
+		t.Fatalf("ports = %v", ports)
+	}
+	if _, err := s.Fix(ctx, fixes.Fix{Kind: fixes.Equipment, ID: "edge-17", Details: topology.Details{SerialNumber: ptr("SN-1")}}); err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range ports[:2] {
+		if _, err := s.Fix(ctx, fixes.Fix{Kind: fixes.Endpoint, ID: p, Details: topology.Details{Speed: ptr("10G")}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// another equipment's port must not appear
+	if _, err := s.Fix(ctx, fixes.Fix{Kind: fixes.Endpoint, ID: "agg-03:p1", Details: topology.Details{Speed: ptr("1G")}}); err != nil {
+		t.Logf("other port fix skipped: %v", err)
+	}
+	with, err := s.ChangeLog(ctx, fixes.Equipment, "edge-17", true)
+	if err != nil || len(with) != 3 {
+		t.Fatalf("with = %+v, err = %v", with, err)
+	}
+	if with[0].EntityKind != fixes.Endpoint || with[0].EntityID != ports[1] || with[1].EntityID != ports[0] || with[2].EntityKind != fixes.Equipment {
+		t.Fatalf("order = %+v", with)
+	}
+	without, err := s.ChangeLog(ctx, fixes.Equipment, "edge-17", false)
+	if err != nil || len(without) != 1 {
+		t.Fatalf("without = %+v, err = %v", without, err)
 	}
 }

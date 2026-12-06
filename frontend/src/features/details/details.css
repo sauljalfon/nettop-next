@@ -86,3 +86,6 @@
 .details-values dd {
   font-size: inherit;
 }
+.history-fold summary {
+  cursor: pointer;
+}

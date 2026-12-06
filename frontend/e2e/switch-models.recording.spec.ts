@@ -111,6 +111,16 @@ test('D51-02 Set model on a 52-port switch: What changes, Apply, the face is two
     `Set model ${model.name}`,
   )
 
+  // Its port fixes are in the same list, folded under one row that opens.
+  const fold = page.getByTestId('history-fixes').locator('.history-fold')
+  await expect(fold).toHaveCount(1)
+  await expect(fold).toContainText(/\d+ port fixes/)
+  await expect(fold.locator('details')).not.toHaveAttribute('open', '')
+  await expect(fold.locator('li').first()).toBeHidden()
+  await fold.locator('summary').click()
+  await expect(fold.locator('li').first()).toBeVisible()
+  await expect(fold).toContainText('Port Gi1/0/3')
+
   const after = await installedPorts(request, ids[name])
   expect(after[0].speed).toBe('100M') // typed by hand, kept
   expect(after[1].label).toBe('Gi0/2') // renamed by hand, kept

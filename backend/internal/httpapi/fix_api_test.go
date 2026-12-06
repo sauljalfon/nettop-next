@@ -95,3 +95,11 @@ func TestRI06FixRackItemTypeOverHTTP(t *testing.T) {
 	call("PATCH", "/api/installed/equipment/ri", `{"details":{"itemType":"ups"}}`, 422)
 	call("PATCH", "/api/installed/equipment/agg-03", `{"details":{"itemType":"ups"}}`, 422)
 }
+
+// M5d Task 2: withPorts belongs to equipment only.
+func TestChangeLogWithPortsOnAnotherKindIs400(t *testing.T) {
+	call := newCaller(t, handlerFor(t, acceptance.Installed()))
+	call("GET", "/api/change-log?entityKind=rack&entityId=rack-a03&withPorts=true", "", 400)
+	call("GET", "/api/change-log?entityKind=equipment&entityId=edge-17&withPorts=true", "", 200)
+	call("GET", "/api/change-log?entityKind=equipment&entityId=edge-17&withPorts=maybe", "", 400)
+}

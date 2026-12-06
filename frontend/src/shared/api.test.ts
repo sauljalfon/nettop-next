@@ -453,6 +453,17 @@ it('FX client: history asks for one object by kind and ID', async () => {
   )
 })
 
+it('M5d client: history can ask for an equipment with its ports', async () => {
+  const fetchMock = vi
+    .fn()
+    .mockResolvedValue({ ok: true, json: async () => [] })
+  vi.stubGlobal('fetch', fetchMock)
+  await getChangeLog('equipment', 'sw 1', undefined, { withPorts: true })
+  expect(fetchMock.mock.calls[0][0]).toBe(
+    '/api/change-log?entityKind=equipment&entityId=sw%201&withPorts=true',
+  )
+})
+
 it('D51 client: lists, creates, updates and deletes switch models', async () => {
   const fetchMock = vi.fn().mockResolvedValue({
     ok: true,
