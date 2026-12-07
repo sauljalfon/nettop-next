@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from './fixtures'
+import { tokenColor } from './tokens'
 import {
   expectNear,
   expectNearPlace,
@@ -65,7 +66,10 @@ test('PB-04 the HDF is one steel chassis: letters above, row numbers at the left
     'hdf-01',
   )
   const plate = page.locator('.faceplate[data-kind="hdf"]')
-  await expect(plate).toHaveCSS('background-color', 'rgb(31, 39, 49)')
+  await expect(plate).toHaveCSS(
+    'background-color',
+    await tokenColor(page, '--steel-1'),
+  )
   const first = page.locator('[data-testid="face-block"][data-block="1A"]')
   const firstBox = (await first.boundingBox())!
   const a = (await page.locator('.hdf-col', { hasText: 'A' }).boundingBox())!
@@ -77,10 +81,16 @@ test('PB-04 the HDF is one steel chassis: letters above, row numbers at the left
   expect(row1.x + row1.width).toBeLessThanOrEqual(firstBox.x + 1) // row numbers at the left
   await expect(page.locator('.hdf-col')).toHaveText(['A', 'B', 'C', 'D'])
   // A recessed module: darker than the chassis, and a teal border where the route is.
-  await expect(first).toHaveCSS('background-color', 'rgb(42, 52, 64)')
+  await expect(first).toHaveCSS(
+    'background-color',
+    await tokenColor(page, '--steel-2'),
+  )
   const route = page.locator('[data-testid="face-block"][data-block="3C"]')
   await expect(route).toHaveAttribute('data-on-route', 'true')
-  await expect(route).toHaveCSS('border-top-color', 'rgb(11, 130, 114)')
+  await expect(route).toHaveCSS(
+    'border-top-color',
+    await tokenColor(page, '--route'),
+  )
   await expect(first).toHaveAttribute('data-on-route', 'false')
   // Six jack-shaped positions in 3 × 2, with the link dot on cabled ones.
   const [p1, p2, p3, p4] = await Promise.all(
@@ -109,11 +119,11 @@ test('PB-04 the HDF is one steel chassis: letters above, row numbers at the left
   ) // Network B
   await expect(endpoint(page, 'hdf-01:sp-3C:5:f')).toHaveCSS(
     'background-color',
-    'rgb(11, 130, 114)',
+    await tokenColor(page, '--route-jack'),
   ) // route
   await expect(endpoint(page, 'hdf-01:sp-3C:4:f')).toHaveCSS(
     'background-color',
-    'rgb(255, 255, 255)',
+    await tokenColor(page, '--socket'),
   )
   await endpoint(page, 'hdf-01:sp-3C:5:f').click()
   await expect(endpoint(page, 'hdf-01:sp-3C:5:f')).toHaveAttribute(
@@ -122,7 +132,9 @@ test('PB-04 the HDF is one steel chassis: letters above, row numbers at the left
   )
   await expect(endpoint(page, 'hdf-01:sp-3C:5:f')).toHaveCSS(
     'box-shadow',
-    /rgb\(255, 255, 255\)/,
+    new RegExp(
+      (await tokenColor(page, '--focus-on-steel')).replace(/[()]/g, '\\$&'),
+    ),
   )
   // Front / Rear and the accessible names are as before.
   await side(page).getByRole('button', { name: 'Rear' }).click()

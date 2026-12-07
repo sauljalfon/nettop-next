@@ -53,22 +53,22 @@ export const STATE_COLORS: readonly {
   hex: string
   theme: 'light' | 'dark' | 'both'
 }[] = [
-  { name: 'route', hex: '#0b8272', theme: 'light' },
-  { name: 'route', hex: '#2fb39b', theme: 'dark' },
-  { name: 'route (on a jack)', hex: '#0b8272', theme: 'both' },
-  { name: 'highlight', hex: '#d99a0b', theme: 'light' },
-  { name: 'highlight', hex: '#e0a526', theme: 'dark' },
-  { name: 'proposed', hex: '#8a6100', theme: 'light' },
-  { name: 'proposed', hex: '#e6bd55', theme: 'dark' },
-  { name: 'danger', hex: '#b4361f', theme: 'light' },
-  { name: 'danger', hex: '#ff7a59', theme: 'dark' },
-  { name: 'success', hex: '#276f3c', theme: 'light' },
-  { name: 'success', hex: '#9ee6a8', theme: 'dark' },
+  { name: 'route', hex: '#16834a', theme: 'light' },
+  { name: 'route', hex: '#3ddc84', theme: 'dark' },
+  { name: 'route (on a jack)', hex: '#1e8750', theme: 'both' },
+  { name: 'warn', hex: '#b8430c', theme: 'light' },
+  { name: 'warn', hex: '#ff8a3d', theme: 'dark' },
+  { name: 'proposed', hex: '#8f5600', theme: 'light' },
+  { name: 'proposed', hex: '#f0b429', theme: 'dark' },
+  { name: 'danger', hex: '#b8312a', theme: 'light' },
+  { name: 'danger', hex: '#ff5a4f', theme: 'dark' },
+  { name: 'success', hex: '#127a43', theme: 'light' },
+  { name: 'success', hex: '#3ddc84', theme: 'dark' },
   { name: 'unresolved', hex: '#9bacc0', theme: 'both' },
-  { name: 'free socket', hex: '#ffffff', theme: 'light' },
-  { name: 'free socket', hex: '#c9d1d9', theme: 'dark' },
-  { name: 'ink', hex: '#1c2b3a', theme: 'light' },
-  { name: 'ink', hex: '#e7ecf1', theme: 'dark' },
+  { name: 'free socket', hex: '#686d73', theme: 'light' },
+  { name: 'free socket', hex: '#262b31', theme: 'dark' },
+  { name: 'ink', hex: '#17191c', theme: 'light' },
+  { name: 'ink', hex: '#dce3e8', theme: 'dark' },
 ]
 
 const STEEL_1 = '#1f2731'

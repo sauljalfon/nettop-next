@@ -195,8 +195,8 @@
   display: grid;
   gap: var(--s-3);
   padding: var(--s-4) var(--s-4);
-  background: var(--highlight-soft);
-  border: 1px solid var(--highlight-edge);
+  background: var(--warn-soft);
+  border: 1px solid var(--warn-edge);
   border-radius: var(--r-xl);
   font-size: var(--t-sm);
 }
@@ -259,7 +259,7 @@
   color: var(--text-muted);
 }
 .set-model .changes .sec.kept {
-  background: var(--highlight-soft);
+  background: var(--warn-soft);
 }
 .set-model-skipped {
   padding: var(--s-3) var(--s-4);

@@ -10,70 +10,75 @@ const ALLOWLIST: string[] = []
 const SRC = join(process.cwd(), 'src')
 const THEME = 'src/shared/theme.css'
 
-// The demo's light token sheet (A2 task 2), plus fonts, type scale, radii and control heights.
+// The light token sheet (A2 task 2; D55 daylight values), plus fonts, type scale, radii and control heights.
 const TOKENS: Record<string, string> = {
-  '--g1': '#f9fbfc',
-  '--g2': '#f4f7f9',
-  '--g3': '#eff2f4',
-  '--g4': '#e7eaef',
-  '--g5': '#dee3e8',
-  '--g6': '#d1d7dd',
-  '--g7': '#bdc5cd',
-  '--g8': '#a7afb9',
-  '--g9': '#87919c',
-  '--g10': '#6c7782',
-  '--g11': '#57626f',
-  '--g12': '#1c2b3a',
-  '--surface': '#ffffff',
-  '--surface-selected': '#e8eef5',
-  '--ink-hover': '#2b3d50',
-  '--ink-pressed': '#13202c',
-  '--steel-0': '#11171e',
-  '--steel-1': '#1f2731',
-  '--steel-2': '#2a3440',
-  '--steel-3': '#36414d',
-  '--steel-4': '#4b5765',
-  '--steel-5': '#7d8a98',
-  '--steel-6': '#8d9aa8',
-  '--steel-7': '#a8b4c0',
-  '--steel-8': '#c3ccd6',
-  '--steel-hi': '#e9edf1',
-  '--hw-well': '#ffffff',
-  '--hw-rim': '#36414d',
-  '--tape': '#fbfbf8',
-  '--tape-ink': '#15202b',
-  '--socket': '#ffffff',
-  '--socket-ink': '#2a3440',
-  '--route': '#0b8272',
-  '--route-text': '#0b7666',
-  '--route-soft': '#e2f3f0',
-  '--route-jack': '#0b8272',
-  '--highlight': '#d99a0b',
-  '--highlight-edge': '#c98701',
-  '--highlight-soft': '#fdf3dc',
-  '--warn-text': '#7a5200',
-  '--halo-on-steel': '#f2b134',
-  '--danger': '#b4361f',
-  '--danger-solid': '#b4361f',
-  '--danger-hover': '#9e2f1b',
-  '--danger-soft': '#fbeae6',
-  '--proposed': '#8a6100',
-  '--proposed-soft': '#fff6dd',
+  '--g1': '#ebecee',
+  '--g2': '#e7e8ea',
+  '--g3': '#e4e5e7',
+  '--g4': '#dcdee1',
+  '--g5': '#d5d8db',
+  '--g6': '#cfd2d6',
+  '--g7': '#9a9fa6',
+  '--g8': '#868b92',
+  '--g9': '#72777e',
+  '--g10': '#5d6269',
+  '--g11': '#41454b',
+  '--g12': '#17191c',
+  '--surface': '#f3f3f4',
+  '--surface-selected': '#dfe3e9',
+  '--ink-hover': '#2a2e33',
+  '--ink-pressed': '#0b0c0d',
+  '--steel-0': '#9aa0a7',
+  '--steel-1': '#c9ccd1',
+  '--steel-2': '#dadde1',
+  '--steel-3': '#b9bdc3',
+  '--steel-4': '#a7acb3',
+  '--steel-5': '#8e949c',
+  '--steel-6': '#50555c',
+  '--steel-7': '#3a3e44',
+  '--steel-8': '#25282c',
+  '--steel-hi': '#f3f3f4',
+  '--hw-well': '#dadde1',
+  '--hw-rim': '#767a7f',
+  '--tape': '#f3f3f4',
+  '--tape-ink': '#17191c',
+  '--socket': '#686d73',
+  '--socket-ink': '#f3f3f4',
+  '--route': '#16834a',
+  '--route-text': '#137443',
+  '--route-soft': '#dcefe3',
+  '--route-jack': '#1e8750',
+  '--link-light': '#4bf09a',
+  '--link-ring': '#17191c',
+  '--socket-rim': '#686d73',
+  '--fault-light': '#b8312a',
+  '--warn': '#b8430c',
+  '--warn-edge': '#b8430c',
+  '--warn-soft': '#f8e1d4',
+  '--warn-text': '#8f3209',
+  '--select-on-steel': '#17191c',
+  '--danger': '#b8312a',
+  '--danger-solid': '#b8312a',
+  '--danger-hover': '#a22b25',
+  '--danger-soft': '#f3dcda',
+  '--proposed': '#8f5600',
+  '--proposed-soft': '#f9efd8',
   '--on-proposed': '#ffffff',
-  '--proposed-on-steel': '#e3b84d',
-  '--proposed-steel-bg': '#3d3a2e',
-  '--plan-band': '#fcf4de',
-  '--plan-edge': '#ead6a0',
-  '--success': '#276f3c',
-  '--success-soft': '#e6f4ea',
+  '--proposed-on-steel': '#8f5600',
+  '--proposed-steel-bg': '#f5e7cc',
+  '--plan-band': '#f5e7cc',
+  '--plan-edge': '#c17e00',
+  '--success': '#127a43',
+  '--success-soft': '#e3f2e8',
   '--unresolved': '#9bacc0',
-  '--focus-on-steel': '#ffffff',
+  '--focus-ring': '#1c5fc4',
+  '--focus-on-steel': '#1c5fc4',
   '--on-fill': '#ffffff',
-  '--mixed-networks': '#7d8a9e',
-  '--shadow-1': '0 1px 2px #1c2b3a14',
-  '--shadow-2': '0 4px 12px -2px #1c2b3a29',
-  '--shadow-3': '0 16px 40px -12px #1c2b3a47',
-  '--scrim': '#1c2b3a66',
+  '--mixed-networks': '#788498',
+  '--shadow-1': '0 1px 2px #17191c14',
+  '--shadow-2': '0 4px 12px -2px #17191c29',
+  '--shadow-3': '0 16px 40px -12px #17191c47',
+  '--scrim': '#17191c66',
   '--dots': 'var(--g6)',
   '--surface-page': 'var(--g3)',
   '--surface-sunk': 'var(--g1)',
@@ -88,7 +93,7 @@ const TOKENS: Record<string, string> = {
   '--text-faint': 'var(--g10)',
   '--text-disabled': 'var(--g8)',
   '--on-ink': 'var(--surface)',
-  '--focus': 'var(--g12)',
+  '--focus': 'var(--focus-ring)',
   '--sans':
     '"IBM Plex Sans", "IBM Plex Sans Hebrew", "Segoe UI", Arial, sans-serif',
   '--mono': '"IBM Plex Mono", Consolas, ui-monospace, monospace',
@@ -298,26 +303,28 @@ describe('the dark theme (A2 task 3)', () => {
     expect(blockBody(css, DARK)).toMatch(/color-scheme:\s*dark;/)
   })
 
-  it('takes the demo dark values', () => {
+  it('takes the graphite values of direction C', () => {
     const want: Record<string, string> = {
-      '--g1': '#151a20',
-      '--g3': '#0e1216',
-      '--g12': '#e7ecf1',
-      '--surface': '#181e25',
-      '--surface-selected': '#22324a',
-      '--steel-0': '#090c10',
-      '--hw-well': '#0a0d11',
-      '--hw-rim': '#64717f',
-      '--tape': '#e6e8e2',
-      '--socket': '#c9d1d9',
-      '--route': '#2fb39b',
-      '--route-text': '#5fd0bb',
-      '--route-jack': '#0b8272',
-      '--danger': '#ff7a59',
-      '--danger-solid': '#c8432b',
-      '--warn-text': '#f2c766',
-      '--success': '#9ee6a8',
-      '--plan-band': '#26220f',
+      '--g1': '#20242a',
+      '--g3': '#0f1114',
+      '--g12': '#dce3e8',
+      '--surface': '#181b1f',
+      '--steel-1': '#08090b',
+      '--hw-well': '#0a0c0e',
+      '--tape': '#121417',
+      '--route': '#3ddc84',
+      '--route-jack': '#1e8750',
+      '--danger': '#ff5a4f',
+      '--warn': '#ff8a3d',
+      '--warn-text': '#ffa968',
+      '--proposed': '#f0b429',
+      '--plan-band': '#352a10',
+      '--success': '#3ddc84',
+      '--select-on-steel': '#dce3e8',
+      '--link-light': '#3ddc84',
+      '--link-ring': '#08090b',
+      '--fault-light': '#ff5a4f',
+      '--focus-ring': '#4da3ff',
     }
     for (const [k, v] of Object.entries(want)) expect(dark.get(k), k).toBe(v)
   })
@@ -342,6 +349,54 @@ describe('the dark theme (A2 task 3)', () => {
       ].map((m) => m[1])
       expect(bodies.join('\n'), sel).toContain('var(--hw-rim)')
     }
+  })
+})
+
+describe('the light theme is daylight (D55)', () => {
+  const css = stripComments(readFileSync(join(SRC, 'shared/theme.css'), 'utf8'))
+  const light = declared(blockBody(css, LIGHT))
+  const lum = (hex: string) => {
+    const h = hex.replace('#', '')
+    return [0, 2, 4]
+      .map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
+      .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+      .reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0)
+  }
+  it('has no pure white except as text on a fill', () => {
+    const white = [...light]
+      .filter(([, v]) => /^#(?:ffffff|fff)$/i.test(v))
+      .map(([k]) => k)
+      .filter((k) => !['--on-fill', '--on-proposed'].includes(k))
+    expect(white).toEqual([])
+  })
+  it('never draws a black panel: plates and wells are lighter than --g9', () => {
+    for (const k of ['--steel-1', '--steel-2', '--hw-well'])
+      expect(lum(light.get(k)!), k).toBeGreaterThan(lum(light.get('--g9')!))
+  })
+  it('has the amber split: the old amber names are gone, the new ones exist', () => {
+    const dark = declared(blockBody(css, DARK))
+    for (const k of [
+      '--warn',
+      '--warn-edge',
+      '--warn-soft',
+      '--select-on-steel',
+      '--link-light',
+      '--fault-light',
+      '--link-ring',
+      '--socket-rim',
+      '--focus-ring',
+    ]) {
+      expect(light.has(k), `${k} in light`).toBe(true)
+      expect(dark.has(k), `${k} in dark`).toBe(true)
+    }
+  })
+  it('no stylesheet, script or spec mentions --highlight or --halo-on-steel', () => {
+    const re = /--(?:highlight(?:-edge|-soft)?|halo-on-steel)(?![\w-])/
+    const found = scriptAndStyleFiles()
+      .filter((f) => !f.rel.endsWith('shared/theme.test.ts'))
+      .filter((f) => re.test(f.text))
+      .map((f) => f.rel)
+    expect(found).toEqual([])
   })
 })
 

@@ -7,77 +7,82 @@
 @import '@fontsource/ibm-plex-mono/400.css';
 @import '@fontsource/ibm-plex-mono/500.css';
 
-/* Colour roles (D33, A2): the demo's semantic sheet, light values. Greys are the
+/* Colour roles (D33, A2, D55): the instrument look's values, light (daylight) first. Greys are the
    --g scale; everything else is a role that points at them. The only file that
    may hold colours, fonts and sizes; every other stylesheet uses var(--…). */
 :root,
 [data-theme='light'] {
-  --g1: #f9fbfc;
-  --g2: #f4f7f9;
-  --g3: #eff2f4;
-  --g4: #e7eaef;
-  --g5: #dee3e8;
-  --g6: #d1d7dd;
-  --g7: #bdc5cd;
-  --g8: #a7afb9;
-  --g9: #87919c;
-  --g10: #6c7782;
-  --g11: #57626f;
-  --g12: #1c2b3a;
-  --surface: #ffffff; /* drawers, forms, cards */
-  --surface-selected: #e8eef5;
-  --ink-hover: #2b3d50; /* hover of a primary button */
-  --ink-pressed: #13202c;
+  --g1: #ebecee;
+  --g2: #e7e8ea;
+  --g3: #e4e5e7;
+  --g4: #dcdee1;
+  --g5: #d5d8db;
+  --g6: #cfd2d6;
+  --g7: #9a9fa6;
+  --g8: #868b92;
+  --g9: #72777e;
+  --g10: #5d6269;
+  --g11: #41454b;
+  --g12: #17191c;
+  --surface: #f3f3f4; /* drawers, forms, cards: off-white, never pure white */
+  --surface-selected: #dfe3e9;
+  --ink-hover: #2a2e33; /* hover of a primary button */
+  --ink-pressed: #0b0c0d;
 
-  /* Hardware: the same steel in both themes, so a jack looks the same everywhere. */
-  --steel-0: #11171e; /* rail notches */
-  --steel-1: #1f2731; /* racks, faceplates, HDF chassis only */
-  --steel-2: #2a3440;
-  --steel-3: #36414d; /* dashed free slots, module borders */
-  --steel-4: #4b5765; /* a block's border, grid lines */
-  --steel-5: #7d8a98; /* a hover border, the stripe of a passive device */
-  --steel-6: #8d9aa8; /* U numbers, port dots, "Available" */
-  --steel-7: #a8b4c0; /* secondary text on steel */
-  --steel-8: #c3ccd6; /* every fifth U number, column letters */
-  --steel-hi: #e9edf1;
-  --hw-well: #ffffff;
-  --hw-rim: #36414d;
-  --tape: #fbfbf8; /* label strips */
-  --tape-ink: #15202b;
-  --socket: #ffffff; /* a free jack */
-  --socket-ink: #2a3440; /* a number on a free jack */
+  /* Hardware (D55): light aluminium plates with darker sockets; text on steel is dark. */
+  --steel-0: #9aa0a7; /* rail notches */
+  --steel-1: #c9ccd1; /* racks, faceplates, HDF chassis only */
+  --steel-2: #dadde1;
+  --steel-3: #b9bdc3; /* dashed free slots, module borders */
+  --steel-4: #a7acb3; /* a block's border, grid lines */
+  --steel-5: #8e949c; /* a hover border, the stripe of a passive device */
+  --steel-6: #50555c; /* U numbers, port dots, "Available" */
+  --steel-7: #3a3e44; /* secondary text on steel */
+  --steel-8: #25282c; /* every fifth U number, column letters */
+  --steel-hi: #f3f3f4;
+  --hw-well: #dadde1;
+  --hw-rim: #767a7f;
+  --tape: #f3f3f4; /* label strips */
+  --tape-ink: #17191c;
+  --socket: #686d73; /* a free jack: darker than the plate */
+  --socket-ink: #f3f3f4; /* a number on a free jack */
 
-  --route: #0b8272; /* the selected route */
-  --route-text: #0b7666; /* route-coloured text on paper */
-  --route-soft: #e2f3f0;
-  --route-jack: #0b8272;
-  --highlight: #d99a0b; /* a fill */
-  --highlight-edge: #c98701; /* an outline or border on paper */
-  --highlight-soft: #fdf3dc;
-  --warn-text: #7a5200; /* the one warning text colour, on paper or on the soft highlight */
-  --halo-on-steel: #f2b134; /* outline and glow of a highlight on steel */
-  --danger: #b4361f; /* errors, Delete: text on paper */
-  --danger-solid: #b4361f; /* a filled danger button */
-  --danger-hover: #9e2f1b;
-  --danger-soft: #fbeae6;
-  --proposed: #8a6100; /* proposed, always with a dashed border */
-  --proposed-soft: #fff6dd;
+  --route: #16834a; /* the selected route */
+  --route-text: #137443; /* route-coloured text on paper */
+  --route-soft: #dcefe3;
+  --route-jack: #1e8750;
+  --link-light: #4bf09a; /* the light on a cabled jack: bright, drawn inside its ring */
+  --link-ring: #17191c; /* the ring that keeps the light visible on any network colour */
+  --socket-rim: #686d73; /* a free socket's edge on the plate */
+  --fault-light: #b8312a; /* the light on a faulty jack */
+  --warn: #b8430c; /* a warning (orange); amber is the plan's alone */
+  --warn-edge: #b8430c; /* an outline or border on paper */
+  --warn-soft: #f8e1d4;
+  --warn-text: #8f3209; /* the one warning text colour, on paper or on the soft warning */
+  --select-on-steel: #17191c; /* outline of a chosen or found mark on steel */
+  --danger: #b8312a; /* errors, Delete: text on paper */
+  --danger-solid: #b8312a; /* a filled danger button */
+  --danger-hover: #a22b25;
+  --danger-soft: #f3dcda;
+  --proposed: #8f5600; /* proposed, always with a dashed border */
+  --proposed-soft: #f9efd8;
   --on-proposed: #ffffff;
-  --proposed-on-steel: #e3b84d; /* dashed border of a proposed block on steel */
-  --proposed-steel-bg: #3d3a2e;
-  --plan-band: #fcf4de; /* the header while a plan is open */
-  --plan-edge: #ead6a0; /* its bottom border; the DEV badge's border */
-  --success: #276f3c;
-  --success-soft: #e6f4ea;
+  --proposed-on-steel: #8f5600; /* dashed border of a proposed block on steel */
+  --proposed-steel-bg: #f5e7cc;
+  --plan-band: #f5e7cc; /* the header while a plan is open */
+  --plan-edge: #c17e00; /* its bottom border */
+  --success: #127a43;
+  --success-soft: #e3f2e8;
   --unresolved: #9bacc0; /* a network that cannot be resolved */
-  --focus-on-steel: #ffffff;
+  --focus-ring: #1c5fc4; /* the one blue that is not a network */
+  --focus-on-steel: #1c5fc4;
   --on-fill: #ffffff; /* text on a network, route or danger fill, in both themes */
-  --mixed-networks: #7d8a9e; /* a line that carries several networks (3:1 on the floor) */
+  --mixed-networks: #788498; /* a line that carries several networks (3:1 on the floor) */
 
-  --shadow-1: 0 1px 2px #1c2b3a14;
-  --shadow-2: 0 4px 12px -2px #1c2b3a29; /* popovers, toasts, map controls */
-  --shadow-3: 0 16px 40px -12px #1c2b3a47; /* drawers */
-  --scrim: #1c2b3a66; /* behind a modal screen */
+  --shadow-1: 0 1px 2px #17191c14;
+  --shadow-2: 0 4px 12px -2px #17191c29; /* popovers, toasts, map controls */
+  --shadow-3: 0 16px 40px -12px #17191c47; /* drawers */
+  --scrim: #17191c66; /* behind a modal screen */
 
   color-scheme: light;
 }
@@ -88,61 +93,66 @@
    Not in the demo, chosen here: --scrim, a darker veil; --unresolved keeps its light value
    and --mixed-networks the old light #8a97ab (3:1 or more on the dark surfaces). */
 [data-theme='dark'] {
-  --g1: #151a20;
-  --g2: #1d242c;
-  --g3: #0e1216;
-  --g4: #242c35;
-  --g5: #2b343e;
-  --g6: #36414c;
-  --g7: #4a5663;
-  --g8: #5f6b78;
-  --g9: #7d8995;
-  --g10: #949fab;
-  --g11: #b0bac4;
-  --g12: #e7ecf1;
-  --surface: #181e25;
+  --g1: #20242a;
+  --g2: #23272d;
+  --g3: #0f1114;
+  --g4: #272c32;
+  --g5: #292e34;
+  --g6: #2b3036;
+  --g7: #434a52;
+  --g8: #535a63;
+  --g9: #646c75;
+  --g10: #828c95;
+  --g11: #9aa5af;
+  --g12: #dce3e8;
+  --surface: #181b1f;
   --surface-selected: #22324a;
-  --ink-hover: #cfd7df;
+  --ink-hover: #c4ccd2;
   --ink-pressed: #ffffff;
-  --steel-0: #090c10;
-  --steel-1: #1f2731;
-  --steel-2: #2a3440;
-  --steel-3: #36414d;
-  --steel-4: #4b5765;
-  --steel-5: #7d8a98;
-  --steel-6: #8d9aa8;
-  --steel-7: #a8b4c0;
-  --steel-8: #c3ccd6;
+  --steel-0: #040506;
+  --steel-1: #08090b;
+  --steel-2: #121417;
+  --steel-3: #262b31;
+  --steel-4: #343a41;
+  --steel-5: #4d555d;
+  --steel-6: #6f7a85;
+  --steel-7: #8d9aa6;
+  --steel-8: #b0bbc5;
   --steel-hi: #e9edf1;
-  --hw-well: #0a0d11;
-  --hw-rim: #64717f;
-  --tape: #e6e8e2;
-  --tape-ink: #15202b;
-  --socket: #c9d1d9;
-  --socket-ink: #1f2931;
-  --route: #2fb39b;
-  --route-text: #5fd0bb;
-  --route-soft: #10302b;
-  --route-jack: #0b8272;
-  --highlight: #e0a526;
-  --highlight-edge: #eab33f;
-  --highlight-soft: #382c10;
-  --warn-text: #f2c766;
-  --halo-on-steel: #f2b134;
-  --danger: #ff7a59;
-  --danger-solid: #c8432b;
-  --danger-hover: #d9533a;
-  --danger-soft: #3a1c16;
-  --proposed: #e6bd55;
-  --proposed-soft: #2e2813;
+  --hw-well: #0a0c0e;
+  --hw-rim: #61676e;
+  --tape: #121417;
+  --tape-ink: #dce3e8;
+  --socket: #262b31;
+  --socket-ink: #c3ccd6;
+  --socket-rim: #6b7178;
+  --route: #3ddc84;
+  --route-text: #3ddc84;
+  --route-soft: #10301f;
+  --route-jack: #1e8750;
+  --link-light: #3ddc84;
+  --link-ring: #08090b;
+  --fault-light: #ff5a4f;
+  --warn: #ff8a3d;
+  --warn-edge: #ff8a3d;
+  --warn-soft: #3a2012;
+  --warn-text: #ffa968;
+  --select-on-steel: #dce3e8;
+  --danger: #ff5a4f;
+  --danger-solid: #c43c34;
+  --danger-hover: #d24a41;
+  --danger-soft: #3a1715;
+  --proposed: #f0b429;
+  --proposed-soft: #352a10;
   --on-proposed: #1a1505;
-  --proposed-on-steel: #e3b84d;
-  --proposed-steel-bg: #3d3a2e;
-  --plan-band: #26220f;
-  --plan-edge: #5a4a1c;
-  --success: #9ee6a8;
-  --success-soft: #14301f;
+  --proposed-on-steel: #f0b429;
+  --proposed-steel-bg: #2a230f;
+  --plan-band: #352a10;
+  --plan-edge: #f0b429;
+  --success: #3ddc84;
+  --success-soft: #10301f;
   --unresolved: #9bacc0;
+  --focus-ring: #4da3ff;
   --focus-on-steel: #ffffff;
   --on-fill: #ffffff;
   --mixed-networks: #8a97ab;
@@ -172,7 +182,7 @@
   --text-faint: var(--g10);
   --text-disabled: var(--g8);
   --on-ink: var(--surface); /* text on a --g12 fill */
-  --focus: var(--g12);
+  --focus: var(--focus-ring);
   --dots: var(--g6); /* the canvas dots */
 }
 

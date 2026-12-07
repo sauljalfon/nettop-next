@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Locator, type Page } from './fixtures'
+import { tokenColor } from './tokens'
 import type { TraceResult } from '../src/shared/types'
 import { captureLayout, stackSize } from '../src/features/map/exportRoute'
 import {
@@ -334,7 +335,12 @@ test('TP-05 All routes outlines the shared equipment in amber', async ({
   }
   await expect(
     routes.first().locator('[data-shared="true"]').first(),
-  ).toHaveCSS('box-shadow', /rgb\(201, 135, 1\)/)
+  ).toHaveCSS(
+    'box-shadow',
+    new RegExp(
+      (await tokenColor(page, '--warn-edge')).replace(/[()]/g, '\\$&'),
+    ),
+  )
   // A label per route, and Open this route.
   await expect(routes.nth(0)).toContainText('AGG-03')
   await expect(routes.nth(2)).toContainText('BB-01')

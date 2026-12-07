@@ -161,8 +161,8 @@ button:hover:not(:disabled) {
 }
 .local-label.env-dev {
   color: var(--warn-text);
-  border-color: var(--plan-edge);
-  background: var(--highlight-soft);
+  border-color: var(--warn-edge);
+  background: var(--warn-soft);
 }
 .local-label.env-test {
   color: var(--text-muted);
@@ -701,7 +701,7 @@ button:hover:not(:disabled) {
 
 .location-name:hover {
   text-decoration: underline;
-  text-decoration-color: var(--highlight-edge);
+  text-decoration-color: var(--select-on-steel);
   text-underline-offset: 3px;
 }
 .explore-hits {

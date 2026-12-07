@@ -70,7 +70,7 @@ describe('C1 deltaE', () => {
 describe('C1 STATE_COLORS match theme.css', () => {
   const TOKENS: Record<string, string> = {
     route: '--route',
-    highlight: '--highlight',
+    warn: '--warn',
     proposed: '--proposed',
     danger: '--danger',
     success: '--success',
@@ -127,7 +127,7 @@ describe('C1 checkColor', () => {
     expect(c.nearestNetwork).toBeUndefined()
   })
   it('warns about the route colour', () => {
-    const c = checkColor('#13907c', undefined, nets)
+    const c = checkColor('#16834b', undefined, nets)
     if (!c.valid) throw new Error('invalid')
     const w = c.warnings.find((x) =>
       x.startsWith('Looks like the route colour'),

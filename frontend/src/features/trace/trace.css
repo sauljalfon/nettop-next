@@ -179,12 +179,12 @@
   color: var(--text-muted);
 }
 
-/* A note: amber for the shared equipment; a mismatch carries the other network's colour. */
+/* A note: orange for the shared equipment; a mismatch carries the other network's colour. */
 .trace-page .callout {
   padding: var(--s-3) var(--s-4);
   border-radius: var(--r-md);
-  background: var(--highlight-soft);
-  border: 1px solid var(--plan-edge);
+  background: var(--warn-soft);
+  border: 1px solid var(--warn-edge);
   color: var(--warn-text);
 }
 .trace-page .callout.mismatch {
@@ -243,7 +243,7 @@
 .pn.shared {
   box-shadow:
     0 0 0 2px var(--surface),
-    0 0 0 4px var(--highlight-edge);
+    0 0 0 4px var(--warn-edge);
 }
 .pn.here.shared {
   box-shadow:

@@ -294,7 +294,7 @@ test('NET-07 a swatch opens the picker: presets, hex, warnings that never refuse
   ).toBeDisabled()
 
   // A route-like colour warns, and Use still works.
-  await picker(page).getByLabel('Hex colour').fill('#13907c')
+  await picker(page).getByLabel('Hex colour').fill('#16834b')
   await expect(picker(page).getByRole('status')).toContainText(
     'Looks like the route colour',
   )
@@ -304,7 +304,7 @@ test('NET-07 a swatch opens the picker: presets, hex, warnings that never refuse
   await page.screenshot({ path: 'test-results/networks-picker.png' })
   await picker(page).getByRole('button', { name: 'Use this colour' }).click()
   await expect(picker(page)).toHaveCount(0)
-  await expect(swatch).toHaveCSS('background-color', rgb('#13907c'))
+  await expect(swatch).toHaveCSS('background-color', rgb('#16834b'))
 
   // Escape closes the picker without saving and focus returns to the swatch.
   await swatchButton(page, 'Network A').click()
@@ -312,7 +312,7 @@ test('NET-07 a swatch opens the picker: presets, hex, warnings that never refuse
   await page.keyboard.press('Escape')
   await expect(picker(page)).toHaveCount(0)
   await expect(swatchButton(page, 'Network A')).toBeFocused()
-  await expect(swatch).toHaveCSS('background-color', rgb('#13907c'))
+  await expect(swatch).toHaveCSS('background-color', rgb('#16834b'))
 })
 
 test('NET-08 Remove… refuses a network that is used and removes one nothing uses', async ({

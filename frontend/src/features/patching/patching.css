@@ -317,13 +317,13 @@
   color: var(--text);
 }
 
-/* Jack tones on the faceplates (FaceView's `decorate`): a pair is amber with its
+/* Jack tones on the faceplates (FaceView's `decorate`): a pair is the chosen mark with its
    number, one that cannot be made has a red ring, a cable made here a teal ring
    and the next one a dashed paper outline. */
 .face-cell.tone-preview {
-  color: var(--tape-ink);
-  background: var(--halo-on-steel);
-  border: 1px solid var(--highlight);
+  color: var(--on-ink);
+  background: var(--select-on-steel);
+  border: 1px solid var(--select-on-steel);
 }
 .face-cell.tone-blocked {
   color: var(--danger);

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from './fixtures'
+import { tokenColor } from './tokens'
 import {
   addBox,
   boxAdd,
@@ -378,7 +379,7 @@ test('VP-04 the small box: label above, focus rings inside, ink and paper button
   expect(own.style).not.toBe('none')
   expect(own.width).toBe(2)
   expect(own.offset).toBeLessThanOrEqual(-2)
-  expect(own.color).toBe('rgb(28, 43, 58)')
+  expect(own.color).toBe(await tokenColor(page, '--focus'))
   expect(await ringReach(form)).toBe(0)
 
   // The Name input's ring stays inside the form, its label above it.
@@ -402,10 +403,10 @@ test('VP-04 the small box: label above, focus rings inside, ink and paper button
 
   // Ink Add, paper Cancel with a rule border; a proposed box is dashed.
   const submit = await rgbOf(boxAdd(page))
-  expect(submit.background).toBe('rgb(28, 43, 58)')
+  expect(submit.background).toBe(await tokenColor(page, '--g12'))
   const cancel = await rgbOf(form.getByRole('button', { name: 'Cancel' }))
-  expect(cancel.background).toBe('rgb(255, 255, 255)')
-  expect(cancel.border).toBe('rgb(209, 215, 221)')
+  expect(cancel.background).toBe(await tokenColor(page, '--surface'))
+  expect(cancel.border).toBe(await tokenColor(page, '--border'))
   expect((await rgbOf(form)).borderStyle).toBe('dashed')
 })
 
@@ -423,7 +424,7 @@ test('VP-04 a library entry is one card: icon, then name over its description', 
   expect(
     Math.abs(name.y + name.height / 2 - (icon.y + icon.height / 2)),
   ).toBeLessThan(20)
-  expect((await rgbOf(item)).border).toBe('rgb(209, 215, 221)')
+  expect((await rgbOf(item)).border).toBe(await tokenColor(page, '--border'))
 })
 
 test('VP-04 the patching screen: the far end Site, Node and Rack share a row, Equipment is below', async ({

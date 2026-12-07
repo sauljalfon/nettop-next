@@ -1,4 +1,5 @@
 import { expect, test, type Page } from './fixtures'
+import { tokenColor, tokenValue } from './tokens'
 import {
   BUILDING_A,
   findAggBb,
@@ -188,14 +189,14 @@ test('FR-07b in a plan the header is amber and shows the plan name; in Installed
   await page.goto('/')
   const bg = () =>
     header(page).evaluate((el) => getComputedStyle(el).backgroundColor)
-  expect(await bg()).toBe('rgb(255, 255, 255)')
+  expect(await bg()).toBe(await tokenColor(page, '--surface'))
   await page.getByRole('button', { name: 'Plan: Expansion' }).click()
   await expect(
     header(page).getByRole('button', { name: /Plan:.*Expansion/ }),
   ).toBeVisible()
-  expect(await bg()).toBe('rgb(252, 244, 222)')
+  expect(await bg()).toBe(await tokenColor(page, '--plan-band'))
   await page.getByRole('button', { name: 'Installed', exact: true }).click()
-  expect(await bg()).toBe('rgb(255, 255, 255)')
+  expect(await bg()).toBe(await tokenColor(page, '--surface'))
 })
 
 test('FR-07c switching Installed ↔ Plan keeps the dock', async ({ page }) => {
@@ -1359,7 +1360,10 @@ test('D52-17 an export captures the page in the light theme and puts the dark on
   )
   const set = seen.filter((s) => s.value === 'light')
   expect(set.length).toBeGreaterThan(0)
-  expect(set.every((s) => s.surface.toLowerCase() === '#ffffff')).toBe(true)
+  const lightSurface = (
+    await tokenValue(page, '--surface', 'light')
+  ).toLowerCase()
+  expect(set.every((s) => s.surface.toLowerCase() === lightSurface)).toBe(true)
   // Cleared again; the page stays dark.
   expect(seen[seen.length - 1].value).toBe('')
   await expect(page.locator('[data-theme="light"]')).toHaveCount(0)

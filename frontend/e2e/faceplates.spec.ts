@@ -1,4 +1,5 @@
 import { expect, test, type Page } from './fixtures'
+import { tokenColor } from './tokens'
 import {
   fitted,
   findAggBb,
@@ -130,18 +131,18 @@ test('RK-02 (D50) states: route teal, selected paper ring, proposed dashed with 
   await openRackInPhysical(page, 'Main Campus', 'Building A', 'Rack A03')
   await expect(block(page, 'edge-17')).toHaveCSS(
     'border-top-color',
-    'rgb(11, 130, 114)',
+    await tokenColor(page, '--route'),
   )
   await expect(block(page, 'panel-a')).toHaveCSS(
     'border-top-color',
-    'rgb(11, 130, 114)',
+    await tokenColor(page, '--route'),
   )
   await block(page, 'edge-17').dblclick() // opens its page; Back returns with it selected
   await page.getByRole('button', { name: 'Back', exact: true }).click()
   await expect(block(page, 'edge-17')).toHaveAttribute('data-selected', 'true')
   await expect(block(page, 'edge-17')).toHaveCSS(
     'outline-color',
-    'rgb(255, 255, 255)',
+    await tokenColor(page, '--focus-on-steel'),
   )
 
   await page.goto('/?plan=expansion')
@@ -162,7 +163,10 @@ test('PB-01 EDGE-17’s faceplate puts ports 1,3,5… on top and 2,4,6… below,
 }) => {
   await openEquipment(page, 'Main Campus', 'Building A', 'Rack A03', 'edge-17')
   const plate = page.locator('.faceplate[data-kind="switch"]')
-  await expect(plate).toHaveCSS('background-color', 'rgb(31, 39, 49)')
+  await expect(plate).toHaveCSS(
+    'background-color',
+    await tokenColor(page, '--steel-1'),
+  )
   const [p1, p2, p3, p4] = await Promise.all(
     [1, 2, 3, 4].map((n) => box(page, `edge-17:p${n}`)),
   )
@@ -225,7 +229,7 @@ test('PB-01 a standard panel is a strip in the same style, rows of 12, with Fron
   await openEquipment(page, 'Main Campus', 'Building A', 'Rack A03', 'panel-a')
   await expect(page.locator('.faceplate[data-kind="panel"]')).toHaveCSS(
     'background-color',
-    'rgb(31, 39, 49)',
+    await tokenColor(page, '--steel-1'),
   )
   await expect(endpoint(page, 'panel-a:1:f')).toHaveAttribute('data-row', '0')
   await expect(endpoint(page, 'panel-a:13:f')).toHaveAttribute('data-row', '1')

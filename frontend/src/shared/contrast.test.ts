@@ -42,9 +42,9 @@ const CHECKS: [string, string, string, number][] = [
   ['Route text on a card', '--route-text', '--surface', 4.5],
   ['Route text on its soft', '--route-text', '--route-soft', 4.5],
   ['Route line on the floor', '--route', '--surface-page', 3],
-  ['Warning text on its soft', '--warn-text', '--highlight-soft', 4.5],
+  ['Warning text on its soft', '--warn-text', '--warn-soft', 4.5],
   ['Warning text on a card', '--warn-text', '--surface', 4.5],
-  ['Amber edge on a card', '--highlight-edge', '--surface', 3],
+  ['Warning edge on a card', '--warn-edge', '--surface', 3],
   ['Danger text on a card', '--danger', '--surface', 4.5],
   ['Danger text on its soft', '--danger', '--danger-soft', 4.5],
   ['White on the Delete button', '#ffffff', '--danger-solid', 4.5],
@@ -59,13 +59,17 @@ const CHECKS: [string, string, string, number][] = [
   ['Steel rim against the floor', '--hw-rim', '--surface-page', 3],
   ['Steel rim against a card', '--hw-rim', '--surface', 3],
   ['Tape label', '--tape-ink', '--tape', 4.5],
-  ['Free socket on the plate', '--socket', '--steel-1', 3],
+  ["Free socket's edge on the plate", '--socket-rim', '--steel-1', 3],
   ['Number on a free socket', '--socket-ink', '--socket', 4.5],
   ['Text on steel', '--steel-7', '--steel-1', 4.5],
   ['U numbers on steel', '--steel-6', '--steel-1', 4.5],
   ['White number on a route jack', '#ffffff', '--route-jack', 4.5],
   ['Proposed dash on steel', '--proposed-on-steel', '--steel-1', 3],
-  ['Amber halo on steel', '--halo-on-steel', '--steel-1', 3],
+  ['Chosen mark on steel', '--select-on-steel', '--steel-1', 3],
+  ['Proposed text on the plan band', '--proposed', '--plan-band', 4.5],
+  ['Plan edge on a card', '--plan-edge', '--surface', 3],
+  ['Link light inside its ring', '--link-light', '--link-ring', 3],
+  ['Fault light on the plate', '--fault-light', '--steel-1', 3],
 ]
 
 // Not in the demo: --mixed-networks (a line that carries several networks) must show
@@ -79,6 +83,15 @@ const MIXED: [string, string, string, number][] = [
   ],
   ['A line of several networks on a card', '--mixed-networks', '--surface', 3],
 ]
+
+// D55: light text is at 7:1 or more on the card and on the page.
+describe('light text is 7:1 (D55)', () => {
+  const t = themeTokens('light')
+  for (const bg of ['--surface', '--surface-page'])
+    it(`--text on ${bg}`, () => {
+      expect(contrast(t['--text'], t[bg])).toBeGreaterThanOrEqual(7)
+    })
+})
 
 describe.each(['light', 'dark'] as const)('%s theme contrast', (theme) => {
   const t = themeTokens(theme)

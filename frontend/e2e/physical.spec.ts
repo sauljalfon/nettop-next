@@ -1,4 +1,5 @@
 import { expect, test, type Page } from './fixtures'
+import { tokenColor } from './tokens'
 import {
   fitted,
   expandResults,
@@ -584,11 +585,17 @@ test('the count pill is a filled circle in the line color with a white border an
   await openMainCampus(page)
   const pill = page.locator('.site-pill[data-cable-ids~="cable-a02"]')
   await expect(pill).toHaveCSS('background-color', 'rgb(47, 111, 219)') // Network A
-  await expect(pill).toHaveCSS('border-top-color', 'rgb(255, 255, 255)')
-  await expect(pill).toHaveCSS('color', 'rgb(255, 255, 255)')
+  await expect(pill).toHaveCSS(
+    'border-top-color',
+    await tokenColor(page, '--surface'),
+  )
+  await expect(pill).toHaveCSS('color', await tokenColor(page, '--on-fill'))
   await expect(pill).toHaveCSS('border-radius', '50%')
   const mixed = page.locator('.site-pill[data-cable-ids~="cable-a03"]')
-  await expect(mixed).toHaveCSS('background-color', 'rgb(125, 138, 158)') // #7d8a9e
+  await expect(mixed).toHaveCSS(
+    'background-color',
+    await tokenColor(page, '--mixed-networks'),
+  )
 })
 
 test('the site canvas stays hidden until its fit is done, and says so on the root', async ({
