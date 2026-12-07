@@ -52,7 +52,7 @@ export default memo(function FrameCard({
               onClick={() => onEquipment(a.id)}
             >
               <span className="hframe-name">
-                <Name text={a.name} />
+                <Name variant="chip" text={a.name} />
               </span>
               {a.noTop && <span className="hcard-warn">no BB</span>}
             </button>

@@ -44,7 +44,9 @@ describe('PageHead', () => {
   it('marks only the last crumb as the current page; names stay in bdi', () => {
     expect(html.match(/aria-current="page"/g)).toHaveLength(1)
     expect(html).toMatch(/aria-current="page"[^>]*>Rack <bdi[^>]*>A03<\/bdi>/)
-    expect(html).toContain('<bdi dir="auto" title="בניין הנדסה">')
+    expect(html).toContain(
+      '<bdi dir="auto" title="בניין הנדסה" class="name-plain">',
+    )
   })
 
   it('makes the crumbs with an onClick buttons that call it, and the back button too', () => {

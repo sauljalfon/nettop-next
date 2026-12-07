@@ -52,7 +52,7 @@ export default memo(function TierCard({ data }: NodeProps<HierarchyTierNode>) {
         onClick={() => onEquipment(data.id)}
       >
         <strong className="hcard-name">
-          <Name text={data.name} />
+          <Name variant="chip" text={data.name} />
         </strong>
         {ROLE[data.role] && <Chip kind="role">{ROLE[data.role]}</Chip>}
       </button>

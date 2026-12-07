@@ -187,7 +187,7 @@ export function PathStepCell({ env, i }: { env: PathEnv; i: number }) {
         : (j.side ?? j.label)
     return (
       <span key={j.endpointId}>
-        <Name text={text} />
+        <Name variant="chip" text={text} />
       </span>
     )
   })
@@ -198,7 +198,7 @@ export function PathStepCell({ env, i }: { env: PathEnv; i: number }) {
     <>
       <span className="pn-top">
         <span className="tape">
-          <Name text={p.name} />
+          <Name variant="chip" text={p.name} />
         </span>
         {p.destination ? (
           <span className="kind top">

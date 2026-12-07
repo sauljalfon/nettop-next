@@ -379,7 +379,7 @@ export default function FaceView({
         <header className="face-head">
           <div>
             <h2>
-              <Name text={equipment.name} />
+              <Name variant="chip" text={equipment.name} />
               {proposed && (
                 <Chip
                   kind="proposed"

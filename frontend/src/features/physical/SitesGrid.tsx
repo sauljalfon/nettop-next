@@ -121,7 +121,7 @@ export function NetworkChip({
 }) {
   return (
     <Chip kind="network" color={color} className={muted ? 'muted' : ''}>
-      <Name text={name} />
+      <Name variant="chip" text={name} />
       {suffix}
     </Chip>
   )

@@ -11,7 +11,7 @@ export default function NetworkBadge({
 }) {
   return (
     <Chip kind="network" color={color} className="network-badge">
-      <Name text={name} />
+      <Name variant="chip" text={name} />
     </Chip>
   )
 }

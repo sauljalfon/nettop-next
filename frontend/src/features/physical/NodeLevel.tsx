@@ -143,7 +143,7 @@ export default function NodeLevel({
                       : 'var(--steel-5)',
                   }}
                 >
-                  <Name text={b.name} />
+                  <Name variant="chip" text={b.name} />
                 </span>
               ))}
             </div>

@@ -355,7 +355,7 @@ export default function RackElevation({
                     <span className="block-text">
                       <span className="rack-block-name">
                         <span className="tape" title={e.name}>
-                          <Name text={e.name} />
+                          <Name variant="chip" text={e.name} />
                         </span>
                         {row.proposed && detail === 'full' && (
                           <Chip kind="proposed" className="proposed-tag">

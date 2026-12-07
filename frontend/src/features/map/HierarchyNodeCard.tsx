@@ -45,7 +45,8 @@ function Elsewhere({ parts }: { parts: HierarchyNodeData['elsewhere'] }) {
     out.push(
       <span key={i}>
         {i > 0 ? ' · ' : '+ '}
-        {p.count} on {p.own ? 'another AGG' : <Name text={p.networkName} />}
+        {p.count} on{' '}
+        {p.own ? 'another AGG' : <Name variant="chip" text={p.networkName} />}
       </span>,
     )
   })
@@ -63,7 +64,11 @@ export default memo(function HierarchyNodeCard({
 }: NodeProps<HierarchyNodeNode>) {
   const { onCard, onEquipment, onClose } = useContext(HierarchyActions)
   const state = `${data.proposed ? ' proposed' : ''}${data.onRoute ? ' on-route' : ''}${data.hot ? ' hot' : ''}`
-  const name = data.noNode ? 'Not in a node' : <Name text={data.name} />
+  const name = data.noNode ? (
+    'Not in a node'
+  ) : (
+    <Name variant="chip" text={data.name} />
+  )
   const marks = {
     'data-card-key': data.key,
     'data-open': data.open,
@@ -115,7 +120,7 @@ export default memo(function HierarchyNodeCard({
                     onEquipment(r.id)
                   }}
                 >
-                  <Name text={r.name} />
+                  <Name variant="chip" text={r.name} />
                 </button>
                 {r.cutOff ? (
                   <span className="hcard-warn" data-cut-off>

@@ -501,6 +501,11 @@ input:focus-visible {
   text-overflow: ellipsis;
 }
 
+/* D55: a name in a table, list, drawer, confirm or toast is plain bold text; on hardware and the tree (variant="chip") the surrounding plate or card draws it. */
+.name-plain {
+  font-weight: 600;
+}
+
 /* A name that is cut with an ellipsis: a <Name className="name-cut"> (a bdi with dir="auto") is the cutting block itself, so Hebrew loses its end. */
 .name-cut {
   display: block;

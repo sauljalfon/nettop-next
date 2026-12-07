@@ -106,7 +106,7 @@ export default function EndpointDetail({
       <div className="detail-chips">
         {model.networkName && (
           <Chip kind="network" color={networkColor}>
-            <Name text={model.networkName} />
+            <Name variant="chip" text={model.networkName} />
           </Chip>
         )}
         {routeName && self?.onRoute && (
