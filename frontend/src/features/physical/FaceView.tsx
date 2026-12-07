@@ -43,6 +43,27 @@ function faceStates(face: Props['face']) {
   )
 }
 
+/** True when some jack drawn on the face carries a link light (cabled, not faulty, not on the route). */
+function faceHasLink(face: Props['face']) {
+  const cells =
+    face.kind === 'switch'
+      ? face.rows.flat()
+      : face.kind === 'panel'
+        ? face.face.positions
+        : face.face.blocks.flatMap((b) => b.positions)
+  return cells.some((c) => hasLink(c))
+}
+
+/**
+ * A cabled jack is its network's colour and carries the link light (D55). A
+ * faulty one swaps them for the fault light and shows no network colour; a
+ * route jack is the route's green.
+ */
+const hasFill = (c: FaceEndpoint) =>
+  cellLook(c).fill === 'cabled' && c.portState !== 'faulty'
+/** Reserved and disabled keep their network fill and their hatch, with the light off. */
+const hasLink = (c: FaceEndpoint) => hasFill(c) && !c.portState
+
 /** True when some jack drawn on the face is on the selected route. */
 function faceOnRoute(face: Props['face']) {
   const cells =
@@ -229,8 +250,9 @@ export default function FaceView({
     const mark = cell.endpointId ? decorate?.(cell.endpointId) : undefined
     const uplink = !!cell.endpointId && !!uplinkIds?.has(cell.endpointId)
     const fill = colorOf(colors, cell.networkId ?? '')
+    const link = hasLink(cell) && !mark?.tone
     const style =
-      look.fill === 'cabled' && !mark?.tone
+      hasFill(cell) && !mark?.tone
         ? ({
             backgroundColor: fill,
             borderColor: 'transparent',
@@ -241,7 +263,7 @@ export default function FaceView({
       <button
         key={cell.endpointId ?? `${lines.join()}-${JSON.stringify(extra)}`}
         type="button"
-        className={`face-cell ${kind} fill-${look.fill} ${look.selected ? 'is-selected' : ''} ${mark?.tone ? `tone-${mark.tone}` : ''} ${cell.portState ? `port-state-${cell.portState}` : ''}`}
+        className={`face-cell ${kind} fill-${look.fill === 'cabled' && !hasFill(cell) ? 'free' : look.fill} ${look.selected ? 'is-selected' : ''} ${mark?.tone ? `tone-${mark.tone}` : ''} ${cell.portState ? `port-state-${cell.portState}` : ''}`}
         style={style}
         disabled={!cell.endpointId || !!mark?.disabled}
         tabIndex={cell.endpointId === activeId ? 0 : -1}
@@ -259,6 +281,7 @@ export default function FaceView({
         data-uplink={uplink ? 'true' : undefined}
         aria-description={uplink ? 'reaches an AGG or BB' : undefined}
         data-port-state={cell.portState}
+        data-link={link ? 'true' : undefined}
         data-pair={mark?.badge}
         title={[tooltip(cell, ordinal), mark?.note].filter(Boolean).join(' · ')}
         aria-label={[
@@ -556,6 +579,11 @@ export default function FaceView({
               {networkName(id)}
             </span>
           ))}
+          {faceHasLink(face) && (
+            <span data-testid="legend-link">
+              <i className="link-mark fill-cabled" /> link
+            </span>
+          )}
           {faceStates(face).map((s) => (
             <span key={s} data-testid="legend-state">
               <i className={`port-state-${s}`} /> {s}

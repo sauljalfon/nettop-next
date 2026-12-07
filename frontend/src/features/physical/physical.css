@@ -568,6 +568,10 @@
   border: 0;
   border-radius: var(--r-hw);
 }
+/* A free socket is told apart from the plate by its rim, not by its fill (D55). */
+.face-cell.fill-free:not([data-tone]) {
+  border: 1px solid var(--socket-rim);
+}
 .face-cell.fill-cabled {
   color: var(--net-on, var(--on-fill));
 }
@@ -584,8 +588,9 @@
   margin-top: var(--s-4);
 }
 .face-legend i {
+  position: relative;
   background: var(--socket);
-  border: 1px solid var(--border);
+  border: 1px solid var(--socket-rim);
 }
 .face-legend i.fill-cabled,
 .face-legend i.fill-route {
@@ -1293,12 +1298,13 @@
   border-radius: 999px;
 }
 /* end hardware geometry */
+/* All three hatches are steel tones (amber is the plan's, red is the fault's light); only the angle tells them apart. */
 .face-cell.port-state-reserved,
 .face-legend i.port-state-reserved {
   background-image: repeating-linear-gradient(
     45deg,
     transparent 0 4px,
-    color-mix(in srgb, var(--proposed) 55%, transparent) 4px 6px
+    color-mix(in srgb, var(--socket-ink) 30%, var(--socket)) 4px 6px
   );
 }
 .face-cell.port-state-disabled,
@@ -1306,7 +1312,7 @@
   background-image: repeating-linear-gradient(
     90deg,
     transparent 0 5px,
-    color-mix(in srgb, var(--text-muted) 55%, transparent) 5px 6px
+    color-mix(in srgb, var(--socket-ink) 30%, var(--socket)) 5px 6px
   );
 }
 .face-cell.port-state-faulty,
@@ -1314,8 +1320,53 @@
   background-image: repeating-linear-gradient(
     -45deg,
     transparent 0 3px,
-    color-mix(in srgb, var(--danger) 70%, transparent) 3px 5px
+    color-mix(in srgb, var(--socket-ink) 30%, var(--socket)) 3px 5px
   );
+}
+
+/* The lights (D55): green for a link, red for a fault; a faulty jack shows no network colour. */
+/* the lights are 5px dots in the jack's corner */
+/* hardware geometry */
+.face-cell[data-link]::after,
+.face-cell[data-port-state='faulty']::after,
+.pn-jacks .pj.lit::after,
+.face-legend i.link-mark::after,
+.face-legend i.port-state-faulty::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.face-legend i.link-mark::after,
+.face-legend i.port-state-faulty::after {
+  top: 2px;
+  left: 2px;
+}
+/* end hardware geometry */
+.face-cell[data-link]::after,
+.pn-jacks .pj.lit::after,
+.face-legend i.link-mark::after {
+  background: var(--link-light);
+  box-shadow: 0 0 0 1px var(--link-ring);
+}
+.face-cell[data-port-state='faulty']::after,
+.face-legend i.port-state-faulty::after {
+  background: var(--fault-light);
+}
+.face-cell.port-state-faulty {
+  color: var(--socket-ink);
+}
+/* Glow on the link light only in the dark theme, where it reads as a lit LED. */
+[data-theme='dark'] .face-cell[data-link]::after,
+[data-theme='dark'] .pn-jacks .pj.lit::after,
+[data-theme='dark'] .face-legend i.link-mark::after {
+  box-shadow:
+    0 0 0 1px var(--link-ring),
+    0 0 6px var(--link-light);
 }
 
 /* The legend's uplink mark: the same arrow. */

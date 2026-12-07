@@ -46,4 +46,4 @@ const subscribe = (l: () => void) => {
 }
 
 export const useHdfNumbering = (): HdfNumbering =>
-  useSyncExternalStore(subscribe, hdfNumbering)
+  useSyncExternalStore(subscribe, hdfNumbering, hdfNumbering)

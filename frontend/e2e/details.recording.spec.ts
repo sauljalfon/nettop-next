@@ -1,4 +1,5 @@
 import { expect, test, type Page } from './fixtures'
+import { tokenColor } from './tokens'
 import {
   chooseMore,
   fitted,
@@ -219,6 +220,21 @@ test('FD-05 a faulty port: Edit port details in Physical, the jack is hatched, a
   await expect(jack).toHaveAttribute('data-port-state', 'faulty')
   await expect(jack).toHaveClass(/port-state-faulty/)
   await expect(page.getByTestId('legend-state')).toContainText('faulty')
+  // The quiet fault (D55): a steel hatch and a small --fault-light dot, no network fill, no link light.
+  await expect(jack).not.toHaveAttribute('data-link', /.*/)
+  await expect(jack).toHaveCSS('background-image', /repeating-linear-gradient/)
+  await expect(jack).toHaveCSS(
+    'background-color',
+    await tokenColor(page, '--socket'),
+  )
+  const dot = await jack.evaluate((el) => {
+    const s = getComputedStyle(el, '::after')
+    return { color: s.backgroundColor, width: s.width }
+  })
+  expect(dot).toEqual({
+    color: await tokenColor(page, '--fault-light'),
+    width: '5px',
+  })
   await shot(page, 'faulty-port')
 })
 

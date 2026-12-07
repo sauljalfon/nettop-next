@@ -203,6 +203,7 @@ button.pn:hover {
   font: 500 var(--t-xs) / 1 var(--mono);
 }
 .pn-jacks .pj.lit {
+  position: relative;
   background: var(--net);
   color: var(--net-on, var(--on-fill));
 }

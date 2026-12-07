@@ -223,6 +223,72 @@ test('PB-01 EDGE-17’s faceplate puts ports 1,3,5… on top and 2,4,6… below,
   )
 })
 
+/** A computed style of a jack's ::after (the link or fault light). */
+const light = (page: Page, id: string) =>
+  endpoint(page, id).evaluate((el) => {
+    const s = getComputedStyle(el, '::after')
+    return {
+      content: s.content,
+      color: s.backgroundColor,
+      shadow: s.boxShadow,
+      width: s.width,
+    }
+  })
+const luminance = (rgb: string) => {
+  const [r, g, b] = rgb.match(/\d+/g)!.map(Number)
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+for (const theme of ['light', 'dark'] as const)
+  test(`D55-01 ${theme}: a cabled jack is its network colour with a --link-light light (glow only in dark); a free jack has none; the plate is steel`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: theme })
+    await page.evaluate((t) => localStorage.setItem('nettop-theme', t), theme)
+    await page.reload()
+    await fitted(page)
+    await openEquipment(
+      page,
+      'Main Campus',
+      'Building A',
+      'Rack A03',
+      'edge-17',
+    )
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+    const cabled = endpoint(page, 'edge-17:p1')
+    const free = endpoint(page, 'edge-17:p4')
+    await expect(cabled).toHaveAttribute('data-link', 'true')
+    await expect(free).not.toHaveAttribute('data-link', /.*/)
+    // The network fill, not the socket.
+    await expect(cabled).not.toHaveCSS(
+      'background-color',
+      await tokenColor(page, '--socket'),
+    )
+    const on = await light(page, 'edge-17:p1')
+    expect(on.color).toBe(await tokenColor(page, '--link-light'))
+    expect(on.width).toBe('5px')
+    if (theme === 'dark') expect(on.shadow).not.toBe('none')
+    else expect(on.shadow).not.toContain(on.color)
+    expect((await light(page, 'edge-17:p4')).content).toBe('none')
+    // A free socket is the darker well with its rim.
+    await expect(free).toHaveCSS(
+      'background-color',
+      await tokenColor(page, '--socket'),
+    )
+    const plate = page.locator('.faceplate[data-kind="switch"]')
+    await expect(plate).toHaveCSS(
+      'background-color',
+      await tokenColor(page, '--steel-1'),
+    )
+    if (theme === 'light') {
+      const [steel, g9] = await Promise.all([
+        plate.evaluate((el) => getComputedStyle(el).backgroundColor),
+        tokenColor(page, '--g9'),
+      ])
+      expect(luminance(steel)).toBeGreaterThan(luminance(g9))
+    }
+  })
+
 test('PB-01 a standard panel is a strip in the same style, rows of 12, with Front and Rear unchanged', async ({
   page,
 }) => {
