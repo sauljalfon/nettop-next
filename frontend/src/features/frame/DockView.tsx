@@ -20,6 +20,7 @@ import {
   type DockTab,
 } from './dock'
 import { typing } from './typing'
+import { forget, returnFocus, takeFocusRequest } from './dockFocus'
 import './frame.css'
 
 interface Slots {
@@ -67,7 +68,7 @@ export function DockBody({
   return createPortal(
     <>
       <div className="dock-head">
-        <h2>{tabTitle(dock, tab)}</h2>
+        <h2 tabIndex={-1}>{tabTitle(dock, tab)}</h2>
         {subtitle && <p>{subtitle}</p>}
       </div>
       {children}
@@ -127,8 +128,22 @@ export default function Dock({
   const close = useCallback(() => {
     // On the details tab the feature that shows it closes it (its selection clears, which hides the tab).
     if (onDetails) dockSession.closeDetails()
-    else dockSession.close()
+    else {
+      dockSession.close()
+      returnFocus()
+    }
   }, [onDetails])
+  const aside = useRef<HTMLElement>(null)
+  // A rail button opened (or switched) the tab: the heading takes focus.
+  useEffect(() => {
+    if (!dock.open || suppressed) return
+    if (takeFocusRequest())
+      aside.current?.querySelector<HTMLElement>('.dock-head h2')?.focus()
+  }, [dock.open, dock.tab, suppressed])
+  // Closed any other way: the opener is no longer meaningful.
+  useEffect(() => {
+    if (!dock.open) forget()
+  }, [dock.open])
 
   useEffect(() => {
     if (!dock.open || suppressed) return
@@ -152,6 +167,7 @@ export default function Dock({
 
   return (
     <aside
+      ref={aside}
       className="dock"
       aria-label={title}
       hidden={!dock.open || suppressed}

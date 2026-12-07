@@ -39,6 +39,7 @@ import type {
 import ConceptualMap from '../features/map/ConceptualMap'
 import Dock, { DockBody, DockProvider } from '../features/frame/DockView'
 import { dockSession, useDock, type DockState } from '../features/frame/dock'
+import { forget, openedFromRail } from '../features/frame/dockFocus'
 import {
   buildSearchItems,
   searchExplore,
@@ -75,7 +76,6 @@ import type { NewItem } from '../features/planning/boxModel'
 import { locationTree } from '../features/patching/patching'
 import { lowestFreeUnit } from '../features/planning/placement'
 import { filterTree } from '../features/explore/tree'
-import { canFindFromDevice } from '../features/inspector/model'
 import { endpointLabel } from '../features/pathfinding/projection'
 import HistoryTab from '../features/details/HistoryTab'
 import Inspector, { type OpenRequest } from '../features/inspector/Inspector'
@@ -323,6 +323,12 @@ export default function App() {
     (context === 'planned' && stale ? undefined : topology.error) ??
     installed.error ??
     plans.error
+  // The workspace is drawn when everything it needs is already here. A failed refetch of
+  // that data keeps it (a quiet line under the header); only a failed first load has no page.
+  const ready =
+    !!installed.data &&
+    !!plans.data &&
+    !((context === 'installed' || (selectedID && !stale)) && !topology.data)
   const networks = topology.data?.networks ?? installed.data?.networks ?? []
   // A chosen network that no longer exists falls back to the first network (D54);
   // no choice at all is All networks.
@@ -419,9 +425,11 @@ export default function App() {
                 disabled={off}
                 aria-expanded={on}
                 className={on ? 'active' : ''}
-                onClick={() => {
+                onClick={(event) => {
                   // On the Trace page an icon leaves the page for that tab.
                   if (isPage(view)) closeTracePage(false)
+                  if (on) forget()
+                  else openedFromRail(event.currentTarget)
                   dockSession.rail(tab)
                 }}
               >
@@ -435,7 +443,22 @@ export default function App() {
             )
           })}
         </nav>
-        {error ? (
+        {error && ready && (
+          // role="status": a polite note, not an interruption; the page stays usable and its focus is not taken.
+          <div className="refresh-note" role="status">
+            <span>Could not refresh.</span>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => void refresh()}
+            >
+              Retry
+            </button>
+          </div>
+        )}
+        {/* Before the page in the DOM, so Tab goes rail, dock, page; the grid keeps it between them. */}
+        <Dock planned={context === 'planned'} suppressed={isPage(view)} />
+        {error && !ready ? (
           <div className="workspace-message" role="alert">
             <h2>Cannot load the workspace</h2>
             <p>{error.message}</p>
@@ -518,7 +541,6 @@ export default function App() {
             />
           </DockBody>
         )}
-        <Dock planned={context === 'planned'} suppressed={isPage(view)} />
         {status && (
           <div className="save-toast" role="status">
             ✓ {status}

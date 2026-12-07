@@ -18,18 +18,31 @@ button:hover:not(:disabled) {
   position: relative;
   display: grid;
   grid-template-columns: var(--rail-w) auto minmax(0, 1fr);
-  grid-template-rows: 44px minmax(0, 1fr);
+  grid-template-rows: 44px auto minmax(0, 1fr);
   background: var(--surface);
 }
 .studio > .workspace-canvas,
 .studio > .workspace-message,
 .studio > .stale-card {
   grid-column: 3;
-  grid-row: 2;
+  grid-row: 3;
 }
 .studio > .dock {
   grid-column: 2;
+  grid-row: 3;
+}
+/* Could not refresh: a quiet line under the header; the page below keeps its data. */
+.studio > .refresh-note {
+  grid-column: 1 / -1;
   grid-row: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-2) var(--s-4);
+  background: var(--surface-sunk);
+  border-bottom: 1px solid var(--border);
+  font-size: var(--t-sm);
+  color: var(--warn-text);
 }
 .studio-header {
   grid-column: 1 / -1;
@@ -158,7 +171,7 @@ button:hover:not(:disabled) {
 }
 .tool-rail {
   grid-column: 1;
-  grid-row: 2;
+  grid-row: 3;
   display: flex;
   flex-direction: column;
   align-items: center;

@@ -10,6 +10,7 @@ import {
   openNodeRacks,
   openRackInPhysical,
   selectEquipment,
+  viewport,
 } from './helpers'
 import { addBox, dragAndOpenBox } from './add-box'
 import { createModel, modelInput, openModelsFromPlan } from './models-api'
@@ -1362,4 +1363,110 @@ test('D52-17 an export captures the page in the light theme and puts the dark on
   expect(seen[seen.length - 1].value).toBe('')
   await expect(page.locator('[data-theme="light"]')).toHaveCount(0)
   expect(await theme(page)).toBe('dark')
+})
+
+test('FR-13 Tab goes rail, then dock, then page', async ({ page }) => {
+  await page.goto('/')
+  await fitted(page)
+  await open(page, 'Open inspector').click()
+  await expect(dock(page, 'Equipment inspector')).toBeVisible()
+  await rail(page).getByRole('button', { name: 'Changes' }).focus()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('tab', { name: 'Inspector' })).toBeFocused()
+  // The dock still sits between the rail and the page on screen.
+  const r = (await rail(page).boundingBox())!
+  const d = (await dock(page, 'Equipment inspector').boundingBox())!
+  expect(Math.abs(d.x - (r.x + r.width))).toBeLessThanOrEqual(1)
+})
+
+test('FR-14 a rail icon moves focus to the dock heading; × and Esc return it to that icon', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await fitted(page)
+  await open(page, 'Open explorer').click()
+  await expect(dock(page, 'Explore infrastructure')).toBeVisible()
+  await expect(
+    dock(page, 'Explore infrastructure').getByRole('heading', {
+      name: 'Explore infrastructure',
+    }),
+  ).toBeFocused()
+  await page
+    .getByRole('button', { name: 'Close Explore infrastructure' })
+    .click()
+  await expect(page.getByRole('complementary')).toHaveCount(0)
+  await expect(open(page, 'Open explorer')).toBeFocused()
+  // Esc, with the focus on the heading.
+  await open(page, 'Open inspector').click()
+  await expect(
+    dock(page, 'Equipment inspector').getByRole('heading', {
+      name: 'Equipment inspector',
+    }),
+  ).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('complementary')).toHaveCount(0)
+  await expect(open(page, 'Open inspector')).toBeFocused()
+})
+
+test.describe('a refetch that fails', () => {
+  test.afterEach(async ({ request }) => {
+    await request.patch('/api/networks/net-a', {
+      data: { name: 'Network A', color: '#2f6fdb' },
+    })
+  })
+
+  test('FR-15 keeps the page, the selection and the viewport, says so quietly, and Retry clears it', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await fitted(page)
+    await card(page).click()
+    await expect(dock(page, 'Node details')).toBeVisible()
+    await expect(page.locator('[data-selected="true"]')).toHaveCount(1)
+    await page
+      .getByRole('combobox', { name: 'Show network' })
+      .selectOption({ label: 'Manage networks…' })
+    const drawer = dock(page, 'Manage networks')
+    await expect(drawer).toBeVisible()
+    const before = await viewport(page)
+    const fail = (route: import('@playwright/test').Route) =>
+      route.fulfill({ status: 500, body: 'down' })
+    await page.route('**/api/topology*', fail)
+    // A rename refetches the workspace, and the refetch fails.
+    await drawer.getByRole('button', { name: 'Rename Network A' }).click()
+    await drawer.getByLabel('Network name').fill('Network A2')
+    await drawer.getByRole('button', { name: 'Save name' }).click()
+    const line = page
+      .getByRole('status')
+      .filter({ hasText: 'Could not refresh.' })
+    await expect(line).toBeVisible()
+    await expect(line.getByRole('button', { name: 'Retry' })).toBeVisible()
+    await expect(page.getByText('Cannot load the workspace')).toHaveCount(0)
+    await expect(page.locator('[data-view="hierarchy"]')).toBeVisible()
+    await expect(page.locator('[data-selected="true"]')).toHaveCount(1)
+    expect(await viewport(page)).toBe(before)
+    // The line sits under the header.
+    const h = (await header(page).boundingBox())!
+    const l = (await line.boundingBox())!
+    expect(Math.abs(l.y - (h.y + h.height))).toBeLessThanOrEqual(1)
+    // Still failing: Retry keeps the line; restored: it clears.
+    await page.unroute('**/api/topology*', fail)
+    await line.getByRole('button', { name: 'Retry' }).click()
+    await expect(line).toHaveCount(0)
+    await expect(page.locator('[data-selected="true"]')).toHaveCount(1)
+    expect(await viewport(page)).toBe(before)
+  })
+
+  test('FR-16 a first load that fails still shows Cannot load the workspace', async ({
+    page,
+  }) => {
+    await page.route('**/api/topology*', (route) =>
+      route.fulfill({ status: 500, body: 'down' }),
+    )
+    await page.goto('/')
+    await expect(page.getByText('Cannot load the workspace')).toBeVisible()
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Could not refresh.' }),
+    ).toHaveCount(0)
+  })
 })
