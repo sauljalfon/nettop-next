@@ -671,10 +671,18 @@ test('TP-11 the export is the whole drawing whatever the zoom, and All routes is
   expect(picture.bytes.readUInt32BE(20)).toBe(all.pixelHeight)
   // Three routes stacked: taller than one.
   expect(all.height).toBeGreaterThan(natural.height * 2)
-  // With All routes the PDF is the picture alone: there is no walk.
-  const pdf = (await download(page, 'PDF')).bytes.toString('latin1')
-  const box = /\/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]/.exec(pdf)!
-  expect(Number(box[1]) / Number(box[2])).toBeCloseTo(all.width / all.height, 2)
+  expect(picture.name).toBe('routes-EDGE-17.png')
+  // With All routes the PDF is named for the start, and holds the drawing and every route's walk.
+  const pdf = await download(page, 'PDF')
+  expect(pdf.name).toBe('routes-EDGE-17.pdf')
+  const text = pdf.bytes.toString('latin1')
+  const box = /\/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]/.exec(text)!
+  // Taller than the picture alone: three walks are under it.
+  expect(Number(box[2]) / Number(box[1])).toBeGreaterThan(
+    (all.height / all.width) * 1.2,
+  )
+  // Nothing of the export stays on the page.
+  await expect(tp(page).getByTestId('trace-walk')).toHaveCount(0)
 })
 
 test('TP-12 at 1280×720 Fit shows the whole route and the page does not scroll sideways', async ({

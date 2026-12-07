@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { agg03Route, edge17Result } from '../map/acceptanceFixture'
 import { indexSnapshot } from '../map/snapshotIndex'
 import { physicalSnapshot } from './testFixture'
-import { currentStep, stepTarget, trailSteps } from './trail'
+import { currentStep, routeName, stepTarget, trailSteps } from './trail'
 
 const s = physicalSnapshot()
 const index = indexSnapshot(s)
@@ -151,5 +151,22 @@ describe('Prev and Next', () => {
       'EDGE-17:p1',
     )
     expect(stepTarget(steps, undefined, 'prev')).toBeUndefined()
+  })
+})
+
+describe('Phys-26 the route name comes from the route', () => {
+  it('is the destination equipment name whole, whatever it looks like', () => {
+    const route = agg03Route()
+    const renamed = (name: string) =>
+      indexSnapshot({
+        ...s,
+        equipment: s.equipment.map((e) =>
+          e.id === 'AGG-03' ? { ...e, name } : e,
+        ),
+      })
+    expect(routeName(index, route)).toBe('AGG-03')
+    expect(routeName(renamed('Route 7'), route)).toBe('Route 7')
+    expect(routeName(renamed('AGG:'), route)).toBe('AGG:')
+    expect(routeName(index, undefined)).toBeUndefined()
   })
 })

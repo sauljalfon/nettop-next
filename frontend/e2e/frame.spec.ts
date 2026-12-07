@@ -10,6 +10,7 @@ import {
   openNodeRacks,
   openRackInPhysical,
   selectEquipment,
+  settledViewport,
   viewport,
 } from './helpers'
 import { addBox, dragAndOpenBox } from './add-box'
@@ -1428,7 +1429,8 @@ test.describe('a refetch that fails', () => {
       .selectOption({ label: 'Manage networks…' })
     const drawer = dock(page, 'Manage networks')
     await expect(drawer).toBeVisible()
-    const before = await viewport(page)
+    // The selection's pan has finished before the viewport is taken.
+    const before = await settledViewport(page)
     const fail = (route: import('@playwright/test').Route) =>
       route.fulfill({ status: 500, body: 'down' })
     await page.route('**/api/topology*', fail)

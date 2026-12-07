@@ -31,6 +31,18 @@ describe('POL-29 the header', () => {
     )
   })
 
+  it('on All routes says so, from the start, with the route count', () => {
+    expect(exportHeader({ ...base, routes: 3 })).toEqual({
+      title: 'All routes from EDGE-17 · Port 1',
+      lines: [
+        '3 routes',
+        'Find AGG / BB · Network A',
+        'Installed · 2026-10-06',
+      ],
+    })
+    expect(exportHeader({ ...base, routes: 1 }).lines[0]).toBe('1 route')
+  })
+
   it('names the exact port → port mode', () => {
     expect(exportHeader({ ...base, mode: 'point_to_point' }).lines[0]).toBe(
       'Exact port → port · Network A',
@@ -56,6 +68,12 @@ describe('POL-27 file names', () => {
   it('uses start and end with safe characters only', () => {
     expect(exportFileName('EDGE-17 · Port 1', 'AGG-03 · Port 1', 'png')).toBe(
       'route-EDGE-17-Port-1-AGG-03-Port-1.png',
+    )
+  })
+
+  it('on All routes is routes-<start>.<ext>', () => {
+    expect(exportFileName('EDGE-17 · Port 1', undefined, 'pdf')).toBe(
+      'routes-EDGE-17-Port-1.pdf',
     )
   })
 

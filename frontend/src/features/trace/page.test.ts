@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Route, TraceResult } from '../../shared/types'
-import { countsLine, countsPhrases, pickItem } from './page'
+import { countsLine, countsPhrases, pickItem, portsPhrase } from './page'
 
 const route = (end: string): Route => ({ start: 's', end, hops: [] })
 const result = (routes: string[], mismatches: string[]): TraceResult => ({
@@ -71,5 +71,13 @@ describe('the counts', () => {
     expect(
       countsPhrases({ cables: 1, equipment: 2, racks: 1, nodes: 1 }),
     ).toEqual(['1 cable', '2 equipment', '1 rack in 1 node'])
+  })
+})
+
+describe('Trace-17 port counts', () => {
+  it('reads 1 port, 2 ports', () => {
+    expect(portsPhrase(1)).toBe('1 port')
+    expect(portsPhrase(2)).toBe('2 ports')
+    expect(portsPhrase(0)).toBe('0 ports')
   })
 })

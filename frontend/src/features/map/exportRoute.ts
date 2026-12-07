@@ -1,4 +1,5 @@
 import { inLightTheme } from '../../shared/themeMode'
+import { optionText } from '../../shared/textPieces'
 import type { TraceRequest } from '../../shared/types'
 
 export const EXPORT = {
@@ -31,6 +32,8 @@ export interface ExportHeader {
 export function exportHeader(input: {
   start: string
   end: string
+  /** All routes from one start: the title says so and a line counts the routes. */
+  routes?: number
   mode: TraceRequest['mode']
   networkName?: string
   /** The plan's name when the route is in a plan. */
@@ -38,9 +41,15 @@ export function exportHeader(input: {
   /** "2026-10-06". */
   date: string
 }): ExportHeader {
+  const all = input.routes !== undefined
   return {
-    title: `${input.start} → ${input.end}`,
+    title: all
+      ? optionText([{ text: 'All routes from ' }, { name: input.start }])
+      : `${input.start} → ${input.end}`,
     lines: [
+      ...(all
+        ? [`${input.routes} ${input.routes === 1 ? 'route' : 'routes'}`]
+        : []),
       `${MODES[input.mode]} · ${input.networkName ?? 'Network unresolved'}`,
       `${input.plan ? `Proposed: ${input.plan}` : 'Installed'} · ${input.date}`,
     ],
@@ -56,15 +65,17 @@ export const pdfText = (header: ExportHeader): string[] =>
       .replace(/[^\x20-\x7e]/g, '?'),
   )
 
-/** route-<start>-<end>.<ext> with safe characters only. */
+/** route-<start>-<end>.<ext>, or routes-<start>.<ext> for All routes (no end), safe characters only. */
 export function exportFileName(
   start: string,
-  end: string,
+  end: string | undefined,
   extension: 'png' | 'pdf',
 ): string {
   const safe = (text: string) =>
     text.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
-  return `route-${safe(start)}-${safe(end)}.${extension}`
+  return end === undefined
+    ? `routes-${safe(start)}.${extension}`
+    : `route-${safe(start)}-${safe(end)}.${extension}`
 }
 
 /** The gap between two captured parts (the drawing, then the walk), in CSS px. */
@@ -173,7 +184,8 @@ export async function exportRouteView(options: {
   elements: HTMLElement[]
   header: ExportHeader
   start: string
-  end: string
+  /** Absent for All routes. */
+  end?: string
 }): Promise<void> {
   const { format, elements, header } = options
   const sizes = elements.map((el) => ({

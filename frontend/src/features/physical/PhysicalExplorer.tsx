@@ -30,7 +30,7 @@ import { locationTree } from '../patching/patching'
 import { hasPorts } from '../../shared/equipment'
 import { faceMarks, pageFace } from './equipmentModel'
 import PrintSheet from './PrintSheet'
-import { currentStep, trailSteps } from './trail'
+import { currentStep, routeName, trailSteps } from './trail'
 import { switchSide } from './detail'
 import { rackElevation, rackNeighbours } from './elevation'
 import { physicalSession, type PhysicalSession } from './physicalSession'
@@ -333,12 +333,7 @@ export default function PhysicalExplorer({
   }
   const trail = useMemo(() => trailSteps(index, route), [index, route])
   const trailAt = currentStep(trail, location)
-  const trailTitle = (() => {
-    const end =
-      route?.destinationEquipmentId ?? index.owner.get(route?.end ?? '')
-    const name = end ? index.equipment.get(end)?.name : undefined
-    return name ? `Route ${name}:` : 'Route:'
-  })()
+  const routeNameText = routeName(index, route)
   const text = search.node === nodeId ? search.text : ''
   const shown = filterRackPreviews(previews, text)
 
@@ -587,9 +582,7 @@ export default function PhysicalExplorer({
             planId={planId}
             installedIds={installedIds}
             installedLinkIds={installedLinkIDs}
-            routeName={
-              trailTitle.replace(/^Route ?/, '').replace(/:$/, '') || undefined
-            }
+            routeName={routeNameText}
             onOpenEquipment={openEquipment}
             onGoToPeer={goToPeer}
             onFind={onFindFromEndpoint}
@@ -623,9 +616,7 @@ export default function PhysicalExplorer({
             installedIds={installedIds}
             installedLinkIds={installedLinkIDs}
             planId={planId}
-            routeName={
-              trailTitle.replace(/^Route ?/, '').replace(/:$/, '') || undefined
-            }
+            routeName={routeNameText}
           />
         )}
         {sheet && (

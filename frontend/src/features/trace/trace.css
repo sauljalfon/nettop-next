@@ -478,3 +478,11 @@
   padding: var(--s-2) var(--s-3) var(--s-2) var(--s-2);
   border-radius: var(--r-pill);
 }
+
+/* The walks of All routes, laid out off screen only while the PDF is captured. */
+.tp-offscreen {
+  position: absolute;
+  left: -100000px;
+  top: 0;
+  width: max-content;
+}

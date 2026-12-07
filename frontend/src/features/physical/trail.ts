@@ -17,6 +17,15 @@ export interface TrailStep {
 
 const INITIAL = { front: 'F', rear: 'R' } as const
 
+/** The name of the equipment the route reaches, whole; absent when the route has none. */
+export function routeName(
+  index: SnapshotIndex,
+  route: Route | undefined,
+): string | undefined {
+  const end = route?.destinationEquipmentId ?? index.owner.get(route?.end ?? '')
+  return end ? index.equipment.get(end)?.name : undefined
+}
+
 /**
  * The route as steps. Hops across an internal bridge stay on one equipment, so
  * a passive position is one step with its side change; a cable starts the next.

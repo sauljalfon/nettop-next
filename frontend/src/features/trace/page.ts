@@ -36,6 +36,9 @@ export function pickItem(
 const plural = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`
 
+/** "1 port", "2 ports". */
+export const portsPhrase = (n: number) => plural(n, 'port', 'ports')
+
 /** The list's first line: "3 routes · 1 mismatch". */
 export function countsLine(counts: {
   routes: number

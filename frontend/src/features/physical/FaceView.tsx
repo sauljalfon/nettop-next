@@ -43,6 +43,17 @@ function faceStates(face: Props['face']) {
   )
 }
 
+/** True when some jack drawn on the face is on the selected route. */
+function faceOnRoute(face: Props['face']) {
+  const cells =
+    face.kind === 'switch'
+      ? face.rows.flat()
+      : face.kind === 'panel'
+        ? face.face.positions
+        : face.face.blocks.flatMap((b) => b.positions)
+  return cells.some((c) => c.onRoute)
+}
+
 /**
  * Extra marks on one jack, for the patching screen: a pair number, a tone
  * (preview, blocked, the next far jack, made in this session) that replaces the
@@ -93,7 +104,7 @@ interface Props {
   editSlot?: ReactNode
   /** Patching marks per endpoint; absent everywhere else. */
   decorate?: (endpointId: string) => JackMark | undefined
-  /** Jacks whose port reaches an AGG or BB (the uplinks summary); marked purple. */
+  /** Jacks whose port reaches an AGG or BB (the uplinks summary). */
   uplinkIds?: ReadonlySet<string>
   /**
    * Connects to: the jacks to light. When given, those jacks are marked and every
@@ -550,9 +561,11 @@ export default function FaceView({
               <i className={`port-state-${s}`} /> {s}
             </span>
           ))}
-          <span>
-            <i className="fill-route" /> on the selected route
-          </span>
+          {faceOnRoute(face) && (
+            <span data-testid="legend-route">
+              <i className="fill-route" /> on the selected route
+            </span>
+          )}
           {uplinkIds && uplinkIds.size > 0 && (
             <span data-testid="legend-uplink">
               <i className="uplink-mark" /> reaches an AGG or BB

@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom'
 import {
   useEffect,
   useMemo,
@@ -31,7 +32,7 @@ import {
   walkRows,
   type ResultItem,
 } from './model'
-import { countsLine, countsPhrases, pickItem } from './page'
+import { countsLine, countsPhrases, pickItem, portsPhrase } from './page'
 import './trace.css'
 
 type Installed = {
@@ -95,6 +96,9 @@ export default function TracePage(props: Props) {
   const [exportError, setExportError] = useState<string>()
   const drawingEl = useRef<HTMLDivElement>(null)
   const walkEl = useRef<HTMLDivElement>(null)
+  // All routes' PDF: every route's walk, drawn off screen only while exporting.
+  const [walksForExport, setWalksForExport] = useState(false)
+  const walkEls = useRef<HTMLElement[]>([])
 
   // Esc leaves Picture only, unless a field, a menu or a dialog took the key.
   useEffect(() => {
@@ -141,23 +145,29 @@ export default function TracePage(props: Props) {
         const route = picked?.route
         const element = drawingEl.current
         if (!result || !route || !element) return
-        const start = endpointLabel(snapshot, route.start)
-        const end = endpointLabel(snapshot, route.end)
+        const all = stacked
+        const start = all ? startName : endpointLabel(snapshot, route.start)
+        const end = all ? undefined : endpointLabel(snapshot, route.end)
         setExporting(format)
         setExportError(undefined)
         try {
+          let walks: HTMLElement[] =
+            walkEl.current && !all ? [walkEl.current] : []
+          if (all && format === 'pdf') {
+            walkEls.current = []
+            flushSync(() => setWalksForExport(true))
+            walks = walkEls.current.filter(Boolean)
+          }
           await exportRouteView({
             format,
-            // The PDF is the drawing, then the walk (One route only).
-            elements:
-              format === 'pdf' && walkEl.current
-                ? [element, walkEl.current]
-                : [element],
+            // The PNG is the drawing; the PDF adds the walk (One route) or every route's walk (All routes).
+            elements: format === 'pdf' ? [element, ...walks] : [element],
             start,
             end,
             header: exportHeader({
               start,
-              end,
+              end: end ?? '',
+              routes: all ? result.routes.length : undefined,
               mode: result.mode,
               networkName: snapshot.networks.find(
                 (n) => n.id === route.sourceNetworkId,
@@ -171,6 +181,7 @@ export default function TracePage(props: Props) {
             error instanceof Error ? error.message : 'Export failed.',
           )
         } finally {
+          setWalksForExport(false)
           setExporting(undefined)
         }
       }}
@@ -254,7 +265,7 @@ export default function TracePage(props: Props) {
         </span>
         {result.mode === 'distribution' && (
           <span>
-            from {counts.reachedPorts} of {counts.searchedPorts} ports
+            from {counts.reachedPorts} of {portsPhrase(counts.searchedPorts)}
           </span>
         )}
       </div>
@@ -510,6 +521,30 @@ export default function TracePage(props: Props) {
       <div className="tp-body">
         {note}
         {canvas}
+        {walksForExport && (
+          <div className="tp-offscreen" aria-hidden="true">
+            {result.routes.map((route, i) => (
+              <div
+                key={`${route.start}>${route.end}#${i}`}
+                ref={(el) => {
+                  if (el) walkEls.current[i] = el
+                }}
+              >
+                <div className="section-label">
+                  <Pieces pieces={routeTitle(snapshot, route)} />
+                </div>
+                <Walk
+                  index={index}
+                  steps={lines.get(route)?.steps ?? []}
+                  numbering={numbering}
+                  colors={colors}
+                  walkRef={null}
+                  onOpen={props.onOpen}
+                />
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     )
   } else if (picked) {
@@ -688,19 +723,19 @@ function Outcomes({
       ))}
       {counts.no_destination > 0 && (
         <div>
-          <span>{counts.no_destination} ports</span>
+          <span>{portsPhrase(counts.no_destination)}</span>
           <span>no destination</span>
         </div>
       )}
       {counts.disconnected > 0 && (
         <div>
-          <span>{counts.disconnected} ports</span>
+          <span>{portsPhrase(counts.disconnected)}</span>
           <span>disconnected · no cable</span>
         </div>
       )}
       {counts.unresolved_network > 0 && (
         <div>
-          <span>{counts.unresolved_network} ports</span>
+          <span>{portsPhrase(counts.unresolved_network)}</span>
           <span>network unresolved</span>
         </div>
       )}
