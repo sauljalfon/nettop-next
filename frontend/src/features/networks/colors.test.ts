@@ -18,13 +18,13 @@ describe('C1 default colours', () => {
   it('pins the twelve, in order', () => {
     expect(DEFAULT_COLORS.map((c) => c.hex)).toEqual([
       '#2f6fdb',
-      '#288520',
+      '#00a3a3',
       '#c33e94',
       '#7f5bdd',
       '#017ab0',
       '#a252b9',
-      '#67b4f4',
-      '#86bd52',
+      '#1f3f7a',
+      '#cddc39',
       '#f38fb7',
       '#c39def',
       '#373ba7',
@@ -32,13 +32,13 @@ describe('C1 default colours', () => {
     ])
     expect(DEFAULT_COLORS.map((c) => c.name)).toEqual([
       'Blue',
-      'Green',
+      'Teal',
       'Magenta',
       'Violet',
       'Cerulean',
       'Orchid',
-      'Sky',
-      'Lime',
+      'Navy',
+      'Chartreuse',
       'Pink',
       'Lilac',
       'Indigo',
@@ -47,15 +47,34 @@ describe('C1 default colours', () => {
   })
   it('nextColor is the first default nobody uses', () => {
     expect(nextColor([])).toBe('#2f6fdb')
-    expect(nextColor(nets)).toBe('#288520')
+    expect(nextColor(nets)).toBe('#00a3a3')
     expect(nextColor([{ color: '#2F6FDB' }, { color: '#9a4fc7' }])).toBe(
-      '#288520',
+      '#00a3a3',
     )
   })
   it('wraps by count when all twelve are used', () => {
     const all = DEFAULT_COLORS.map((c) => ({ color: c.hex }))
     expect(nextColor(all)).toBe('#2f6fdb')
-    expect(nextColor([...all, { color: '#000000' }])).toBe('#288520')
+    expect(nextColor([...all, { color: '#000000' }])).toBe('#00a3a3')
+  })
+})
+
+describe('D55 default colours against the states', () => {
+  for (const d of DEFAULT_COLORS)
+    it(`${d.name} is 10 or more from every state colour`, () => {
+      for (const s of STATE_COLORS)
+        expect(
+          deltaE(d.hex, s.hex),
+          `${d.name} ${d.hex} vs ${s.name} (${s.theme}) ${s.hex}`,
+        ).toBeGreaterThanOrEqual(10)
+    })
+  it('every pair of defaults is 8 or more apart', () => {
+    for (const [i, a] of DEFAULT_COLORS.entries())
+      for (const b of DEFAULT_COLORS.slice(i + 1))
+        expect(
+          deltaE(a.hex, b.hex),
+          `${a.name} vs ${b.name}`,
+        ).toBeGreaterThanOrEqual(8)
   })
 })
 
@@ -78,6 +97,8 @@ describe('C1 STATE_COLORS match theme.css', () => {
     'free socket': '--socket',
     ink: '--g12',
     'route (on a jack)': '--route-jack',
+    'plan edge': '--plan-edge',
+    'link light': '--link-light',
   }
   for (const theme of ['light', 'dark'] as const) {
     it(`${theme}: every state colour equals its token`, () => {
@@ -151,7 +172,15 @@ describe('C1 checkColor', () => {
     if (!c.valid) throw new Error('invalid')
     expect(c.number).toBe('#1c2b3a')
     expect(c.numberContrast).toBeCloseTo(contrast('#e9c46a', '#1c2b3a'), 5)
-    expect(c.steelContrast).toBeCloseTo(contrast('#e9c46a', '#1f2731'), 5)
+    // the worse of the two steel plates, read from theme.css (never a copied hex)
+    const plates = (['light', 'dark'] as const).map(
+      (t) => themeTokens(t)['--steel-1'],
+    )
+    expect(plates).toEqual(['#c9ccd1', '#08090b'])
+    expect(c.steelContrast).toBeCloseTo(
+      Math.min(...plates.map((p) => contrast('#e9c46a', p))),
+      5,
+    )
     expect(c.warnings.some((w) => w.startsWith('Jack numbers'))).toBe(false)
   })
   it('warns when no number colour reaches 4.5', () => {

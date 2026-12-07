@@ -1,9 +1,15 @@
 // Opt-in review screenshots (A2): every view at the owner's sizes, light and dark,
 // dock closed and open, with long Hebrew names. Nothing is asserted beyond the
-// views opening. Run: `SHOTS=1 npx playwright test e2e/look.screens.spec.ts`
-// (pictures land in e2e-shots/, which is gitignored by the remote copy).
+// views opening. Run: `SHOTS=1 npm run test:e2e:remote -- e2e/look.screens.spec.ts`
+// (pictures land in e2e-shots/, copied back to frontend/e2e-shots/, untracked).
 import { expect, test } from './fixtures'
-import { findAggBb, fitted, leaveTrace, openNodeRacks } from './helpers'
+import {
+  findAggBb,
+  fitted,
+  leaveTrace,
+  openEquipmentPage,
+  openNodeRacks,
+} from './helpers'
 import { openModelsFromPlan } from './models-api'
 import { addRoom, addSwitch, newPlan } from './plan-api'
 
@@ -78,6 +84,24 @@ for (const theme of ['light', 'dark'] as const)
       await findAggBb(page)
       await shot('09-trace', false)
       await leaveTrace(page)
+
+      // A switch with cables and one faulty port: the link lights and the quiet fault.
+      const fault = await request.patch('/api/installed/endpoints/edge-17:p4', {
+        data: { details: { state: 'faulty' } },
+      })
+      expect(fault.ok()).toBe(true)
+      // A fix through the API does not refresh an open page: load it again.
+      await page.goto('/')
+      await fitted(page)
+      await openEquipmentPage(page, 'EDGE-17')
+      await expect(
+        page.locator('[data-endpoint-id="edge-17:p4"]'),
+      ).toHaveAttribute('data-port-state', 'faulty')
+      await shot('11-cabled')
+      await request.patch('/api/installed/endpoints/edge-17:p4', {
+        data: { details: { state: 'available' } },
+      })
+
       await openModelsFromPlan(page, plan)
       await shot('10-models', false)
     })

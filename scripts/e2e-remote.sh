@@ -6,7 +6,9 @@
 #
 # It copies this working folder (uncommitted changes included, never .env or a
 # spreadsheet) to the machine, installs packages when package-lock.json or go.sum changed, runs
-# Playwright there and copies test-results/ back when something failed.
+# Playwright there and copies test-results/ back when something failed. With SHOTS
+# set (SHOTS=1 for the review screenshots) it passes SHOTS on and copies
+# frontend/e2e-shots/ back to the same place here.
 # Settings, in .env at the repository root (see .env.example):
 #   E2E_REMOTE              user@host (required)
 #   E2E_REMOTE_KEY          ssh key file (optional)
@@ -34,7 +36,7 @@ dir="net-top-e2e/$(basename "$root")"
 echo "› copying $root to $E2E_REMOTE:$dir"
 "${ssh_cmd[@]}" "$E2E_REMOTE" "mkdir -p $dir"
 rsync -az --delete -e "${ssh_cmd[*]}" \
-  --exclude .git --exclude node_modules --exclude 'test-results*' \
+  --exclude .git --exclude node_modules --exclude 'test-results*' --exclude e2e-shots \
   --exclude playwright-report --exclude dist --exclude .env \
   --exclude '*.xlsx' --exclude '*.xls' \
   "$root/" "$E2E_REMOTE:$dir/"
@@ -46,6 +48,7 @@ set -euo pipefail
 for bin in \$HOME/.local/opt/*/bin; do PATH="\$bin:\$PATH"; done
 export PATH TEST_DATABASE_URL='$database' E2E_WORKERS='$workers'
 cd ~/$dir
+${SHOTS:+export SHOTS='$SHOTS'; rm -rf frontend/e2e-shots}
 stamp=\$(cat frontend/package-lock.json backend/go.sum | sha1sum | cut -c1-12)
 if [[ ! -d frontend/node_modules || "\$(cat .deps-stamp 2>/dev/null)" != "\$stamp" ]]; then
   echo "› installing packages"
@@ -59,5 +62,10 @@ EOF
 if [[ $status -ne 0 ]]; then
   echo "› failed: copying test-results back to frontend/test-results-remote/"
   rsync -az --delete -e "${ssh_cmd[*]}" "$E2E_REMOTE:$dir/frontend/test-results/" "$root/frontend/test-results-remote/" || true
+fi
+if [[ -n "${SHOTS:-}" ]]; then
+  echo "› copying e2e-shots back to frontend/e2e-shots/"
+  mkdir -p "$root/frontend/e2e-shots"
+  rsync -az -e "${ssh_cmd[*]}" "$E2E_REMOTE:$dir/frontend/e2e-shots/" "$root/frontend/e2e-shots/" || true
 fi
 exit $status

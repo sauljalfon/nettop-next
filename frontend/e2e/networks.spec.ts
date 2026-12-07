@@ -21,13 +21,13 @@ import { getPlan, newPlan, unique } from './plan-api'
 // names, removes what it adds and puts Network A back.
 const DEFAULTS = [
   '#2f6fdb',
-  '#288520',
+  '#00a3a3',
   '#c33e94',
   '#7f5bdd',
   '#017ab0',
   '#a252b9',
-  '#67b4f4',
-  '#86bd52',
+  '#1f3f7a',
+  '#cddc39',
   '#f38fb7',
   '#c39def',
   '#373ba7',
@@ -116,8 +116,8 @@ test('NET-04 adding a network shows it in the selector, the drawer and the add b
   await expect(rows(page).nth(existing)).toContainText(name)
   await expect(rows(page).nth(existing)).toContainText('0 devices')
   await expect(dot(existing)).toHaveCSS('background-color', rgb(nextHex))
-  // On the lane's two networks the next colour is Green.
-  if (existing === 2) expect(nextHex).toBe('#288520')
+  // On the lane's two networks the next colour is Teal.
+  if (existing === 2) expect(nextHex).toBe('#00a3a3')
   await expect(drawer(page).getByLabel('Network name')).toHaveCount(0)
   const created = (await (await request.get('/api/topology')).json()).networks
   expect(created.map((n: { name: string }) => n.name)).toEqual([...names, name])
@@ -281,8 +281,8 @@ test('NET-07 a swatch opens the picker: presets, hex, warnings that never refuse
   await expect(picker(page).getByRole('button', { name: /#/ })).toHaveCount(12)
 
   // A preset fills the field.
-  await picker(page).getByRole('button', { name: 'Green #288520' }).click()
-  await expect(picker(page).getByLabel('Hex colour')).toHaveValue('#288520')
+  await picker(page).getByRole('button', { name: 'Teal #00a3a3' }).click()
+  await expect(picker(page).getByLabel('Hex colour')).toHaveValue('#00a3a3')
 
   // An invalid colour says how to type one and cannot be used.
   await picker(page).getByLabel('Hex colour').fill('#zzz')

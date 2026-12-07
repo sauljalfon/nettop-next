@@ -5,13 +5,13 @@ import { NUMBER_WHITE, numberOn } from '../map/networkColors'
 /** Offered to a network created without a colour. The Go side holds the same list. */
 export const DEFAULT_COLORS: readonly { name: string; hex: string }[] = [
   { name: 'Blue', hex: '#2f6fdb' },
-  { name: 'Green', hex: '#288520' },
+  { name: 'Teal', hex: '#00a3a3' },
   { name: 'Magenta', hex: '#c33e94' },
   { name: 'Violet', hex: '#7f5bdd' },
   { name: 'Cerulean', hex: '#017ab0' },
   { name: 'Orchid', hex: '#a252b9' },
-  { name: 'Sky', hex: '#67b4f4' },
-  { name: 'Lime', hex: '#86bd52' },
+  { name: 'Navy', hex: '#1f3f7a' },
+  { name: 'Chartreuse', hex: '#cddc39' },
   { name: 'Pink', hex: '#f38fb7' },
   { name: 'Lilac', hex: '#c39def' },
   { name: 'Indigo', hex: '#373ba7' },
@@ -56,6 +56,10 @@ export const STATE_COLORS: readonly {
   { name: 'route', hex: '#16834a', theme: 'light' },
   { name: 'route', hex: '#3ddc84', theme: 'dark' },
   { name: 'route (on a jack)', hex: '#1e8750', theme: 'both' },
+  { name: 'link light', hex: '#4bf09a', theme: 'light' },
+  { name: 'link light', hex: '#3ddc84', theme: 'dark' },
+  { name: 'plan edge', hex: '#c17e00', theme: 'light' },
+  { name: 'plan edge', hex: '#f0b429', theme: 'dark' },
   { name: 'warn', hex: '#b8430c', theme: 'light' },
   { name: 'warn', hex: '#ff8a3d', theme: 'dark' },
   { name: 'proposed', hex: '#8f5600', theme: 'light' },
@@ -71,7 +75,8 @@ export const STATE_COLORS: readonly {
   { name: 'ink', hex: '#dce3e8', theme: 'dark' },
 ]
 
-const STEEL_1 = '#1f2731'
+/** The steel plate (--steel-1) in light and in dark; a test keeps them equal to theme.css. */
+const STEEL_PLATES = ['#c9ccd1', '#08090b'] as const
 const NEAR_NETWORK = 8
 const NEAR_STATE = 10
 const MIN_NUMBER = 4.5
@@ -100,7 +105,8 @@ export function checkColor(
   const h = hex.toLowerCase()
   const number = numberOn(h)
   const numberContrast = contrast(h, number)
-  const steelContrast = contrast(h, STEEL_1)
+  // the worse of the two plates
+  const steelContrast = Math.min(...STEEL_PLATES.map((p) => contrast(h, p)))
 
   let nearestNetwork: { name: string; deltaE: number } | undefined
   for (const n of networks) {

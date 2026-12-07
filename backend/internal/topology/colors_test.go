@@ -25,10 +25,10 @@ func TestNetworkColorNormalisesOrRefuses(t *testing.T) {
 
 func TestNextNetworkColorTakesTheFirstUnusedDefault(t *testing.T) {
 	got := NextNetworkColor([]Network{{Color: "#2f6fdb"}, {Color: "#9a4fc7"}})
-	if got != "#288520" {
+	if got != "#00a3a3" {
 		t.Fatal(got)
 	}
-	if got := NextNetworkColor([]Network{{Color: "#2F6FDB"}}); got != "#288520" {
+	if got := NextNetworkColor([]Network{{Color: "#2F6FDB"}}); got != "#00a3a3" {
 		t.Fatalf("compared lowercase: %s", got)
 	}
 	all := make([]Network, 12)
@@ -47,7 +47,7 @@ func TestNetworkColorListsArePinned(t *testing.T) {
 	if want := [6]string{"#2f6fdb", "#9a4fc7", "#c2542d", "#3a8f3a", "#c0306b", "#6b7a1f"}; TodaysNetworkColors != want {
 		t.Fatal(TodaysNetworkColors)
 	}
-	want := [12]string{"#2f6fdb", "#288520", "#c33e94", "#7f5bdd", "#017ab0", "#a252b9", "#67b4f4", "#86bd52", "#f38fb7", "#c39def", "#373ba7", "#85204a"}
+	want := [12]string{"#2f6fdb", "#00a3a3", "#c33e94", "#7f5bdd", "#017ab0", "#a252b9", "#1f3f7a", "#cddc39", "#f38fb7", "#c39def", "#373ba7", "#85204a"}
 	if !reflect.DeepEqual(DefaultNetworkColors, want) {
 		t.Fatal(DefaultNetworkColors)
 	}

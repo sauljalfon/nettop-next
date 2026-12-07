@@ -13,8 +13,8 @@ var TodaysNetworkColors = [6]string{"#2f6fdb", "#9a4fc7", "#c2542d", "#3a8f3a", 
 
 // DefaultNetworkColors are offered to a network created without a colour.
 var DefaultNetworkColors = [12]string{
-	"#2f6fdb", "#288520", "#c33e94", "#7f5bdd", "#017ab0", "#a252b9",
-	"#67b4f4", "#86bd52", "#f38fb7", "#c39def", "#373ba7", "#85204a",
+	"#2f6fdb", "#00a3a3", "#c33e94", "#7f5bdd", "#017ab0", "#a252b9",
+	"#1f3f7a", "#cddc39", "#f38fb7", "#c39def", "#373ba7", "#85204a",
 }
 
 var colorPattern = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)

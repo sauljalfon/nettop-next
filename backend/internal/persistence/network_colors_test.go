@@ -97,7 +97,7 @@ func TestNetworkColorCreateAndUpdateChangeNoRevision(t *testing.T) {
 	}
 
 	c, err := s.CreateNetwork(ctx, "Network C", "")
-	if err != nil || c.Color != "#288520" {
+	if err != nil || c.Color != "#00a3a3" {
 		t.Fatalf("%+v %v", c, err)
 	}
 	same("create")
