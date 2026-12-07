@@ -14,6 +14,7 @@ import {
   labelTextLines,
   labelsFileName,
   labelsHeader,
+  labelsCount,
   newCableIds,
   pages,
   type CableLabel,
@@ -47,17 +48,17 @@ function Card({ label }: { label: CableLabel }) {
         )}
       </div>
       <div>
-        A <End end={label.a} />
+        {label.side.toUpperCase()} <End end={label.a} />
       </div>
       <div>
-        B <End end={label.b} />
+        {label.side === 'a' ? 'B' : 'A'} <End end={label.b} />
       </div>
     </div>
   )
 }
 
 /**
- * Print labels…: one label per cable (the ID, its label, both ends), 16 to an
+ * Print labels…: one label for each end of a cable (the ID, its label, both ends), 16 to an
  * A4 page, from the selected rows, the listed rows, or the cables a plan adds.
  * The preview is the first page; Download PDF draws every page as a sheet.
  */
@@ -179,13 +180,13 @@ export default function LabelsPane({
       ) : (
         <>
           <p>
-            One label per cable, for both ends: the cable ID, its label and
-            where each end goes. A4, 2 × {LABELS_PER_PAGE / 2} labels a page:{' '}
+            {labelsCount(count)}: the cable ID, its label and where each end
+            goes, this end first. A4, 2 × {LABELS_PER_PAGE / 2} labels a page:{' '}
             <b>{plural(sheets.length, 'page')}</b>.
           </p>
           <div className="inv-labels">
             {sheets[0].map((l) => (
-              <Card key={l.cableId} label={l} />
+              <Card key={`${l.cableId}:${l.side}`} label={l} />
             ))}
           </div>
           {sheets.length > 1 && (
@@ -221,7 +222,7 @@ export default function LabelsPane({
               </div>
               <div className="inv-sheet-grid">
                 {page.map((l) => (
-                  <Card key={l.cableId} label={l} />
+                  <Card key={`${l.cableId}:${l.side}`} label={l} />
                 ))}
               </div>
             </div>

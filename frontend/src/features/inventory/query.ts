@@ -93,6 +93,11 @@ export function applyQuery(
     const y = numeric
       ? (b.raw[key] ?? b.values[key] ?? '')
       : (b.values[key] ?? '')
+    // A blank numeric cell goes last whichever way the column is sorted.
+    if (numeric && (x.trim() === '' || y.trim() === '')) {
+      const blank = Number(x.trim() === '') - Number(y.trim() === '')
+      return blank || a.i - b.i
+    }
     const d = numeric ? Number(x) - Number(y) : collator.compare(x, y)
     return d * dir || a.i - b.i
   })

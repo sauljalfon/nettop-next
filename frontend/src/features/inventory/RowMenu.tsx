@@ -26,6 +26,7 @@ const COMMAND_ICON: Record<RowCommandId, LucideIcon> = {
   phys: Server,
   ports: Network,
   editport: Pencil,
+  editDetails: Pencil,
   connect: Cable,
   delete: Trash2,
   disconnect: Unlink,

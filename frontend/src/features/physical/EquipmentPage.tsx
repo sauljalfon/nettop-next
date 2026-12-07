@@ -19,6 +19,7 @@ import {
 import EquipmentWork, { faceCellsOf } from './EquipmentWork'
 import { useHdfNumbering } from './hdfNumbering'
 import type { PhysicalLocation } from './location'
+import { physicalSession } from './physicalSession'
 import type { RouteMarks } from './inventory'
 
 /** The gap of `.equipment-main`'s grid: between the work area and the path card. */
@@ -119,7 +120,15 @@ export default function EquipmentPage({
     return () => observer.disconnect()
   }, [equipment?.id, face])
   const [editing, setEditing] = useState(false)
-  useEffect(() => setEditing(false), [equipment?.id])
+  useEffect(() => {
+    // Opened from the Inventory's Edit details (INV-26): the editor comes open.
+    // The request is spent after the commit, so a double effect run still sees it.
+    const id = equipment?.id
+    setEditing(id !== undefined && physicalSession.wantsEdit(id))
+    if (id === undefined) return
+    const spent = setTimeout(() => physicalSession.takeEdit(id), 0)
+    return () => clearTimeout(spent)
+  }, [equipment?.id])
   // Closing the panel puts focus back on the jack that was selected (or the face).
   const returnFocus = useRef<string | undefined>(undefined)
   useEffect(() => {

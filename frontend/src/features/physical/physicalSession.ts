@@ -35,6 +35,12 @@ export interface PhysicalSession {
   /** Back to the rack alone (D52): a click on its empty space or Esc. */
   clearUnit(rackId: string): void
   selectJack(rackId: string, endpointId: string | undefined): void
+  /** Show on the equipment page that equipment's Edit details open (INV-26). */
+  requestEdit(equipmentId: string): void
+  /** Whether Edit details was asked for on this equipment's page. */
+  wantsEdit(equipmentId: string): boolean
+  /** True once for the equipment asked for; the request is then spent. */
+  takeEdit(equipmentId: string): boolean
   subscribe(listener: () => void): () => void
 }
 
@@ -68,6 +74,7 @@ export function createPhysicalSession(): PhysicalSession {
   const fitted = new Set<string>()
   const viewports = new Map<string, Viewport>()
   const racks = new Map<string, RackView>()
+  let wantEdit: string | undefined
   const listeners = new Set<() => void>()
   const setRack = (rackId: string, next: RackView) => {
     racks.set(rackId, next)
@@ -117,6 +124,15 @@ export function createPhysicalSession(): PhysicalSession {
           ? { equipmentId: now.equipmentId, endpointId }
           : { equipmentId: now.equipmentId },
       )
+    },
+    requestEdit(equipmentId) {
+      wantEdit = equipmentId
+    },
+    wantsEdit: (equipmentId) => wantEdit === equipmentId,
+    takeEdit(equipmentId) {
+      if (wantEdit !== equipmentId) return false
+      wantEdit = undefined
+      return true
     },
     subscribe(listener) {
       listeners.add(listener)

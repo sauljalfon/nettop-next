@@ -17,6 +17,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
 } from 'react'
@@ -104,7 +105,11 @@ interface Props {
   /** Select the equipment on the tree. */
   onShowOnMap: (equipmentId: string) => void
   /** The equipment page, at the endpoint when given. */
-  onShowInPhysical: (equipmentId: string, endpointId?: string) => void
+  onShowInPhysical: (
+    equipmentId: string,
+    endpointId?: string,
+    request?: { edit?: boolean },
+  ) => void
   /** The inspector on this equipment with its delete confirm open. */
   onAskDelete: (equipmentId: string) => void
   /** The inspector on the port's equipment, the port found, that cable's disconnect confirm open. */
@@ -223,11 +228,21 @@ export default function InventoryPage({
   // The search box: typing is local, the query gets it after 150 ms.
   const [text, setText] = useState(q.search)
   const settled = useDebounced(text, 150)
+  // The list the text was typed on: a late debounce never writes into another list.
+  const typedOn = useRef<string>(list)
   useEffect(() => {
+    // A timer left from another list can fire as this one is shown: only the
+    // box's own text, typed on this list, is written.
+    if (typedOn.current !== list || settled !== text) return
     if (settled !== inventorySession.getSnapshot().lists[list].search)
       inventorySession.setSearch(settled)
   }, [settled]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => setText(q.search), [q.search, list])
+  /** Typing not yet settled is saved to its own list before another list is shown. */
+  const keepTyping = () => {
+    if (typedOn.current === list && text !== q.search)
+      inventorySession.setSearch(text)
+  }
 
   const [pane, setPane] = useState<'csv' | 'columns' | ManyCommandId | null>(
     null,
@@ -327,6 +342,8 @@ export default function InventoryPage({
       case 'phys':
       case 'editport':
         return onShowInPhysical(owner, row.endpointId)
+      case 'editDetails':
+        return onShowInPhysical(owner, undefined, { edit: true })
       case 'ports':
         return onViewPorts(row.values.name ?? '')
       case 'delete':
@@ -428,6 +445,7 @@ export default function InventoryPage({
                 onClick={() => {
                   setActiveView(undefined)
                   setNote(undefined)
+                  keepTyping()
                   inventorySession.setList(l)
                 }}
               >
@@ -562,7 +580,10 @@ export default function InventoryPage({
                 placeholder="Filter for any field..."
                 autoComplete="off"
                 value={text}
-                onChange={(e) => setText(e.target.value)}
+                onChange={(e) => {
+                  typedOn.current = list
+                  setText(e.target.value)
+                }}
               />
             </label>
             {PILLS[list].map(([key, label]) => (

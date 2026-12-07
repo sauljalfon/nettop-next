@@ -758,8 +758,13 @@ function Workspace({
   // From the inspector or a hop in either view: the equipment page, with an
   // endpoint selected when given. Selection is shared, so the inspector keeps it.
   const showInPhysical = useCallback(
-    (equipmentId: string, endpointId?: string) => {
+    (
+      equipmentId: string,
+      endpointId?: string,
+      request?: { edit?: boolean },
+    ) => {
       setSelected(equipmentId)
+      if (request?.edit) physicalSession.requestEdit(equipmentId)
       physicalSession.navigate(openLocation(index, { equipmentId, endpointId }))
       onViewChange('physical')
     },

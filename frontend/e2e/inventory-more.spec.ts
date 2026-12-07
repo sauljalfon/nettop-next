@@ -799,17 +799,19 @@ test('INV-15 labels for Selected and Listed cables, with a Hebrew name kept apar
     await expect(pane).toHaveAttribute('data-inventory-pane', 'labels')
     const sources = pane.getByRole('group', { name: 'Which cables' })
     await expect(sources.getByRole('button')).toHaveText([
-      'Selected (2)',
-      'Listed (16)',
+      'Selected (4)',
+      'Listed (32)',
     ])
     await expect(
       sources.getByRole('button', { name: /^Selected/ }),
     ).toHaveAttribute('aria-pressed', 'true')
+    await expect(pane).toContainText('4 labels for 2 cables, one for each end')
     await expect(pane).toContainText('A4, 2 × 8 labels a page: 1 page')
-    await expect(cards(page)).toHaveCount(2)
+    await expect(cards(page)).toHaveCount(4)
     // The labels are in the order of the rows; each card holds the ID, the
     // label and both ends, each name in its own bdi.
-    const a04 = cards(page).filter({ hasText: 'cable-a04' })
+    // The first of its two labels has the A end first.
+    const a04 = cards(page).filter({ hasText: 'cable-a04' }).first()
     await expect(a04.locator('bdi')).toHaveCount(4)
     await expect(a04.locator('bdi').nth(0)).toHaveText('HDF-02')
     await expect(a04.locator('bdi').nth(2)).toHaveText(hebrew)
@@ -819,11 +821,12 @@ test('INV-15 labels for Selected and Listed cables, with a Hebrew name kept apar
 
     await sources.getByRole('button', { name: /^Listed/ }).click()
     await expect(cards(page)).toHaveCount(16)
-    await expect(pane).toContainText('1 page')
+    await expect(pane).toContainText('32 labels for 16 cables')
+    await expect(pane).toContainText('2 pages')
     const { name, path } = await downloadPdf(page)
     expect(name).toMatch(/^cable-labels-\d{4}-\d{2}-\d{2}\.pdf$/)
     expect(readFileSync(path).subarray(0, 5).toString()).toBe('%PDF-')
-    expect(pdfPages(path)).toBe(1)
+    expect(pdfPages(path)).toBe(2)
   } finally {
     await rename(old)
   }
@@ -839,23 +842,30 @@ test('INV-15 in a plan: Listed is two pages, New in this plan is the one cable',
   const sources = pane.getByRole('group', { name: 'Which cables' })
   // Nothing is selected: Listed and New in this plan.
   await expect(sources.getByRole('button')).toHaveText([
-    'Listed (17)',
-    'New in this plan (1)',
+    'Listed (34)',
+    'New in this plan (2)',
   ])
-  await expect(pane).toContainText('2 pages')
+  await expect(pane).toContainText('3 pages')
   // The preview is the first page.
   await expect(cards(page)).toHaveCount(16)
   const { name, path } = await downloadPdf(page)
   expect(name).toMatch(/^cable-labels-plan-expansion-\d{4}-\d{2}-\d{2}\.pdf$/)
-  expect(pdfPages(path)).toBe(2)
+  expect(pdfPages(path)).toBe(3)
 
   await sources.getByRole('button', { name: /^New in this plan/ }).click()
-  await expect(cards(page)).toHaveCount(1)
+  await expect(cards(page)).toHaveCount(2)
   await expect(cards(page).first()).toContainText('planned-cable-18')
   await expect(cards(page).first().locator('bdi')).toHaveText([
     'EDGE-18',
     'Port 1',
     'AGG-15',
+    'Port 1',
+  ])
+  // The second label has the far end first.
+  await expect(cards(page).nth(1).locator('bdi')).toHaveText([
+    'AGG-15',
+    'Port 1',
+    'EDGE-18',
     'Port 1',
   ])
   expect(pdfPages((await downloadPdf(page)).path)).toBe(1)
@@ -886,4 +896,47 @@ test('INV-15 Installed has no "New in this plan", and no cable means no download
     pane.getByRole('button', { name: 'Download PDF' }),
   ).toBeDisabled()
   await expect(pane).toContainText('No cables')
+})
+
+// ---------------------------------------------------------------- INV-04, INV-26
+
+test("INV-04 switching lists keeps each list's filter", async ({ page }) => {
+  await openInventory(page)
+  const all = await root(page).getAttribute('data-inventory-shown')
+  await page.getByLabel('Filter for any field').fill('AGG')
+  // The search settles after a short delay: wait for the rows to narrow.
+  await expect(root(page)).not.toHaveAttribute('data-inventory-shown', all!)
+  const shown = await root(page).getAttribute('data-inventory-shown')
+  await chooseList(page, 'Cables', 'cables')
+  await chooseList(page, 'Equipment', 'equipment')
+  await expect(page.getByLabel('Filter for any field')).toHaveValue('AGG')
+  await expect(root(page)).toHaveAttribute('data-inventory-shown', shown!)
+})
+
+test('INV-26 a switch with no serial number: Edit details opens its page with the editor', async ({
+  page,
+}) => {
+  await openInventory(page)
+  await chooseList(page, 'Problems', 'problems')
+  await table(page).getByLabel('Select AGG-03').first().check()
+  await bar(page).getByRole('button', { name: 'Edit details' }).click()
+  await expect(physicalRoot(page)).toHaveAttribute(
+    'data-physical-level',
+    'equipment',
+  )
+  await expect(page.getByTestId('equipment-details-box')).toBeVisible()
+})
+
+test('INV-26 in a plan, Edit details of installed equipment is off with the reason', async ({
+  page,
+}) => {
+  await openInventory(page, true)
+  await chooseList(page, 'Problems', 'problems')
+  await table(page).getByLabel('Select AGG-03').first().check()
+  const edit = bar(page).getByRole('button', { name: 'Edit details' })
+  await expect(edit).toBeDisabled()
+  await expect(edit).toHaveAttribute(
+    'title',
+    /installed details are fixed on Installed/,
+  )
 })

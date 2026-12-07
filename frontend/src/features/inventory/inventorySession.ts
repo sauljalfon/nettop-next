@@ -31,7 +31,11 @@ export interface InventorySnapshot {
 export interface InventorySession {
   getSnapshot(): InventorySnapshot
   subscribe(listener: () => void): () => void
-  /** Shows a list with that list's query reset to its defaults and the header's network. */
+  /**
+   * Shows a list. A list shown before keeps its query and selection (INV-04),
+   * its Network pill following the header's network; one shown for the first
+   * time starts with the defaults and the header's network.
+   */
   setList(list: InventoryList): void
   /** The Ports list with only this equipment. */
   openPorts(equipmentName: string): void
@@ -101,6 +105,8 @@ export function createInventorySession(): InventorySession {
   let installed = false
   /** The header's network: a list shown afresh starts with it (D37). */
   let header: string | undefined
+  /** The lists shown so far: the first start is the default list. */
+  const visited = new Set<InventoryList>(['equipment'])
   const listeners = new Set<() => void>()
   const set = (next: InventorySnapshot) => {
     state = next
@@ -136,6 +142,24 @@ export function createInventorySession(): InventorySession {
     },
     setList(list) {
       if (list === 'work' && installed) return
+      if (visited.has(list)) {
+        const q = state.lists[list]
+        // The header and the Network pill are one choice (D37); several networks are the pill's own.
+        const { net, ...rest } = q.filters
+        const filters =
+          header !== undefined
+            ? { ...rest, net: [header] }
+            : (net?.length ?? 0) > 1
+              ? q.filters
+              : rest
+        set({
+          ...state,
+          list,
+          lists: { ...state.lists, [list]: { ...q, filters } },
+        })
+        return
+      }
+      visited.add(list)
       set({
         ...state,
         list,
@@ -148,7 +172,8 @@ export function createInventorySession(): InventorySession {
         },
       })
     },
-    openPorts: (equipmentName) =>
+    openPorts: (equipmentName) => {
+      visited.add('ports')
       set({
         ...state,
         list: 'ports',
@@ -156,8 +181,10 @@ export function createInventorySession(): InventorySession {
           ...state.lists,
           ports: { ...fresh('ports'), filters: { equipment: [equipmentName] } },
         },
-      }),
-    openCable: (linkId) =>
+      })
+    },
+    openCable: (linkId) => {
+      visited.add('cables')
       set({
         ...state,
         list: 'cables',
@@ -169,7 +196,8 @@ export function createInventorySession(): InventorySession {
             selected: new Set([linkId]),
           },
         },
-      }),
+      })
+    },
     setSearch: (search) => edit((q) => ({ ...q, search, page: 1 })),
     setFilter: (key, values) => edit((q) => withFilter(q, key, values)),
     setHeaderNetwork(id) {
@@ -262,6 +290,7 @@ export function createInventorySession(): InventorySession {
     openView(view) {
       if (view.list === 'work' && installed)
         return { ok: false, reason: WORK_NEEDS_PLAN }
+      visited.add(view.list)
       const net = view.filters.net ?? []
       header = net.length === 1 ? net[0] : undefined
       set({

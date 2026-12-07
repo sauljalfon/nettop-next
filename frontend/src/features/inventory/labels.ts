@@ -13,9 +13,11 @@ export const LABELS_PER_PAGE = 16
 
 export interface CableLabel {
   cableId: string
+  /** Which end of the cable this label is stuck on. */
+  side: 'a' | 'b'
   /** The cable's label, or "No label". */
   label: string
-  /** Both ends, names kept apart. */
+  /** This label's own end first, then the far end; names kept apart. */
   a: EndpointPieces
   b: EndpointPieces
 }
@@ -57,16 +59,15 @@ export function buildLabels(
   }
   return ids.flatMap((id) => {
     const link = index.cableById.get(id)
-    return link
-      ? [
-          {
-            cableId: id,
-            label: link.label || 'No label',
-            a: end(link.a),
-            b: end(link.b),
-          },
-        ]
-      : []
+    if (!link) return []
+    const label = link.label || 'No label'
+    const a = end(link.a)
+    const b = end(link.b)
+    // One label for each end: the end it goes on is first (INV-19).
+    return [
+      { cableId: id, side: 'a' as const, label, a, b },
+      { cableId: id, side: 'b' as const, label, a: b, b: a },
+    ]
   })
 }
 
@@ -77,6 +78,10 @@ export function pages(labels: readonly CableLabel[]): CableLabel[][] {
     out.push(labels.slice(i, i + LABELS_PER_PAGE))
   return out
 }
+
+/** "N labels for M cables, one for each end". */
+export const labelsCount = (labels: number) =>
+  `${plural(labels, 'label')} for ${plural(labels / 2, 'cable')}, one for each end`
 
 export const labelsFileName = (planName: string | undefined, date: Date) =>
   `cable-labels${planName === undefined ? '' : `-plan-${fileSlug(planName)}`}-${fileDay(date)}.pdf`
@@ -95,7 +100,7 @@ export const labelsHeader = (
   ],
 })
 
-/** One searchable ASCII line per label: cable, label, A end, B end. */
+/** One searchable ASCII line per label: cable, label, this end, far end. */
 export const labelTextLines = (labels: readonly CableLabel[]): string[] =>
   labels.map((l) =>
     asciiLine(

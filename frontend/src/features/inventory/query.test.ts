@@ -431,3 +431,27 @@ describe('numeric sorting from the raw value', () => {
     expect(keys(r.all)).toEqual(['r3', 'r4', 'r1', 'r2'])
   })
 })
+
+describe('INV-13 blank numeric cells sort last both ways', () => {
+  const data = [
+    row(1, { free: '4' }),
+    row(2, { free: '' }),
+    row(3, { free: '0' }),
+    row(4, {}),
+    row(5, { free: '12' }),
+  ]
+  it('ascending and descending', () => {
+    const up = applyQuery(
+      data,
+      'equipment',
+      query({ sort: { key: 'free', dir: 1 } }),
+    )
+    expect(keys(up.all)).toEqual(['r3', 'r1', 'r5', 'r2', 'r4'])
+    const down = applyQuery(
+      data,
+      'equipment',
+      query({ sort: { key: 'free', dir: -1 } }),
+    )
+    expect(keys(down.all)).toEqual(['r5', 'r1', 'r3', 'r2', 'r4'])
+  })
+})

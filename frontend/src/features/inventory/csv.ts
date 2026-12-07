@@ -1,8 +1,13 @@
 import type { Column, InventoryList } from './columns'
 import type { InventoryRow } from './rows'
 
-const cell = (v: string) =>
-  /["\r\n,]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v
+/** A first character a spreadsheet reads as a formula gets a leading ' (OWASP). */
+const safe = (v: string) => (/^[=+\-@\t\r]/.test(v) ? `'${v}` : v)
+
+const cell = (raw: string) => {
+  const v = safe(raw)
+  return /["\r\n,]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v
+}
 
 /**
  * The CSV of the rows as given (never grouped) in the columns as given. The

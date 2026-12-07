@@ -1,3 +1,4 @@
+import { BULK_PLAN_REFUSAL } from './bulkEdit'
 import { describe, expect, it } from 'vitest'
 import type { Group, QueryResult } from './query'
 import type { InventoryRow } from './rows'
@@ -582,5 +583,39 @@ describe('INV-12 INV-13 INV-15 the many-row commands', () => {
         ],
       },
     })
+  })
+})
+
+describe('INV-26 Edit details on a serial-number problem', () => {
+  const serial = (proposed: boolean) =>
+    made({ key: 'serial:e1', equipmentId: 'e1', proposed })
+  const other = made({ key: 'ip:e1', equipmentId: 'e1' })
+  const pick = (cs: { id: string; disabled?: string }[]) =>
+    cs.find((c) => c.id === 'editDetails')
+
+  it('is on in Installed, in the bar and the menu', () => {
+    const ctx = { list: 'problems' as const, installed: true, canEdit: false }
+    expect(pick(barCommands(ctx, serial(false)))).toMatchObject({
+      label: 'Edit details',
+      disabled: undefined,
+    })
+    expect(pick(menuCommands(ctx, serial(false)))?.disabled).toBeUndefined()
+  })
+
+  it('is off in a plan on installed equipment, with the read-only reason', () => {
+    const ctx = { list: 'problems' as const, installed: false, canEdit: true }
+    expect(pick(barCommands(ctx, serial(false)))?.disabled).toBe(
+      BULK_PLAN_REFUSAL,
+    )
+    expect(pick(menuCommands(ctx, serial(false)))?.disabled).toBe(
+      BULK_PLAN_REFUSAL,
+    )
+    expect(pick(barCommands(ctx, serial(true)))?.disabled).toBeUndefined()
+  })
+
+  it("is only on that rule's rows", () => {
+    const ctx = { list: 'problems' as const, installed: true, canEdit: false }
+    expect(pick(barCommands(ctx, other))).toBeUndefined()
+    expect(pick(menuCommands(ctx, other))).toBeUndefined()
   })
 })

@@ -137,6 +137,7 @@ export type RowCommandId =
   | 'phys'
   | 'ports'
   | 'editport'
+  | 'editDetails'
   | 'connect'
   | 'delete'
   | 'disconnect'
@@ -152,9 +153,31 @@ type CommandRow = Pick<InventoryRow, 'proposed' | 'cableId'> &
   Partial<
     Pick<
       InventoryRow,
-      'equipmentId' | 'endpointId' | 'rackId' | 'place' | 'gone'
+      'key' | 'equipmentId' | 'endpointId' | 'rackId' | 'place' | 'gone'
     >
   >
+
+/**
+ * Edit details of a Problems row that asks for it (a switch with no serial
+ * number): on Installed it is a direct fix; in a plan only what the plan adds.
+ */
+function editDetails(
+  ctx: CommandContext,
+  row: CommandRow,
+): { id: 'editDetails'; label: string; disabled?: string }[] {
+  if (ctx.list !== 'problems' || !row.key?.startsWith('serial:')) return []
+  const disabled =
+    !ctx.installed && (!ctx.canEdit || !row.proposed)
+      ? BULK_PLAN_REFUSAL
+      : undefined
+  return [
+    {
+      id: 'editDetails',
+      label: 'Edit details',
+      ...(disabled ? { disabled } : {}),
+    },
+  ]
+}
 
 /** Why a Problems or Work list row opens nothing; undefined when it does. */
 function nothingToOpen(row: CommandRow): string | undefined {
@@ -192,6 +215,9 @@ export function barCommands(
     return [
       { id: 'open', label: 'Open details', disabled: nothing },
       { id: 'phys', label: 'Show in Physical', disabled: nothing },
+      ...editDetails(ctx, row ?? { proposed: false, cableId: undefined }).map(
+        (c) => ({ ...c, disabled: nothing ?? c.disabled }),
+      ),
     ]
   }
   const commands: BarCommand[] = [
@@ -242,6 +268,10 @@ export function menuCommands(
         label: 'Show in Physical',
         ...(disabled ? { disabled } : {}),
       },
+      ...editDetails(ctx, row).map((c) => ({
+        ...c,
+        ...(disabled ? { disabled } : {}),
+      })),
     ]
   }
   if (ctx.list === 'equipment') {

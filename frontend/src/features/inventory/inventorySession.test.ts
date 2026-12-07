@@ -40,16 +40,26 @@ describe('inventorySession', () => {
   })
 
   describe('setList', () => {
-    it('resets that list and keeps the hidden columns', () => {
+    it("INV-04 keeps each list's filters, sort and selection, and the hidden columns", () => {
       const s = createInventorySession()
       s.setSearch('x')
       s.setFilter('kind', ['Switch'])
       s.setList('ports')
       s.toggleColumn('ports', 'speed')
+      s.setFilter('state', ['faulty'])
+      s.sortBy('label')
+      s.toggleSelected('p1')
       s.setList('equipment')
       expect(s.getSnapshot().list).toBe('equipment')
-      expect(s.getSnapshot().lists.equipment.search).toBe('')
-      expect(s.getSnapshot().lists.equipment.filters).toEqual({})
+      expect(s.getSnapshot().lists.equipment.search).toBe('x')
+      expect(s.getSnapshot().lists.equipment.filters).toEqual({
+        kind: ['Switch'],
+      })
+      s.setList('ports')
+      const ports = s.getSnapshot().lists.ports
+      expect(ports.filters).toEqual({ state: ['faulty'] })
+      expect(ports.sort).toEqual({ key: 'label', dir: 1 })
+      expect([...ports.selected]).toEqual(['p1'])
       expect(s.getSnapshot().hidden.ports.has('speed')).toBe(true)
       s.setList('ports')
       expect(s.getSnapshot().hidden.ports.has('speed')).toBe(true)
@@ -140,14 +150,18 @@ describe('inventorySession', () => {
       expect(s.networkOfPill()).toBeUndefined()
     })
 
-    it('a list, even the same one again, starts with the header network', () => {
+    it('a list opened for the first time starts with the header network; a visited one keeps its filters but follows the header network', () => {
       const s = createInventorySession()
       s.setHeaderNetwork('A')
       s.setFilter('kind', ['Switch'])
-      s.setList('equipment')
-      expect(s.getSnapshot().lists.equipment.filters).toEqual({ net: ['A'] })
       s.setList('cables')
       expect(s.getSnapshot().lists.cables.filters).toEqual({ net: ['A'] })
+      s.setHeaderNetwork('B')
+      s.setList('equipment')
+      expect(s.getSnapshot().lists.equipment.filters).toEqual({
+        kind: ['Switch'],
+        net: ['B'],
+      })
       s.setHeaderNetwork(undefined)
       s.setList('ports')
       expect(s.getSnapshot().lists.ports.filters).toEqual({})
@@ -354,7 +368,7 @@ describe('inventorySession', () => {
       s.setContext('planned')
       expect(s.getSnapshot().list).toBe('equipment')
       s.setList('work')
-      expect(s.getSnapshot().lists.work.search).toBe('')
+      expect(s.getSnapshot().lists.work.search).toBe('EDGE')
     })
 
     it('leaves the other lists alone when the context changes', () => {

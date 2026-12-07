@@ -115,3 +115,21 @@ describe('csvFileName', () => {
     )
   })
 })
+
+describe('INV-24 formula cells', () => {
+  const one = (v: string) =>
+    toCsv([row({ name: v })], cols('name')).split('\r\n')[1]
+  it('prefixes a quote when the first character is = + - @ tab or CR', () => {
+    expect(one('=SUM(A1)')).toBe("'=SUM(A1)")
+    expect(one('+1')).toBe("'+1")
+    expect(one('-1')).toBe("'-1")
+    expect(one('@x')).toBe("'@x")
+    expect(one('\tx')).toBe("'\tx")
+    expect(one('\rx')).toBe('"\'\rx"')
+    expect(one('-')).toBe("'-")
+  })
+  it('only the first character decides', () => {
+    expect(one('Gi1/0/1')).toBe('Gi1/0/1')
+    expect(one('a=b')).toBe('a=b')
+  })
+})

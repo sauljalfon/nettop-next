@@ -9,6 +9,7 @@ import {
   labelTextLines,
   labelsHeader,
   labelsFileName,
+  labelsCount,
   newCableIds,
   pages,
 } from './labels'
@@ -70,11 +71,12 @@ describe('label sources', () => {
 
 describe('buildLabels', () => {
   it('holds the cable ID, its label or "No label", and both ends as pieces', () => {
-    const [one, two] = buildLabels(['A01', 'A02'], index, (id) =>
+    const [one, , two] = buildLabels(['A01', 'A02'], index, (id) =>
       endpoints.get(id),
     )
     expect(one).toEqual({
       cableId: 'A01',
+      side: 'a',
       label: 'מגירה 4',
       a: { equipmentName: 'EDGE-17', label: '1' },
       b: { equipmentName: 'PANEL-A', label: '1 front' },
@@ -82,10 +84,20 @@ describe('buildLabels', () => {
     expect(two.label).toBe('No label')
   })
 
+  it('INV-19 gives two labels per cable, each with its own end first', () => {
+    const out = buildLabels(['A01'], index, (id) => endpoints.get(id))
+    expect(out).toHaveLength(2)
+    expect(out.map((l) => l.side)).toEqual(['a', 'b'])
+    expect(out[0].a).toEqual(out[1].b)
+    expect(out[0].b).toEqual(out[1].a)
+    expect(out[0].a.equipmentName).toBe('EDGE-17')
+    expect(out[1].a.equipmentName).toBe('PANEL-A')
+  })
+
   it('skips a cable that is not in the snapshot', () => {
     expect(
       buildLabels(['A01', 'gone'], index, (id) => endpoints.get(id)),
-    ).toHaveLength(1)
+    ).toHaveLength(2)
   })
 })
 
@@ -93,6 +105,7 @@ describe('pages', () => {
   const labels = (n: number) =>
     Array.from({ length: n }, (_, i) => ({
       cableId: `c${i}`,
+      side: 'a' as const,
       label: 'No label',
       a: { equipmentName: 'A', label: '1' },
       b: { equipmentName: 'B', label: '1' },
@@ -123,6 +136,7 @@ describe('the file name', () => {
 describe('the PDF text layer', () => {
   const one = (id: string, label: string, a: string) => ({
     cableId: id,
+    side: 'a' as const,
     label,
     a: { equipmentName: a, label: '1' },
     b: { equipmentName: 'B', label: '2' },
@@ -146,5 +160,12 @@ describe('the PDF text layer', () => {
     expect(labelTextLines([one('c1', 'קומה', 'מתג')])).toEqual([
       'c1 | ???? | ??? 1 | B 2',
     ])
+  })
+})
+
+describe('labelsCount', () => {
+  it('says how many labels for how many cables', () => {
+    expect(labelsCount(4)).toBe('4 labels for 2 cables, one for each end')
+    expect(labelsCount(2)).toBe('2 labels for 1 cable, one for each end')
   })
 })
