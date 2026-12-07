@@ -158,6 +158,12 @@
 .legend-proposed {
   stroke: var(--proposed);
 }
+.legend-route {
+  stroke: var(--route);
+}
+.legend-dimmed {
+  opacity: 0.35;
+}
 
 /* The column heads. */
 .hierarchy-label {

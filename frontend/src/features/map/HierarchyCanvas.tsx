@@ -512,6 +512,7 @@ function Canvas({
             defaultViewport={session.hierarchyViewport()}
             nodesDraggable={false}
             nodesConnectable={false}
+            edgesFocusable={false}
             deleteKeyCode={null}
             elevateNodesOnSelect={false}
             minZoom={0.1}
@@ -524,7 +525,7 @@ function Canvas({
               gap={20}
               size={1.2}
             />
-            <Controls showInteractive={false} />
+            <Controls showInteractive={false} onFitView={fitVisible} />
             <HierarchyPanel
               networkName={networkName(h.networkId)}
               counts={h.counts}

@@ -5,6 +5,7 @@ import {
   passiveSentence,
   cardByKey,
   MARK_TEXT,
+  markHeading,
   nodeRows,
   switchWalks,
   wayUp,
@@ -86,10 +87,16 @@ describe('HI-09 the drawer’s model', () => {
     expect(by.LONE.other).toBeUndefined()
     expect(by.WRONG).toMatchObject({ toIds: [], mark: 'other-network' })
     expect(by.WRONG.other).toEqual([{ farId: 'B-AGG', networkId: 'B' }])
-    expect(Object.values(MARK_TEXT)).toEqual([
-      'chained',
-      'no uplink',
-      'other network',
+    // One table of words for the cards, the Node tab and the key (ui-spec §3).
+    expect(MARK_TEXT).toEqual({
+      chained: 'chained only',
+      'no-uplink': 'no uplink',
+      'other-network': 'only another network',
+    })
+    expect(Object.values(MARK_TEXT).map(markHeading)).toEqual([
+      'Chained only',
+      'No uplink',
+      'Only another network',
     ])
   })
 
@@ -158,7 +165,7 @@ describe('OV-05 the way up', () => {
     const rows = wayUp(hs, index, 'A2')
     expect(rows[0].slice(0, 2)).toEqual<WayStep[]>([
       { kind: 'port', endpointId: 'A2:p1' },
-      { kind: 'device', equipmentId: 'A1', fault: 'chained only' },
+      { kind: 'device', equipmentId: 'A1', fault: 'chained' },
     ])
     expect(rows).toHaveLength(2)
     expect(rows[0].map((x) => x.kind)).toEqual([
@@ -234,7 +241,7 @@ describe('OV-05 the way up', () => {
       [
         [
           { kind: 'port', endpointId: 'WRONG:p1' },
-          { kind: 'device', equipmentId: 'BAGG', fault: 'other network' },
+          { kind: 'device', equipmentId: 'BAGG', fault: 'other-network' },
         ],
       ],
     )

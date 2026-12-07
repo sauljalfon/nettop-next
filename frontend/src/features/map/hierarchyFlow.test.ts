@@ -275,7 +275,7 @@ describe('OV-02 the hierarchy projection', () => {
     expect(open).toMatchObject({ open: true, faults: 1, twoUplinks: 1 })
     expect(open.rows).toMatchObject([
       { id: 'UP', name: 'Alpha', twoUplinks: false },
-      { id: 'KID', name: 'Beta', twoUplinks: false, mark: 'chained' },
+      { id: 'KID', name: 'Beta', twoUplinks: false, mark: 'chained only' },
       { id: 'TWO', name: 'TWO', twoUplinks: true },
     ])
     expect(open.elsewhere).toEqual([])

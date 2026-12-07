@@ -12,6 +12,7 @@ import {
   cables,
   cardByKey,
   MARK_TEXT,
+  markHeading,
   nodeRows,
   passiveSentence,
   switchWalks,
@@ -358,20 +359,21 @@ function Sentence({
     if (s.mark === 'no-uplink')
       return (
         <>
-          <b>No uplink</b>: no cable reaches an AGG or BB.
+          <b>{markHeading(MARK_TEXT['no-uplink'])}</b>: no cable reaches an AGG
+          or BB.
         </>
       )
     if (s.mark === 'chained')
       return (
         <>
-          <b>Chained only</b>: its way up is through{' '}
+          <b>{markHeading(MARK_TEXT.chained)}</b>: its way up is through{' '}
           <Names index={index} ids={s.parents} sep=", " />.
         </>
       )
     if (s.mark === 'other-network')
       return (
         <>
-          <b>Only another network</b>:{' '}
+          <b>{markHeading(MARK_TEXT['other-network'])}</b>:{' '}
           {s.otherNetwork.map((c, i) => (
             <Fragment key={c.farId}>
               {i > 0 && ', '}
@@ -437,9 +439,7 @@ function Step({
             <Name text={name(step.equipmentId)} />
           </button>
           {step.fault && (
-            <span className="hd-warn">
-              {step.fault === 'chained only' ? 'chained only' : 'other network'}
-            </span>
+            <span className="hd-warn">{MARK_TEXT[step.fault]}</span>
           )}
         </>
       )

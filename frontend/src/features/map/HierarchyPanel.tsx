@@ -1,6 +1,7 @@
 import { Panel } from '@xyflow/react'
 import Name from '../../shared/ui/Name'
 import type { NetworkHierarchy } from './hierarchy'
+import { MARK_TEXT } from './hierarchyDetails'
 
 const plural = (n: number, one: string, many = `${one}s`) =>
   `${n} ${n === 1 ? one : many}`
@@ -108,6 +109,34 @@ export default function HierarchyPanel({
           <div className="hierarchy-legend-row">
             <span className="hcard-badge">2↑ 1</span>
             switches with two uplinks
+          </div>
+          <div className="hierarchy-legend-row">
+            <span className="hcard-warn">2</span>
+            switches on the card with a problem
+          </div>
+          <div className="hierarchy-legend-row" data-key-mark="no-uplink">
+            <span className="hcard-warn">{MARK_TEXT['no-uplink']}</span>
+            no cable reaches an AGG or BB
+          </div>
+          <div className="hierarchy-legend-row" data-key-mark="chained">
+            <span className="hcard-warn">{MARK_TEXT.chained}</span>
+            its way up is only through another switch
+          </div>
+          <div className="hierarchy-legend-row" data-key-mark="other-network">
+            <span className="hcard-warn">{MARK_TEXT['other-network']}</span>
+            it reaches only switches of another network
+          </div>
+          <div className="hierarchy-legend-row" data-key-mark="cut-off">
+            <span className="hcard-warn">cut off</span>a selected device would
+            leave it with no way up
+          </div>
+          <div className="hierarchy-legend-row" data-key-mark="way-up">
+            <Swatch className="legend-route" width={3} />
+            the selection&apos;s way up and what depends on it
+          </div>
+          <div className="hierarchy-legend-row" data-key-mark="dimmed">
+            <span className="legend-dimmed">dimmed</span>
+            not part of the selection
           </div>
         </div>
       )}

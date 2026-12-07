@@ -365,6 +365,7 @@ export function projectHierarchy(args: {
       type: 'hierarchyLine',
       className: classes.join(' ') || undefined,
       interactionWidth: 20,
+      focusable: false,
       data,
       style: {
         // A hot line keeps its colour: the selection's teal way up shows it (owner, 2026-11-24).

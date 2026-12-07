@@ -92,6 +92,55 @@ test('HI-09 Network A: the Backbone over three AGGs, Building A under AGG-03 + A
   await expect(panel(page)).toContainText('proposed')
 })
 
+test('Map-1 no tree line is a Tab stop', async ({ page }) => {
+  await toHierarchy(page)
+  await expect(page.locator('.react-flow__edge').first()).toBeAttached()
+  const stops = await page
+    .locator('.react-flow__edge')
+    .evaluateAll(
+      (els) =>
+        els.filter(
+          (e) =>
+            e.hasAttribute('tabindex') && e.getAttribute('tabindex') !== '-1',
+        ).length,
+    )
+  expect(stops).toBe(0)
+})
+
+test('Map-3 Fit returns to the tree’s own first fit after a pan', async ({
+  page,
+}) => {
+  await toHierarchy(page)
+  const first = await settledViewport(page)
+  const box = (await page.locator('.react-flow__pane').boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height - 60)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width / 2 - 120, box.y + box.height - 160, {
+    steps: 5,
+  })
+  await page.mouse.up()
+  expect(await settledViewport(page)).not.toBe(first)
+  await page.getByRole('button', { name: 'fit view' }).click()
+  await expect.poll(() => viewport(page)).toBe(first)
+})
+
+test('Map-16 the key explains every mark in words', async ({ page }) => {
+  await toHierarchy(page)
+  await page.getByRole('button', { name: 'Key', exact: true }).click()
+  const key = page.locator('.hierarchy-legend')
+  for (const text of [
+    'switches on the card with a problem',
+    'no uplink',
+    'chained only',
+    'only another network',
+    'cut off',
+    'way up and what depends on it',
+    'dimmed',
+  ])
+    await expect(key).toContainText(text)
+  await expect(key.locator('[data-key-mark]')).toHaveCount(6)
+})
+
 test('OV-02 a click on Building A opens it and lists EDGE-17; “Building A ▴” closes it', async ({
   page,
 }) => {

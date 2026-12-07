@@ -8,12 +8,19 @@ import type { TextPiece } from '../../shared/textPieces'
 import { litBy } from './hierarchySelection'
 import type { SnapshotIndex } from './snapshotIndex'
 
-/** How the drawer words a switch's mark. */
+/**
+ * The one table of a switch mark's words (ui-spec §3): on a card's row, in the
+ * Node tab, in a way up and in the key. A sentence that starts with it uses
+ * `markHeading`.
+ */
 export const MARK_TEXT: Record<UplinkMark, string> = {
-  chained: 'chained',
+  chained: 'chained only',
   'no-uplink': 'no uplink',
-  'other-network': 'other network',
+  'other-network': 'only another network',
 }
+
+export const markHeading = (text: string) =>
+  text.charAt(0).toUpperCase() + text.slice(1)
 
 /** The card a key stands for: a node card, or a tier card (a top or a mid AGG). */
 export type CardRef =
@@ -143,7 +150,7 @@ export type WayStep =
   | {
       kind: 'device'
       equipmentId: string
-      fault?: 'chained only' | 'other network'
+      fault?: 'chained' | 'other-network'
     }
   | { kind: 'tops'; ids: string[] }
   | { kind: 'gap'; text: TextPiece[] }
@@ -177,11 +184,11 @@ function rowsOf(
   const own = h.switches.get(id)
   const isAgg = h.aggIds.includes(id)
   let ups = h.ups.get(id) ?? []
-  let fault: 'chained only' | 'other network' | undefined
-  if (own?.mark === 'chained') fault = 'chained only'
+  let fault: 'chained' | 'other-network' | undefined
+  if (own?.mark === 'chained') fault = 'chained'
   else if (own?.mark === 'other-network') {
     ups = own.otherNetwork
-    fault = 'other network'
+    fault = 'other-network'
   }
   if (ups.length === 0)
     return [
@@ -206,7 +213,7 @@ function rowsOf(
       })),
       { kind: 'device', equipmentId: c.farId, ...(fault ? { fault } : {}) },
     ]
-    if (fault === 'other network' || h.topIds.includes(c.farId)) rows.push(head)
+    if (fault === 'other-network' || h.topIds.includes(c.farId)) rows.push(head)
     else if (h.aggIds.includes(c.farId)) {
       const tops = [...new Set((h.ups.get(c.farId) ?? []).map((u) => u.farId))]
       rows.push([
