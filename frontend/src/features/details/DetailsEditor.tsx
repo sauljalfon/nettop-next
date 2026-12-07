@@ -158,8 +158,17 @@ export default function DetailsEditor({
                   type="text"
                   className={f.mono ? 'mono' : undefined}
                   value={value}
+                  list={f.suggestions ? `${fieldId}-list` : undefined}
+                  autoComplete={f.suggestions ? 'off' : undefined}
                   onChange={(e) => set(e.target.value)}
                 />
+              )}
+              {f.suggestions && (
+                <datalist id={`${fieldId}-list`}>
+                  {f.suggestions.map((o) => (
+                    <option key={o} value={o} />
+                  ))}
+                </datalist>
               )}
             </div>
           )

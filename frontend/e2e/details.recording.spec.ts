@@ -208,7 +208,7 @@ test('FD-05 a faulty port: Edit port details in Physical, the jack is hatched, a
   const port = page.getByTestId('port-details')
   await port.getByRole('button', { name: 'Edit port details' }).click()
   await form(page).getByLabel('State').selectOption('faulty')
-  await form(page).getByLabel('Speed').selectOption('10G')
+  await form(page).getByLabel('Speed').fill('10G')
   await form(page)
     .getByLabel('Why (optional, kept in history)')
     .fill('Bent pins, module to replace')
@@ -220,4 +220,30 @@ test('FD-05 a faulty port: Edit port details in Physical, the jack is hatched, a
   await expect(jack).toHaveClass(/port-state-faulty/)
   await expect(page.getByTestId('legend-state')).toContainText('faulty')
   await shot(page, 'faulty-port')
+})
+
+test('Model-2 Edit port details takes a typed speed outside the list, and History shows it', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await fitted(page)
+  await openRackInPhysical(
+    page,
+    'Main Campus',
+    'Main Distribution',
+    'Rack Core 02',
+  )
+  await page.locator('.rack-block[data-equipment-id="agg-15"]').dblclick()
+  await page.locator('[data-endpoint-id="agg-15:p4"]').click()
+  const port = page.getByTestId('port-details')
+  await port.getByRole('button', { name: 'Edit port details' }).click()
+  const speed = form(page).getByLabel('Speed')
+  await expect(speed).toHaveJSProperty('tagName', 'INPUT')
+  await speed.fill('40G QSFP+')
+  await form(page).getByRole('button', { name: 'Save fix' }).click()
+  await expect(form(page)).toHaveCount(0)
+  await expect(port).toContainText('40G QSFP+')
+  await chooseMore(page, 'History')
+  await expect(page.getByTestId('history-fixes')).toContainText('Speed')
+  await expect(page.getByTestId('history-fixes')).toContainText('40G QSFP+')
 })

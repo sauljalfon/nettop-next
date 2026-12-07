@@ -47,9 +47,9 @@ describe('bulk edit fields', () => {
     expect(status.kind).toBe('select')
     expect(status.options).toEqual(['active', 'inactive', 'maintenance'])
     expect(bulkFields('equipment')[0].kind).toBe('text')
-    expect(
-      bulkFields('ports').find((f) => f.key === 'speed')!.options,
-    ).toContain('10G')
+    const speed = bulkFields('ports').find((f) => f.key === 'speed')!
+    expect(speed.kind).toBe('text')
+    expect(speed.suggestions).toContain('10G')
   })
 })
 

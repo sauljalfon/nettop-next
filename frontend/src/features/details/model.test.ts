@@ -10,6 +10,8 @@ import {
   PORT_FIELDS,
   canRenamePort,
   changedFix,
+  CONNECTORS,
+  SPEEDS,
   historyItems,
   editMode,
   equipmentFields,
@@ -88,27 +90,13 @@ describe('FD-model values and dropdowns', () => {
   })
 
   it('a dropdown starts with the empty choice and keeps a saved value that is not in its list', () => {
-    const connector = PORT_FIELDS.find((f) => f.key === 'connector')!
-    expect(optionsFor(connector, '')).toEqual([
+    const portType = PORT_FIELDS.find((f) => f.key === 'portType')!
+    expect(optionsFor(portType, '')).toEqual(['', 'copper', 'fiber'])
+    expect(optionsFor(portType, 'coax')).toEqual([
       '',
-      'RJ45',
-      'LC',
-      'SC',
-      'ST',
-      'SFP',
-      'SFP+',
-      'QSFP',
-    ])
-    expect(optionsFor(connector, 'MPO')).toEqual([
-      '',
-      'RJ45',
-      'LC',
-      'SC',
-      'ST',
-      'SFP',
-      'SFP+',
-      'QSFP',
-      'MPO',
+      'copper',
+      'fiber',
+      'coax',
     ])
     const status = EQUIPMENT_FIELDS.find((f) => f.key === 'status')!
     expect(optionsFor(status, 'active')).toEqual([
@@ -414,5 +402,25 @@ describe('M5d Model-1 port lines in History', () => {
     expect(historyItems(two, new Map()).every((i) => i.kind === 'fix')).toBe(
       true,
     )
+  })
+})
+
+describe('Model-2 connector and speed are free text with suggestions', () => {
+  it('are text fields offering the model editor lists', () => {
+    const connector = PORT_FIELDS.find((f) => f.key === 'connector')!
+    const speed = PORT_FIELDS.find((f) => f.key === 'speed')!
+    expect(connector.kind).toBe('text')
+    expect(connector.suggestions).toEqual(CONNECTORS)
+    expect(speed.kind).toBe('text')
+    expect(speed.suggestions).toEqual(SPEEDS)
+  })
+
+  it('a value outside the list is a change a save sends', () => {
+    const fix = changedFix(
+      PORT_FIELDS,
+      { speed: '10G' },
+      { speed: ' 40G QSFP+ ' },
+    )
+    expect(fix.details).toEqual({ speed: '40G QSFP+' })
   })
 })

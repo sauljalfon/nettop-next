@@ -158,8 +158,16 @@ export default function BulkEditPane({
                     value={clearing ? '' : value}
                     disabled={clearing}
                     placeholder="Keep as is"
+                    list={f.suggestions ? `${id}-list` : undefined}
                     onChange={(e) => set(f.key, e.target.value)}
                   />
+                  {f.suggestions && (
+                    <datalist id={`${id}-list`}>
+                      {f.suggestions.map((o) => (
+                        <option key={o} value={o} />
+                      ))}
+                    </datalist>
+                  )}
                   <label className="inv-clear">
                     <input
                       type="checkbox"

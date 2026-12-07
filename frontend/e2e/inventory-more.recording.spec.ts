@@ -236,12 +236,11 @@ test('INV-12 Ports are edited the same way, with their own fields', async ({
     'Speed',
     'State',
   ])
-  await expect(pane.getByLabel('Speed').locator('option')).toContainText([
-    'Keep as is',
-    '100M',
-    '10G',
-    '— (clear)',
-  ])
+  // Speed is free text with suggestions (Model-2), cleared with its checkbox.
+  const speed = pane.getByLabel('Speed')
+  await expect(speed).toHaveJSProperty('tagName', 'INPUT')
+  await expect(speed).toHaveAttribute('list', 'bulk-speed-list')
+  await expect(pane.locator('#bulk-speed-list option')).toHaveCount(8)
 })
 
 test('INV-12 in a plan an installed row turns the command off; editing what the plan adds sends one batch', async ({

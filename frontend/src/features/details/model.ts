@@ -32,6 +32,8 @@ export interface FieldSpec {
   kind: 'text' | 'textarea' | 'select'
   /** For a select: the values offered (besides "—" and a saved value not in the list). */
   options?: readonly string[]
+  /** For a text field: values offered in a datalist; any other value can still be typed (D23). */
+  suggestions?: readonly string[]
   /** Monospace text (serial numbers, addresses, port names). */
   mono?: boolean
   /** A select's value in words ("cable-manager" → "Cable manager"); the value itself otherwise. */
@@ -115,8 +117,13 @@ export const ITEM_TEXT_FIELD: FieldSpec = {
 export const PORT_FIELDS: readonly FieldSpec[] = [
   { key: 'name', label: 'Name', kind: 'text', mono: true },
   { key: 'portType', label: 'Port type', kind: 'select', options: PORT_TYPES },
-  { key: 'connector', label: 'Connector', kind: 'select', options: CONNECTORS },
-  { key: 'speed', label: 'Speed', kind: 'select', options: SPEEDS },
+  {
+    key: 'connector',
+    label: 'Connector',
+    kind: 'text',
+    suggestions: CONNECTORS,
+  },
+  { key: 'speed', label: 'Speed', kind: 'text', suggestions: SPEEDS },
   { key: 'state', label: 'State', kind: 'select', options: PORT_STATES },
   { key: 'description', label: 'Description', kind: 'textarea' },
 ]
