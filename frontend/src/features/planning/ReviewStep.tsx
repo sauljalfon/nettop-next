@@ -12,11 +12,15 @@ import {
   reviewState,
 } from './changes'
 import { errorMessage } from './editing'
+import { useUpdateDraft } from './useUpdateDraft'
 import { lineForKey, type ChangeLine, type GoTarget } from './summary'
 import { plural } from '../physical/text'
 import './changes.css'
 import Name from '../../shared/ui/Name'
 import Field from '../../shared/ui/Field'
+
+/** How often an open Review checks again; a check applies the whole plan, so not often. */
+const CHECK_EVERY_MS = 10_000
 
 /** What Record tells the workspace: the plan, how many changes, and whether it was already recorded. */
 export interface RecordedInfo {
@@ -38,13 +42,21 @@ export default function ReviewStep({
   onBack,
   onRecorded,
   onGo,
+  installedRevision,
+  onSaved,
+  notify,
 }: {
   plan: Plan
   lines: readonly ChangeLine[]
   onBack: () => void
   onRecorded: (info: RecordedInfo) => Promise<void>
   onGo: (target: GoTarget) => void
+  /** The installed revision the page knows; a new one re-runs the check. */
+  installedRevision: string
+  onSaved: (plan: Plan) => Promise<void>
+  notify: (message: string) => void
 }) {
+  const update = useUpdateDraft({ plan, onSaved, notify })
   const [note, setNote] = useState('')
   const [by, setBy] = useState(() => lastRecordedBy())
   const [check, setCheck] = useState<CheckResult>()
@@ -55,13 +67,32 @@ export default function ReviewStep({
   const sending = useRef(false) // a second click in the same moment never sends again
   useEffect(() => {
     let live = true
-    checkPlan(plan.id)
-      .then((r) => live && setCheck(r))
-      .catch((e) => live && setCheckError(errorMessage(e)))
+    let running = false
+    const run = () => {
+      running = true
+      return checkPlan(plan.id)
+        .then((r) => {
+          if (!live) return
+          setCheck(r)
+          setCheckError('')
+        })
+        .catch((e) => live && setCheckError(errorMessage(e)))
+        .finally(() => {
+          running = false
+        })
+    }
+    void run()
+    // Installed can move while Review is open (another draft is recorded):
+    // the check runs again every ten seconds while the page is shown and no
+    // check is under way, and at once on a new revision.
+    const timer = setInterval(() => {
+      if (!running && document.visibilityState === 'visible') void run()
+    }, CHECK_EVERY_MS)
     return () => {
       live = false
+      clearInterval(timer)
     }
-  }, [plan.id, plan.revision])
+  }, [plan.id, plan.revision, installedRevision])
 
   const problems = check ? check.conflicts.length + (check.stale ? 1 : 0) : 0
   const state = reviewState({
@@ -132,9 +163,22 @@ export default function ReviewStep({
             data-testid="review-problems"
           >
             {check.stale ? (
-              <strong>
-                Installed changed since this draft; update the draft first.
-              </strong>
+              <>
+                <strong>
+                  Installed changed since this draft; update the draft first.
+                </strong>
+                <div className="row">
+                  <button
+                    type="button"
+                    className="btn primary"
+                    disabled={update.pending}
+                    onClick={() => void update.run()}
+                  >
+                    {update.pending ? 'Updating…' : 'Update draft'}
+                  </button>
+                </div>
+                {update.error && <span className="error">{update.error}</span>}
+              </>
             ) : (
               <strong>{conflictsTitle(check.conflicts.length)}</strong>
             )}

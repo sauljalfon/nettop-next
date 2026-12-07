@@ -7,7 +7,7 @@ import { plural } from '../physical/text'
 export interface Circuit {
   /** Endpoint IDs of the two active ends; the access end is first when there is one. */
   ends: [string, string]
-  /** "EDGE-17 port 1 → AGG-03 port 1". */
+  /** "EDGE-17 Port 1 → AGG-03 Port 1". */
   label: string
 }
 
@@ -71,11 +71,11 @@ function labels(s: Snapshot) {
   return map
 }
 
-/** "EDGE-17 port 1": the equipment name and the active endpoint's own label. */
+/** "EDGE-17 Port 1": the equipment name and the active endpoint's own label. */
 function endLabel(s: Snapshot, index: SnapshotIndex, id: string) {
   const equipment = index.equipment.get(index.owner.get(id) ?? '')
   const label = labels(s).get(id) ?? id
-  return `${equipment?.name ?? ''} ${label.toLowerCase()}`.trim()
+  return `${equipment?.name ?? ''} ${label}`.trim()
 }
 
 /**

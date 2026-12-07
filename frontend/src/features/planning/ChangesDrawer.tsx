@@ -99,6 +99,9 @@ export default function ChangesDrawer({
         onBack={() => setReviewing(false)}
         onRecorded={onRecorded}
         onGo={(t) => onGo(t, 'planned')}
+        installedRevision={installed.revision}
+        onSaved={onSaved}
+        notify={notify}
       />
     )
   return (

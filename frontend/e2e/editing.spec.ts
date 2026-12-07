@@ -82,9 +82,9 @@ test('ED-08 deleting PANEL-A: the confirm lists what goes and the three circuits
   )
   await expect(dialog).toContainText('Cuts 3 circuits:')
   await expect(dialog.getByTestId('cut-circuits').locator('li')).toHaveText([
-    'EDGE-17 port 1 → AGG-03 port 1',
-    'EDGE-17 port 2 → AGG-08 port 1',
-    'EDGE-17 port 3 → BB-01 port 1',
+    'EDGE-17 Port 1 → AGG-03 Port 1',
+    'EDGE-17 Port 2 → AGG-08 Port 1',
+    'EDGE-17 Port 3 → BB-01 Port 1',
   ])
   await expect(dialog).toContainText(
     'Installed is unchanged until the plan is recorded.',
@@ -141,12 +141,12 @@ test('ED-09 disconnect, connect and disconnect again from the endpoint detail on
   await page.getByRole('button', { name: 'Disconnect…' }).click()
   const dialog = confirm(page, 'Confirm disconnect')
   await expect(dialog).toContainText('Disconnect cable-a04?')
-  await expect(dialog).toContainText('Cuts EDGE-17 port 1 → AGG-03 port 1.')
+  await expect(dialog).toContainText('Cuts EDGE-17 Port 1 → AGG-03 Port 1.')
   await dialog.getByRole('button', { name: 'Disconnect in plan' }).click()
   await expectRevision(request, id, '2')
   expect((await getPlan(request, id)).removals.links).toEqual(['cable-a04'])
 
-  // Endpoint detail of the now free AGG-03 port 1: Connect… opens the patching screen.
+  // Endpoint detail of the now free AGG-03 Port 1: Connect… opens the patching screen.
   await openRackInPhysical(
     page,
     'Main Campus',

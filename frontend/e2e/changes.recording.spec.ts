@@ -492,3 +492,44 @@ test('RB-04 Drop removes a conflicting change, and Update draft then succeeds', 
   await expect(page.getByTestId('stale-card')).toHaveCount(0)
   await expect(page.locator('.flow-surface')).toBeVisible()
 })
+
+test('Plan-4 Review re-checks when Installed moves: it says Installed changed, Record stays off, and Update draft is offered', async ({
+  page,
+  request,
+}) => {
+  const label = unique('Move')
+  const mine = await newPlan(request, `Mine ${label}`)
+  await command(request, mine, {
+    type: 'add_site',
+    site: { name: `${label} Mine` },
+  })
+  await page.goto(`/?plan=${mine}`)
+  await fitted(page)
+  await openChanges(page)
+  await page.getByRole('button', { name: 'Record as installed…' }).click()
+  await expect(page.getByTestId('review-check')).toContainText(
+    'No problems found.',
+  )
+  await fillReview(page, 'Done', 'Dana Cohen')
+  await expect(recordButton(page)).toBeEnabled()
+
+  // Another draft is recorded while Review is open.
+  const theirs = await newPlan(request, `Theirs ${label}`)
+  await command(request, theirs, {
+    type: 'add_site',
+    site: { name: `${label} Theirs` },
+  })
+  await record(request, theirs)
+
+  await expect(review(page)).toContainText(
+    'Installed changed since this draft',
+    {
+      timeout: 25_000,
+    },
+  )
+  await expect(recordButton(page)).toBeDisabled()
+  await expect(
+    review(page).getByRole('button', { name: 'Update draft' }),
+  ).toBeVisible()
+  expect((await getPlan(request, mine)).status).toBe('draft')
+})

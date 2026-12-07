@@ -27,16 +27,16 @@ it('ED-08 PANEL-A: 48 positions, six cables, and the three circuits through it',
   expect(p.cableIds).toEqual(['A01', 'A02', 'A05', 'A06', 'A09', 'A10'])
   // Access end first, duplicates (A01 and A02 are one circuit) removed.
   expect(p.circuits.map((c) => c.label)).toEqual([
-    'EDGE-17 port 1 → AGG-03 port 1',
-    'EDGE-17 port 2 → AGG-08 port 1',
-    'EDGE-17 port 3 → BB-01 port 1',
+    'EDGE-17 Port 1 → AGG-03 Port 1',
+    'EDGE-17 Port 2 → AGG-08 Port 1',
+    'EDGE-17 Port 3 → BB-01 Port 1',
   ])
 })
 
 it('puts the access end first whichever cable of the circuit is asked for', () => {
   const fromAgg = circuitsCut(snapshot, index, ['A04'])
   expect(fromAgg.map((c) => c.label)).toEqual([
-    'EDGE-17 port 1 → AGG-03 port 1',
+    'EDGE-17 Port 1 → AGG-03 Port 1',
   ])
   const both = circuitsCut(snapshot, index, ['A04', 'A01'])
   expect(both).toHaveLength(1)
@@ -54,7 +54,7 @@ it('a cable with a dead end on either side cuts no circuit', () => {
 })
 
 it('never crosses sibling ports: a switch port ends the walk', () => {
-  // AGG-03 port 1's circuit does not continue to AGG-03's other ports.
+  // AGG-03 Port 1's circuit does not continue to AGG-03's other ports.
   const labels = circuitsCut(snapshot, index, ['A04']).flatMap((c) => c.ends)
   expect(labels).toEqual(['EDGE-17:p1', 'AGG-03:p1'])
 })
@@ -98,7 +98,7 @@ it('writes the confirm text for installed and for proposed equipment', () => {
 it('disconnect words name the cut circuit, or say none runs through', () => {
   const a = disconnectLines(snapshot, index, 'A03', false)
   expect(a.title).toBe('Disconnect A03?')
-  expect(a.cuts).toBe('Cuts EDGE-17 port 1 → AGG-03 port 1.')
+  expect(a.cuts).toBe('Cuts EDGE-17 Port 1 → AGG-03 Port 1.')
   expect(disconnectLines(snapshot, index, 'A03', true).headline).toContain(
     'proposed cable is dropped',
   )
@@ -238,4 +238,15 @@ it('RI-12 deleting a rack item says it has no ports or cables', () => {
     'UPS-A03 is only in this plan, so its addition is dropped. It has no ports or cables.',
   )
   expect(deleteLines(p, false).cutsTitle).toBe('No circuit runs through it.')
+})
+
+it('Plan-18 an interface is shown as stored: Gi1/0/49 stays Gi1/0/49', () => {
+  const stored: Snapshot = {
+    ...snapshot,
+    endpoints: snapshot.endpoints.map((p) =>
+      p.id === 'EDGE-17:p1' ? { ...p, label: 'Gi1/0/49' } : p,
+    ),
+  }
+  const [c] = circuitsCut(stored, indexSnapshot(stored), ['A01'])
+  expect(c.label).toBe('EDGE-17 Gi1/0/49 → AGG-03 Port 1')
 })
