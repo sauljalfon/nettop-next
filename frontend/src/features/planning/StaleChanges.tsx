@@ -10,6 +10,7 @@ import { lineForKey, planSummary, undoMessage, type GoTarget } from './summary'
 import { useUpdateDraft } from './useUpdateDraft'
 import './changes.css'
 import Name from '../../shared/ui/Name'
+import type { TextPiece } from '../../shared/textPieces'
 
 /**
  * A stale draft in the drawer (answer 5, 9): the banner, Update draft, and the
@@ -27,7 +28,7 @@ export default function StaleChanges({
   plan: Plan
   installed: Snapshot
   onSaved: (plan: Plan) => Promise<void>
-  notify: (message: string) => void
+  notify: (message: readonly TextPiece[]) => void
   onGo: (target: GoTarget) => void
 }) {
   const conflicts = useSyncExternalStore(rebaseSession.subscribe, () =>

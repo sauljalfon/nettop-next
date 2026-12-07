@@ -20,14 +20,14 @@ describe('POL-29 the header', () => {
 
   it('names start → end, the mode, the network, Installed and the date', () => {
     expect(exportHeader(base)).toEqual({
-      title: 'EDGE-17 · Port 1 → AGG-03 · Port 1',
+      title: 'EDGE-17 · Port 1 \u200e→ AGG-03 · Port 1',
       lines: ['Find AGG / BB · Network A', 'Installed · 2026-10-06'],
     })
   })
 
   it('says Proposed with the plan name in a plan', () => {
     expect(exportHeader({ ...base, plan: 'Expansion' }).lines[1]).toBe(
-      'Proposed: Expansion · 2026-10-06',
+      'Proposed: Expansion · \u200e2026-10-06',
     )
   })
 
@@ -53,6 +53,20 @@ describe('POL-29 the header', () => {
     expect(exportHeader({ ...base, networkName: undefined }).lines[0]).toBe(
       'Find AGG / BB · Network unresolved',
     )
+  })
+
+  it('keeps a Hebrew name ending in a digit in its place, with marks after it', () => {
+    const h = exportHeader({
+      ...base,
+      start: 'אולם-מזרחי 3',
+      plan: 'אולם-מזרחי 3',
+      networkName: 'אולם-מזרחי 3',
+    })
+    expect(h.title).toBe('אולם-מזרחי 3 \u200e→ AGG-03 · Port 1')
+    expect(h.lines).toEqual([
+      'Find AGG / BB · אולם-מזרחי 3',
+      'Proposed: אולם-מזרחי 3 · \u200e2026-10-06',
+    ])
   })
 
   it('has an ASCII-only text layer for the PDF', () => {

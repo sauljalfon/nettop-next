@@ -10,6 +10,7 @@ import { activeDeviceCounts } from './model'
 import NetworkRow, { type RowMode } from './NetworkRow'
 import RemoveNetwork, { type RemoveCheck } from './RemoveNetwork'
 import './networks.css'
+import type { TextPiece } from '../../shared/textPieces'
 
 /** The one open form: a rename or picker on a network, its remove check, or the add form. */
 type Open =
@@ -29,7 +30,7 @@ export default function NetworksDrawer({
   onChanged,
 }: {
   snapshot: Snapshot
-  onChanged: (message: string) => Promise<void>
+  onChanged: (message: readonly TextPiece[]) => Promise<void>
 }) {
   const [open, setOpen] = useState<Open>()
   const colors = networkColors(snapshot.networks)

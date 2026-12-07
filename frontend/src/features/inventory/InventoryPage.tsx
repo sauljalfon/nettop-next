@@ -58,6 +58,7 @@ import { applyQuery, valueOptions } from './query'
 import { buildRows, type InventoryRow } from './rows'
 import { resolveView, savedViews, type SavedView } from './savedViews'
 import { buildWorkList } from './workList'
+import type { TextPiece } from '../../shared/textPieces'
 import { CommandIcon } from './RowMenu'
 import RowMenu from './RowMenu'
 import ValuePicker from './ValuePicker'
@@ -129,7 +130,7 @@ interface Props {
   /** One command to the open draft; absent unless the draft is current. */
   edit?: PlanEdit
   /** After a direct fix: refetch and toast. */
-  onFixed: (message: string) => Promise<void>
+  onFixed: (message: readonly TextPiece[]) => Promise<void>
 }
 
 const MANY_ICON: Record<ManyCommandId, LucideIcon> = {

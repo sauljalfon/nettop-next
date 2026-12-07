@@ -1,4 +1,5 @@
 import { isPassiveEquipment } from '../../shared/equipment'
+import { piecesText, type TextPiece } from '../../shared/textPieces'
 import type { Equipment, Link, Snapshot } from '../../shared/types'
 import type { SnapshotIndex } from '../map/snapshotIndex'
 import { plural } from '../physical/text'
@@ -7,7 +8,9 @@ import { plural } from '../physical/text'
 export interface Circuit {
   /** Endpoint IDs of the two active ends; the access end is first when there is one. */
   ends: [string, string]
-  /** "EDGE-17 Port 1 → AGG-03 Port 1". */
+  /** "EDGE-17 Port 1 → AGG-03 Port 1", each name and port label its own piece. */
+  pieces: TextPiece[]
+  /** The same as one plain string (search, tests). */
   label: string
 }
 
@@ -72,10 +75,12 @@ function labels(s: Snapshot) {
 }
 
 /** "EDGE-17 Port 1": the equipment name and the active endpoint's own label. */
-function endLabel(s: Snapshot, index: SnapshotIndex, id: string) {
+function endLabel(s: Snapshot, index: SnapshotIndex, id: string): TextPiece[] {
   const equipment = index.equipment.get(index.owner.get(id) ?? '')
   const label = labels(s).get(id) ?? id
-  return `${equipment?.name ?? ''} ${label}`.trim()
+  return equipment
+    ? [{ name: equipment.name }, { text: ' ' }, { name: label }]
+    : [{ name: label }]
 }
 
 /**
@@ -101,11 +106,14 @@ export function circuitsCut(
     if (!x || !y) continue
     if (roleOf(y) === 'access' && roleOf(x) !== 'access') [x, y] = [y, x]
     const key = [x, y].sort().join('|')
-    if (!found.has(key))
-      found.set(key, {
-        ends: [x, y],
-        label: `${endLabel(s, index, x)} → ${endLabel(s, index, y)}`,
-      })
+    if (!found.has(key)) {
+      const pieces: TextPiece[] = [
+        ...endLabel(s, index, x),
+        { text: ' → ' },
+        ...endLabel(s, index, y),
+      ]
+      found.set(key, { ends: [x, y], pieces, label: piecesText(pieces) })
+    }
   }
   return [...found.values()]
 }
@@ -148,6 +156,11 @@ const SHOWN_CABLES = 8
 /** The confirm's words for deleting equipment (the same in the inspector and on the equipment page). */
 export function deleteLines(p: EquipmentDeletePreview, proposed: boolean) {
   const name = p.equipment.name
+  const says = (before: string, after: string): TextPiece[] => [
+    { text: before },
+    { name },
+    { text: after },
+  ]
   const itemOnly = p.equipment.kind === 'rack_item'
   const unit =
     p.equipment.kind === 'switch'
@@ -169,18 +182,24 @@ export function deleteLines(p: EquipmentDeletePreview, proposed: boolean) {
     : ''
   const contents = `its ${p.endpointCount} ${unit}${bridges}${cables}`
   return {
-    title: `Delete ${name}?`,
+    title: says('Delete ', '?'),
     headline: itemOnly
       ? proposed
-        ? `${name} is only in this plan, so its addition is dropped. It has no ports or cables.`
-        : `Removes ${name}. It has no ports or cables.`
+        ? says(
+            '',
+            ' is only in this plan, so its addition is dropped. It has no ports or cables.',
+          )
+        : says('Removes ', '. It has no ports or cables.')
       : proposed
-        ? `${name} is only in this plan, so its addition is dropped, with ${contents}.`
-        : `Removes ${name}, ${contents}.`,
+        ? says(
+            '',
+            ` is only in this plan, so its addition is dropped, with ${contents}.`,
+          )
+        : says('Removes ', `, ${contents}.`),
     cutsTitle: p.circuits.length
       ? `Cuts ${plural(p.circuits.length, 'circuit')}:`
       : 'No circuit runs through it.',
-    circuits: p.circuits.map((c) => c.label),
+    circuits: p.circuits.map((c) => c.pieces),
     footer: proposed
       ? ''
       : 'Installed is unchanged until the plan is recorded.',
@@ -194,15 +213,21 @@ export function disconnectLines(
   linkId: string,
   proposed: boolean,
 ) {
-  const circuits = circuitsCut(s, index, [linkId]).map((c) => c.label)
+  const circuits = circuitsCut(s, index, [linkId]).map((c) => c.pieces)
   return {
     title: `Disconnect ${linkId}?`,
     headline: proposed
       ? 'It is only in this plan, so the proposed cable is dropped.'
       : 'The cable is removed in this plan.',
     circuits,
-    cuts: circuits.length
-      ? `Cuts ${circuits.join('; ')}.`
-      : 'No complete circuit runs through it.',
+    cuts: (circuits.length
+      ? [
+          { text: 'Cuts ' },
+          ...circuits.flatMap((c, i): TextPiece[] =>
+            i === 0 ? c : [{ text: '; ' }, ...c],
+          ),
+          { text: '.' },
+        ]
+      : [{ text: 'No complete circuit runs through it.' }]) as TextPiece[],
   }
 }

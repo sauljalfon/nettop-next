@@ -11,6 +11,7 @@ import StaleChanges from './StaleChanges'
 import { plural } from '../physical/text'
 import { planSummary, undoMessage, type GoTarget } from './summary'
 import './changes.css'
+import type { TextPiece } from '../../shared/textPieces'
 
 /**
  * The body of the Changes drawer. On Installed: drafts, New draft and the
@@ -43,7 +44,7 @@ export default function ChangesDrawer({
   onRecorded: (info: RecordedInfo) => Promise<void>
   onDeleted: (plan: Plan) => Promise<void>
   onGo: (target: GoTarget, from: 'planned' | 'installed') => void
-  notify: (message: string) => void
+  notify: (message: readonly TextPiece[]) => void
 }) {
   const [reviewing, setReviewing] = useState(false)
   const lines = useMemo(

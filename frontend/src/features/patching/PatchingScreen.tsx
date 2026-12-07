@@ -595,19 +595,32 @@ export default function PatchingScreen({
                       <span aria-hidden="true">{p.problem ? '⚠' : '✓'}</span>
                       <span>
                         {p.n}.{' '}
-                        {p.near ? jackLabel(index, p.near, numbering) : '—'} →{' '}
+                        {p.near ? (
+                          <Name text={jackLabel(index, p.near, numbering)} />
+                        ) : (
+                          '—'
+                        )}{' '}
+                        →{' '}
                         {p.far ? (
                           <>
-                            {index.equipment.get(p.far.equipmentId)?.name ??
-                              p.far.equipmentId}
+                            <Name
+                              text={
+                                index.equipment.get(p.far.equipmentId)?.name ??
+                                p.far.equipmentId
+                              }
+                            />
                             {' · '}
-                            {jackLabel(index, p.far, numbering)}
+                            <Name text={jackLabel(index, p.far, numbering)} />
                           </>
                         ) : (
                           '—'
                         )}
                       </span>
-                      {p.problem && <em>{p.problem}</em>}
+                      {p.problemPieces && (
+                        <em>
+                          <Pieces pieces={p.problemPieces} />
+                        </em>
+                      )}
                     </li>
                   ))}
                 </ol>
@@ -719,7 +732,11 @@ export default function PatchingScreen({
             ) : (
               <span>
                 No free jack left on{' '}
-                {farEquipment ? farEquipment.name : 'the far end'}
+                {farEquipment ? (
+                  <Name text={farEquipment.name} />
+                ) : (
+                  'the far end'
+                )}
                 {far?.side ? ` · ${far.side}` : ''}: choose other equipment.
               </span>
             )}

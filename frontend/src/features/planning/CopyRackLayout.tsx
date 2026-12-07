@@ -6,7 +6,8 @@ import LocationPicker from '../patching/LocationPicker'
 import { locationTree } from '../patching/patching'
 import { ConfirmShell, EditError } from './ConfirmShell'
 import CopyPreview from './CopyPreview'
-import { copyLayout } from './duplicate'
+import { copyLayout, copyLineText } from './duplicate'
+import Pieces from '../../shared/ui/Pieces'
 import type { PlanEdit } from './editing'
 import { useAsyncAction } from './useAsyncAction'
 import './editing.css'
@@ -125,12 +126,12 @@ function CopyBox({
       />
       {result?.problem && (
         <span className="edit-error" role="alert">
-          {result.problem}
+          <Pieces pieces={result.problemPieces ?? []} />
         </span>
       )}
       <CopyPreview
         lines={lines}
-        describe={(l) => `U${l.unit}  ${l.sourceName} → ${l.name}`}
+        describe={(l) => <Pieces pieces={copyLineText(l)} />}
       />
       <EditError message={action.error} />
       <div className="form-actions">

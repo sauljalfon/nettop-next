@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { piecesText } from '../../shared/textPieces'
 import { agg03Route } from '../map/acceptanceFixture'
 import { indexSnapshot } from '../map/snapshotIndex'
 import { physicalSnapshot } from './testFixture'
@@ -58,15 +59,26 @@ describe('F01 site cards say what they count', () => {
 
 describe('PHY-05 the scope note says what is shown', () => {
   it('names the selected network and says other networks stay visible', () => {
-    expect(scopeNote(s.networks, 'A')).toBe(
+    expect(piecesText(scopeNote(s.networks, 'A'))).toBe(
       'Complete physical inventory. Network A selected: its devices are marked; other networks stay visible.',
     )
   })
 
+  it('keeps the network name as its own piece', () => {
+    const hebrew = [{ ...s.networks[0], id: 'H', name: 'אולם-מזרחי 3' }]
+    expect(scopeNote(hebrew, 'H')).toEqual([
+      { text: 'Complete physical inventory. ' },
+      { name: 'אולם-מזרחי 3' },
+      {
+        text: ' selected: its devices are marked; other networks stay visible.',
+      },
+    ])
+  })
+
   it('says all networks when none is selected or the choice is stale', () => {
     const all = 'Complete physical inventory. All networks are shown.'
-    expect(scopeNote(s.networks, undefined)).toBe(all)
-    expect(scopeNote(s.networks, 'gone')).toBe(all)
+    expect(piecesText(scopeNote(s.networks, undefined))).toBe(all)
+    expect(piecesText(scopeNote(s.networks, 'gone'))).toBe(all)
   })
 })
 

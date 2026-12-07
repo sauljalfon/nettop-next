@@ -18,6 +18,7 @@ import { plural } from '../physical/text'
 import './changes.css'
 import Name from '../../shared/ui/Name'
 import Field from '../../shared/ui/Field'
+import type { TextPiece } from '../../shared/textPieces'
 
 /** How often an open Review checks again; a check applies the whole plan, so not often. */
 const CHECK_EVERY_MS = 10_000
@@ -54,7 +55,7 @@ export default function ReviewStep({
   /** The installed revision the page knows; a new one re-runs the check. */
   installedRevision: string
   onSaved: (plan: Plan) => Promise<void>
-  notify: (message: string) => void
+  notify: (message: readonly TextPiece[]) => void
 }) {
   const update = useUpdateDraft({ plan, onSaved, notify })
   const [note, setNote] = useState('')

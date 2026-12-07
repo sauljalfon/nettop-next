@@ -3,6 +3,7 @@ import type { SnapshotIndex } from '../map/snapshotIndex'
 import { hasPorts } from '../../shared/equipment'
 import { endpointTooltip, faceFor, faceMeta } from './equipmentModel'
 import FaceView from './FaceView'
+import Pieces from '../../shared/ui/Pieces'
 
 /** Both sides of an equipment's face (one face for a switch), drawn plainly for a sheet. */
 export default function EquipmentFaceStatic({
@@ -30,17 +31,21 @@ export default function EquipmentFaceStatic({
             equipment={equipment}
             face={face}
             side={side}
-            meta={faceMeta(equipment, {
-              rows: face.kind === 'hdf' ? face.face.rows : undefined,
-              count:
-                face.kind === 'switch'
-                  ? face.rows.reduce((n, r) => n + r.length, 0)
-                  : face.kind === 'panel'
-                    ? face.face.positions.length
-                    : undefined,
-              side,
-              networks: snapshot.networks,
-            })}
+            meta={
+              <Pieces
+                pieces={faceMeta(equipment, {
+                  rows: face.kind === 'hdf' ? face.face.rows : undefined,
+                  count:
+                    face.kind === 'switch'
+                      ? face.rows.reduce((n, r) => n + r.length, 0)
+                      : face.kind === 'panel'
+                        ? face.face.positions.length
+                        : undefined,
+                  side,
+                  networks: snapshot.networks,
+                })}
+              />
+            }
             place={index.locationParts.get(equipment.id)}
             networks={snapshot.networks}
             colors={colors}

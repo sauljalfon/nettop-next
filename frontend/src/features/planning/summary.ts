@@ -326,11 +326,14 @@ export const lineForKey = (lines: readonly ChangeLine[], key: string) =>
 export function undoMessage(
   lines: readonly ChangeLine[],
   removed: readonly string[],
-) {
-  const first = removed[0] ? lineForKey(lines, removed[0])?.text : undefined
+): TextPiece[] {
+  const first = removed[0] ? lineForKey(lines, removed[0])?.pieces : undefined
   const more = removed.length - 1
-  return (
-    `Undid: ${first ?? 'a change'}` +
-    (more > 0 ? ` (also undid ${plural(more, 'dependent change')})` : '')
-  )
+  return [
+    { text: 'Undid: ' },
+    ...(first ?? [{ text: 'a change' }]),
+    ...(more > 0
+      ? [{ text: ` (also undid ${plural(more, 'dependent change')})` }]
+      : []),
+  ]
 }

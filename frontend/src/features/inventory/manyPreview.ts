@@ -19,7 +19,7 @@ export interface DeleteSummary {
   /** Distinct cables on all of them. */
   cables: number
   /** The circuits those cables cut, access end first. */
-  circuits: string[]
+  circuits: TextPiece[][]
 }
 
 /** What the Delete N… pane lists: each equipment with its place, and what goes with them all. */
@@ -55,7 +55,7 @@ export function deleteSummary(
     items,
     endpoints,
     cables: cables.size,
-    circuits: circuitsCut(snapshot, index, [...cables]).map((c) => c.label),
+    circuits: circuitsCut(snapshot, index, [...cables]).map((c) => c.pieces),
   }
 }
 
@@ -68,7 +68,7 @@ export interface DisconnectItem {
 
 export interface DisconnectSummary {
   cables: DisconnectItem[]
-  circuits: string[]
+  circuits: TextPiece[][]
 }
 
 /** What the Disconnect N… pane lists: each cable with both ends, and the circuits cut. */
@@ -105,6 +105,6 @@ export function disconnectSummary(
       snapshot,
       index,
       links.map((l) => l.id),
-    ).map((c) => c.label),
+    ).map((c) => c.pieces),
   }
 }

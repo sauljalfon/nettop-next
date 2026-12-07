@@ -38,11 +38,13 @@ import { resolveLocation } from './location'
 import SiteCanvas from './SiteCanvas'
 import SitesGrid from './SitesGrid'
 import './physical.css'
+import type { TextPiece } from '../../shared/textPieces'
 import Name from '../../shared/ui/Name'
 import { plural } from './text'
 import type { NewItem } from '../planning/boxModel'
 import PageHead from '../../shared/ui/PageHead'
 import { setModelSession } from '../models/setModelSession'
+import Pieces from '../../shared/ui/Pieces'
 
 interface Props {
   snapshot: Snapshot
@@ -64,7 +66,7 @@ interface Props {
   /** Set in a current plan: add and delete containers, delete equipment, connect and disconnect. */
   edit?: PlanEdit
   /** After a direct fix: refetch and toast. */
-  onFixed: (message: string) => Promise<void>
+  onFixed: (message: readonly TextPiece[]) => Promise<void>
   /** Installed sites, nodes and racks; any other container is proposed (marked in a plan). */
   installedContainerIds: ReadonlySet<string>
   onMoveEquipment: (equipmentId: string, rackId: string, unit?: number) => void
@@ -484,7 +486,9 @@ export default function PhysicalExplorer({
                   <>{rack.units}U · front elevation · </>
                 )}
                 <span data-testid="scope-note">
-                  {scopeNote(snapshot.networks, selectedNetwork)}
+                  <Pieces
+                    pieces={scopeNote(snapshot.networks, selectedNetwork)}
+                  />
                 </span>
               </>
             }

@@ -17,6 +17,7 @@ import {
 } from './bulkEdit'
 import { Pane } from './Panes'
 import type { InventoryRow } from './rows'
+import type { TextPiece } from '../../shared/textPieces'
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 /** Words shown capitalised; connectors and speeds are shown as they are. */
@@ -47,7 +48,7 @@ export default function BulkEditPane({
   installed: boolean
   planName?: string
   edit?: PlanEdit
-  onFixed: (message: string) => Promise<void>
+  onFixed: (message: readonly TextPiece[]) => Promise<void>
   onClose: () => void
 }) {
   const [input, setInput] = useState<BulkInput>({})
@@ -78,9 +79,11 @@ export default function BulkEditPane({
         if (installed) {
           const fixes = installedFixes(list, input, targets)
           await fixInstalledMany(fixes, note.trim() || undefined)
-          await onFixed(
-            `Saved ${fixes.length} direct ${fixes.length === 1 ? 'fix' : 'fixes'} in one request.`,
-          )
+          await onFixed([
+            {
+              text: `Saved ${fixes.length} direct ${fixes.length === 1 ? 'fix' : 'fixes'} in one request.`,
+            },
+          ])
           return true
         }
         const command = planBatch(list, input, targets)

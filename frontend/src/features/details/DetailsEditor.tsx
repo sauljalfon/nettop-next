@@ -14,6 +14,8 @@ import {
   type FieldSpec,
   type Values,
 } from './model'
+import { piecesText, type TextPiece } from '../../shared/textPieces'
+import Pieces from '../../shared/ui/Pieces'
 
 /** A value as read: a select's value in words, user text as a name. */
 function shown(f: FieldSpec, value: string) {
@@ -67,7 +69,7 @@ export default function DetailsEditor({
   onSave,
   onClose,
 }: {
-  title: string
+  title: readonly TextPiece[]
   /** The fields, or the fields for the values as typed (a rack item's What it is follows its Type). */
   fields: readonly FieldSpec[] | ((values: Values) => readonly FieldSpec[])
   before: Values
@@ -93,7 +95,7 @@ export default function DetailsEditor({
     <form
       {...dialog}
       className="inline-form details-form"
-      aria-label={title}
+      aria-label={piecesText(title)}
       data-testid="details-form"
       onSubmit={(event) => {
         event.preventDefault()
@@ -115,7 +117,9 @@ export default function DetailsEditor({
       }}
     >
       <div className="form-head">
-        <strong className="form-title">{title}</strong>
+        <strong className="form-title">
+          <Pieces pieces={title} />
+        </strong>
       </div>
       <div className="details-fields">
         {shownFields.map((f) => {

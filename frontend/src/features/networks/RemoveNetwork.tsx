@@ -8,6 +8,7 @@ import { usagePieces } from './model'
 import { useInlineDialog } from '../planning/useInlineDialog'
 import { failure, isGone } from './failure'
 import { ErrorLine, opener } from './NetworkRow'
+import type { TextPiece } from '../../shared/textPieces'
 
 /** What the usage call found: how it is used, or that the network is already gone. */
 export type RemoveCheck =
@@ -28,7 +29,7 @@ export default function RemoveNetwork({
 }: {
   network: Network
   check: RemoveCheck
-  onChanged: (message: string) => Promise<void>
+  onChanged: (message: readonly TextPiece[]) => Promise<void>
   onClose: () => void
 }) {
   const [usage, setUsage] = useState<NetworkUsage | undefined>(
@@ -47,14 +48,17 @@ export default function RemoveNetwork({
     setBusy(true)
     try {
       await deleteNetwork(network.id)
-      await onChanged(`${network.name} removed.`)
+      await onChanged([{ name: network.name }, { text: ' removed.' }])
       onClose()
     } catch (e) {
       if (e instanceof APIError && e.status === 409 && e.usage)
         setUsage(e.usage)
       else if (isGone(e)) {
         setGone(true)
-        await onChanged(`${network.name} was already removed.`)
+        await onChanged([
+          { name: network.name },
+          { text: ' was already removed.' },
+        ])
       } else setError(failure(e))
     } finally {
       setBusy(false)

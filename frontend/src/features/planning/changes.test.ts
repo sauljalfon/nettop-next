@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import type { Plan } from '../../shared/types'
+import { piecesText } from '../../shared/textPieces'
 import {
   conflictsTitle,
   draftsOf,
@@ -70,7 +71,7 @@ it('recorded plans are listed newest first with who, when and why', () => {
     recordNote: 'Installed EDGE-18',
   })
   expect(recordedOf([older, newer]).map((p) => p.id)).toEqual(['n', 'o'])
-  const line = recordedLine(newer, 'en-GB')
+  const line = piecesText(recordedLine(newer, 'en-GB'))
   expect(line).toMatch(
     /^Recorded on .*2026.* by Dana Cohen · Installed EDGE-18$/,
   )
@@ -122,13 +123,13 @@ it('RC-09 an "already recorded" 409 is recognized; other conflicts are not', () 
 })
 
 it('the toasts count changes and the other drafts that now need Update draft', () => {
-  expect(recordedMessage('Expansion', 3, 2)).toBe(
+  expect(piecesText(recordedMessage('Expansion', 3, 2))).toBe(
     'Recorded 3 changes from “Expansion”. Installed is updated; 2 other drafts now need Update draft.',
   )
-  expect(recordedMessage('X', 1, 1)).toBe(
+  expect(piecesText(recordedMessage('X', 1, 1))).toBe(
     'Recorded 1 change from “X”. Installed is updated; 1 other draft now needs Update draft.',
   )
-  expect(recordedMessage('X', 1, 0)).toBe(
+  expect(piecesText(recordedMessage('X', 1, 0))).toBe(
     'Recorded 1 change from “X”. Installed is updated.',
   )
   expect(conflictsTitle(1)).toBe(
@@ -183,4 +184,30 @@ it('RB-03 the rebase session keeps conflicts per draft and tells listeners', () 
   off()
   s.set('p', [])
   expect(calls).toBe(2)
+})
+
+it('the recorded line keeps who and the note as their own pieces', () => {
+  const pieces = recordedLine(
+    plan({
+      id: 'h',
+      status: 'recorded',
+      recordedAt: '2026-10-09T14:25:00Z',
+      recordedBy: 'אולם-מזרחי 3',
+      recordNote: 'אולם-מזרחי 3',
+    }),
+    'en-GB',
+  )
+  expect(pieces.filter((p) => 'name' in p)).toEqual([
+    { name: 'אולם-מזרחי 3' },
+    { name: 'אולם-מזרחי 3' },
+  ])
+  expect(pieces.at(-2)).toEqual({ text: ' · ' })
+})
+
+it('the recorded toast keeps the plan name as its own piece', () => {
+  expect(recordedMessage('אולם-מזרחי 3', 2, 0)).toEqual([
+    { text: 'Recorded 2 changes from “' },
+    { name: 'אולם-מזרחי 3' },
+    { text: '”. Installed is updated.' },
+  ])
 })

@@ -1,3 +1,4 @@
+import { captureCanvas } from '../../shared/exportCapture'
 import { inLightTheme } from '../../shared/themeMode'
 import { optionText } from '../../shared/textPieces'
 import type { TraceRequest } from '../../shared/types'
@@ -45,13 +46,30 @@ export function exportHeader(input: {
   return {
     title: all
       ? optionText([{ text: 'All routes from ' }, { name: input.start }])
-      : `${input.start} → ${input.end}`,
+      : optionText([
+          { name: input.start },
+          { text: ' → ' },
+          { name: input.end },
+        ]),
     lines: [
       ...(all
         ? [`${input.routes} ${input.routes === 1 ? 'route' : 'routes'}`]
         : []),
-      `${MODES[input.mode]} · ${input.networkName ?? 'Network unresolved'}`,
-      `${input.plan ? `Proposed: ${input.plan}` : 'Installed'} · ${input.date}`,
+      optionText([
+        { text: `${MODES[input.mode]} · ` },
+        input.networkName
+          ? { name: input.networkName }
+          : { text: 'Network unresolved' },
+      ]),
+      optionText(
+        input.plan
+          ? [
+              { text: 'Proposed: ' },
+              { name: input.plan },
+              { text: ` · ${input.date}` },
+            ]
+          : [{ text: `Installed · ${input.date}` }],
+      ),
     ],
   }
 }
@@ -60,6 +78,7 @@ export function exportHeader(input: {
 export const pdfText = (header: ExportHeader): string[] =>
   [header.title, ...header.lines].map((line) =>
     line
+      .replaceAll('\u200e', '')
       .replaceAll('→', '->')
       .replaceAll('·', '-')
       .replace(/[^\x20-\x7e]/g, '?'),
@@ -195,18 +214,16 @@ export async function exportRouteView(options: {
   const size = stackSize(sizes)
   if (!size.width || !size.height) throw new Error('Nothing to export.')
   const layout = captureLayout(size)
-  const { toCanvas } = await import('html-to-image')
   // Exports stay light (decision 3): the captured elements are light for the capture only.
   const pictures = await inLightTheme(elements, async () => {
     const out = []
     for (const [i, element] of elements.entries())
       out.push(
-        await toCanvas(element, {
+        await captureCanvas(element, {
           width: sizes[i].width,
           height: sizes[i].height,
           pixelRatio: layout.ratio,
           backgroundColor: '#ffffff',
-          skipFonts: true, // the app uses system fonts only
         }),
       )
     return out

@@ -11,6 +11,7 @@ import { modelPortCount, renameTargets } from './model'
 import ModelEditor from './ModelEditor'
 import { useSwitchModels } from './useSwitchModels'
 import './models.css'
+import type { TextPiece } from '../../shared/textPieces'
 
 interface Props {
   /** Installed: the switches a rename offers to update are found here, whichever context is open. */
@@ -21,7 +22,7 @@ interface Props {
   startNew?: boolean
   onBack: () => void
   /** After a direct fix: refetch and toast. */
-  onFixed: (message: string) => Promise<void>
+  onFixed: (message: readonly TextPiece[]) => Promise<void>
 }
 
 interface Offer {
@@ -161,9 +162,11 @@ export default function ModelsPage({
                             })),
                             `Model renamed to ${offer.newName}`,
                           )
-                          await onFixed(
-                            `Updated the Model detail of ${plural(offer.ids.length, 'switch')}.`,
-                          )
+                          await onFixed([
+                            {
+                              text: `Updated the Model detail of ${plural(offer.ids.length, 'switch')}.`,
+                            },
+                          ])
                           return true
                         })
                         .then((done) => done && setOffer(undefined))

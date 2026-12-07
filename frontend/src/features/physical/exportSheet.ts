@@ -1,3 +1,4 @@
+import { captureCanvas } from '../../shared/exportCapture'
 import { inLightTheme } from '../../shared/themeMode'
 import { download, type ExportHeader } from '../map/exportRoute'
 import { sheetTextLines } from './sheets'
@@ -20,15 +21,13 @@ export async function exportSheet(options: {
   const width = Math.ceil(node.offsetWidth)
   const height = Math.ceil(node.offsetHeight)
   const ratio = Math.min(2, 8000 / Math.max(width, height))
-  const { toCanvas } = await import('html-to-image')
   // Print stays light (decision 3): the sheet is light for the capture only.
   const canvas = await inLightTheme([node], () =>
-    toCanvas(node, {
+    captureCanvas(node, {
       width,
       height,
       pixelRatio: ratio,
       backgroundColor: '#ffffff',
-      skipFonts: true, // the app uses system fonts only
     }),
   )
   const { jsPDF } = await import('jspdf')

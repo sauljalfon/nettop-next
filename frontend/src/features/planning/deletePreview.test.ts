@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import type { Endpoint, Link, Snapshot } from '../../shared/types'
+import { piecesText } from '../../shared/textPieces'
 import { acceptanceSnapshot } from '../map/acceptanceFixture'
 import { indexSnapshot } from '../map/snapshotIndex'
 import {
@@ -76,14 +77,14 @@ it('equipment without cables cuts nothing', () => {
 it('writes the confirm text for installed and for proposed equipment', () => {
   const p = equipmentDeletePreview(snapshot, index, idOf('PANEL-A'))!
   const installed = deleteLines(p, false)
-  expect(installed.title).toBe('Delete PANEL-A?')
-  expect(installed.headline).toBe(
+  expect(piecesText(installed.title)).toBe('Delete PANEL-A?')
+  expect(piecesText(installed.headline)).toBe(
     'Removes PANEL-A, its 48 positions and their front/rear bridges and 6 cables (A01, A02, A05, A06, A09, A10).',
   )
   expect(installed.cutsTitle).toBe('Cuts 3 circuits:')
   expect(installed.footer).toContain('unchanged until the plan is recorded')
   const proposed = deleteLines(p, true)
-  expect(proposed.headline).toContain(
+  expect(piecesText(proposed.headline)).toContain(
     'only in this plan, so its addition is dropped',
   )
   expect(proposed.footer).toBe('')
@@ -91,14 +92,14 @@ it('writes the confirm text for installed and for proposed equipment', () => {
     equipmentDeletePreview(snapshot, index, idOf('EDGE-17'))!,
     false,
   )
-  expect(edge.headline).toContain('its 24 ports and 3 cables')
-  expect(edge.headline).not.toContain('bridges')
+  expect(piecesText(edge.headline)).toContain('its 24 ports and 3 cables')
+  expect(piecesText(edge.headline)).not.toContain('bridges')
 })
 
 it('disconnect words name the cut circuit, or say none runs through', () => {
   const a = disconnectLines(snapshot, index, 'A03', false)
   expect(a.title).toBe('Disconnect A03?')
-  expect(a.cuts).toBe('Cuts EDGE-17 Port 1 → AGG-03 Port 1.')
+  expect(piecesText(a.cuts)).toBe('Cuts EDGE-17 Port 1 → AGG-03 Port 1.')
   expect(disconnectLines(snapshot, index, 'A03', true).headline).toContain(
     'proposed cable is dropped',
   )
@@ -106,9 +107,9 @@ it('disconnect words name the cut circuit, or say none runs through', () => {
     ...snapshot,
     links: snapshot.links.filter((l) => l.id !== 'A02'),
   }
-  expect(disconnectLines(cut, indexSnapshot(cut), 'A01', false).cuts).toBe(
-    'No complete circuit runs through it.',
-  )
+  expect(
+    piecesText(disconnectLines(cut, indexSnapshot(cut), 'A01', false).cuts),
+  ).toBe('No complete circuit runs through it.')
 })
 
 it('scale probe: a campus-sized request is computed in well under a second, once per request', () => {
@@ -231,10 +232,10 @@ it('RI-12 deleting a rack item says it has no ports or cables', () => {
   }
   const s = { ...snapshot, equipment: [...snapshot.equipment, ups] }
   const p = equipmentDeletePreview(s, indexSnapshot(s), 'ups-1')!
-  expect(deleteLines(p, false).headline).toBe(
+  expect(piecesText(deleteLines(p, false).headline)).toBe(
     'Removes UPS-A03. It has no ports or cables.',
   )
-  expect(deleteLines(p, true).headline).toBe(
+  expect(piecesText(deleteLines(p, true).headline)).toBe(
     'UPS-A03 is only in this plan, so its addition is dropped. It has no ports or cables.',
   )
   expect(deleteLines(p, false).cutsTitle).toBe('No circuit runs through it.')
@@ -249,4 +250,46 @@ it('Plan-18 an interface is shown as stored: Gi1/0/49 stays Gi1/0/49', () => {
   }
   const [c] = circuitsCut(stored, indexSnapshot(stored), ['A01'])
   expect(c.label).toBe('EDGE-17 Gi1/0/49 → AGG-03 Port 1')
+})
+
+it('Names a Hebrew equipment name stays its own piece in the confirm and in the circuits', () => {
+  const hebrew: Snapshot = {
+    ...snapshot,
+    equipment: snapshot.equipment.map((e) =>
+      e.name === 'PANEL-A' ? { ...e, name: 'אולם-מזרחי 3' } : e,
+    ),
+  }
+  const i = indexSnapshot(hebrew)
+  const lines = deleteLines(
+    equipmentDeletePreview(hebrew, i, idOf('PANEL-A'))!,
+    false,
+  )
+  expect(lines.title).toEqual([
+    { text: 'Delete ' },
+    { name: 'אולם-מזרחי 3' },
+    { text: '?' },
+  ])
+  expect(lines.headline.slice(0, 3)).toEqual([
+    { text: 'Removes ' },
+    { name: 'אולם-מזרחי 3' },
+    {
+      text: ', its 48 positions and their front/rear bridges and 6 cables (A01, A02, A05, A06, A09, A10).',
+    },
+  ])
+  const renamed: Snapshot = {
+    ...snapshot,
+    equipment: snapshot.equipment.map((e) =>
+      e.name === 'EDGE-17' ? { ...e, name: 'אולם-מזרחי 3' } : e,
+    ),
+  }
+  const [circuit] = circuitsCut(renamed, indexSnapshot(renamed), ['A01'])
+  expect(circuit.pieces).toEqual([
+    { name: 'אולם-מזרחי 3' },
+    { text: ' ' },
+    { name: 'Port 1' },
+    { text: ' → ' },
+    { name: 'AGG-03' },
+    { text: ' ' },
+    { name: 'Port 1' },
+  ])
 })

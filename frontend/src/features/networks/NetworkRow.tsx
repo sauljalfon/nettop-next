@@ -7,6 +7,7 @@ import { useInlineDialog } from '../planning/useInlineDialog'
 import { failure } from './failure'
 import InlineField from './InlineField'
 import { validateNetworkName } from './model'
+import type { TextPiece } from '../../shared/textPieces'
 
 /** What is open on this row; the drawer allows one form at a time. */
 export type RowMode = 'rename' | 'picker' | 'remove' | 'checking' | undefined
@@ -30,7 +31,7 @@ function RenameCell({
 }: {
   network: Network
   networks: readonly Network[]
-  onChanged: (message: string) => Promise<void>
+  onChanged: (message: readonly TextPiece[]) => Promise<void>
   onClose: () => void
 }) {
   const [draft, setDraft] = useState(network.name)
@@ -47,7 +48,12 @@ function RenameCell({
     setBusy(true)
     try {
       await updateNetwork(network.id, { name: draft })
-      await onChanged(`Renamed ${network.name} to ${draft.trim()}`)
+      await onChanged([
+        { text: 'Renamed ' },
+        { name: network.name },
+        { text: ' to ' },
+        { name: draft.trim() },
+      ])
       onClose()
     } catch (e) {
       setError(failure(e))
@@ -100,7 +106,7 @@ export default function NetworkRow({
   onOpen: (mode: 'rename' | 'picker') => void
   onClose: () => void
   onRemove: () => void
-  onChanged: (message: string) => Promise<void>
+  onChanged: (message: readonly TextPiece[]) => Promise<void>
 }) {
   return (
     <tr

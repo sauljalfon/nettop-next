@@ -1,6 +1,6 @@
 import type { Plan, PlanConflict } from '../../shared/types'
 import { plural } from '../physical/text'
-import { optionText } from '../../shared/textPieces'
+import { optionText, type TextPiece } from '../../shared/textPieces'
 
 export const MAX_NOTE = 500
 export const MAX_RECORDED_BY = 100
@@ -29,7 +29,7 @@ export const planOption = (plan: Plan, installedRevision: string) =>
   ])
 
 /** "Recorded on 9 Oct 2026, 14:25 by Dana Cohen · Installed EDGE-18". */
-export function recordedLine(plan: Plan, locale = 'en-GB') {
+export function recordedLine(plan: Plan, locale = 'en-GB'): TextPiece[] {
   const when = plan.recordedAt
     ? new Date(plan.recordedAt).toLocaleString(locale, {
         day: 'numeric',
@@ -39,7 +39,12 @@ export function recordedLine(plan: Plan, locale = 'en-GB') {
         minute: '2-digit',
       })
     : ''
-  return `Recorded on ${when}${plan.recordedBy ? ` by ${plan.recordedBy}` : ''} · ${plan.recordNote ?? ''}`
+  return [
+    { text: `Recorded on ${when}${plan.recordedBy ? ' by ' : ''}` },
+    ...(plan.recordedBy ? [{ name: plan.recordedBy }] : []),
+    { text: ' · ' },
+    ...(plan.recordNote ? [{ name: plan.recordNote }] : []),
+  ]
 }
 
 /** What the review step needs before it enables Record. */
@@ -79,14 +84,23 @@ export const conflictsTitle = (n: number) =>
   `${plural(n, 'change')} no longer fit${n === 1 ? 's' : ''} the current Installed:`
 
 /** The toast after recording. */
-export function recordedMessage(name: string, changes: number, others: number) {
-  return (
-    `Recorded ${plural(changes, 'change')} from “${name}”. Installed is updated` +
-    (others > 0
-      ? `; ${plural(others, 'other draft')} now need${others === 1 ? 's' : ''} Update draft`
-      : '') +
-    '.'
-  )
+export function recordedMessage(
+  name: string,
+  changes: number,
+  others: number,
+): TextPiece[] {
+  return [
+    { text: `Recorded ${plural(changes, 'change')} from “` },
+    { name },
+    {
+      text:
+        '”. Installed is updated' +
+        (others > 0
+          ? `; ${plural(others, 'other draft')} now need${others === 1 ? 's' : ''} Update draft`
+          : '') +
+        '.',
+    },
+  ]
 }
 
 /** Conflicts left after dropping one change (and whatever depended on it). */

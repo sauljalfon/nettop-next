@@ -21,6 +21,7 @@ import { useHdfNumbering } from './hdfNumbering'
 import type { PhysicalLocation } from './location'
 import { physicalSession } from './physicalSession'
 import type { RouteMarks } from './inventory'
+import type { TextPiece } from '../../shared/textPieces'
 
 /** The gap of `.equipment-main`'s grid: between the work area and the path card. */
 const MAIN_GAP = 12
@@ -54,7 +55,7 @@ export default function EquipmentPage({
   /** Set in a current plan: Delete…, Connect… and Disconnect…. */
   edit?: PlanEdit
   /** After a direct fix: refetch and toast. */
-  onFixed: (message: string) => Promise<void>
+  onFixed: (message: readonly TextPiece[]) => Promise<void>
   installedIds: ReadonlySet<string>
   installedLinkIds: ReadonlySet<string>
   /** The open plan's ID, for the uplinks request. */
@@ -206,7 +207,7 @@ export default function EquipmentPage({
         <div className="equipment-layout no-strip no-detail">
           <div className="equipment-main" data-kind={equipment.kind}>
             <p className="equipment-details" data-testid="equipment-details">
-              {meta}
+              <Pieces pieces={meta} />
               {free > 0 && ` · ${free} free`}
               {(index.locationParts.get(equipment.id)?.length ?? 0) > 0 && (
                 <>
@@ -246,7 +247,7 @@ export default function EquipmentPage({
               equipment={equipment}
               face={face}
               side={side}
-              meta={meta}
+              meta={<Pieces pieces={meta} />}
               colors={colors}
               uplinkIds={uplinkIds}
               detail={detail}

@@ -14,6 +14,8 @@ import './patching.css'
 import { usePageLeft } from '../../shared/pageLeft'
 import Name from '../../shared/ui/Name'
 import Chip from '../../shared/ui/Chip'
+import Pieces from '../../shared/ui/Pieces'
+import type { TextPiece } from '../../shared/textPieces'
 
 /** Where the jack's focus returns: the jack itself. */
 export const jackSelector = (endpointId: string) =>
@@ -95,8 +97,12 @@ export default function ConnectPopover({
     })
     onClose()
   }
-  const name = (t: FarTarget) =>
-    `${index.equipment.get(t.equipmentId)?.name ?? t.equipmentId}${t.side ? ` · ${t.side === 'front' ? 'Front' : 'Rear'}` : ''}`
+  const name = (t: FarTarget): TextPiece[] => [
+    { name: index.equipment.get(t.equipmentId)?.name ?? t.equipmentId },
+    ...(t.side
+      ? [{ text: ` · ${t.side === 'front' ? 'Front' : 'Rear'}` }]
+      : []),
+  ]
 
   return createPortal(
     <div
@@ -159,7 +165,9 @@ export default function ConnectPopover({
                 className="chip-button"
                 onClick={() => open(t)}
               >
-                <Chip kind="state">{name(t)}</Chip>
+                <Chip kind="state">
+                  <Pieces pieces={name(t)} />
+                </Chip>
               </button>
             ))}
           </div>

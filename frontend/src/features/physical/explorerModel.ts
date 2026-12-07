@@ -34,11 +34,17 @@ export function mixOf(
 export function scopeNote(
   networks: readonly Network[],
   networkId: string | undefined,
-): string {
+): TextPiece[] {
   const chosen = networks.find((n) => n.id === networkId)
   return chosen
-    ? `Complete physical inventory. ${chosen.name} selected: its devices are marked; other networks stay visible.`
-    : 'Complete physical inventory. All networks are shown.'
+    ? [
+        { text: 'Complete physical inventory. ' },
+        { name: chosen.name },
+        {
+          text: ' selected: its devices are marked; other networks stay visible.',
+        },
+      ]
+    : [{ text: 'Complete physical inventory. All networks are shown.' }]
 }
 
 /** A stable text for `data-location`, down to the endpoint and side. */

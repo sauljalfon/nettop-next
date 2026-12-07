@@ -24,7 +24,7 @@ describe('deleteSummary', () => {
     // A01, A05 and A09 are on both; the panel's rear cables are its own: 6 cables.
     expect(d.cables).toBe(6)
     expect(d.circuits).toHaveLength(3)
-    expect(d.circuits[0]).toMatch(/→/)
+    expect(piecesText(d.circuits[0])).toMatch(/→/)
   })
 
   it('keeps the names apart as pieces, Hebrew included', () => {

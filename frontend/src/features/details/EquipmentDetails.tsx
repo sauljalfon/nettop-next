@@ -9,6 +9,7 @@ import {
   planEditCommand,
   type EditMode,
 } from './model'
+import type { TextPiece } from '../../shared/textPieces'
 
 /** The Overview's Details: the fields, and Edit details where this context allows it. */
 export default function EquipmentDetails({
@@ -22,7 +23,7 @@ export default function EquipmentDetails({
   equipment: Equipment
   mode: EditMode
   edit?: PlanEdit
-  onFixed: (message: string) => Promise<void>
+  onFixed: (message: readonly TextPiece[]) => Promise<void>
   /** The page's Edit details link opens this box: the editor alone, closed by `onClosed`. */
   editorOnly?: boolean
   onClosed?: () => void
@@ -49,11 +50,13 @@ export default function EquipmentDetails({
       </div>
       {open && mode !== 'none' ? (
         <DetailsEditor
-          title={
-            mode === 'fix'
-              ? `Fix details of ${equipment.name}`
-              : `Details of the proposed ${equipment.name}`
-          }
+          title={[
+            {
+              text:
+                mode === 'fix' ? 'Fix details of ' : 'Details of the proposed ',
+            },
+            { name: equipment.name },
+          ]}
           fields={(values) => equipmentFields(mode, equipment, values)}
           before={before}
           withNote={mode === 'fix'}
@@ -71,9 +74,13 @@ export default function EquipmentDetails({
           onSave={async (fix) => {
             if (mode === 'fix') {
               const answer = await fixInstalled('equipment', equipment.id, fix)
-              await onFixed(
-                `Fixed ${fix.name ?? equipment.name}: ${answer.changes.length} field${answer.changes.length === 1 ? '' : 's'}`,
-              )
+              await onFixed([
+                { text: 'Fixed ' },
+                { name: fix.name ?? equipment.name },
+                {
+                  text: `: ${answer.changes.length} field${answer.changes.length === 1 ? '' : 's'}`,
+                },
+              ])
             } else if (edit) {
               const command = planEditCommand(equipment.id, fix)
               if (command) await edit(command)

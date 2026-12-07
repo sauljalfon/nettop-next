@@ -1,4 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react'
 import ConnectPopover from '../patching/ConnectPopover'
 import type { Equipment, Snapshot } from '../../shared/types'
 import type { SnapshotIndex } from '../map/snapshotIndex'
@@ -16,6 +23,7 @@ import {
 } from './equipmentModel'
 import FaceView from './FaceView'
 import { jackMax, useSideLimit } from './useFaceFit'
+import type { TextPiece } from '../../shared/textPieces'
 
 /** Every cell of a face, whatever its kind. */
 export function faceCellsOf(face: Face) {
@@ -62,7 +70,7 @@ export default function EquipmentWork({
   face: Face
   /** Absent for a switch (it has one face). */
   side?: 'front' | 'rear'
-  meta: string
+  meta: ReactNode
   colors: ReadonlyMap<string, string>
   uplinkIds: ReadonlySet<string>
   /** The selected jack's card model, when a jack is selected. */
@@ -71,7 +79,7 @@ export default function EquipmentWork({
   routeName?: string
   /** Set in a current plan: Connect…, Disconnect…. */
   edit?: PlanEdit
-  onFixed: (message: string) => Promise<void>
+  onFixed: (message: readonly TextPiece[]) => Promise<void>
   installedIds: ReadonlySet<string>
   installedLinkIds: ReadonlySet<string>
   onSelectEndpoint: (endpointId: string) => void

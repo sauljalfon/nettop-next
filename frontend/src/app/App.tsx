@@ -104,6 +104,7 @@ import { resolveLocation } from '../features/physical/location'
 import { searchEquipment } from '../features/map/search'
 import './styles.css'
 import Pieces from '../shared/ui/Pieces'
+import type { TextPiece } from '../shared/textPieces'
 import Name from '../shared/ui/Name'
 
 const ROUTE_NOT_HERE =
@@ -118,7 +119,7 @@ export default function App() {
     () => new URLSearchParams(location.search).get('plan') ?? '',
   )
   const dock = useDock()
-  const [status, setStatus] = useState('')
+  const [status, setStatus] = useState<readonly TextPiece[]>([])
   const statusTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined,
   )
@@ -206,10 +207,10 @@ export default function App() {
     },
     [],
   )
-  const notify = useCallback((message: string) => {
+  const notify = useCallback((message: readonly TextPiece[]) => {
     setStatus(message)
     if (statusTimer.current) clearTimeout(statusTimer.current)
-    statusTimer.current = setTimeout(() => setStatus(''), 5000)
+    statusTimer.current = setTimeout(() => setStatus([]), 5000)
   }, [])
   const refresh = useCallback(async () => {
     await Promise.all([
@@ -220,7 +221,7 @@ export default function App() {
   // A direct fix keeps the topology revision, so nothing refetches by itself:
   // Installed, every plan (drawn on Installed) and the history are refetched.
   const fixed = useCallback(
-    async (message: string) => {
+    async (message: readonly TextPiece[]) => {
       await Promise.all([
         refresh(),
         client.invalidateQueries({ queryKey: ['history'] }),
@@ -239,7 +240,11 @@ export default function App() {
       await client.invalidateQueries({
         queryKey: ['topology', 'planned', plan.id],
       })
-      notify(`Saved ${plan.name} · revision ${plan.revision}`)
+      notify([
+        { text: 'Saved ' },
+        { name: plan.name },
+        { text: ` · revision ${plan.revision}` },
+      ])
     },
     [client, notify],
   )
@@ -249,7 +254,7 @@ export default function App() {
     setContext(next)
     dockSession.setPlanned(next === 'planned')
     if (next === 'planned') dockSession.open('changes')
-    setStatus('')
+    setStatus([])
   }
   // Installed's drawer: open a draft in Plan view, or start a new one.
   const openPlan = (id: string) => {
@@ -274,7 +279,11 @@ export default function App() {
     ).filter((p) => p.id !== plan.id).length
     notify(
       already
-        ? `“${plan.name}” was already recorded.`
+        ? [
+            { text: '“' },
+            { name: plan.name },
+            { text: '” was already recorded.' },
+          ]
         : recordedMessage(plan.name, changes, others),
     )
   }
@@ -286,7 +295,7 @@ export default function App() {
       setMode('installed')
     }
     await refresh()
-    notify('Draft deleted.')
+    notify([{ text: 'Draft deleted.' }])
   }
   // Someone else deleted or recorded the draft shown in Plan view (chosen or the first one): it is gone after a refetch.
   const shownDraft = useRef<string | undefined>(undefined)
@@ -299,11 +308,14 @@ export default function App() {
     shownDraft.current = undefined
     setPlanID('')
     setMode('installed')
-    notify(
-      gone === 'recorded'
-        ? 'This draft was recorded'
-        : 'This draft was deleted',
-    )
+    notify([
+      {
+        text:
+          gone === 'recorded'
+            ? 'This draft was recorded'
+            : 'This draft was deleted',
+      },
+    ])
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [plans.data])
   useEffect(() => {
@@ -541,9 +553,9 @@ export default function App() {
             />
           </DockBody>
         )}
-        {status && (
+        {status.length > 0 && (
           <div className="save-toast" role="status">
-            ✓ {status}
+            ✓ <Pieces pieces={status} />
           </div>
         )}
       </div>
@@ -567,7 +579,7 @@ interface WorkspaceProps {
   /** The Inventory's Network pill chose one network (or none). */
   onNetworkChange: (networkId: string | undefined) => void
   /** After a direct fix: refetch and toast. */
-  onFixed: (message: string) => Promise<void>
+  onFixed: (message: readonly TextPiece[]) => Promise<void>
   view: MapView
   /** The view the Trace page returns to: it stays mounted under the page. */
   pageBack: Exclude<MapView, PageView>

@@ -1,5 +1,7 @@
 import { useMemo } from 'react'
+import { piecesText } from '../../shared/textPieces'
 import type { Snapshot } from '../../shared/types'
+import Pieces from '../../shared/ui/Pieces'
 import type { SnapshotIndex } from '../map/snapshotIndex'
 import { ConfirmShell, EditError } from './ConfirmShell'
 import {
@@ -46,13 +48,18 @@ export function DeleteEquipmentConfirm({
       className="destructive"
     >
       <span>
-        <strong>{lines.title}</strong> {lines.headline}
+        <strong>
+          <Pieces pieces={lines.title} />
+        </strong>{' '}
+        <Pieces pieces={lines.headline} />
       </span>
       <span className="cut">{lines.cutsTitle}</span>
       {lines.circuits.length > 0 && (
         <ul className="cut" data-testid="cut-circuits">
           {lines.circuits.map((c) => (
-            <li key={c}>{c}</li>
+            <li key={piecesText(c)}>
+              <Pieces pieces={c} />
+            </li>
           ))}
         </ul>
       )}
@@ -114,7 +121,7 @@ export function DisconnectConfirm({
         <strong>{lines.title}</strong> {lines.headline}
       </span>
       <span className="cut" data-testid="cut-circuits">
-        {lines.cuts}
+        <Pieces pieces={lines.cuts} />
       </span>
       <EditError message={action.error} />
       <div className="form-actions">

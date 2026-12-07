@@ -11,6 +11,7 @@ import {
   portFields,
   portValues,
 } from './model'
+import type { TextPiece } from '../../shared/textPieces'
 
 /**
  * The endpoint detail's Port details: type, connector, speed, state and
@@ -31,7 +32,7 @@ export default function PortDetails({
   /** The port's equipment exists only in this plan. */
   proposed: boolean
   edit?: PlanEdit
-  onFixed: (message: string) => Promise<void>
+  onFixed: (message: readonly TextPiece[]) => Promise<void>
 }) {
   const [open, setOpen] = useState(false)
   const endpoint = index.lookup.endpoints.get(endpointId)
@@ -44,7 +45,11 @@ export default function PortDetails({
   )
   const opener = `port-details:${endpointId}`
   const before = portValues(endpoint)
-  const who = `${equipment.name} · ${endpoint.label}`
+  const who: TextPiece[] = [
+    { name: equipment.name },
+    { text: ' · ' },
+    { name: endpoint.label },
+  ]
   return (
     <section className="details-section" data-testid="port-details">
       <div className="details-head">
@@ -61,9 +66,10 @@ export default function PortDetails({
       </div>
       {open ? (
         <DetailsEditor
-          title={
-            mode === 'fix' ? `Fix ${who}` : `Details of the proposed ${who}`
-          }
+          title={[
+            { text: mode === 'fix' ? 'Fix ' : 'Details of the proposed ' },
+            ...who,
+          ]}
           fields={portFields(mode, canRenamePort(equipment, endpoint))}
           before={before}
           withNote={mode === 'fix'}
@@ -74,9 +80,13 @@ export default function PortDetails({
           onSave={async (fix) => {
             if (mode === 'fix') {
               const answer = await fixInstalled('endpoint', endpointId, fix)
-              await onFixed(
-                `Fixed ${who}: ${answer.changes.length} field${answer.changes.length === 1 ? '' : 's'}`,
-              )
+              await onFixed([
+                { text: 'Fixed ' },
+                ...who,
+                {
+                  text: `: ${answer.changes.length} field${answer.changes.length === 1 ? '' : 's'}`,
+                },
+              ])
             } else if (edit) {
               await edit({
                 type: 'update_details',

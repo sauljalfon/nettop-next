@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { piecesText } from '../../shared/textPieces'
 import type { Snapshot } from '../../shared/types'
 import { physicalSnapshot, withGroupedSwitch } from '../physical/testFixture'
 import {
   copyLayout,
+  copyLineText,
   copySummary,
   duplicateLines,
   sourceGroups,
@@ -629,5 +631,77 @@ describe('RI-12 Copy rack layout copies rack items too', () => {
         details: { itemType: 'other', itemText: 'KVM switch' },
       },
     })
+  })
+})
+
+describe('Names a Hebrew name stays its own piece in a problem', () => {
+  const H = 'אולם-מזרחי 3'
+  const hebrew = (named: string): Snapshot => {
+    const s = snap()
+    return {
+      ...s,
+      equipment: s.equipment.map((e) =>
+        e.name === named ? { ...e, name: H } : e,
+      ),
+      racks: s.racks.map((r) => (r.name === named ? { ...r, name: H } : r)),
+    }
+  }
+
+  it('a name already taken', () => {
+    const [line] = duplicateLines(
+      hebrew('PANEL-A'),
+      'EDGE-17',
+      1,
+      'rack-a03',
+      9,
+      {
+        names: [H],
+      },
+    )
+    expect(line.problemPieces).toEqual([
+      { name: H },
+      { text: ' is already the name of other equipment' },
+    ])
+    expect(piecesText(line.problemPieces!)).toBe(line.problem)
+  })
+
+  it('no free unit names the rack and the copy', () => {
+    const lines = duplicateLines(
+      hebrew('Rack A03'),
+      'EDGE-17',
+      11,
+      'rack-a03',
+      9,
+      {
+        names: Array(11).fill('') as string[],
+      },
+    )
+    expect(lines.at(-1)?.problemPieces).toEqual([
+      { name: H },
+      { text: ' has no free unit for ' },
+      { name: 'EDGE-29' },
+    ])
+  })
+
+  it('copy rack layout: the whole-copy problem and each line', () => {
+    const result = copyLayout(
+      hebrew('Rack Core 02'),
+      'rack-a03',
+      'rack-core-02',
+    )
+    expect(result.problemPieces).toEqual([
+      { name: H },
+      { text: ' is not empty' },
+    ])
+    const tiny = copyLayout(hebrew('Rack Tiny'), 'rack-a03', 'rack-tiny')
+    expect(tiny.lines[0].problemPieces![0]).toEqual({ name: H })
+    expect(
+      copyLineText({ n: 1, name: H, unit: 8, sourceName: 'EDGE-17' }),
+    ).toEqual([
+      { text: 'U8  ' },
+      { name: 'EDGE-17' },
+      { text: ' → ' },
+      { name: H },
+    ])
   })
 })

@@ -8,6 +8,7 @@ import { useInlineDialog } from '../planning/useInlineDialog'
 import { checkColor, DEFAULT_COLORS } from './colors'
 import { failure } from './failure'
 import { ErrorLine, opener } from './NetworkRow'
+import type { TextPiece } from '../../shared/textPieces'
 
 const HEX = /^#[0-9a-fA-F]{6}$/
 const one = (n: number) => n.toFixed(1)
@@ -83,7 +84,7 @@ export default function ColorPicker({
   network: Network
   networks: readonly Network[]
   color: string
-  onChanged: (message: string) => Promise<void>
+  onChanged: (message: readonly TextPiece[]) => Promise<void>
   onClose: () => void
 }) {
   const [hex, setHex] = useState(color)
@@ -99,7 +100,11 @@ export default function ColorPicker({
     setBusy(true)
     try {
       await updateNetwork(network.id, { color: hex.toLowerCase() })
-      await onChanged(`Colour of ${network.name} changed.`)
+      await onChanged([
+        { text: 'Colour of ' },
+        { name: network.name },
+        { text: ' changed.' },
+      ])
       onClose()
     } catch (e) {
       setError(failure(e))

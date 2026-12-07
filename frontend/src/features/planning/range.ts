@@ -1,3 +1,4 @@
+import { piecesText, type TextPiece } from '../../shared/textPieces'
 import type { BatchCommand, Endpoint, Snapshot } from '../../shared/types'
 import type { SnapshotIndex } from '../map/snapshotIndex'
 
@@ -14,8 +15,13 @@ export interface RangePair {
   far?: Endpoint
   nearName: string
   farName: string
+  /** The same two as pieces, equipment name and port label apart. */
+  nearPieces: TextPiece[]
+  farPieces: TextPiece[]
   /** Why this pair cannot be made, in names and in the server's words; absent when it can. */
   problem?: string
+  /** The problem with each name its own piece (what the screen draws). */
+  problemPieces?: TextPiece[]
 }
 
 const COLUMNS = 'ABCD'
@@ -82,8 +88,12 @@ export function rangePairs(
   const farRun = run(s, far0)
   const nearAt = nearRun.findIndex((e) => e.id === nearStart)
   const farAt = farRun.findIndex((e) => e.id === farStart)
-  const name = (e: Endpoint) =>
-    `${index.equipment.get(e.equipmentId)?.name ?? e.equipmentId} · ${e.label}`
+  const name = (e: Endpoint): TextPiece[] => [
+    { name: index.equipment.get(e.equipmentId)?.name ?? e.equipmentId },
+    { text: ' · ' },
+    { name: e.label },
+  ]
+  const PAST: TextPiece[] = [{ text: PAST_THE_END }]
   const used = new Set<string>()
   const pairs: RangePair[] = []
   for (let i = 0; i < count; i++) {
@@ -93,10 +103,15 @@ export function rangePairs(
       n: i + 1,
       near,
       far,
-      nearName: near ? name(near) : PAST_THE_END,
-      farName: far ? name(far) : PAST_THE_END,
+      nearName: '',
+      farName: '',
+      nearPieces: near ? name(near) : PAST,
+      farPieces: far ? name(far) : PAST,
     }
-    pair.problem = problemOf(index, pair, used)
+    pair.nearName = piecesText(pair.nearPieces)
+    pair.farName = piecesText(pair.farPieces)
+    pair.problemPieces = problemOf(index, pair, used)
+    pair.problem = pair.problemPieces && piecesText(pair.problemPieces)
     if (near) used.add(near.id)
     if (far) used.add(far.id)
     pairs.push(pair)
@@ -106,24 +121,37 @@ export function rangePairs(
 
 function problemOf(
   index: SnapshotIndex,
-  { near, far, nearName, farName }: RangePair,
+  { near, far, nearPieces, farPieces }: RangePair,
   used: ReadonlySet<string>,
-): string | undefined {
-  if (!near || !far) return PAST_THE_END
-  if (near.id === far.id) return `${nearName} cannot be cabled to itself`
+): TextPiece[] | undefined {
+  if (!near || !far) return [{ text: PAST_THE_END }]
+  if (near.id === far.id)
+    return [...nearPieces, { text: ' cannot be cabled to itself' }]
   if (near.equipmentId === far.equipmentId)
-    return `${nearName} and ${farName} are on the same equipment`
+    return [
+      ...nearPieces,
+      { text: ' and ' },
+      ...farPieces,
+      { text: ' are on the same equipment' },
+    ]
   const names = new Map([
-    [near.id, nearName],
-    [far.id, farName],
+    [near.id, nearPieces],
+    [far.id, farPieces],
   ])
   for (const id of [near.id, far.id]) {
     const cable = index.cableByEndpoint.get(id)
-    if (cable) return `${names.get(id)} is already cabled (${cable.linkId})`
+    if (cable)
+      return [
+        ...names.get(id)!,
+        { text: ` is already cabled (${cable.linkId})` },
+      ]
   }
   for (const id of [near.id, far.id])
     if (used.has(id))
-      return `${names.get(id)} is already used earlier in this range`
+      return [
+        ...names.get(id)!,
+        { text: ' is already used earlier in this range' },
+      ]
   return undefined
 }
 

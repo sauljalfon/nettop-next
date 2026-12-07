@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { Plan, Snapshot } from '../../shared/types'
+import { piecesText } from '../../shared/textPieces'
 import { acceptanceSnapshot } from '../map/acceptanceFixture'
 import {
   GROUPS,
+  type ChangeLine,
   groupLines,
   lineForKey,
   planSummary,
@@ -227,20 +229,24 @@ it('RB-03 a conflict key maps to the same line, with names from Installed only',
 
 it('ED-15 the Undo toast names the change and counts what depended on it', () => {
   const lines = planSummary(plan, installed)
-  expect(undoMessage(lines, [`add_equipment:${EQ}`])).toBe(
+  expect(piecesText(undoMessage(lines, [`add_equipment:${EQ}`]))).toBe(
     'Undid: EDGE-18 · access switch · Rack A03 U6',
   )
   expect(
-    undoMessage(lines, [`add_equipment:${EQ}`, `add_cable:${CABLE}`]),
+    piecesText(
+      undoMessage(lines, [`add_equipment:${EQ}`, `add_cable:${CABLE}`]),
+    ),
   ).toBe(
     'Undid: EDGE-18 · access switch · Rack A03 U6 (also undid 1 dependent change)',
   )
   expect(
-    undoMessage(lines, [
-      `add_rack:${RACK}`,
-      `add_equipment:${HDF}`,
-      'place_equipment:AGG-08',
-    ]),
+    piecesText(
+      undoMessage(lines, [
+        `add_rack:${RACK}`,
+        `add_equipment:${HDF}`,
+        'place_equipment:AGG-08',
+      ]),
+    ),
   ).toBe('Undid: Rack · R1 (24U) in Hall (also undid 2 dependent changes)')
 })
 
@@ -430,4 +436,18 @@ describe('Details changed', () => {
       name: 'קומה 2',
     })
   })
+})
+
+it('the Undo toast keeps a Hebrew name as its own piece', () => {
+  const line = {
+    key: 'add_equipment:e1',
+    group: 'Added',
+    text: 'אולם-מזרחי 3 · access switch',
+    pieces: [{ name: 'אולם-מזרחי 3' }, { text: ' · access switch' }],
+  } as unknown as ChangeLine
+  expect(undoMessage([line], ['add_equipment:e1'])).toEqual([
+    { text: 'Undid: ' },
+    { name: 'אולם-מזרחי 3' },
+    { text: ' · access switch' },
+  ])
 })

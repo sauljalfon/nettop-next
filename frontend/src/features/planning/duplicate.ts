@@ -1,4 +1,5 @@
 import { comparePorts, hasSide } from '../../shared/ports'
+import { piecesText, type TextPiece } from '../../shared/textPieces'
 import type {
   BatchCommand,
   Endpoint,
@@ -26,6 +27,8 @@ export interface CopyLine {
   sourceName?: string
   /** Why this line cannot be made, in names and in the server's words. */
   problem?: string
+  /** The same with each name its own piece (what the screen draws). */
+  problemPieces?: TextPiece[]
   /** The add_equipment or add_hdf that makes it; absent when blocked. */
   command?: BatchCommand
 }
@@ -291,13 +294,34 @@ function sizes(s: Snapshot): Map<string, number> {
 }
 
 /** What the server says of a switch (1–96 ports) or panel (1–48 positions) of this size; an HDF and a rack item have none. */
-const sizeProblem = (source: Equipment, count: number) => {
+const sizeProblem = (
+  source: Equipment,
+  count: number,
+): TextPiece[] | undefined => {
   if (source.kind === 'hdf' || source.kind === 'rack_item') return undefined
   const most = source.kind === 'switch' ? 96 : 48
   return count < 1 || count > most
-    ? `port count must be between 1 and ${most}`
+    ? [{ text: `port count must be between 1 and ${most}` }]
     : undefined
 }
+
+/** A problem as both the pieces the screen draws and the plain string twin. */
+const withProblem = <T extends object>(
+  base: T,
+  problem: TextPiece[] | undefined,
+) => ({
+  ...base,
+  problem: problem && piecesText(problem),
+  problemPieces: problem,
+})
+
+/** "U8  EDGE-17 → EDGE-18": a Copy rack layout line, names apart. */
+export const copyLineText = (line: CopyLine): TextPiece[] => [
+  { text: `U${line.unit}  ` },
+  { name: line.sourceName ?? '' },
+  { text: ' → ' },
+  { name: line.name },
+]
 
 /**
  * "N more like <name>": `count` copies into the next free units of `rackId`
@@ -326,30 +350,27 @@ export function duplicateLines(
   const uses = new Map<string, number>()
   for (const n of names)
     uses.set(n.toLowerCase(), (uses.get(n.toLowerCase()) ?? 0) + 1)
-  const nameProblem = (name: string) =>
+  const nameProblem = (name: string): TextPiece[] | undefined =>
     name.length > MAX_NAME
-      ? `Names are at most ${MAX_NAME} characters`
+      ? [{ text: `Names are at most ${MAX_NAME} characters` }]
       : existing.has(name.toLowerCase())
-        ? `${name} is already the name of other equipment`
+        ? [{ name }, { text: ' is already the name of other equipment' }]
         : (uses.get(name.toLowerCase()) ?? 0) > 1
-          ? `${name} is used twice`
+          ? [{ name }, { text: ' is used twice' }]
           : undefined
   const { units } = freeUnits(s, rackId, source.height, count, fromUnit)
   return names.map((name, i) => {
     const unit = units[i]
     if (unit === undefined)
-      return {
-        n: i + 1,
-        name,
-        problem: `${rack.name} has no free unit for ${name}`,
-      }
+      return withProblem({ n: i + 1, name }, [
+        { name: rack.name },
+        { text: ' has no free unit for ' },
+        { name },
+      ])
     const problem =
       nameProblem(name) ?? sizeProblem(source, size.get(source.id) ?? 0)
     return {
-      n: i + 1,
-      name,
-      unit,
-      problem,
+      ...withProblem({ n: i + 1, name, unit }, problem),
       command: problem
         ? undefined
         : copyCommand(s, size, source, name, rackId, unit, overrides),
@@ -367,17 +388,26 @@ export function copyLayout(
   s: Snapshot,
   sourceRackId: string,
   targetRackId: string,
-): { lines: CopyLine[]; problem?: string } {
+): { lines: CopyLine[]; problem?: string; problemPieces?: TextPiece[] } {
   const source = s.racks.find((r) => r.id === sourceRackId)
   const target = s.racks.find((r) => r.id === targetRackId)
   if (!source || !target) return { lines: [] }
   if (source.id === target.id)
-    return { lines: [], problem: 'Choose another rack to copy into' }
+    return {
+      lines: [],
+      ...withProblem({}, [{ text: 'Choose another rack to copy into' }]),
+    }
   const items = s.equipment
     .filter((e) => e.rackId === source.id)
     .sort((a, b) => a.unit - b.unit)
   if (items.length === 0)
-    return { lines: [], problem: `${source.name} has no equipment to copy` }
+    return {
+      lines: [],
+      ...withProblem({}, [
+        { name: source.name },
+        { text: ' has no equipment to copy' },
+      ]),
+    }
   const notEmpty = s.equipment.some((e) => e.rackId === target.id)
   const size = sizes(s)
   const taken = s.equipment.map((e) => e.name)
@@ -388,16 +418,23 @@ export function copyLayout(
     const fits = item.unit + item.height - 1 <= target.units
     const problem = fits
       ? sizeProblem(item, size.get(item.id) ?? 0)
-      : `${target.name} has units 1–${target.units}; ${unitsWord(item.height)} from U${item.unit} ${item.height === 1 ? 'does' : 'do'} not fit`
+      : [
+          { name: target.name },
+          {
+            text: ` has units 1–${target.units}; ${unitsWord(item.height)} from U${item.unit} ${item.height === 1 ? 'does' : 'do'} not fit`,
+          },
+        ]
     return {
-      ...base,
-      problem,
+      ...withProblem(base, problem),
       command: problem
         ? undefined
         : copyCommand(s, size, item, name, target.id, item.unit),
     }
   })
   return notEmpty
-    ? { lines, problem: `${target.name} is not empty` }
+    ? {
+        lines,
+        ...withProblem({}, [{ name: target.name }, { text: ' is not empty' }]),
+      }
     : { lines }
 }

@@ -4,6 +4,7 @@ import type { Plan } from '../../shared/types'
 import { plural } from '../physical/text'
 import { errorMessage } from './editing'
 import { rebaseSession } from './rebaseSession'
+import type { TextPiece } from '../../shared/textPieces'
 
 /**
  * Update draft (answer 5): re-check the whole draft on the current Installed.
@@ -18,7 +19,7 @@ export function useUpdateDraft({
 }: {
   plan: Plan
   onSaved: (plan: Plan) => Promise<void>
-  notify: (message: string) => void
+  notify: (message: readonly TextPiece[]) => void
   /** Called when conflicts were found, to open the Changes drawer on them. */
   onConflicts?: () => void
 }) {
@@ -31,14 +32,20 @@ export function useUpdateDraft({
       const updated = await rebasePlan(plan.id, plan.revision)
       rebaseSession.clear(plan.id)
       await onSaved(updated)
-      notify(`“${plan.name}” now sits on the current Installed.`)
+      notify([
+        { text: '“' },
+        { name: plan.name },
+        { text: '” now sits on the current Installed.' },
+      ])
     } catch (e) {
       if (e instanceof APIError && e.status === 409 && e.conflicts?.length) {
         rebaseSession.set(plan.id, e.conflicts)
         const n = e.conflicts.length
-        notify(
-          `${plural(n, 'change')} no longer fit${n === 1 ? 's' : ''} the current Installed. The draft is unchanged.`,
-        )
+        notify([
+          {
+            text: `${plural(n, 'change')} no longer fit${n === 1 ? 's' : ''} the current Installed. The draft is unchanged.`,
+          },
+        ])
         onConflicts?.()
       } else setError(errorMessage(e))
     } finally {

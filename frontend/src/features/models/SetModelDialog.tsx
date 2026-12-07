@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { fixInstalledMany } from '../../shared/api'
-import { optionText } from '../../shared/textPieces'
+import { optionText, type TextPiece } from '../../shared/textPieces'
 import type { Endpoint, Equipment } from '../../shared/types'
 import Name from '../../shared/ui/Name'
 import Pieces from '../../shared/ui/Pieces'
@@ -39,7 +39,7 @@ interface Props {
   opener: string
   onClose: () => void
   /** After the fixes: refetch and toast. */
-  onFixed: (message: string) => Promise<void>
+  onFixed: (message: readonly TextPiece[]) => Promise<void>
   /** The Switch models page, when no model fits or the one wanted is missing. */
   onManageModels: () => void
 }
@@ -114,9 +114,13 @@ export default function SetModelDialog({
     void action
       .run(async () => {
         await fixInstalledMany(result.fixes, `Set model ${model.name}`)
-        await onFixed(
-          `Set model ${model.name} on ${plural(result.applicable.length, 'switch')}.`,
-        )
+        await onFixed([
+          { text: 'Set model ' },
+          { name: model.name },
+          {
+            text: ` on ${plural(result.applicable.length, 'switch')}.`,
+          },
+        ])
         return true
       })
       .then((done) => done && onClose())

@@ -3,6 +3,7 @@ import { indexSnapshot } from '../map/snapshotIndex'
 import { acceptanceSnapshot } from '../map/acceptanceFixture'
 import { withFullHdf, withGroupedSwitch } from '../physical/testFixture'
 import type { Snapshot } from '../../shared/types'
+import { piecesText } from '../../shared/textPieces'
 import { rangePairs, rangeCommands, type RangePair } from './range'
 
 const snap = (): Snapshot => withFullHdf(acceptanceSnapshot(), 'HDF-01', 3)
@@ -158,5 +159,24 @@ describe('PG-03 a range across port groups runs by position, not by label', () =
       undefined,
       'past the last position',
     ])
+  })
+})
+
+describe('Names a Hebrew name stays its own piece in a pair’s problem', () => {
+  it('same equipment: both names and port labels are pieces; the string twin reads the same', () => {
+    const s = snap()
+    const hebrew: Snapshot = {
+      ...s,
+      equipment: s.equipment.map((e) =>
+        e.name === 'PANEL-DR' ? { ...e, name: 'אולם-מזרחי 3' } : e,
+      ),
+    }
+    const [pair] = build('PANEL-DR:5:f', 'PANEL-DR:5:r', 1, hebrew)
+    expect(pair.problemPieces![0]).toEqual({ name: 'אולם-מזרחי 3' })
+    expect(pair.problemPieces!.at(-1)).toEqual({
+      text: ' are on the same equipment',
+    })
+    expect(pair.nearPieces![0]).toEqual({ name: 'אולם-מזרחי 3' })
+    expect(piecesText(pair.problemPieces!)).toBe(pair.problem)
   })
 })

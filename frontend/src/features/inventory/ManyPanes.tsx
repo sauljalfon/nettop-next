@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import type { Snapshot } from '../../shared/types'
+import { piecesText, type TextPiece } from '../../shared/textPieces'
 import Name from '../../shared/ui/Name'
 import Pieces from '../../shared/ui/Pieces'
 import type { SnapshotIndex } from '../map/snapshotIndex'
@@ -24,11 +25,13 @@ interface Props {
 }
 
 /** The circuits a batch cuts, one line each (the same words as the inspector's confirm). */
-const Circuits = ({ circuits }: { circuits: readonly string[] }) =>
+const Circuits = ({ circuits }: { circuits: readonly TextPiece[][] }) =>
   circuits.length > 0 ? (
     <ul className="cut" data-testid="cut-circuits">
       {circuits.map((c) => (
-        <li key={c}>{c}</li>
+        <li key={piecesText(c)}>
+          <Pieces pieces={c} />
+        </li>
       ))}
     </ul>
   ) : null

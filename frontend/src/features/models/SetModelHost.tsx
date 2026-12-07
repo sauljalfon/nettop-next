@@ -2,6 +2,7 @@ import { useMemo, useSyncExternalStore } from 'react'
 import type { Snapshot } from '../../shared/types'
 import SetModelDialog from './SetModelDialog'
 import { setModelSession } from './setModelSession'
+import type { TextPiece } from '../../shared/textPieces'
 
 /**
  * Mounted once in the Workspace: shows the Set model dialog the equipment
@@ -14,7 +15,7 @@ export default function SetModelHost({
   onManageModels,
 }: {
   snapshot: Snapshot
-  onFixed: (message: string) => Promise<void>
+  onFixed: (message: readonly TextPiece[]) => Promise<void>
   onManageModels: () => void
 }) {
   const request = useSyncExternalStore(

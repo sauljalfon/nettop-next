@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { piecesText } from '../../shared/textPieces'
 import { indexSnapshot } from '../map/snapshotIndex'
 import { physicalSnapshot, withFullHdf } from './testFixture'
 import {
@@ -121,34 +122,49 @@ describe('the face header says what the equipment is', () => {
 
   it('HDF', () => {
     expect(
-      faceMeta(eq('HDF-01'), {
-        rows: 4,
-        side: 'rear',
-        location: 'Main Campus / North Sub-main / Rack SM01',
-        networks: s.networks,
-      }),
+      piecesText(
+        faceMeta(eq('HDF-01'), {
+          rows: 4,
+          side: 'rear',
+          location: [{ text: 'Main Campus / North Sub-main / Rack SM01' }],
+          networks: s.networks,
+        }),
+      ),
     ).toBe(
       'HDF · 4 rows × A–D · 96 positions · 3U · showing rear · Main Campus / North Sub-main / Rack SM01',
     )
   })
 
+  it('keeps the network name as its own piece', () => {
+    const hebrew = [{ ...s.networks[0], name: 'אולם-מזרחי 3' }]
+    const e = { ...eq('EDGE-17'), networkId: hebrew[0].id }
+    expect(faceMeta(e, { count: 24, networks: hebrew })).toEqual([
+      { text: 'Switch · 24 ports · 1U · access · ' },
+      { name: 'אולם-מזרחי 3' },
+    ])
+  })
+
   it('panel and switch', () => {
     expect(
-      faceMeta(eq('PANEL-A'), {
-        count: 24,
-        side: 'front',
-        location: 'Main Campus / Building A / Rack A03',
-        networks: s.networks,
-      }),
+      piecesText(
+        faceMeta(eq('PANEL-A'), {
+          count: 24,
+          side: 'front',
+          location: [{ text: 'Main Campus / Building A / Rack A03' }],
+          networks: s.networks,
+        }),
+      ),
     ).toBe(
       'Panel · 24 positions · 1U · showing front · Main Campus / Building A / Rack A03',
     )
     expect(
-      faceMeta(eq('EDGE-17'), {
-        count: 24,
-        location: 'Main Campus / Building A / Rack A03',
-        networks: s.networks,
-      }),
+      piecesText(
+        faceMeta(eq('EDGE-17'), {
+          count: 24,
+          location: [{ text: 'Main Campus / Building A / Rack A03' }],
+          networks: s.networks,
+        }),
+      ),
     ).toBe(
       'Switch · 24 ports · 1U · access · Network A · Main Campus / Building A / Rack A03',
     )

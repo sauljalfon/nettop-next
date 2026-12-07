@@ -82,11 +82,11 @@ export function faceMeta(
     rows?: number
     count?: number
     side?: 'front' | 'rear'
-    /** Plain-text location; pages render the parts with PlacePath instead and leave it out. */
-    location?: string
+    /** The location as pieces; pages render the parts with PlacePath instead and leave it out. */
+    location?: readonly TextPiece[]
     networks: readonly Network[]
   },
-): string {
+): TextPiece[] {
   const showing = info.side ? `showing ${info.side}` : undefined
   const parts =
     e.kind === 'hdf'
@@ -104,9 +104,17 @@ export function faceMeta(
             `${info.count ?? 0} ports`,
             `${e.height}U`,
             ROLE[e.role] ?? e.role,
-            info.networks.find((n) => n.id === e.networkId)?.name,
           ]
-  return [...parts, info.location].filter(Boolean).join(' · ')
+  const network =
+    e.kind === 'hdf' || e.kind === 'panel'
+      ? undefined
+      : info.networks.find((n) => n.id === e.networkId)?.name
+  const head = parts.filter(Boolean).join(' · ')
+  const pieces: TextPiece[] = network
+    ? [{ text: `${head} · ` }, { name: network }]
+    : [{ text: head }]
+  if (info.location?.length) pieces.push({ text: ' · ' }, ...info.location)
+  return pieces
 }
 
 export interface DetailModel {

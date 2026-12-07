@@ -31,6 +31,8 @@ import { typing } from '../frame/typing'
 import { chosenUnit, type PhysicalSession } from './physicalSession'
 import { switchSide } from './detail'
 import RackElevation from './RackElevation'
+import type { TextPiece } from '../../shared/textPieces'
+import Pieces from '../../shared/ui/Pieces'
 
 /** The gap of `.rack-work`'s grid: between the work area and the path card. */
 const WORK_GAP = 14
@@ -88,7 +90,7 @@ export default function RackLevel({
   onFind: (endpointId: string) => void
   onFullPage: (endpointId: string) => void
   onShowOnMap: (equipmentId: string) => void
-  onFixed: (message: string) => Promise<void>
+  onFixed: (message: readonly TextPiece[]) => Promise<void>
   /** The header's network: the add box starts on it when the rack's switches do not agree. */
   networkId?: string
   onManageNetworks: () => void
@@ -304,7 +306,8 @@ export default function RackLevel({
                   <Name text={equipment.name} />
                 </h2>
                 <span className="meta">
-                  {meta ?? 'No ports'} · U{equipment.unit}
+                  {meta ? <Pieces pieces={meta} /> : 'No ports'} · U
+                  {equipment.unit}
                 </span>
                 <button
                   type="button"
@@ -322,7 +325,7 @@ export default function RackLevel({
                   equipment={equipment}
                   face={face}
                   side={side}
-                  meta={meta}
+                  meta={<Pieces pieces={meta} />}
                   colors={colors}
                   uplinkIds={uplinkIds}
                   detail={detail}

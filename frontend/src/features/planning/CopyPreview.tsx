@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import Pieces from '../../shared/ui/Pieces'
 import type { CopyLine } from './duplicate'
 
 /**
@@ -23,7 +24,11 @@ export default function CopyPreview({
         >
           <span aria-hidden="true">{l.problem ? '⚠' : '✓'}</span> {l.n}{' '}
           {describe(l)}
-          {l.problem && <em>{l.problem}</em>}
+          {l.problemPieces && (
+            <em>
+              <Pieces pieces={l.problemPieces} />
+            </em>
+          )}
         </li>
       ))}
     </ol>

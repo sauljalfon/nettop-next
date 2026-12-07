@@ -19,6 +19,18 @@ describe('uplinkLines', () => {
     expect(lines[0].startEndpointId).toBe('EDGE-17:p1')
   })
 
+  it('Eng-4 the cached result holds IDs only: after a fix renames a switch the same result reads the new name', () => {
+    const result = edge17Result()
+    const renamed = indexOf((snapshot) => ({
+      ...snapshot,
+      equipment: snapshot.equipment.map((e) =>
+        e.name === 'AGG-03' ? { ...e, name: 'אולם-מזרחי 3' } : e,
+      ),
+    }))
+    const { lines } = uplinkLines(renamed, result, 'EDGE-17')
+    expect(lines[0].destinationName).toBe('אולם-מזרחי 3')
+  })
+
   it('counts cables and lists the passives in order', () => {
     const { lines } = uplinkLines(index, edge17Result(), 'EDGE-17')
     expect(lines.map((l) => l.cables)).toEqual([4, 4, 4])

@@ -1,3 +1,4 @@
+import { captureCanvas } from '../../shared/exportCapture'
 import { inLightTheme } from '../../shared/themeMode'
 import { download, type ExportHeader } from '../map/exportRoute'
 import { asciiLine } from '../physical/sheets'
@@ -22,7 +23,6 @@ export async function exportLabelSheets(options: {
   const width = Math.ceil(nodes[0].offsetWidth)
   const height = Math.ceil(nodes[0].offsetHeight)
   const ratio = Math.min(2, 8000 / Math.max(width, height))
-  const { toCanvas } = await import('html-to-image')
   const { jsPDF } = await import('jspdf')
   const pdf = new jsPDF({
     unit: 'px',
@@ -34,12 +34,11 @@ export async function exportLabelSheets(options: {
     if (i > 0) pdf.addPage([width, height], 'portrait')
     // Print stays light (decision 3): the sheet is light for the capture only.
     const canvas = await inLightTheme([node], () =>
-      toCanvas(node, {
+      captureCanvas(node, {
         width,
         height,
         pixelRatio: ratio,
         backgroundColor: '#ffffff',
-        skipFonts: true, // the app uses system fonts only
       }),
     )
     pdf.addImage(

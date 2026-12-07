@@ -8,6 +8,7 @@ import { DEFAULT_COLORS, nextColor } from './colors'
 import { failure } from './failure'
 import { ErrorLine, opener } from './NetworkRow'
 import { MAX_NAME_LENGTH, validateNetworkName } from './model'
+import type { TextPiece } from '../../shared/textPieces'
 
 function AddForm({
   networks,
@@ -15,7 +16,7 @@ function AddForm({
   onClose,
 }: {
   networks: readonly Network[]
-  onChanged: (message: string) => Promise<void>
+  onChanged: (message: readonly TextPiece[]) => Promise<void>
   onClose: () => void
 }) {
   const [name, setName] = useState('')
@@ -33,7 +34,7 @@ function AddForm({
     try {
       // No colour is sent: the server picks the same next one.
       const created = await createNetwork(name)
-      await onChanged(`Added ${created.name}`)
+      await onChanged([{ text: 'Added ' }, { name: created.name }])
       onClose()
     } catch (e) {
       setError(failure(e))
@@ -104,7 +105,7 @@ export default function AddNetwork({
   open: boolean
   onOpen: () => void
   onClose: () => void
-  onChanged: (message: string) => Promise<void>
+  onChanged: (message: readonly TextPiece[]) => Promise<void>
 }) {
   return (
     <tr className="network-add-row" data-testid="network-add-row">

@@ -8,6 +8,8 @@ import { errorMessage } from './editing'
 import { planSummary, groupLines } from './summary'
 import './changes.css'
 import Name from '../../shared/ui/Name'
+import Pieces from '../../shared/ui/Pieces'
+import type { TextPiece } from '../../shared/textPieces'
 import Chip from '../../shared/ui/Chip'
 import Field from '../../shared/ui/Field'
 import DeleteDraft from './DeleteDraft'
@@ -99,7 +101,10 @@ export default function InstalledChanges({
       {recorded.map((p) => {
         // From the plan and its labels: what it removed is no longer in Installed.
         const lines = groupLines(planSummary(p, installed)).flatMap((g) =>
-          g.lines.map((l) => `${g.group} · ${l.text}`),
+          g.lines.map((l): TextPiece[] => [
+            { text: `${g.group} · ` },
+            ...l.pieces,
+          ]),
         )
         return (
           <div
@@ -117,7 +122,7 @@ export default function InstalledChanges({
               </Chip>
             </div>
             <span className="hint" data-testid="recorded-line">
-              {recordedLine(p)}
+              <Pieces pieces={recordedLine(p)} />
             </span>
             <button
               className="btn quiet"
@@ -133,7 +138,9 @@ export default function InstalledChanges({
                 data-testid="recorded-changes"
               >
                 {lines.map((l, i) => (
-                  <li key={i}>{l}</li>
+                  <li key={i}>
+                    <Pieces pieces={l} />
+                  </li>
                 ))}
               </ul>
             )}

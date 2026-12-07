@@ -2,6 +2,7 @@ import type { Plan } from '../../shared/types'
 import { useUpdateDraft } from './useUpdateDraft'
 import './changes.css'
 import Name from '../../shared/ui/Name'
+import type { TextPiece } from '../../shared/textPieces'
 
 /**
  * Plan view of a stale draft (answer 11): its proposed topology cannot be built
@@ -16,7 +17,7 @@ export default function StaleCard({
 }: {
   plan: Plan
   onSaved: (plan: Plan) => Promise<void>
-  notify: (message: string) => void
+  notify: (message: readonly TextPiece[]) => void
   onOpenChanges: () => void
   onViewInstalled: () => void
 }) {
