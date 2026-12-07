@@ -1,7 +1,8 @@
 import type { Options } from 'html-to-image/lib/types'
 
 /**
- * The app's fonts (IBM Plex, loaded by @fontsource) as CSS with the font files
+ * The app's fonts (Saira Semi Condensed, IBM Plex Sans Hebrew and IBM Plex Mono,
+ * loaded by @fontsource) as CSS with the font files
  * inlined, read once per session. A captured picture is an SVG drawn as an
  * image, and an image cannot see the page's fonts: without this a Hebrew name
  * is drawn in whatever fallback font the machine has.

@@ -44,3 +44,14 @@ it('if the fonts cannot be read the export still happens, in system fonts, and a
   await captureCanvas(node, size)
   expect(toCanvas.mock.calls[1][1].fontEmbedCSS).toBe('@font-face{}')
 })
+
+it('the embedded CSS names Saira for Latin and Plex Hebrew for Hebrew', async () => {
+  getFontEmbedCSS.mockResolvedValue(
+    "@font-face{font-family:'Saira Semi Condensed';src:url(data:font/woff2;base64,AAAA)}@font-face{font-family:'IBM Plex Sans Hebrew';src:url(data:font/woff2;base64,BBBB)}",
+  )
+  const { captureCanvas } = await import('./exportCapture')
+  await captureCanvas(node, size)
+  const css = toCanvas.mock.calls[0][1].fontEmbedCSS
+  expect(css).toContain('Saira Semi Condensed')
+  expect(css).toContain('IBM Plex Sans Hebrew')
+})

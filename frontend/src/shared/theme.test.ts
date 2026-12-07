@@ -95,7 +95,7 @@ const TOKENS: Record<string, string> = {
   '--on-ink': 'var(--surface)',
   '--focus': 'var(--focus-ring)',
   '--sans':
-    '"IBM Plex Sans", "IBM Plex Sans Hebrew", "Segoe UI", Arial, sans-serif',
+    '"Saira Semi Condensed", "IBM Plex Sans Hebrew", "Segoe UI", Arial, sans-serif',
   '--mono': '"IBM Plex Mono", Consolas, ui-monospace, monospace',
   '--t-xs': '12px',
   '--t-sm': '13px',
@@ -699,5 +699,31 @@ describe('the spacing and radius scales (A2b)', () => {
         'a{\n/* hardware geometry */\npadding: 3px;\n/* end hardware geometry */\n}',
       ),
     ).toBe(false)
+  })
+})
+
+describe('the font (D55)', () => {
+  const css = stripComments(readFileSync(join(SRC, 'shared/theme.css'), 'utf8'))
+
+  it('--sans starts with Saira Semi Condensed and Plex Sans Hebrew is second', () => {
+    const m = css.match(/--sans:\s*([^;]+);/)
+    const families = m![1].split(',').map((f) => f.trim().replace(/['"]/g, ''))
+    expect(families[0]).toBe('Saira Semi Condensed')
+    expect(families[1]).toBe('IBM Plex Sans Hebrew')
+  })
+
+  it('imports Saira at 400, 500, 600 and 700 and no Plex Sans Latin file', () => {
+    for (const w of [400, 500, 600, 700])
+      expect(css).toContain(
+        `@import '@fontsource/saira-semi-condensed/${w}.css';`,
+      )
+    expect(css).not.toMatch(/@fontsource\/ibm-plex-sans\//)
+    expect(css).toContain('@fontsource/ibm-plex-sans-hebrew/400.css')
+    expect(css).toContain('@fontsource/ibm-plex-mono/400.css')
+  })
+
+  it('body sets tabular figures', () => {
+    const body = css.match(/\nbody\s*\{([^}]*)\}/)
+    expect(body![1]).toMatch(/font-variant-numeric:\s*tabular-nums/)
   })
 })

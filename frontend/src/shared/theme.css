@@ -1,6 +1,7 @@
-@import '@fontsource/ibm-plex-sans/400.css';
-@import '@fontsource/ibm-plex-sans/500.css';
-@import '@fontsource/ibm-plex-sans/600.css';
+@import '@fontsource/saira-semi-condensed/400.css';
+@import '@fontsource/saira-semi-condensed/500.css';
+@import '@fontsource/saira-semi-condensed/600.css';
+@import '@fontsource/saira-semi-condensed/700.css';
 @import '@fontsource/ibm-plex-sans-hebrew/400.css';
 @import '@fontsource/ibm-plex-sans-hebrew/500.css';
 @import '@fontsource/ibm-plex-sans-hebrew/600.css';
@@ -188,7 +189,8 @@
 
 :root {
   --sans:
-    'IBM Plex Sans', 'IBM Plex Sans Hebrew', 'Segoe UI', Arial, sans-serif;
+    'Saira Semi Condensed', 'IBM Plex Sans Hebrew', 'Segoe UI', Arial,
+    sans-serif;
   --mono: 'IBM Plex Mono', Consolas, ui-monospace, monospace;
 
   --t-xs: 12px;
@@ -277,6 +279,7 @@ body {
   background: var(--surface-page);
   color: var(--text);
   font-family: var(--sans);
+  font-variant-numeric: tabular-nums;
   font-size: var(--t-md);
   line-height: 1.45;
 }

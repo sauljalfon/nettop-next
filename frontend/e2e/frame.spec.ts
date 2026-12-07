@@ -16,7 +16,7 @@ import {
 } from './helpers'
 import { addBox, dragAndOpenBox } from './add-box'
 import { createModel, modelInput, openModelsFromPlan } from './models-api'
-import { addSwitch, command, newPlan, unique } from './plan-api'
+import { addRoom, addSwitch, command, newPlan, unique } from './plan-api'
 
 const header = (page: Page) => page.locator('.studio-header')
 const rail = (page: Page) =>
@@ -1475,4 +1475,41 @@ test.describe('a refetch that fails', () => {
       page.getByRole('status').filter({ hasText: 'Could not refresh.' }),
     ).toHaveCount(0)
   })
+})
+
+test('FR-17 the fonts load: Saira for Latin, Plex Hebrew for a Hebrew name in a tree card', async ({
+  page,
+  request,
+}) => {
+  const id = await newPlan(request, unique('FONT'))
+  const { rackId } = await addRoom(request, id, 'אולם-מזרחי')
+  await addSwitch(request, id, rackId, unique('FONT-SW'), 4)
+  await page.goto(`/?plan=${id}`)
+  await expect(canvas(page)).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+  // document.fonts.check() is true for a family that is not declared at all:
+  // require a declared, loaded Saira face, and the page's text drawn in it.
+  expect(
+    await page.evaluate(() =>
+      [...document.fonts].some(
+        (f) =>
+          f.family.includes('Saira Semi Condensed') && f.status === 'loaded',
+      ),
+    ),
+  ).toBe(true)
+  expect(
+    await page.evaluate(() => getComputedStyle(document.body).fontFamily),
+  ).toMatch(/^"?Saira Semi Condensed/)
+  const hebrew = page.locator('.hcard-name bdi', { hasText: 'אולם' }).first()
+  await expect(hebrew).toBeVisible()
+  const family = await hebrew.evaluate((el) => getComputedStyle(el).fontFamily)
+  expect(family).toContain('IBM Plex Sans Hebrew')
+  expect(
+    await page.evaluate(() =>
+      [...document.fonts].some(
+        (f) =>
+          f.family.includes('IBM Plex Sans Hebrew') && f.status === 'loaded',
+      ),
+    ),
+  ).toBe(true)
 })
