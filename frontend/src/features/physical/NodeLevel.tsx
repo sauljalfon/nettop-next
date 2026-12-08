@@ -77,7 +77,14 @@ export default function NodeLevel({
           >
             <header>
               <strong>
-                <Name text={rack.name} />
+                <button
+                  type="button"
+                  className="rack-open"
+                  aria-label={`Open ${rack.name}`}
+                  onClick={() => onOpen(rack.rackId)}
+                >
+                  <Name text={rack.name} />
+                </button>
               </strong>
               {proposedIds.has(rack.rackId) && (
                 <Chip kind="proposed" className="proposed-tag">
@@ -95,23 +102,15 @@ export default function NodeLevel({
                 {rack.proposedCount > 0 && ` · ${rack.proposedCount} proposed`}
               </small>
             </header>
-            {/* A div, not a button: its equipment blocks can be dragged in a plan. */}
+            {/* Not a button: its blocks are buttons (and can be dragged in a plan); the heading's name opens the rack. */}
             <div
-              role="button"
-              tabIndex={0}
               className="mini-rack"
-              aria-label={`Open ${rack.name}`}
               style={{ height: rack.units * previewUnitPx(rack.units) + 8 }}
               onClick={() => onOpen(rack.rackId)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault()
-                  onOpen(rack.rackId)
-                }
-              }}
             >
               {rack.blocks.map((b) => (
-                <span
+                <button
+                  type="button"
                   key={b.equipmentId}
                   className={`mini-block ${b.onRoute ? 'on-route' : ''} ${b.muted ? 'muted' : ''} ${b.proposed ? 'proposed' : ''}`}
                   data-equipment-id={b.equipmentId}
@@ -144,7 +143,7 @@ export default function NodeLevel({
                   }}
                 >
                   <Name variant="chip" text={b.name} />
-                </span>
+                </button>
               ))}
             </div>
             {edit && (

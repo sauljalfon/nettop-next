@@ -9,6 +9,7 @@ import {
   leaveTrace,
   openEquipmentPage,
   openNodeRacks,
+  openPanel,
 } from './helpers'
 import { openModelsFromPlan } from './models-api'
 import { addRoom, addSwitch, newPlan } from './plan-api'
@@ -103,4 +104,21 @@ for (const theme of ['light', 'dark'] as const)
 
       await openModelsFromPlan(page, plan)
       await shot('10-models', false)
+
+      // The frame (part 3): the plan with its status line, Settings, and Find with results.
+      await page.goto(`/?plan=${plan}`)
+      await fitted(page)
+      await expect(page.locator('footer.status-line')).toContainText('Plan')
+      await shot('12-frame-plan', false)
+      await openPanel(page, 'Settings')
+      await expect(page.locator('.dock-head h2')).toHaveText('Settings')
+      await page.waitForTimeout(400)
+      await page.screenshot({ path: `${dir}/${theme}-${w}-13-settings.png` })
+      await page.keyboard.press('Control+k')
+      const find = page.getByRole('dialog', { name: 'Find anything' })
+      await find.getByRole('combobox').fill('edge')
+      await expect(find.getByRole('option').first()).toBeVisible()
+      await page.waitForTimeout(400)
+      await page.screenshot({ path: `${dir}/${theme}-${w}-14-find.png` })
+      await page.keyboard.press('Escape')
     })

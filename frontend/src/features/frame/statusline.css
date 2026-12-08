@@ -18,6 +18,14 @@
   min-width: 0;
   padding-inline-end: var(--s-4);
 }
+/* No message yet: no gap and no divider before the first item. */
+.status-message:empty {
+  padding-inline-end: 0;
+}
+.status-message:empty + .status-item {
+  padding-inline-start: 0;
+  border-inline-start: 0;
+}
 .status-last {
   display: inline-flex;
   align-items: center;

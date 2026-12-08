@@ -377,6 +377,23 @@
   border: 0;
   border-radius: var(--r-md);
 }
+.rack-open {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.rack-open:hover .name-cut {
+  text-decoration: underline;
+}
+button.mini-block {
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+}
 .mini-block {
   position: absolute;
   right: 4px;
@@ -1830,4 +1847,9 @@
 }
 .rack-pick-head .btn {
   margin-left: auto;
+}
+.mini-block:focus-visible,
+.rack-open:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
 }

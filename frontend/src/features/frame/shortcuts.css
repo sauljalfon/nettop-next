@@ -1,0 +1,68 @@
+/* The shortcuts list (D57) and the skip link. */
+.shortcuts-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: var(--s-7);
+  background: var(--scrim);
+}
+.shortcuts-dialog {
+  width: min(480px, 92vw);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  padding: var(--s-5);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-3);
+}
+.shortcuts-dialog h2 {
+  margin: 0;
+  font: var(--type-card);
+}
+.shortcuts-dialog dl {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+.shortcuts-row {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--s-4);
+  align-items: baseline;
+}
+.shortcuts-row dt,
+.shortcuts-row dd {
+  margin: 0;
+}
+.shortcuts-row dd {
+  font: var(--type-small);
+  color: var(--text-muted);
+}
+.shortcuts-dialog .btn {
+  align-self: flex-end;
+}
+.skip-link {
+  position: absolute;
+  top: var(--s-2);
+  left: var(--s-2);
+  z-index: 100;
+  padding: var(--s-2) var(--s-4);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  transform: translateY(-300%);
+}
+.skip-link:focus {
+  transform: none;
+}
+.page-area:focus {
+  outline: none;
+}

@@ -40,6 +40,7 @@ import { startThemeSync } from '../shared/themeMode'
 import SettingsPanel from '../features/settings/SettingsPanel'
 import Rail from '../features/frame/Rail'
 import FindHost from '../features/find/FindHost'
+import ShortcutsSheet from '../features/frame/ShortcutsSheet'
 import {
   buildFindIndex,
   type FindItems,
@@ -463,6 +464,16 @@ export default function App() {
   return (
     <DockProvider>
       <div className={`studio ${context === 'planned' ? 'in-plan' : ''}`}>
+        <a
+          className="skip-link"
+          href="#page"
+          onClick={(e) => {
+            e.preventDefault()
+            document.getElementById('page')?.focus()
+          }}
+        >
+          Skip to the page
+        </a>
         <header className="studio-header">
           <div className="brand">
             <span className="brand-mark">
@@ -554,7 +565,12 @@ export default function App() {
         />
         {/* Before the page in the DOM, so Tab goes rail, dock, page; the grid keeps it between them. */}
         <Dock suppressed={isPage(view)} />
-        <main className="page-area" aria-busy={refreshing}>
+        <main
+          id="page"
+          tabIndex={-1}
+          className="page-area"
+          aria-busy={refreshing}
+        >
           {view === 'conceptual' && <h1 className="sr-only">Map</h1>}
           {error && !ready ? (
             <div className="workspace-message" role="alert">
@@ -643,6 +659,7 @@ export default function App() {
             />
           </DockBody>
         )}
+        <ShortcutsSheet />
         <FindHost
           items={findHandlers?.items}
           loading={!installed.data || !plans.data}
