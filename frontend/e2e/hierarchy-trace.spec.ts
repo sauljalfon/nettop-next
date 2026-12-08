@@ -7,6 +7,7 @@ import {
   settledViewport,
   traceRoutes,
   viewport,
+  showNodeDetails,
 } from './helpers'
 
 // HI-10. A trace marks in place (locked 3): nothing moves, nothing is dimmed.
@@ -87,7 +88,7 @@ test('HI-10 nothing is dimmed: with Network B shown the A route is not drawn, an
   await toHierarchy(page)
   await findFromEdge17(page)
   // Clear the selection (the Node tab's ×).
-  await page.getByRole('tab', { name: 'Node' }).click()
+  await showNodeDetails(page)
   await page.getByRole('button', { name: 'Close Node details' }).click()
   await expect(page.getByTestId('route-chip')).toBeVisible()
   await page

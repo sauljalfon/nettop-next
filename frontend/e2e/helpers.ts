@@ -12,7 +12,7 @@ export async function selectEdge17(page: Page) {
   const drawer = page.getByTestId('hierarchy-drawer')
   await drawer.locator('[data-switch-id="edge-17"]').click()
   await drawer.getByRole('button', { name: 'Inspector' }).click()
-  await expect(page.locator('.inspector-header h2')).toHaveText('EDGE-17')
+  await expect(page.locator('.dock-head h2')).toHaveText('EDGE-17')
 }
 
 export const viewport = (page: Page) =>
@@ -63,7 +63,7 @@ export async function selectEquipment(page: Page, name: string) {
   const search = page.getByLabel('Find equipment')
   await search.fill(name)
   await search.press('Enter')
-  await expect(page.locator('.inspector-header h2')).toHaveText(name)
+  await expect(page.locator('.dock-head h2')).toHaveText(name)
 }
 
 /**
@@ -100,10 +100,24 @@ export const traceRoutes = (page: Page) =>
     .getByTestId('trace-list')
     .locator('[data-testid="trace-item"][data-kind="route"]')
 
+/** A rail button by its caption (Add, Explore, Details, Changes, Settings). */
+export const railButton = (page: Page, name: string | RegExp) =>
+  page
+    .getByRole('toolbar', { name: 'Panels' })
+    .getByRole('button', { name, exact: typeof name === 'string' })
+
+/** Opens that panel from the rail, unless it is already the open one. */
+export async function openPanel(page: Page, name: string) {
+  const button = railButton(page, name)
+  if ((await button.getAttribute('aria-expanded')) !== 'true')
+    await button.click()
+  await expect(button).toHaveAttribute('aria-expanded', 'true')
+}
+
 /** Opens the dock on the Inspector, unless it is already open (← Back brings the dock back as it was). */
 export async function openInspector(page: Page) {
   if (!(await page.locator('.dock:not([hidden])').count()))
-    await page.getByRole('button', { name: 'Open inspector' }).click()
+    await railButton(page, 'Details').click()
   await expect(page.locator('.dock:not([hidden])')).toBeVisible()
 }
 
@@ -195,7 +209,8 @@ export async function openExplore(page: Page) {
       .count()) === 0
   )
     await page
-      .getByRole('button', { name: 'Open explorer', exact: true })
+      .getByRole('toolbar', { name: 'Panels' })
+      .getByRole('button', { name: 'Explore', exact: true })
       .click()
 }
 
@@ -311,5 +326,11 @@ export async function expectNearPlace(
 
 /** The details tab (Node) in the dock: a selection made from Explore or Show on map leaves the dock on its tab. */
 export async function showNodeDetails(page: Page) {
-  await page.getByRole('tab', { name: 'Node' }).click()
+  await openPanel(page, 'Details')
+  // Details shows the one chosen last: from the equipment's card, Show on map chooses the node.
+  const show = page.getByRole('button', { name: /^Show on map: / })
+  if (await show.count()) await show.click()
+  await expect(
+    page.getByRole('complementary', { name: 'Node details' }),
+  ).toBeVisible()
 }

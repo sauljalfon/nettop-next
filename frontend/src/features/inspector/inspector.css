@@ -21,29 +21,20 @@
   padding-bottom: var(--s-4);
 }
 
-.inspector-title {
-  display: flex;
+.inspector-badges {
   align-items: center;
-  gap: var(--s-3);
 }
 
-.inspector-title .equipment-icon {
+.inspector-badges .equipment-icon {
   width: 24px;
   height: 24px;
   border-radius: var(--r-sm);
   flex-shrink: 0;
 }
 
-.inspector-title .equipment-icon svg {
+.inspector-badges .equipment-icon svg {
   width: 15px;
   height: 15px;
-}
-
-.inspector-title h2 {
-  font-size: var(--t-xl);
-  font-weight: 600;
-  margin: 0;
-  overflow-wrap: anywhere;
 }
 
 .inspector-badges {

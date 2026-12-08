@@ -411,9 +411,11 @@ test('ED-11 without a plan the rail’s Add is disabled with a reason and no lib
 }) => {
   await page.goto('/')
   await fitted(page)
-  const add = page.getByRole('button', { name: 'Add equipment library' })
+  const add = page
+    .getByRole('toolbar', { name: 'Panels' })
+    .getByRole('button', { name: 'Add', exact: true })
   await expect(add).toBeDisabled()
-  await expect(add).toHaveAttribute('title', 'Add: open a plan first')
+  await expect(add).toHaveAttribute('aria-disabled', 'true')
   await expect(
     page.getByRole('complementary', { name: 'Equipment library' }),
   ).toHaveCount(0)

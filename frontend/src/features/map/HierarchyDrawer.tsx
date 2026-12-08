@@ -214,7 +214,7 @@ function Head({
     <header className="hd-head">
       <div className="hd-top">
         <i className="dot" style={{ background: dot }} aria-hidden="true" />
-        <h2>{title}</h2>
+        <h2 tabIndex={-1}>{title}</h2>
         <Chip kind="role">{chip}</Chip>
         {proposed && <Chip kind="proposed">Proposed</Chip>}
       </div>
@@ -684,7 +684,7 @@ export default function HierarchyDrawer({
   const card = h && selection.kind === 'card' ? cardByKey(h, key) : undefined
   const slot = useContext(DockDetailsSlot)
   // The details tab belongs to this selection; the dock's × and Esc call the close the ✕ had.
-  useDetailsTab('Node', true, actions.onClose, key)
+  useDetailsTab('node', true, actions.onClose, key)
   if (!slot) return null
   return createPortal(
     <div {...dialog} className="hd-panel" data-testid="hierarchy-drawer">

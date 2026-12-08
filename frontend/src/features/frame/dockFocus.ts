@@ -32,3 +32,14 @@ export function returnFocus() {
   if (button?.isConnected && !(button as HTMLButtonElement).disabled)
     button.focus()
 }
+
+/** Like `returnFocus`, after what is closing this very commit has had its say (a closing drawer returns focus to its own opener first). */
+export function returnFocusSoon() {
+  const button = opener
+  opener = null
+  pending = false
+  setTimeout(() => {
+    if (button?.isConnected && !(button as HTMLButtonElement).disabled)
+      button.focus()
+  }, 0)
+}

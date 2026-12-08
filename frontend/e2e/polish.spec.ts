@@ -32,16 +32,15 @@ test('POL-02 every overlay button stays clickable with each tool open in the doc
   }
   await check() // no drawer
   await expect(
-    page.getByRole('button', { name: 'Add equipment library', exact: true }),
+    page
+      .getByRole('toolbar', { name: 'Panels' })
+      .getByRole('button', { name: 'Add', exact: true }),
   ).toBeDisabled()
-  const drawers = ['Open explorer', 'Open inspector']
+  const drawers = ['Explore', 'Details']
   for (const opener of drawers) {
     const toggle = page
       .getByRole('navigation', { name: 'Workspace tools' })
-      .getByRole('button', {
-        name: opener === 'Changes' ? /^Changes/ : opener,
-        exact: opener !== 'Changes',
-      })
+      .getByRole('button', { name: opener, exact: true })
     await toggle.click()
     await expect(page.locator('.dock:not([hidden])')).toBeVisible()
     await check()
@@ -93,8 +92,6 @@ test('POL-32 a trace that fails shows its error on the Trace page, once, and not
   await tracePage.getByRole('button', { name: 'Back', exact: true }).click()
   await expect(page.getByRole('alert')).toHaveCount(0)
   await expect(
-    page
-      .locator('.dock:not([hidden])')
-      .getByRole('tab', { name: 'Node', selected: true }),
+    page.getByRole('complementary', { name: 'Node details' }),
   ).toBeVisible()
 })

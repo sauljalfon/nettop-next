@@ -108,7 +108,10 @@ export const changeLog = async (
 /** The Switch models page from a plan: the Add tab's Manage models… link. */
 export async function openModelsFromPlan(page: Page, planId: string) {
   await page.goto(`/?plan=${planId}`)
-  await page.getByRole('button', { name: 'Add equipment library' }).click()
+  await page
+    .getByRole('toolbar', { name: 'Panels' })
+    .getByRole('button', { name: 'Add', exact: true })
+    .click()
   await page.getByRole('button', { name: 'Manage models…' }).click()
   await expect(page.getByTestId('models-page')).toBeVisible()
 }

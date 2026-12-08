@@ -405,7 +405,7 @@ test('The inspector opens from a name and the page narrows', async ({
   const inspector = page.getByRole('complementary', {
     name: /Equipment inspector/,
   })
-  await expect(inspector.locator('.inspector-header h2')).toHaveText('AGG-03')
+  await expect(inspector.locator('.dock-head h2')).toHaveText('AGG-03')
   await expect(root(page)).toBeVisible()
   const drawer = (await inspector.boundingBox())!
   await expect
@@ -422,13 +422,13 @@ test('INV-01 a port row opens the inspector on its port', async ({ page }) => {
   await chooseList(page, 'Ports and positions')
   await page.getByLabel('Filter for any field').fill('agg-03')
   await table(page).getByRole('button', { name: 'AGG-03' }).first().click()
-  await expect(page.locator('.inspector-header h2')).toHaveText('AGG-03')
+  await expect(page.locator('.dock-head h2')).toHaveText('AGG-03')
 })
 
 // ---------------------------------------------------------------- Step 3: actions
 
 const physicalRoot = (page: Page) => page.locator('[data-physical-level]')
-const inspectorHeading = (page: Page) => page.locator('.inspector-header h2')
+const inspectorHeading = (page: Page) => page.locator('.dock-head h2')
 const plansNow = async (page: Page) =>
   (await page.request.get('/api/plans')).text()
 

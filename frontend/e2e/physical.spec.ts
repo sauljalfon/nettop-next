@@ -238,7 +238,10 @@ test('PHY-04 Explore navigates Physical, from Conceptual as well', async ({
   page,
 }) => {
   await toPhysical(page)
-  await page.getByRole('button', { name: 'Open explorer' }).click()
+  await page
+    .getByRole('toolbar', { name: 'Panels' })
+    .getByRole('button', { name: 'Explore', exact: true })
+    .click()
   await page
     .getByRole('button', { name: 'Open Main Distribution in Physical' })
     .click()

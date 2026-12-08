@@ -1,18 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import {
+  RAIL,
+  RAIL_FOOT,
   close,
   detailsAvailable,
   detailsGone,
   detailsShown,
   dockSession,
   forContext,
+  hideDetails,
   initialDock,
   openHistory,
   openTab,
+  panelTitle,
   railClick,
-  tabLabel,
   tabTitle,
-  tabsFor,
   type DockState,
 } from './dock'
 
@@ -22,19 +24,23 @@ const open = (tab: DockState['tab']): DockState => ({
   last: tab,
 })
 
-describe('dock transitions', () => {
-  it('a rail click opens that tab', () => {
+describe('the rail', () => {
+  it('is Add, Explore, Details, Changes and Settings at the foot', () => {
+    expect(RAIL).toEqual(['add', 'explore', 'details', 'changes'])
+    expect(RAIL_FOOT).toEqual(['settings'])
+  })
+  it('a rail click opens that panel', () => {
     expect(railClick(initialDock, 'explore')).toMatchObject({
       open: true,
       tab: 'explore',
     })
   })
-  it('the same rail icon twice closes, another switches', () => {
+  it('a rail click on the open panel closes it, another switches', () => {
     const once = railClick(initialDock, 'explore')
     expect(railClick(once, 'explore').open).toBe(false)
-    expect(railClick(once, 'inspector')).toMatchObject({
+    expect(railClick(once, 'details')).toMatchObject({
       open: true,
-      tab: 'inspector',
+      tab: 'details',
     })
   })
   it('openTab opens and close closes', () => {
@@ -42,27 +48,110 @@ describe('dock transitions', () => {
     expect(s).toMatchObject({ open: true, tab: 'changes' })
     expect(close(s).open).toBe(false)
   })
-  it('details open the dock on the details tab', () => {
-    const s = detailsShown(initialDock, 'Node')
-    expect(s).toMatchObject({ open: true, tab: 'details', details: 'Node' })
-    expect(tabsFor(s, false)[0]).toBe('details')
+  it('Settings is a panel of its own', () => {
+    expect(openTab(initialDock, 'settings')).toMatchObject({
+      open: true,
+      tab: 'settings',
+    })
+    expect(panelTitle('settings')).toBe('Settings')
   })
-  it('details gone returns to the last other tab', () => {
-    const s = detailsShown(openTab(initialDock, 'explore'), 'Node')
+  it('titles are one noun per panel', () => {
+    expect(
+      RAIL.concat(RAIL_FOOT, 'networks', 'history').map(panelTitle),
+    ).toEqual([
+      'Add equipment',
+      'Explore',
+      'Details',
+      'Changes',
+      'Settings',
+      'Networks',
+      'History',
+    ])
+  })
+})
+
+describe('one Details panel', () => {
+  it('a tree selection then the inspector shows the equipment', () => {
+    const tree = detailsShown(initialDock, 'node')
+    expect(tree).toMatchObject({ open: true, tab: 'details', details: 'node' })
+    const both = detailsShown(tree, 'equipment')
+    expect(both).toMatchObject({ tab: 'details', details: 'equipment' })
+  })
+  it('the inspector then the tree shows the node', () => {
+    const s = detailsShown(detailsShown(initialDock, 'equipment'), 'node')
+    expect(s.details).toBe('node')
+  })
+  it('hiding the node while an equipment is still chosen falls back to it, still open', () => {
+    const s = detailsShown(detailsShown(initialDock, 'equipment'), 'node')
+    expect(hideDetails(s, 'node')).toMatchObject({
+      open: true,
+      tab: 'details',
+      details: 'equipment',
+    })
+  })
+  it('hiding the only kind on Details goes to the last other panel', () => {
+    const s = detailsShown(openTab(initialDock, 'explore'), 'node')
+    const gone = hideDetails(s, 'node')
+    expect(gone).toMatchObject({ open: true, tab: 'explore' })
+    expect(gone.details).toBeUndefined()
+  })
+  it('hiding the only kind with no other panel closes the dock', () => {
+    const gone = hideDetails(detailsShown(initialDock, 'node'), 'node')
+    expect(gone.open).toBe(false)
+    expect(gone.details).toBeUndefined()
+  })
+  it('hiding a kind while on another panel only drops it', () => {
+    const s = openTab(detailsShown(initialDock, 'node'), 'explore')
+    expect(hideDetails(s, 'node')).toMatchObject({ open: true, tab: 'explore' })
+  })
+  it('details gone while on another panel only removes it', () => {
+    const s = openTab(detailsShown(initialDock, 'node'), 'explore')
     const gone = detailsGone(s)
     expect(gone).toMatchObject({ open: true, tab: 'explore' })
     expect(gone.details).toBeUndefined()
   })
-  it('details gone with no other tab closes the dock', () => {
-    const gone = detailsGone(detailsShown(initialDock, 'Node'))
-    expect(gone.open).toBe(false)
-    expect(gone.details).toBeUndefined()
+  it('Details with nothing selected still opens', () => {
+    expect(railClick(initialDock, 'details')).toMatchObject({
+      open: true,
+      tab: 'details',
+    })
+    expect(tabTitle(railClick(initialDock, 'details'), 'details')).toBe(
+      'Details',
+    )
   })
-  it('details gone while on another tab only removes the tab', () => {
-    const s = openTab(detailsShown(initialDock, 'Node'), 'explore')
-    expect(detailsGone(s)).toMatchObject({ open: true, tab: 'explore' })
-    expect(tabsFor(detailsGone(s), false)).not.toContain('details')
+})
+
+describe('detailsAvailable', () => {
+  it('a node opens a closed dock and keeps another open panel', () => {
+    expect(detailsAvailable(initialDock, 'node')).toMatchObject({
+      open: true,
+      tab: 'details',
+      details: 'node',
+    })
+    const explore = openTab(initialDock, 'explore')
+    expect(detailsAvailable(explore, 'node')).toMatchObject({
+      open: true,
+      tab: 'explore',
+      details: 'node',
+    })
   })
+  it('an equipment never opens the dock by itself', () => {
+    expect(detailsAvailable(initialDock, 'equipment')).toMatchObject({
+      open: false,
+      details: 'equipment',
+    })
+  })
+  it('a node does not take Details from the equipment on screen', () => {
+    const on = detailsShown(initialDock, 'equipment')
+    expect(detailsAvailable(on, 'node').details).toBe('equipment')
+  })
+  it('already there: nothing changes', () => {
+    const there = detailsShown(initialDock, 'node')
+    expect(detailsAvailable(there, 'node')).toBe(there)
+  })
+})
+
+describe('context and History', () => {
   it('Installed turns Add into Changes', () => {
     expect(forContext(open('add'), false)).toMatchObject({
       open: true,
@@ -70,88 +159,15 @@ describe('dock transitions', () => {
     })
     expect(forContext(open('add'), true).tab).toBe('add')
   })
-  it('tabs come in order, Add only in a plan, Networks only while open', () => {
-    expect(tabsFor(initialDock, false)).toEqual([
-      'inspector',
-      'explore',
-      'changes',
-    ])
-    expect(tabsFor(initialDock, true)).toEqual([
-      'inspector',
-      'explore',
-      'add',
-      'changes',
-    ])
-    expect(tabsFor(detailsShown(open('networks'), 'Node'), true)).toEqual([
-      'details',
-      'inspector',
-      'explore',
-      'add',
-      'changes',
-    ])
-    expect(tabsFor(open('networks'), false).at(-1)).toBe('networks')
-  })
-})
-
-describe('no Trace tab (D49)', () => {
-  it('tabs never include trace', () => {
-    for (const planned of [false, true])
-      for (const state of [
-        initialDock,
-        open('explore'),
-        detailsShown(initialDock, 'Node'),
-        open('networks'),
-      ])
-        expect(tabsFor(state, planned)).not.toContain('trace')
-  })
-})
-
-describe('the History tab (D49)', () => {
-  it('opens for one equipment and is a tab only while it is the open one', () => {
-    const s = openHistory(open('inspector'), 'edge-17')
+  it('History opens for one equipment and is never what leaving Details returns to', () => {
+    const s = openHistory(open('details'), 'edge-17')
     expect(s).toMatchObject({
       open: true,
       tab: 'history',
       historyFor: 'edge-17',
     })
-    expect(tabsFor(s, false).at(-1)).toBe('history')
-    expect(tabLabel(s, 'history')).toBe('History')
-    expect(tabsFor(openTab(s, 'inspector'), false)).not.toContain('history')
-    expect(tabsFor(initialDock, true)).not.toContain('history')
-  })
-  it('is never the tab that closing the details returns to', () => {
-    const s = detailsShown(openHistory(initialDock, 'edge-17'), 'Node')
-    expect(detailsGone(s).open).toBe(false)
-  })
-})
-
-describe('details (D50)', () => {
-  it('are the tree’s Node only: a jack never gives the dock a Port tab', () => {
-    // @ts-expect-error Port is not a details label any more
-    detailsShown(initialDock, 'Port')
-    const s = detailsShown(initialDock, 'Node')
-    expect(tabLabel(s, 'details')).toBe('Node')
-    expect(tabTitle(s, 'details')).toBe('Node details')
-    expect(tabLabel({ ...s, details: undefined }, 'details')).toBe('Node')
-  })
-})
-
-describe('detailsAvailable', () => {
-  it('opens a closed dock on the details, and keeps another open tab', () => {
-    expect(detailsAvailable(initialDock, 'Node')).toMatchObject({
-      open: true,
-      tab: 'details',
-      details: 'Node',
-    })
-    // Already there: nothing changes.
-    const there = detailsShown(openTab(initialDock, 'inspector'), 'Node')
-    expect(detailsAvailable(there, 'Node')).toBe(there)
-    const explore = openTab(initialDock, 'explore')
-    expect(detailsAvailable(explore, 'Node')).toMatchObject({
-      open: true,
-      tab: 'explore',
-      details: 'Node',
-    })
+    const d = detailsShown(openHistory(initialDock, 'edge-17'), 'node')
+    expect(hideDetails(d, 'node').open).toBe(false)
   })
 })
 
@@ -173,22 +189,27 @@ describe('dockSession', () => {
     off()
   })
 
-  it('closeDetails calls the feature’s close; with none, the tab just goes', () => {
+  it('closeDetails calls the shown kind’s close and goes to the last other panel', () => {
     dockSession.reset()
     dockSession.rail('explore')
-    dockSession.showDetails('Node')
-    dockSession.closeDetails()
-    expect(dockSession.get()).toMatchObject({ open: true, tab: 'explore' })
-    expect(dockSession.get().details).toBeUndefined()
     let closed = 0
-    dockSession.showDetails('Node')
-    dockSession.setDetailsCloser(() => {
+    dockSession.setDetailsCloser('node', () => {
       closed++
-      dockSession.hideDetails()
+      dockSession.hideDetails('node')
     })
+    dockSession.showDetails('node')
     dockSession.closeDetails()
     expect(closed).toBe(1)
-    expect(dockSession.get().tab).toBe('explore')
+    expect(dockSession.get()).toMatchObject({ open: true, tab: 'explore' })
+    dockSession.reset()
+  })
+
+  it('closeDetails on the equipment’s card closes the dock even with another panel before it', () => {
+    dockSession.reset()
+    dockSession.rail('explore')
+    dockSession.showDetails('equipment')
+    dockSession.closeDetails()
+    expect(dockSession.get().open).toBe(false)
     dockSession.reset()
   })
 })

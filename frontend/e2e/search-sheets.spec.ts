@@ -14,7 +14,10 @@ const physical = (page: Page) =>
   page.getByRole('button', { name: 'Physical', exact: true })
 
 async function openExplore(page: Page) {
-  await page.getByRole('button', { name: 'Open explorer', exact: true }).click()
+  await page
+    .getByRole('toolbar', { name: 'Panels' })
+    .getByRole('button', { name: 'Explore', exact: true })
+    .click()
   await expect(explore(page)).toBeVisible()
 }
 

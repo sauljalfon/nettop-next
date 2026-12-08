@@ -50,6 +50,7 @@ import FrameCard from './FrameCard'
 import HierarchyNodeCard from './HierarchyNodeCard'
 import HierarchyPanel from './HierarchyPanel'
 import { dockSession } from '../frame/dock'
+import { returnFocusSoon } from '../frame/dockFocus'
 import { shouldClearOnEscape } from './keys'
 import { mapSession, type MapSession } from './mapSession'
 import { colorOf, networkColors } from './networkColors'
@@ -172,6 +173,16 @@ function besidePanel(
  * again when the shown network changes (the provider is keyed on it); a refetch,
  * the trace and Only problems never refit or move a card.
  */
+/** Clears the tree's selection; if Details was showing that node it goes with it (back to the panel before, else closed with focus back on the rail). */
+function clearAndLeave(session: { clear: () => void }) {
+  session.clear()
+  const d = dockSession.get()
+  if (d.open && d.tab === 'details' && d.details === 'node') {
+    dockSession.closeDetails()
+    if (!dockSession.get().open) returnFocusSoon()
+  }
+}
+
 export default function HierarchyCanvas(props: HierarchyProps) {
   const session = props.session ?? mapSession
   return (
@@ -292,8 +303,9 @@ function Canvas({
         !hidden() &&
         shouldClearOnEscape(target) &&
         !target?.closest?.('[role="dialog"], [aria-modal="true"]')
-      )
-        session.clear()
+      ) {
+        clearAndLeave(session)
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -432,11 +444,11 @@ function Canvas({
       onCard: (key: string) => {
         if (networkId === undefined) return
         session.select({ kind: 'card', networkId, key })
-        dockSession.showDetails('Node')
+        dockSession.showDetails('node')
       },
       onEquipment: (id: string) => {
         session.select({ kind: 'equipment', id })
-        dockSession.showDetails('Node')
+        dockSession.showDetails('node')
       },
       onClose: (key: string) => {
         session.toggleNode(key)
@@ -448,14 +460,14 @@ function Canvas({
   )
   const drawerActions = useMemo(
     () => ({
-      onClose: session.clear,
+      onClose: () => clearAndLeave(session),
       onInspect: onSelect,
       onFind: onFindDevice,
       onShowEquipment: onShowInPhysical,
       onShowNode: (nodeId: string) => onShowPlace({ nodeId }),
       onSelectEquipment: (id: string) => {
         session.select({ kind: 'equipment', id })
-        dockSession.showDetails('Node')
+        dockSession.showDetails('node')
       },
       onTraceJack: onTraceJack ?? (() => undefined),
     }),

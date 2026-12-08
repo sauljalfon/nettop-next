@@ -6,6 +6,7 @@ import {
   leaveTrace,
   settledViewport,
   traceRoutes,
+  showNodeDetails,
 } from './helpers'
 
 // The trace from a switch's inspector, so the hierarchy stays the view.
@@ -27,7 +28,7 @@ test('P18 a route found while the map shows another network is still complete, a
   await fitted(page)
   await traceFromTools(page)
   // Clear the selection (the Node tab's ×), or it would pull its own network back.
-  await page.getByRole('tab', { name: 'Node' }).click()
+  await showNodeDetails(page)
   await page.getByRole('button', { name: 'Close Node details' }).click()
   await choose(page, 'Network B')
   await expect(hierarchy(page)).toHaveAttribute('data-network', 'net-b')

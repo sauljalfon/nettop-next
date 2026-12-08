@@ -175,7 +175,8 @@ test('SC-02 / HI-12 the campus at realistic size', async ({ page }) => {
         .count()) === 0
     )
       await page
-        .getByRole('button', { name: 'Open explorer', exact: true })
+        .getByRole('toolbar', { name: 'Panels' })
+        .getByRole('button', { name: 'Explore', exact: true })
         .click()
     const search = page.getByLabel('Find equipment')
     await search.fill(name)
@@ -402,7 +403,8 @@ test('SC-02 / HI-12 the campus at realistic size', async ({ page }) => {
         .count()) === 0
     )
       await page
-        .getByRole('button', { name: 'Open explorer', exact: true })
+        .getByRole('toolbar', { name: 'Panels' })
+        .getByRole('button', { name: 'Explore', exact: true })
         .click()
     await expect(page.getByLabel('Find equipment')).toBeVisible()
   })

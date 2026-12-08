@@ -49,10 +49,12 @@ test('C10 a tool opens the dock beside the canvas and the map is neither refit n
   page,
 }) => {
   await page.goto('/')
-  await expectToolsBesideTheMap(page, ['Open explorer', 'Open inspector'])
+  await expectToolsBesideTheMap(page, ['Explore', 'Details'])
   // Add is for plans only: disabled in Installed, and the dock never shows it there.
   await expect(
-    page.getByRole('button', { name: 'Add equipment library', exact: true }),
+    page
+      .getByRole('toolbar', { name: 'Panels' })
+      .getByRole('button', { name: 'Add', exact: true }),
   ).toBeDisabled()
   await expect(page.locator('.dock:not([hidden])')).toHaveCount(0)
 })
@@ -61,7 +63,7 @@ test('C10b Add, in a plan, opens the dock beside the canvas and the map is neith
   page,
 }) => {
   await page.goto('/?plan=expansion')
-  await expectToolsBesideTheMap(page, ['Add equipment library'])
+  await expectToolsBesideTheMap(page, ['Add'])
 })
 
 test('C12 saving and refetching reconcile by ID without refitting or resetting the tree', async ({

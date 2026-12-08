@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './fixtures'
-import { fitted, settledViewport, showNodeDetails } from './helpers'
+import { fitted, settledViewport } from './helpers'
 
 // HI-13. A direct fix while the hierarchy is open: the drawer stays on the same
 // card, the new name is drawn isolated and cut with an ellipsis, nothing moves.
@@ -54,7 +54,8 @@ test('HI-13 a long Hebrew name from a direct fix, while the drawer is open: isol
     await page.getByRole('button', { name: 'Conceptual', exact: true }).click()
 
     // The card, the drawer and the key are the same; the name is new.
-    await showNodeDetails(page) // the Inspector has the dock; the Node tab is beside it
+    // Details shows the one chosen last (the Inspector): the card brings the node back.
+    await card(page, BUILDING_A).click()
     await expect(card(page, BUILDING_A)).toContainText(HEBREW)
     await expect(drawer(page).getByRole('heading', { level: 2 })).toContainText(
       HEBREW,

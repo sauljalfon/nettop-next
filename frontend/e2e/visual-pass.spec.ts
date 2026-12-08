@@ -65,7 +65,10 @@ test('VP-02 a switch page keeps clear of the inspector', async ({ page }) => {
   await openEdge17(page)
   const wide = await faceWidth(page)
 
-  await page.getByRole('button', { name: 'Open inspector' }).click()
+  await page
+    .getByRole('toolbar', { name: 'Panels' })
+    .getByRole('button', { name: 'Details', exact: true })
+    .click()
   await expect(inspector(page)).toBeVisible()
   await expect(
     inspector(page).getByRole('heading', { name: 'EDGE-17' }),
@@ -115,12 +118,16 @@ test('VP-02 on the map the inspector sits beside the canvas, on the left, and no
   // EDGE-17 selected on the tree with the dock closed, then open the inspector beside it.
   await selectEquipment(page, 'EDGE-17')
   await page.getByRole('button', { name: 'Close Equipment inspector' }).click()
-  await page.getByRole('button', { name: 'Open explorer', exact: true }).click()
+  await page
+    .getByRole('toolbar', { name: 'Panels' })
+    .getByRole('button', { name: 'Explore', exact: true })
+    .click()
   await fitted(page)
   const surface = await page.locator('.flow-surface').boundingBox()
   const before = await settledViewport(page)
   await page
-    .getByRole('button', { name: 'Open inspector', exact: true })
+    .getByRole('toolbar', { name: 'Panels' })
+    .getByRole('button', { name: 'Details', exact: true })
     .click()
   await expect(inspector(page)).toBeVisible()
   expect(await page.locator('.flow-surface').boundingBox()).toEqual(surface)
@@ -228,7 +235,10 @@ test('VP-03b EDGE-17 with the inspector open: all 24 ports inside the face card,
   page,
 }) => {
   await openEquipmentPage(page, 'Building A', 'Rack A03', 'edge-17')
-  await page.getByRole('button', { name: 'Open inspector' }).click()
+  await page
+    .getByRole('toolbar', { name: 'Panels' })
+    .getByRole('button', { name: 'Details', exact: true })
+    .click()
   await expect(inspector(page)).toBeVisible()
   const card = await boxOf(page.locator('.face-card'))
   for (let n = 1; n <= 24; n++) {
@@ -257,7 +267,10 @@ test('VP-03b HDF-01 with the inspector open: the whole grid inside the face card
   page,
 }) => {
   await openEquipmentPage(page, 'North Sub-main', 'Rack SM01', 'hdf-01')
-  await page.getByRole('button', { name: 'Open inspector' }).click()
+  await page
+    .getByRole('toolbar', { name: 'Panels' })
+    .getByRole('button', { name: 'Details', exact: true })
+    .click()
   await expect(inspector(page)).toBeVisible()
   const card = await boxOf(page.locator('.face-card'))
   const outside = await page

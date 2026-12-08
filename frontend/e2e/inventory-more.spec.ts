@@ -27,7 +27,7 @@ const views = (page: Page) =>
 const bar = (page: Page) => page.getByRole('toolbar', { name: 'Commands' })
 const headerNetwork = (page: Page) =>
   page.getByRole('combobox', { name: 'Show network' })
-const inspectorHeading = (page: Page) => page.locator('.inspector-header h2')
+const inspectorHeading = (page: Page) => page.locator('.dock-head h2')
 const physicalRoot = (page: Page) => page.locator('[data-physical-level]')
 const shot = (page: Page, name: string) =>
   page.screenshot({ path: `test-results/inv-more-${name}.png` })

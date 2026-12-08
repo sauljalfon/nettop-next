@@ -98,8 +98,11 @@ test('clicking equipment opens its page without the inspector; Back returns to t
   await expect(block(page, 'agg-03')).toHaveAttribute('data-selected', 'true')
   await expect(block(page, 'hdf-02')).toHaveAttribute('data-selected', 'false')
   // The Inspect button opens the inspector for the same equipment.
-  await page.getByRole('button', { name: 'Open inspector' }).click()
-  await expect(page.locator('.inspector-header h2')).toHaveText('AGG-03')
+  await page
+    .getByRole('toolbar', { name: 'Panels' })
+    .getByRole('button', { name: 'Details', exact: true })
+    .click()
+  await expect(page.locator('.dock-head h2')).toHaveText('AGG-03')
 })
 
 test('equipment on the selected route is teal, in the rack that holds it', async ({
@@ -162,7 +165,10 @@ test('PHY-06 a library drop and a move between two racks of Main Distribution pr
 
   // A library item dropped on a rack of the node opens that rack with the box at its first unit that fits.
   const model = await createModel(request, modelInput(unique('PHY06')))
-  await page.getByRole('button', { name: 'Add equipment library' }).click()
+  await page
+    .getByRole('toolbar', { name: 'Panels' })
+    .getByRole('button', { name: 'Add', exact: true })
+    .click()
   await page
     .getByTestId('library-item')
     .filter({ hasText: model.name })

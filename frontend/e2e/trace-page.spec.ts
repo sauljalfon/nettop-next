@@ -507,7 +507,7 @@ test('TP-08 ← Back returns to the tree with its viewport and selection, and to
   await fitted(page)
   // The dock is as it was before the page: the Node tab the card opened.
   await expect(
-    dockOpen(page).getByRole('tab', { name: 'Node', selected: true }),
+    page.getByRole('complementary', { name: 'Node details' }),
   ).toBeVisible()
   await expect(card).toHaveAttribute('data-selected', 'true')
   expect(await hierarchyState(page)).toEqual(before)

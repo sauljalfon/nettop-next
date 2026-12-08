@@ -1,18 +1,18 @@
 import { useEffect } from 'react'
-import { dockSession } from './dock'
+import { dockSession, type DetailsKind } from './dock'
 
 /** How many views hold a details tab right now (one at a time; a view change swaps owners in one commit). */
-const owners: Record<'Node', number> = { Node: 0 }
+const owners: Record<DetailsKind, number> = { node: 0, equipment: 0 }
 
 /**
- * The details tab of a view (Node on the tree): while `active`
+ * One kind of what Details shows (the node on the tree, the equipment's card): while `active`
  * the tab exists and `onClose` is what the dock's × and Esc call. A click in the view opens
  * the tab itself (`dockSession.showDetails`); a selection made elsewhere leaves the dock on
  * its tab. When the view lets go the tab leaves, unless another view took over in the same
  * commit (also React's StrictMode rehearsal, which unmounts and mounts at once).
  */
 export function useDetailsTab(
-  label: 'Node',
+  label: DetailsKind,
   active: boolean,
   onClose: () => void,
   /** What is selected: a new one gives the tab again. */
@@ -25,8 +25,8 @@ export function useDetailsTab(
   }, [active, label, selection])
   useEffect(() => {
     if (!active) return
-    dockSession.setDetailsCloser(onClose)
-    return () => dockSession.setDetailsCloser(undefined)
+    dockSession.setDetailsCloser(label, onClose)
+    return () => dockSession.setDetailsCloser(label, undefined)
   }, [active, onClose])
   useEffect(() => {
     if (!active) return
@@ -35,8 +35,7 @@ export function useDetailsTab(
       owners[label]--
       queueMicrotask(() => {
         // Still this view's tab (another view's arrival replaced it, or the same view is back).
-        if (owners[label] === 0 && dockSession.get().details === label)
-          dockSession.hideDetails()
+        if (owners[label] === 0) dockSession.hideDetails(label)
       })
     }
   }, [active, label])

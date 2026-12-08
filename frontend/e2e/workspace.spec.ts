@@ -82,12 +82,15 @@ test('the dock sits beside the map (the map’s left edge is the dock’s right 
   await page.goto('/')
   await fitted(page)
   const bounds = await page.locator('.flow-surface').boundingBox()
-  await page.getByRole('button', { name: 'Open explorer', exact: true }).click()
+  await page
+    .getByRole('toolbar', { name: 'Panels' })
+    .getByRole('button', { name: 'Explore', exact: true })
+    .click()
   await page.getByLabel('Find equipment').fill('agg-12')
   await expect(page.locator('.tree-equipment')).toHaveCount(1)
   await page.locator('.tree-equipment').click()
   // Choosing equipment in Explore opens the inspector on it (and selects it on the tree).
-  await expect(page.locator('.inspector-header h2')).toHaveText('AGG-12')
+  await expect(page.locator('.dock-head h2')).toHaveText('AGG-12')
   await expect(page.locator('.location-breadcrumb')).toContainText(
     'DR Site › DR Distribution › Rack DR02 · U8',
   )

@@ -109,15 +109,10 @@ export default function Inspector({
   return (
     <div className="inspector" data-testid="inspector-card">
       <header className="inspector-header">
-        <div className="inspector-title">
-          <span className="equipment-icon">
+        <div className="inspector-badges">
+          <span className="equipment-icon" aria-hidden="true">
             <Icon />
           </span>
-          <h2>
-            <Name text={header.name} />
-          </h2>
-        </div>
-        <div className="inspector-badges">
           <Chip kind="role">{cardRoleLabel(equipment)}</Chip>
           {header.network && equipment.networkId && (
             <NetworkBadge

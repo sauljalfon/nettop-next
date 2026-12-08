@@ -880,7 +880,8 @@ test('EP-22 (D50, A1) a long name never stops the face fitting its card when the
   const plate = card.locator('.faceplate')
   await expect(plate).toBeVisible()
   await page
-    .getByRole('button', { name: 'Open inspector', exact: true })
+    .getByRole('toolbar', { name: 'Panels' })
+    .getByRole('button', { name: 'Details', exact: true })
     .click()
   await expect
     .poll(async () => {

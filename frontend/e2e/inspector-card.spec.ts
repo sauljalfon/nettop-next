@@ -6,6 +6,7 @@ import {
   openInspector,
   selectEdge17,
   selectEquipment,
+  railButton,
 } from './helpers'
 import { addSwitch, command, getPlan, newPlan, unique } from './plan-api'
 
@@ -16,7 +17,7 @@ const moreMenu = (page: Page) =>
 
 async function expectCard(page: Page) {
   const c = card(page)
-  await expect(c.locator('h2')).toHaveText('EDGE-17')
+  await expect(page.locator('.dock-head h2')).toHaveText('EDGE-17')
   await expect(c).toContainText('Access')
   await expect(c).toContainText('Network A')
   await expect(c).toContainText('Installed')
@@ -38,9 +39,7 @@ async function expectCard(page: Page) {
   ])
     await expect(c.getByRole('button', { name, exact: true })).toBeVisible()
   // A short card: no tabs, no port table, no details editor, no placement form.
-  await expect(
-    page.getByRole('tab', { name: /^(Overview|Ports|Positions|History)$/ }),
-  ).toHaveCount(0)
+  await expect(page.getByRole('tab')).toHaveCount(0)
   await expect(c.getByTestId('inspector-unit')).toHaveCount(0)
   await expect(c.getByRole('button', { name: 'Edit details' })).toHaveCount(0)
   await expect(c.getByLabel('Placement unit')).toHaveCount(0)
@@ -62,8 +61,8 @@ test('D49-05 the Inspector of EDGE-17 is a card: name, role, network, where, 3 o
     .click()
   await expect(equipmentBar(page)).toBeVisible()
   await openInspector(page)
-  await expect(page.getByRole('tab', { name: 'Inspector' })).toHaveAttribute(
-    'aria-selected',
+  await expect(railButton(page, 'Details')).toHaveAttribute(
+    'aria-expanded',
     'true',
   )
   await expectCard(page)
@@ -111,15 +110,15 @@ test('D49-06 ⋯ History opens the History tab with the direct fixes and recorde
   ])
   await page.screenshot({ path: 'test-results/d49/more-menu-installed.png' })
   await items.filter({ hasText: 'History' }).click()
-  const tab = page.getByRole('tab', { name: 'History' })
-  await expect(tab).toHaveAttribute('aria-selected', 'true')
+  const panel = page.getByRole('complementary', { name: 'Equipment history' })
+  await expect(panel).toBeVisible()
   const history = page.getByTestId('history')
   await expect(history).toContainText('Direct fixes')
   await expect(history).toContainText('Recorded plans')
   await page.screenshot({ path: 'test-results/d49/history-tab.png' })
-  // Switching to another tab drops the History tab.
-  await page.getByRole('tab', { name: 'Inspector' }).click()
-  await expect(page.getByRole('tab', { name: 'History' })).toHaveCount(0)
+  // Switching to another panel drops History.
+  await railButton(page, 'Details').click()
+  await expect(panel).toHaveCount(0)
 })
 
 test('D49-07 in a plan ⋯ Move to another rack… moves EDGE-17 to another node’s rack (Installed: disabled, "Open a plan first")', async ({
@@ -198,7 +197,7 @@ test('D49-08 Inventory’s Delete… and Disconnect… still confirm', async ({
   await expect(page.locator('[data-inventory-list]')).toBeVisible()
   await page.getByLabel('Select EDGE-17').check()
   await bar.getByRole('button', { name: 'Delete…' }).click()
-  await expect(card(page).locator('h2')).toHaveText('EDGE-17')
+  await expect(page.locator('.dock-head h2')).toHaveText('EDGE-17')
   const confirm = card(page).getByRole('group', { name: 'Confirm delete' })
   await expect(confirm).toBeVisible()
   await confirm.getByRole('button', { name: 'Cancel' }).click()

@@ -7,6 +7,7 @@ import {
   leaveTrace,
   selectEquipment,
   traceRoutes,
+  openPanel,
 } from './helpers'
 
 /** Choose equipment through Explore, which selects it on the tree and opens the inspector. */
@@ -20,7 +21,7 @@ async function inspectOnHierarchy(page: Page, switchId: string, name: string) {
   const drawer = page.getByTestId('hierarchy-drawer')
   await drawer.locator(`[data-switch-id="${switchId}"]`).click()
   await drawer.getByRole('button', { name: 'Inspector' }).click()
-  await expect(page.locator('.inspector-header h2')).toHaveText(name)
+  await expect(page.locator('.dock-head h2')).toHaveText(name)
 }
 
 test('POL-09 the card of HDF-01: Installed, 4 of 96 cabled, where it sits, and what runs through it', async ({
@@ -66,7 +67,7 @@ test('POL-10 Find AGG / BB from a jack on the equipment page, and Show on map fr
   await leaveTrace(page)
 
   // Show on map (the card): selected on the tree, the route kept.
-  await page.getByRole('tab', { name: 'Inspector' }).click()
+  await openPanel(page, 'Details')
   await page.getByRole('button', { name: 'Show on map: HDF-01' }).click()
   await expect(page.locator(`[data-card-key="${BUILDING_A}"]`)).toHaveAttribute(
     'data-lit',
@@ -176,7 +177,7 @@ test('POL-35 Enter or Space on a focused card opens its drawer, Enter on a switc
   await expect(row).toHaveAttribute('aria-expanded', 'true')
   await drawer.getByRole('button', { name: 'Inspector' }).focus()
   await page.keyboard.press('Enter')
-  await expect(page.locator('.inspector-header h2')).toHaveText('EDGE-17')
+  await expect(page.locator('.dock-head h2')).toHaveText('EDGE-17')
   // Space on another card replaces the drawer, and does not scroll the page.
   const agg = page.locator('[data-card-key="agg-03"]')
   await agg.focus()

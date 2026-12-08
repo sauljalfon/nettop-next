@@ -62,7 +62,7 @@ test('VP-01 Hebrew names sit in their own bdi, and a location reads site › nod
   ])
 
   // Inspector.
-  await expect(page.locator('.inspector-header h2 bdi')).toHaveText(
+  await expect(page.locator('.dock-head h2 bdi')).toHaveText(
     HEBREW.equipment.now,
   )
   const crumb = page.locator('.location-breadcrumb')

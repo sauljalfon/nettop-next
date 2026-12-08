@@ -27,7 +27,10 @@ export const BUILDING_A_RACK: Where = {
 /** Opens the dock's Add tab. */
 export async function openLibrary(page: Page) {
   if (await page.getByTestId('library-item').first().isVisible()) return
-  await page.getByRole('button', { name: 'Add equipment library' }).click()
+  await page
+    .getByRole('toolbar', { name: 'Panels' })
+    .getByRole('button', { name: 'Add', exact: true })
+    .click()
   await expect(page.getByTestId('library-item').first()).toBeVisible()
 }
 

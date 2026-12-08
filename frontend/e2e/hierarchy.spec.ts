@@ -272,8 +272,10 @@ test('HI-09 from the drawer: Inspector, Find AGG / BB, and Show in Physical', as
   }
   let detail = await open()
   await detail.getByRole('button', { name: 'Inspector' }).click()
-  await expect(page.locator('.inspector-header h2')).toHaveText('EDGE-17')
-  await showNodeDetails(page) // the Node tab is beside the Inspector now
+  await expect(page.locator('.dock-head h2')).toHaveText('EDGE-17')
+  // Details shows the one chosen last: the card again brings the node back.
+  await card(page, BUILDING_A).click()
+  detail = drawer(page).locator('.hierarchy-switch-detail')
 
   await detail.getByRole('button', { name: 'Find AGG / BB' }).click()
   await expect(traceRoutes(page)).toHaveCount(3)
@@ -318,7 +320,7 @@ test('HI-09 the drawer of AGG-03: its sentence, no way up beyond a gap, who depe
     0,
   )
   await drawer(page).getByRole('button', { name: 'Inspector' }).click()
-  await expect(page.locator('.inspector-header h2')).toHaveText('BB-01')
+  await expect(page.locator('.dock-head h2')).toHaveText('BB-01')
 })
 
 test('HI-09 Only nodes with problems hides every unmarked node and keeps the frames of AGGs with no BB; it never refits', async ({

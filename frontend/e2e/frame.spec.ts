@@ -7,6 +7,8 @@ import {
   leaveTrace,
   nodeCardName,
   oneRoute,
+  openPanel,
+  railButton,
   openExplore,
   openNodeRacks,
   openRackInPhysical,
@@ -24,8 +26,7 @@ const rail = (page: Page) =>
 const canvas = (page: Page) => page.locator('.workspace-canvas')
 const dock = (page: Page, name: string) =>
   page.getByRole('complementary', { name, exact: true })
-const open = (page: Page, rail: string) =>
-  page.getByRole('button', { name: rail, exact: true })
+const open = (page: Page, name: string) => railButton(page, name)
 
 const sidewaysScroll = (page: Page) =>
   page.evaluate(() => {
@@ -47,18 +48,18 @@ test('FR-01 the header is 44px and the rail 48px', async ({ page }) => {
   expect((await header(page).boundingBox())!.height).toBe(44)
   expect((await rail(page).boundingBox())!.width).toBe(48)
   // Add is there (off) in Installed too; Changes is on the rail in both.
-  await expect(rail(page).locator('button')).toHaveCount(4)
-  await expect(open(page, 'Add equipment library')).toBeDisabled()
+  await expect(rail(page).locator('button')).toHaveCount(5)
+  await expect(open(page, 'Add')).toBeDisabled()
   await expect(
     rail(page).getByRole('button', { name: 'Changes', exact: true }),
   ).toBeVisible()
   await page.getByRole('button', { name: 'Plan: Expansion' }).click()
-  await expect(rail(page).locator('button')).toHaveCount(4)
+  await expect(rail(page).locator('button')).toHaveCount(5)
   await page.getByRole('button', { name: 'Installed', exact: true }).click()
-  await expect(rail(page).locator('button')).toHaveCount(4)
+  await expect(rail(page).locator('button')).toHaveCount(5)
   await expect(open(page, 'Open trace tools')).toHaveCount(0)
-  // Icons only: no text under them.
-  await expect(rail(page)).toHaveText('')
+  // Each icon has its caption under it, Settings at the foot.
+  await expect(rail(page)).toHaveText('AddExploreDetailsChangesSettings')
 })
 
 test('FR-02 a rail icon opens its dock tab and narrows the page', async ({
@@ -67,7 +68,7 @@ test('FR-02 a rail icon opens its dock tab and narrows the page', async ({
   await page.goto('/')
   await expect(canvas(page)).toBeVisible()
   const wide = (await canvas(page).boundingBox())!
-  await open(page, 'Open inspector').click()
+  await open(page, 'Details').click()
   const inspector = dock(page, 'Equipment inspector')
   await expect(inspector).toBeVisible()
   const d = (await inspector.boundingBox())!
@@ -79,39 +80,34 @@ test('FR-02 a rail icon opens its dock tab and narrows the page', async ({
   expect(Math.abs(c.x - (d.x + d.width))).toBeLessThanOrEqual(1)
   expect(c.width).toBeLessThan(wide.width - 370)
   expect(await sidewaysScroll(page)).toEqual([])
-  await expect(open(page, 'Open inspector')).toHaveAttribute(
-    'aria-expanded',
-    'true',
-  )
+  await expect(open(page, 'Details')).toHaveAttribute('aria-expanded', 'true')
 })
 
 test('FR-03 one tab at a time', async ({ page }) => {
   await page.goto('/')
-  await open(page, 'Open explorer').click()
+  await open(page, 'Explore').click()
   await expect(dock(page, 'Explore infrastructure')).toBeVisible()
-  await open(page, 'Open inspector').click()
+  await open(page, 'Details').click()
   await expect(dock(page, 'Equipment inspector')).toBeVisible()
   await expect(page.getByRole('complementary')).toHaveCount(1)
-  await expect(page.getByRole('tab', { name: 'Inspector' })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  )
-  await expect(page.getByRole('tab', { name: 'Trace' })).toHaveCount(0)
-  await page.getByRole('tab', { name: 'Explore' }).click()
+  await expect(open(page, 'Details')).toHaveAttribute('aria-expanded', 'true')
+  await expect(open(page, 'Explore')).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.getByRole('tab')).toHaveCount(0)
+  await open(page, 'Explore').click()
   await expect(dock(page, 'Explore infrastructure')).toBeVisible()
   await expect(page.getByRole('complementary')).toHaveCount(1)
 })
 
 test('FR-04 the same icon again, ×, and Esc close it', async ({ page }) => {
   await page.goto('/')
-  await open(page, 'Open inspector').click()
+  await open(page, 'Details').click()
   await expect(dock(page, 'Equipment inspector')).toBeVisible()
-  await open(page, 'Open inspector').click()
+  await open(page, 'Details').click()
   await expect(page.getByRole('complementary')).toHaveCount(0)
-  await open(page, 'Open inspector').click()
+  await open(page, 'Details').click()
   await page.getByRole('button', { name: 'Close Equipment inspector' }).click()
   await expect(page.getByRole('complementary')).toHaveCount(0)
-  await open(page, 'Open explorer').click()
+  await open(page, 'Explore').click()
   await expect(dock(page, 'Explore infrastructure')).toBeVisible()
   await page.locator('body').click({ position: { x: 5, y: 5 } })
   await page.keyboard.press('Escape')
@@ -126,19 +122,16 @@ test('FR-04 the same icon again, ×, and Esc close it', async ({ page }) => {
 
 test('FR-05 Add is only in a plan', async ({ page }) => {
   await page.goto('/')
-  const add = open(page, 'Add equipment library')
+  const add = open(page, 'Add')
   await expect(add).toBeDisabled()
-  await expect(add).toHaveAttribute('title', 'Add: open a plan first')
-  await open(page, 'Open explorer').click()
-  await expect(page.getByRole('tab', { name: 'Add' })).toHaveCount(0)
+  await expect(add).toHaveAttribute('aria-disabled', 'true')
+  await open(page, 'Explore').click()
+  await expect(add).toHaveAttribute('aria-expanded', 'false')
   await page.getByRole('button', { name: 'Plan: Expansion' }).click()
   await expect(add).toBeEnabled()
   await add.click()
   await expect(dock(page, 'Equipment library')).toBeVisible()
-  await expect(page.getByRole('tab', { name: 'Add' })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  )
+  await expect(add).toHaveAttribute('aria-expanded', 'true')
 })
 
 test('FR-06 Changes is a rail button with the count; the header has none', async ({
@@ -158,10 +151,6 @@ test('FR-06 Changes is a rail button with the count; the header has none', async
   await changes.click()
   await expect(dock(page, 'Changes & plans')).toBeVisible()
   await expect(changes).toHaveAttribute('aria-expanded', 'true')
-  await expect(page.getByRole('tab', { name: 'Changes' })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  )
   await changes.click()
   await expect(page.getByRole('complementary')).toHaveCount(0)
 })
@@ -172,13 +161,13 @@ test.describe('1280×720', () => {
     await page.goto('/')
     await expect(canvas(page)).toBeVisible()
     expect(await sidewaysScroll(page)).toEqual([])
-    for (const name of ['Open inspector', 'Open explorer']) {
+    for (const name of ['Details', 'Explore']) {
       await open(page, name).click()
       await expect(page.getByRole('complementary')).toBeVisible()
       expect(await sidewaysScroll(page)).toEqual([])
     }
     await page.getByRole('button', { name: 'Plan: Expansion' }).click()
-    await open(page, 'Add equipment library').click()
+    await open(page, 'Add').click()
     expect(await sidewaysScroll(page)).toEqual([])
   })
 })
@@ -206,73 +195,43 @@ test('FR-07c switching Installed ↔ Plan keeps the dock', async ({ page }) => {
   await page.getByRole('button', { name: 'Plan: Expansion' }).click()
   await expect(dock(page, 'Changes & plans')).toBeVisible()
   // Inspector open → back to Installed → still the Inspector.
-  await open(page, 'Open inspector').click()
+  await open(page, 'Details').click()
   await expect(dock(page, 'Equipment inspector')).toBeVisible()
   await page.getByRole('button', { name: 'Installed', exact: true }).click()
   await expect(dock(page, 'Equipment inspector')).toBeVisible()
   // Add open in a plan → Installed → Changes.
   await page.getByRole('button', { name: 'Plan: Expansion' }).click()
-  await open(page, 'Add equipment library').click()
+  await open(page, 'Add').click()
   await expect(dock(page, 'Equipment library')).toBeVisible()
   await page.getByRole('button', { name: 'Installed', exact: true }).click()
   await expect(dock(page, 'Changes & plans')).toBeVisible()
-  await expect(page.getByRole('tab', { name: 'Add' })).toHaveCount(0)
-  await expect(page.getByRole('tab', { name: 'Changes' })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  )
+  await expect(open(page, 'Add')).toHaveAttribute('aria-disabled', 'true')
+  await expect(
+    rail(page).getByRole('button', { name: 'Changes' }),
+  ).toHaveAttribute('aria-expanded', 'true')
 })
 
-test.describe('1280×720 tabs', () => {
-  test.use({ viewport: { width: 1280, height: 720 } })
-  // No details tab and no trace, so this has five tabs:
-  // Inspector, Explore, Add, Changes and Networks.
-  test('FR-07d five or six tabs fit or scroll inside the tab row', async ({
-    page,
-  }) => {
-    await page.goto('/')
-    await page.getByRole('button', { name: 'Plan: Expansion' }).click()
-    await page
-      .getByRole('combobox', { name: 'Show network' })
-      .selectOption({ label: 'Manage networks…' })
-    const dockEl = dock(page, 'Manage networks')
-    await expect(dockEl).toBeVisible()
-    await expect(page.getByRole('tab')).toHaveCount(5)
-    const d = (await dockEl.boundingBox())!
-    const x = page.getByRole('button', { name: 'Close Manage networks' })
-    await expect(x).toBeVisible()
-    const xb = (await x.boundingBox())!
-    expect(xb.x + xb.width).toBeLessThanOrEqual(d.x + d.width + 1)
-    // Every tab can be reached: it is inside the dock after scrolling it into view.
-    for (const tab of await page.getByRole('tab').all()) {
-      await tab.scrollIntoViewIfNeeded()
-      const b = (await tab.boundingBox())!
-      expect(b.x).toBeGreaterThanOrEqual(d.x - 1)
-      expect(b.x + b.width).toBeLessThanOrEqual(xb.x + 1)
-    }
-    expect(await sidewaysScroll(page)).toEqual([])
-    // The row itself must not push the dock wider than 380px.
-    expect(d.width).toBe(380)
-    // On a narrow phone the five tabs no longer fit: the row scrolls inside itself, the x stays put.
-    await page.setViewportSize({ width: 300, height: 640 })
-    const list = page.getByRole('tablist', { name: 'Dock' })
-    expect(await list.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(
-      true,
-    )
-    await expect(x).toBeInViewport()
-    await page.getByRole('tab', { name: 'Networks' }).scrollIntoViewIfNeeded()
-    await expect(page.getByRole('tab', { name: 'Networks' })).toBeInViewport()
-    const xs = (await x.boundingBox())!
-    expect(xs.x + xs.width).toBeLessThanOrEqual(300)
-    // (The page itself never scrolls; the phone header is not this task's concern.)
-    expect(
-      await page.evaluate(
-        () =>
-          document.documentElement.scrollWidth <=
-          document.documentElement.clientWidth,
-      ),
-    ).toBe(true)
-  })
+test('FR-07d the dock has no tab row, and × stays inside its 380px', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Plan: Expansion' }).click()
+  await page
+    .getByRole('combobox', { name: 'Show network' })
+    .selectOption({ label: 'Manage networks…' })
+  const dockEl = dock(page, 'Manage networks')
+  await expect(dockEl).toBeVisible()
+  await expect(page.getByRole('tablist')).toHaveCount(0)
+  await expect(page.getByRole('tab')).toHaveCount(0)
+  const d = (await dockEl.boundingBox())!
+  const x = page.getByRole('button', { name: 'Close Manage networks' })
+  const xb = (await x.boundingBox())!
+  expect(xb.x + xb.width).toBeLessThanOrEqual(d.x + d.width + 1)
+  expect(d.width).toBe(380)
+  expect(await sidewaysScroll(page)).toEqual([])
+  // Networks has no rail button and none is shown as open.
+  await expect(rail(page).locator('[aria-expanded="true"]')).toHaveCount(0)
 })
 
 // Task 2: the details tab (Node on the tree, Port on an equipment page) and the Key.
@@ -288,10 +247,7 @@ test('FR-08 a node card opens Node in the dock and the tree narrows', async ({
   await card(page).click()
   const node = dock(page, 'Node details')
   await expect(node).toBeVisible()
-  await expect(page.getByRole('tab', { name: 'Node' })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  )
+  await expect(open(page, 'Details')).toHaveAttribute('aria-expanded', 'true')
   await expect(node.getByTestId('hierarchy-drawer')).toBeVisible()
   const d = (await node.boundingBox())!
   await expect
@@ -376,17 +332,13 @@ test('FR-11 selecting nothing closes the details tab, not the dock’s other tab
 }) => {
   await page.goto('/')
   await fitted(page)
-  await open(page, 'Open explorer').click()
+  await open(page, 'Explore').click()
   await expect(dock(page, 'Explore infrastructure')).toBeVisible()
   await card(page).click()
   await expect(dock(page, 'Node details')).toBeVisible()
   await page.getByRole('button', { name: 'Close Node details' }).click()
   await expect(dock(page, 'Explore infrastructure')).toBeVisible()
-  await expect(page.getByRole('tab', { name: 'Node' })).toHaveCount(0)
-  await expect(page.getByRole('tab', { name: 'Explore' })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  )
+  await expect(open(page, 'Explore')).toHaveAttribute('aria-expanded', 'true')
 })
 
 test('FR-11b (D50) a jack opened from the Changes list keeps Changes and adds no Port tab', async ({
@@ -424,61 +376,12 @@ test('FR-12 Key shows and hides the legend', async ({ page }) => {
   await expect(legend).toHaveCount(0)
 })
 
-test.describe('1280×720 with details', () => {
-  test.use({ viewport: { width: 1280, height: 720 } })
-  test('FR-07e six tabs (Node, Add and Networks) fit or scroll inside the row', async ({
-    page,
-    request,
-  }) => {
-    const id = await newPlan(request, 'FR-07e tabs')
-    await page.goto(`/?plan=${id}`)
-    await fitted(page)
-    await card(page).click()
-    await page
-      .getByRole('combobox', { name: 'Show network' })
-      .selectOption({ label: 'Manage networks…' })
-    const dockEl = dock(page, 'Manage networks')
-    await expect(dockEl).toBeVisible()
-    await expect(page.getByRole('tab')).toHaveCount(6)
-    await expect(page.getByRole('tab', { name: 'Node' })).toBeVisible()
-    const d = (await dockEl.boundingBox())!
-    const x = page.getByRole('button', { name: 'Close Manage networks' })
-    const xb = (await x.boundingBox())!
-    expect(xb.x + xb.width).toBeLessThanOrEqual(d.x + d.width + 1)
-    expect(d.width).toBe(380)
-    for (const tab of await page.getByRole('tab').all()) {
-      await tab.scrollIntoViewIfNeeded()
-      const b = (await tab.boundingBox())!
-      expect(b.x).toBeGreaterThanOrEqual(d.x - 1)
-      expect(b.x + b.width).toBeLessThanOrEqual(xb.x + 1)
-    }
-    expect(await sidewaysScroll(page)).toEqual([])
-    // The selected tab is fully inside the tab row's visible box, and the row says it scrolls.
-    const row = page.getByRole('tablist', { name: 'Dock' })
-    const inside = async () => {
-      const r = (await row.boundingBox())!
-      const t = (await page.getByRole('tab', { selected: true }).boundingBox())!
-      return t.x >= r.x - 1 && t.x + t.width <= r.x + r.width + 1
-    }
-    await expect.poll(inside).toBe(true)
-    await expect(row).toHaveAttribute('data-more-before', /true|false/)
-    await page.getByRole('tab', { name: 'Node' }).click()
-    await expect.poll(inside).toBe(true)
-    await expect(dock(page, 'Node details')).toBeVisible()
-    await page.getByRole('tab', { name: 'Changes' }).click()
-    await expect.poll(inside).toBe(true)
-    await page.screenshot({
-      path: 'test-results/frame/node-add-networks-1280.png',
-    })
-  })
-})
-
 test('D52-01 at 1536×864 with the dock open nothing scrolls sideways and the path card is in the window', async ({
   page,
 }) => {
   await page.goto('/')
   await fitted(page)
-  await open(page, 'Open inspector').click()
+  await open(page, 'Details').click()
   await expect(dock(page, 'Equipment inspector')).toBeVisible()
   expect(await sidewaysScroll(page)).toEqual([])
   await openRackInPhysical(page, 'Main Campus', 'North Sub-main', 'Rack SM01')
@@ -537,10 +440,10 @@ test('D52-02b a box open beside a closed dock stays inside the page when the doc
   await openRackInPhysical(page, 'Main Campus', 'Building A', 'Rack A03')
   await dragAndOpenBox(page, model.name, 'rack-a03', 6)
   // Close the dock (the box stays), then open another tab: the page narrows under the box.
-  await open(page, 'Add equipment library').click()
+  await open(page, 'Add').click()
   await expect(page.getByRole('complementary')).toHaveCount(0)
   await expect(addBox(page)).toBeVisible()
-  await open(page, 'Open explorer').click()
+  await open(page, 'Explore').click()
   await expect(dock(page, 'Explore infrastructure')).toBeVisible()
   await expect(addBox(page)).toBeVisible()
   const b = (await addBox(page).boundingBox())!
@@ -729,13 +632,13 @@ test('D52-06 a click on a device block in a node preview opens its rack with tha
 }) => {
   await toBuildingANode(page)
   // With the Inspector open, the clicked device is what it shows.
-  await open(page, 'Open inspector').click()
+  await open(page, 'Details').click()
   await page
     .locator(
       '[data-testid="rack-preview"][data-rack-id="rack-a03"] [data-equipment-id="edge-17"]',
     )
     .click()
-  await expect(page.locator('.inspector-header h2')).toHaveText('EDGE-17')
+  await expect(page.locator('.dock-head h2')).toHaveText('EDGE-17')
   await expect(explorer(page)).toHaveAttribute('data-physical-level', 'rack')
   await expect(chosenUnit(page)).toHaveAttribute('data-equipment-id', 'edge-17')
   await expect(
@@ -963,8 +866,11 @@ test('D52-08 a draft can be deleted from the Changes panel and from the chooser;
     site: { name: unique('Site') },
   })
   await page.goto('/')
-  await page.getByRole('button', { name: 'Open explorer' }).click()
-  await page.getByRole('tab', { name: 'Changes', exact: true }).click()
+  await page
+    .getByRole('toolbar', { name: 'Panels' })
+    .getByRole('button', { name: 'Explore', exact: true })
+    .click()
+  await open(page, 'Changes').click()
   const row = page.locator(
     `[data-testid="draft-row"][data-plan-id="${otherId}"]`,
   )
@@ -1023,7 +929,7 @@ test('D52-11 Esc does one thing: an open dock closes first, typing keeps the uni
   await openRackInPhysical(page, 'Main Campus', 'Building A', 'Rack A03')
   await unitBlock(page, 'edge-17').click()
   await expect(chosenUnit(page)).toHaveCount(1)
-  await open(page, 'Open explorer').click()
+  await open(page, 'Explore').click()
   await expect(dock(page, 'Explore infrastructure')).toBeVisible()
   // Typing in the search: Esc is the input's, the unit stays.
   const search = page.getByRole('textbox', { name: 'Find equipment' })
@@ -1373,11 +1279,13 @@ test('D52-17 an export captures the page in the light theme and puts the dark on
 test('FR-13 Tab goes rail, then dock, then page', async ({ page }) => {
   await page.goto('/')
   await fitted(page)
-  await open(page, 'Open inspector').click()
+  await open(page, 'Details').click()
   await expect(dock(page, 'Equipment inspector')).toBeVisible()
   await rail(page).getByRole('button', { name: 'Changes' }).focus()
   await page.keyboard.press('Tab')
-  await expect(page.getByRole('tab', { name: 'Inspector' })).toBeFocused()
+  await expect(
+    page.getByRole('button', { name: 'Close Equipment inspector' }),
+  ).toBeFocused()
   // The dock still sits between the rail and the page on screen.
   const r = (await rail(page).boundingBox())!
   const d = (await dock(page, 'Equipment inspector').boundingBox())!
@@ -1389,28 +1297,27 @@ test('FR-14 a rail icon moves focus to the dock heading; × and Esc return it to
 }) => {
   await page.goto('/')
   await fitted(page)
-  await open(page, 'Open explorer').click()
+  await open(page, 'Explore').click()
   await expect(dock(page, 'Explore infrastructure')).toBeVisible()
   await expect(
     dock(page, 'Explore infrastructure').getByRole('heading', {
-      name: 'Explore infrastructure',
+      name: 'Explore',
+      exact: true,
     }),
   ).toBeFocused()
   await page
     .getByRole('button', { name: 'Close Explore infrastructure' })
     .click()
   await expect(page.getByRole('complementary')).toHaveCount(0)
-  await expect(open(page, 'Open explorer')).toBeFocused()
+  await expect(open(page, 'Explore')).toBeFocused()
   // Esc, with the focus on the heading.
-  await open(page, 'Open inspector').click()
+  await open(page, 'Details').click()
   await expect(
-    dock(page, 'Equipment inspector').getByRole('heading', {
-      name: 'Equipment inspector',
-    }),
+    dock(page, 'Equipment inspector').locator('.dock-head h2'),
   ).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('complementary')).toHaveCount(0)
-  await expect(open(page, 'Open inspector')).toBeFocused()
+  await expect(open(page, 'Details')).toBeFocused()
 })
 
 test.describe('a refetch that fails', () => {
@@ -1512,4 +1419,85 @@ test('FR-17 the fonts load: Saira for Latin, Plex Hebrew for a Hebrew name in a 
       ),
     ),
   ).toBe(true)
+})
+
+test('FR-16 the dock has no tab row and the rail names Add, Explore, Details, Changes, Settings in order', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await fitted(page)
+  await open(page, 'Explore').click()
+  await expect(page.getByRole('tablist')).toHaveCount(0)
+  await expect(page.getByRole('tab')).toHaveCount(0)
+  await expect(rail(page).getByRole('button')).toHaveText([
+    'Add',
+    'Explore',
+    'Details',
+    'Changes',
+    'Settings',
+  ])
+  const names = await rail(page)
+    .getByRole('button')
+    .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')))
+  expect(names).toEqual(['Add', 'Explore', 'Details', 'Changes', 'Settings'])
+})
+
+test('FR-17 Details on the tree shows the selected node’s name as the heading and takes focus; Esc closes and returns to the rail button', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await fitted(page)
+  await card(page).click()
+  const node = dock(page, 'Node details')
+  await expect(node).toBeVisible()
+  // The rail button closes it and opens it again: the heading takes focus.
+  await open(page, 'Details').click()
+  await expect(page.getByRole('complementary')).toHaveCount(0)
+  await open(page, 'Details').click()
+  const heading = node.locator('.hd-head h2')
+  await expect(heading).toBeFocused()
+  await expect(heading).not.toHaveText('')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('complementary')).toHaveCount(0)
+  await expect(open(page, 'Details')).toBeFocused()
+})
+
+test('FR-18 Add in Installed is focusable and aria-disabled, and a click says why in the status', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await fitted(page)
+  const add = open(page, 'Add')
+  await add.focus()
+  await expect(add).toBeFocused()
+  await expect(add).toHaveAttribute('aria-disabled', 'true')
+  await add.click({ force: true })
+  await expect(page.getByRole('status')).toContainText(
+    'Open a plan to add equipment',
+  )
+  await expect(page.getByRole('complementary')).toHaveCount(0)
+})
+
+test('FR-19 the rail is a toolbar: ↓ and ↑ move focus, Home and End go to the ends', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await fitted(page)
+  const bar = page.getByRole('toolbar', { name: 'Panels' })
+  await expect(bar).toHaveAttribute('aria-orientation', 'vertical')
+  await open(page, 'Add').focus()
+  await page.keyboard.press('ArrowDown')
+  await expect(open(page, 'Explore')).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(open(page, 'Details')).toBeFocused()
+  await page.keyboard.press('ArrowUp')
+  await expect(open(page, 'Explore')).toBeFocused()
+  await page.keyboard.press('End')
+  await expect(open(page, 'Settings')).toBeFocused()
+  await page.keyboard.press('Home')
+  await expect(open(page, 'Add')).toBeFocused()
+  // One stop in the Tab order, and it is the button last left.
+  await expect(bar.locator('button[tabindex="0"]')).toHaveCount(1)
+  await page.keyboard.press('End')
+  await expect(open(page, 'Settings')).toHaveAttribute('tabindex', '0')
 })

@@ -9,7 +9,7 @@ test('POL-15 equipment in Explore is selected, opens the inspector and is select
   await openExplore(page)
   await page.locator('.tree-equipment').filter({ hasText: 'AGG-08' }).click()
 
-  await expect(page.locator('.inspector-header h2')).toHaveText('AGG-08')
+  await expect(page.locator('.dock-head h2')).toHaveText('AGG-08')
   const tree = page.locator('[data-view="hierarchy"]')
   await expect(tree.locator('[data-card-key="agg-08"]')).toHaveAttribute(
     'data-selected',
@@ -21,7 +21,7 @@ test('POL-15 equipment in Explore is selected, opens the inspector and is select
   const search = page.getByLabel('Find equipment')
   await search.fill('bb')
   await search.press('Enter')
-  await expect(page.locator('.inspector-header h2')).toHaveText('BB-01')
+  await expect(page.locator('.dock-head h2')).toHaveText('BB-01')
   await expect(tree.locator('[data-card-key="bb-01"]')).toHaveAttribute(
     'data-selected',
     'true',

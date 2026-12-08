@@ -38,10 +38,9 @@ for (const theme of ['light', 'dark'] as const)
       const room = await addRoom(request, plan, HE)
       await addSwitch(request, plan, room.rackId, SW, 10, 24)
 
-      const inspector = page.getByRole('button', {
-        name: 'Open inspector',
-        exact: true,
-      })
+      const inspector = page
+        .getByRole('toolbar', { name: 'Panels' })
+        .getByRole('button', { name: 'Details', exact: true })
       const shot = async (name: string, withDock = true) => {
         await page.waitForTimeout(400)
         await page.screenshot({

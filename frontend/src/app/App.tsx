@@ -11,13 +11,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Building2,
   GitBranch,
-  Layers,
   MapPin,
   Network,
-  Plus,
   Search,
   Server,
-  Settings2,
   X,
 } from 'lucide-react'
 import {
@@ -38,7 +35,14 @@ import type {
 } from '../shared/types'
 import ConceptualMap from '../features/map/ConceptualMap'
 import Dock, { DockBody, DockProvider } from '../features/frame/DockView'
-import { dockSession, useDock, type DockState } from '../features/frame/dock'
+import { useDetailsTab } from '../features/frame/useDetailsTab'
+import Rail from '../features/frame/Rail'
+import {
+  DETAILS_EMPTY,
+  dockSession,
+  useDock,
+  type DockState,
+} from '../features/frame/dock'
 import { forget, openedFromRail } from '../features/frame/dockFocus'
 import {
   buildSearchItems,
@@ -248,7 +252,10 @@ export default function App() {
     },
     [client, notify],
   )
-  const openInspector = useCallback(() => dockSession.open('inspector'), [])
+  const openInspector = useCallback(
+    () => dockSession.showDetails('equipment'),
+    [],
+  )
   const setMode = (next: Context) => {
     addSession.clear()
     setContext(next)
@@ -412,49 +419,22 @@ export default function App() {
           <ThemeSwitch />
           <EnvironmentBadge />
         </header>
-        <nav className="tool-rail" aria-label="Workspace tools">
-          {(
-            [
-              ['add', 'Add equipment library', Plus],
-              ['explore', 'Open explorer', Search],
-              ['inspector', 'Open inspector', Settings2],
-              [
-                'changes',
-                context === 'planned'
-                  ? `Changes, ${changeCount(selectedPlan)}`
-                  : 'Changes',
-                Layers,
-              ],
-            ] as const
-          ).map(([tab, label, Icon]) => {
-            const off = tab === 'add' && context !== 'planned'
-            const on = !isPage(view) && dock.open && dock.tab === tab
-            return (
-              <button
-                key={tab}
-                aria-label={label}
-                title={off ? 'Add: open a plan first' : undefined}
-                disabled={off}
-                aria-expanded={on}
-                className={on ? 'active' : ''}
-                onClick={(event) => {
-                  // On the Trace page an icon leaves the page for that tab.
-                  if (isPage(view)) closeTracePage(false)
-                  if (on) forget()
-                  else openedFromRail(event.currentTarget)
-                  dockSession.rail(tab)
-                }}
-              >
-                <Icon />
-                {tab === 'changes' && context === 'planned' && (
-                  <span className="rail-badge" aria-hidden="true">
-                    {changeCount(selectedPlan)}
-                  </span>
-                )}
-              </button>
-            )
-          })}
-        </nav>
+        <Rail
+          open={!isPage(view) && dock.open ? dock.tab : undefined}
+          planned={context === 'planned'}
+          changes={changeCount(selectedPlan)}
+          onChoose={(tab, button, wasOpen) => {
+            if (tab === 'add' && context !== 'planned') {
+              notify([{ text: 'Open a plan to add equipment' }])
+              return
+            }
+            // On the Trace page a button leaves the page for that panel.
+            if (isPage(view)) closeTracePage(false)
+            if (wasOpen) forget()
+            else openedFromRail(button)
+            dockSession.rail(tab)
+          }}
+        />
         {error && ready && (
           // role="status": a polite note, not an interruption; the page stays usable and its focus is not taken.
           <div className="refresh-note" role="status">
@@ -469,7 +449,7 @@ export default function App() {
           </div>
         )}
         {/* Before the page in the DOM, so Tab goes rail, dock, page; the grid keeps it between them. */}
-        <Dock planned={context === 'planned'} suppressed={isPage(view)} />
+        <Dock suppressed={isPage(view)} />
         {error && !ready ? (
           <div className="workspace-message" role="alert">
             <h2>Cannot load the workspace</h2>
@@ -595,6 +575,8 @@ interface WorkspaceProps {
   networkId?: string
 }
 
+const noop = () => {}
+
 function Workspace({
   snapshot,
   installed,
@@ -622,7 +604,6 @@ function Workspace({
   const onModelsPage = viewState === 'models'
   const onPage = onTracePage || onModelsPage
   const view = onPage ? pageBack : viewState
-  const closeDrawer = dockSession.close
   const [selected, setSelected] = useState(snapshot.equipment[0]?.id ?? '')
   const [physicalError, setPhysicalError] = useState('')
   const [routeIndex, setRouteIndex] = useState(0)
@@ -673,6 +654,8 @@ function Workspace({
   })
   const equipment =
     snapshot.equipment.find((e) => e.id === selected) ?? snapshot.equipment[0]
+  // The equipment's card is one of the two things Details shows (the other is the tree's node).
+  useDetailsTab('equipment', !!equipment, noop, equipment?.id)
   const mapNetworks = useSyncExternalStore(
     mapSession.subscribe,
     mapSession.networks,
@@ -1007,10 +990,10 @@ function Workspace({
       equipment={equipment}
       installedIDs={installedIDs}
       onFindFromDevice={traceSelectedDevice}
-      // Leaving the inspector for the map: its drawer closes, so the tree has the room.
+      // Leaving the card for the map: Details shows the tree's node (D57: the one chosen last).
       onShowOnMap={(id) => {
         showOnMap(id)
-        closeDrawer()
+        dockSession.showDetails('node')
       }}
       onShowInPhysical={showInPhysical}
       onOpenInInventory={openInInventory}
@@ -1162,10 +1145,17 @@ function Workspace({
             </>
           )}
         </DockBody>
-        <DockBody tab="inspector">
-          {drawerEquipment}
-          {dockErrors}
-        </DockBody>
+        {dock.details !== 'node' && (
+          <DockBody
+            tab="details"
+            title={equipment ? <Name text={equipment.name} /> : undefined}
+            subtitle={equipment ? undefined : DETAILS_EMPTY}
+          >
+            {drawerEquipment}
+            {dockErrors}
+          </DockBody>
+        )}
+        <DockBody tab="settings" />
         {!onPage &&
           (view === 'conceptual' || view === 'physical') &&
           traceSession.get() && (
@@ -1206,18 +1196,23 @@ function Workspace({
             onFixed={onFixed}
           />
         )}
-        {placement.error && !(dock.open && dock.tab === 'inspector') && (
-          <div role="alert" className="error-toast">
-            {placement.error.message}
-            <button
-              onClick={() => placement.reset()}
-              className="icon-button"
-              aria-label="Dismiss placement error"
-            >
-              <X size={16} />
-            </button>
-          </div>
-        )}
+        {placement.error &&
+          !(
+            dock.open &&
+            dock.tab === 'details' &&
+            dock.details === 'equipment'
+          ) && (
+            <div role="alert" className="error-toast">
+              {placement.error.message}
+              <button
+                onClick={() => placement.reset()}
+                className="icon-button"
+                aria-label="Dismiss placement error"
+              >
+                <X size={16} />
+              </button>
+            </div>
+          )}
         {physicalError && (
           <div role="alert" className="error-toast">
             {physicalError}
@@ -1264,7 +1259,7 @@ function Explorer({
   canEdit: boolean
 }) {
   const [search, setSearch] = useState(exploreSearch.text)
-  // When the details tab (Port, Node) takes the dock the text waits for its return;
+  // When the tree's node details take the dock the text waits for its return;
   // any other way out of Explore forgets it.
   const typed = useRef(search)
   typed.current = search
@@ -1272,7 +1267,9 @@ function Explorer({
     () => () => {
       const now = dockSession.get()
       exploreSearch.text =
-        now.open && now.tab === 'details' ? typed.current : ''
+        now.open && now.tab === 'details' && now.details === 'node'
+          ? typed.current
+          : ''
     },
     [],
   )

@@ -13,9 +13,8 @@ import { X } from 'lucide-react'
 import {
   TAB_SUBTITLES,
   dockSession,
-  tabLabel,
+  panelTitle,
   tabTitle,
-  tabsFor,
   useDock,
   type DockTab,
 } from './dock'
@@ -53,22 +52,28 @@ export function DockProvider({ children }: { children: ReactNode }) {
   )
 }
 
-/** Draws its children as the body of that tab, only while it is the open one. */
+/**
+ * Draws its children as the body of that panel, only while it is the open one. The head is
+ * the panel's title (`title`, else `panelTitle`) and its one plain line.
+ */
 export function DockBody({
   tab,
+  title,
+  subtitle = TAB_SUBTITLES[tab],
   children,
 }: {
   tab: DockTab
-  children: ReactNode
+  title?: ReactNode
+  subtitle?: string
+  children?: ReactNode
 }) {
   const dock = useDock()
   const { body } = useContext(SlotsContext)
   if (!dock.open || dock.tab !== tab || !body) return null
-  const subtitle = TAB_SUBTITLES[tab]
   return createPortal(
     <>
       <div className="dock-head">
-        <h2 tabIndex={-1}>{tabTitle(dock, tab)}</h2>
+        <h2 tabIndex={-1}>{title ?? panelTitle(tab)}</h2>
         {subtitle && <p>{subtitle}</p>}
       </div>
       {children}
@@ -82,64 +87,33 @@ export function DockBody({
  * Always mounted (hidden while closed) so the details slot stays stable.
  */
 export default function Dock({
-  planned,
   suppressed = false,
 }: {
-  planned: boolean
   /** The Trace page has the whole window: the dock is kept (its slots stay) but not drawn. */
   suppressed?: boolean
 }) {
   const dock = useDock()
   const { setBody, setDetails } = useContext(SetSlotsContext)
-  const tabs = tabsFor(dock, planned)
   const title = tabTitle(dock, dock.tab)
   const onDetails = dock.tab === 'details'
-  const list = useRef<HTMLDivElement>(null)
-  const [more, setMore] = useState({ before: false, after: false })
-  // The row scrolls when its tabs do not fit: say which side has more, and keep the
-  // selected tab fully inside (also when the details tab appears).
-  useEffect(() => {
-    const el = list.current
-    if (!el) return
-    const update = () =>
-      setMore({
-        before: el.scrollLeft > 1,
-        after: el.scrollLeft + el.clientWidth < el.scrollWidth - 1,
-      })
-    const selected = el.querySelector<HTMLElement>('[aria-selected="true"]')
-    if (selected && el.clientWidth > 0) {
-      if (selected.offsetLeft < el.scrollLeft)
-        el.scrollLeft = selected.offsetLeft
-      else if (
-        selected.offsetLeft + selected.offsetWidth >
-        el.scrollLeft + el.clientWidth
-      )
-        el.scrollLeft =
-          selected.offsetLeft + selected.offsetWidth - el.clientWidth
-    }
-    update()
-    el.addEventListener('scroll', update)
-    window.addEventListener('resize', update)
-    return () => {
-      el.removeEventListener('scroll', update)
-      window.removeEventListener('resize', update)
-    }
-  }, [dock.tab, dock.open, dock.details, planned])
+  const onNode = onDetails && dock.details === 'node'
   const close = useCallback(() => {
-    // On the details tab the feature that shows it closes it (its selection clears, which hides the tab).
+    // On Details the feature that shows the kind closes it (the tree clears its selection).
     if (onDetails) dockSession.closeDetails()
-    else {
-      dockSession.close()
-      returnFocus()
-    }
+    else dockSession.close()
+    if (!dockSession.get().open) returnFocus()
   }, [onDetails])
   const aside = useRef<HTMLElement>(null)
-  // A rail button opened (or switched) the tab: the heading takes focus.
+  // A rail button opened (or switched) the panel: the heading takes focus.
   useEffect(() => {
     if (!dock.open || suppressed) return
     if (takeFocusRequest())
-      aside.current?.querySelector<HTMLElement>('.dock-head h2')?.focus()
-  }, [dock.open, dock.tab, suppressed])
+      aside.current
+        ?.querySelector<HTMLElement>(
+          '.dock-body:not([hidden]) :is(.dock-head, .hd-head) h2',
+        )
+        ?.focus()
+  }, [dock.open, dock.tab, dock.details, suppressed])
   // Closed any other way: the opener is no longer meaningful.
   useEffect(() => {
     if (!dock.open) forget()
@@ -163,7 +137,7 @@ export default function Dock({
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [dock.open, suppressed, close, onDetails])
+  }, [dock.open, suppressed, close])
 
   return (
     <aside
@@ -172,45 +146,20 @@ export default function Dock({
       aria-label={title}
       hidden={!dock.open || suppressed}
     >
-      <div className="dock-tabs">
-        <div className="dock-tablist-wrap">
-          <div
-            className="dock-tablist"
-            role="tablist"
-            aria-label="Dock"
-            ref={list}
-            data-more-before={more.before}
-            data-more-after={more.after}
-          >
-            {tabs.map((tab) => (
-              <button
-                key={tab}
-                type="button"
-                role="tab"
-                className="tab"
-                aria-selected={dock.tab === tab}
-                onClick={() => dockSession.open(tab)}
-              >
-                {tabLabel(dock, tab)}
-              </button>
-            ))}
-          </div>
-        </div>
-        <button
-          type="button"
-          className="x"
-          aria-label={`Close ${title}`}
-          onClick={close}
-        >
-          <X size={18} />
-        </button>
-      </div>
+      <button
+        type="button"
+        className="x"
+        aria-label={`Close ${title}`}
+        onClick={close}
+      >
+        <X size={18} />
+      </button>
       <div className="dock-bodies">
-        <div className="dock-body" ref={setBody} hidden={onDetails} />
+        <div className="dock-body" ref={setBody} hidden={onNode} />
         <div
           className="dock-body dock-details"
           ref={setDetails}
-          hidden={!onDetails}
+          hidden={!onNode}
         />
       </div>
     </aside>

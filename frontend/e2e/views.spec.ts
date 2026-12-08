@@ -171,7 +171,7 @@ for (const w of WALKS)
     await leaveTrace(page)
     // Selected equipment is shared: the inspector shows the last physical one.
     await openInspector(page)
-    await expect(page.locator('.inspector-header h2')).toHaveText('HDF-01')
+    await expect(page.locator('.dock-head h2')).toHaveText('HDF-01')
   })
 
 test('PHY-11 the same walkthrough with Network B and AGG-12: 3C/2 is selected, and 3C/5 is visible as Network A', async ({
@@ -333,7 +333,7 @@ test('D47-01 a site or node name opens it in Physical: from Explore on Conceptua
   const drawer = page.getByTestId('hierarchy-drawer')
   await drawer.locator('[data-switch-id="edge-17"]').click()
   await drawer.getByRole('button', { name: 'Inspector' }).click()
-  await expect(page.locator('.inspector-header h2')).toHaveText('EDGE-17')
+  await expect(page.locator('.dock-head h2')).toHaveText('EDGE-17')
   await page
     .getByRole('button', { name: 'Open site Main Campus in Physical' })
     .click()

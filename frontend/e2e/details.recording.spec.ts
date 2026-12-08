@@ -58,10 +58,9 @@ test('FD-04 a direct fix on Installed: Edit details saves, the inspector shows i
   expect(await installedRevision(request)).toBe(revision)
 
   await chooseMore(page, 'History')
-  await expect(page.getByRole('tab', { name: 'History' })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  )
+  await expect(
+    page.getByRole('complementary', { name: 'Equipment history' }),
+  ).toBeVisible()
   const fixes = page.getByTestId('history-fixes').locator('li')
   await expect(fixes).toHaveCount(3)
   await expect(page.getByTestId('history-fixes')).toContainText('Manufacturer')
