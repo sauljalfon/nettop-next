@@ -47,7 +47,7 @@ test('save a plan, add equipment through the box at a unit, reload, and reject s
     },
   })
   expect(cabled.status()).toBe(200)
-  await page.reload()
+  await page.goto(`/?plan=${planID}`)
   await findAggBb(page, 'EDGE-BROWSER')
   await expect(traceRoutes(page)).toHaveCount(1)
   const response = await request.post(`/api/plans/${planID}/commands`, {

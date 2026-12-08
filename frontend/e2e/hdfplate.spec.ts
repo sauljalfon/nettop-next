@@ -176,7 +176,7 @@ test('PB-07 Pairs | Pigtails changes the numbers of this face and a reload forge
   const name = (await jack.getAttribute('aria-label')) ?? ''
   expect(name).toContain('3C')
   expect(name).toContain('5')
-  await page.reload()
+  await page.goto('/')
   await fitted(page)
   await openEquipment(
     page,

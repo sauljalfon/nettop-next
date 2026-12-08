@@ -386,7 +386,7 @@ for (const size of [
         portCount: 12,
       },
     })
-    await page.reload()
+    await page.goto(`/?plan=${id}`)
     await fitted(page)
     await openRackInPhysical(page, 'Main Campus', 'North Sub-main', 'Rack SM01')
     await page.locator('.rack-block[data-equipment-id="hdf-01"]').dblclick()

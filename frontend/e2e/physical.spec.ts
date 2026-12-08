@@ -365,7 +365,7 @@ test('PHY-18 dragging a node saves once at the drop, and it stays there after a 
     },
   ])
   // After a reload, the node is where it was dropped.
-  await page.reload()
+  await page.goto('/')
   await physical(page).click()
   await openMainCampus(page)
   expect((await positions(page))['node-north-sub-main']).toEqual(

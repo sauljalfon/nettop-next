@@ -689,7 +689,7 @@ test('INV-14 views survive a reload; Hebrew names and a long name stay inside th
     const dialog = await saveView(page, name)
     await dialog.getByRole('button', { name: 'Save', exact: true }).click()
   }
-  await page.reload()
+  await page.goto('/')
   await fitted(page)
   await page
     .getByRole('group', { name: 'View' })

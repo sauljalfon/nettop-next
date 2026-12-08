@@ -108,6 +108,13 @@ import PatchingHost from '../features/patching/PatchingHost'
 import { resolveLocation } from '../features/physical/location'
 import { searchEquipment } from '../features/map/search'
 import './styles.css'
+import { useAddress } from '../features/frame/useAddress'
+import {
+  addressLocation,
+  fromSearch,
+  placeAddress,
+  type Address,
+} from '../features/frame/address'
 import StatusLine from '../features/frame/StatusLine'
 import TabTitle from '../features/frame/TabTitle'
 import { statusLog } from '../features/frame/statusLog'
@@ -129,7 +136,10 @@ export default function App() {
   )
   const dock = useDock()
   const refreshing = useRefreshMark()
-  const [view, setView] = useState<MapView>('conceptual')
+  const [view, setView] = useState<MapView>(() => {
+    const first = fromSearch(location.search).view
+    return first === 'map' ? 'conceptual' : first
+  })
   // The view a full page (Trace, Switch models) was opened from: ← Back returns to it, still mounted.
   const [pageBack, setPageBack] =
     useState<Exclude<MapView, PageView>>('conceptual')
@@ -202,13 +212,6 @@ export default function App() {
   })
   // Auto follows the system, and a theme chosen in another tab reaches this one.
   useEffect(() => startThemeSync(), [])
-  useEffect(() => {
-    const url = new URL(location.href)
-    if (context === 'planned' && selectedID)
-      url.searchParams.set('plan', selectedID)
-    else url.searchParams.delete('plan')
-    history.replaceState(null, '', url)
-  }, [context, selectedID])
   // A saved message goes to the status line (D57); it stays until the next one.
   const notify = useCallback(
     (message: readonly TextPiece[]) => statusLog.push(message, 'ok'),
@@ -371,6 +374,70 @@ export default function App() {
   useEffect(() => {
     dockSession.setPlanned(context === 'planned')
   }, [context])
+  // The address bar (D57): where the app is, and the browser's Back and Forward.
+  const physicalAt = useSyncExternalStore(
+    physicalSession.subscribe,
+    physicalSession.location,
+  )
+  const treeSelection = useSyncExternalStore(
+    mapSession.subscribe,
+    mapSession.selection,
+  )
+  const addressView = isPage(view) ? pageBack : view
+  const shownPlan = context === 'planned' ? selectedPlan?.id : undefined
+  const address = useMemo<Address>(
+    () => ({
+      view: addressView === 'conceptual' ? 'map' : addressView,
+      ...(shownPlan ? { plan: shownPlan } : {}),
+      ...((addressView === 'conceptual' ? mapNetworkId : networkId)
+        ? { net: addressView === 'conceptual' ? mapNetworkId : networkId }
+        : {}),
+      ...(treeSelection?.kind === 'equipment' ? { sel: treeSelection.id } : {}),
+      ...placeAddress(physicalAt),
+      ...(addressView === 'inventory' ? { list: inventory.list } : {}),
+    }),
+    [
+      addressView,
+      shownPlan,
+      mapNetworkId,
+      networkId,
+      treeSelection,
+      physicalAt,
+      inventory.list,
+    ],
+  )
+  useAddress({
+    address,
+    currentPlan:
+      context === 'planned'
+        ? (selectedPlan?.id ?? planID) || undefined
+        : undefined,
+    snapshot:
+      topology.data ??
+      (context === 'planned' &&
+      plans.data &&
+      installed.data &&
+      (!selectedPlan || stale)
+        ? null
+        : undefined),
+    applyPlan: (plan) => {
+      addSession.clear()
+      if (plan) openPlan(plan)
+      else setMode('installed')
+    },
+    apply: (a, snap) => {
+      setView(a.view === 'map' ? 'conceptual' : a.view)
+      setNetworkChoice(a.net)
+      if (a.view === 'map' && a.net) mapSession.showNetwork(a.net)
+      if (a.sel) mapSession.select({ kind: 'equipment', id: a.sel })
+      else if (mapSession.selection()?.kind === 'equipment') mapSession.clear()
+      const at = addressLocation(a)
+      physicalSession.restore(
+        snap ? resolveLocation(indexSnapshot(snap), at) : at,
+      )
+      if (a.list) inventorySession.setList(a.list)
+    },
+  })
   return (
     <DockProvider>
       <div className={`studio ${context === 'planned' ? 'in-plan' : ''}`}>

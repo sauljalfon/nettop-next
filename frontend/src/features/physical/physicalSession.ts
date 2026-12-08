@@ -1,5 +1,5 @@
 import { historyReducer, initialHistory, type PhysicalHistory } from './history'
-import type { PhysicalLocation } from './location'
+import { sameLocation, type PhysicalLocation } from './location'
 import type { Viewport } from '../map/mapSession'
 
 /**
@@ -20,6 +20,12 @@ export interface PhysicalSession {
   /** Replaces the current location without a history entry. */
   replace(to: PhysicalLocation): void
   back(): void
+  /**
+   * The browser's Back or Forward arrived at this place: when it is the Back
+   * target this is `back()`, so the app's ← Back and the browser agree;
+   * otherwise `replace`.
+   */
+  restore(to: PhysicalLocation): void
   /** True until the site's screen has been fitted: it fits once per session. */
   needsFit(siteId: string): boolean
   markFitted(siteId: string): void
@@ -69,6 +75,21 @@ export function chosenUnit(
     : undefined
 }
 
+/** The deepest place of a location: its level and that level's ID. */
+export function placeKey(l: PhysicalLocation): string {
+  const id =
+    l.level === 'equipment'
+      ? l.equipmentId
+      : l.level === 'rack'
+        ? l.rackId
+        : l.level === 'node'
+          ? l.nodeId
+          : l.level === 'site'
+            ? l.siteId
+            : ''
+  return `${l.level}:${id ?? ''}`
+}
+
 export function createPhysicalSession(): PhysicalSession {
   let history = initialHistory()
   const fitted = new Set<string>()
@@ -96,6 +117,14 @@ export function createPhysicalSession(): PhysicalSession {
     },
     replace: (to) => set(historyReducer(history, { type: 'replace', to })),
     back: () => set(historyReducer(history, { type: 'back' })),
+    restore(to) {
+      const target = history.back[history.back.length - 1]
+      if (target && placeKey(target) === placeKey(to)) {
+        set(historyReducer(history, { type: 'back' }))
+        if (!sameLocation(history.current, to))
+          set(historyReducer(history, { type: 'replace', to }))
+      } else set(historyReducer(history, { type: 'replace', to }))
+    },
     needsFit: (siteId) => !fitted.has(siteId),
     markFitted: (siteId) => void fitted.add(siteId),
     requestRefit(siteId) {

@@ -145,6 +145,8 @@ Built 2026-11-03 (D42 in [decisions.md](decisions.md)); what runs is in [status.
 
 ### 2b. Active devices (not designed yet)
 
+**Next after M5d part 3** (the owner, 2026-12-08: needed now, before M5d's part 4, so the screens are drawn once with these devices in them). Until it lands the owner enters routers and firewalls as BB switches, servers as access switches and Lancast media converters (copper in, fiber out) as one-position patch panels, so a trace passes through them; 2b converts them by ID. The owner's first answers: Find AGG / BB stays as it is; some of these devices show on the tree and others do not; the kinds are Lancast media converters, servers, and routers / firewalls (a router may stay a BB). **A router belongs to more than one network** (the owner, 2026-12-08): today every switch has exactly one, so until 2b a router is entered in its main network, and a Find AGG / BB from another network that reaches it is listed as a mismatch, not a route; 2b gives a router several networks. **Two devices in one unit** (the owner, 2026-12-08): at most two, each on a half (left or right), and a half-width device is **1U only**; a full-width device never shares its unit. Until 2b two Lancasts in one unit are one two-position panel, and two different devices take neighbouring units with the real half in their description.
+
 Servers, firewalls, routers, controllers and the owner's other cabled equipment that is not a rack item. It starts with a demo (D30) and the owner's answers on their roles, whether they show on the tree, and where a trace stops.
 
 ## 3. M6 — Layout, undo and measured scale

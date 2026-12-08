@@ -1,0 +1,185 @@
+import type { InventoryList } from '../inventory/columns'
+import type { Snapshot } from '../../shared/types'
+import type { TextPiece } from '../../shared/textPieces'
+import type { PhysicalLocation, PhysicalLevel } from '../physical/location'
+
+/**
+ * Where the app is, as the address bar says it (D57). Query parameters only.
+ * Only the deepest place is written; `resolveLocation` fills the rest.
+ */
+export interface Address {
+  view: 'map' | 'physical' | 'inventory'
+  plan?: string
+  net?: string
+  /** The tree's selected equipment. */
+  sel?: string
+  place?: { level: Exclude<PhysicalLevel, 'sites'>; id: string }
+  side?: 'front' | 'rear'
+  jack?: string
+  list?: InventoryList
+}
+
+const VIEWS = ['map', 'physical', 'inventory'] as const
+const LISTS: readonly InventoryList[] = [
+  'equipment',
+  'ports',
+  'cables',
+  'racks',
+  'problems',
+  'work',
+]
+const PLACE_KEYS = [
+  ['eq', 'equipment'],
+  ['rack', 'rack'],
+  ['node', 'node'],
+  ['site', 'site'],
+] as const
+
+export function toSearch(a: Address): string {
+  const p = new URLSearchParams()
+  if (a.view !== 'map') p.set('view', a.view)
+  if (a.plan) p.set('plan', a.plan)
+  if (a.net) p.set('net', a.net)
+  if (a.sel) p.set('sel', a.sel)
+  if (a.place) {
+    const key = PLACE_KEYS.find(([, level]) => level === a.place!.level)![0]
+    p.set(key, a.place.id)
+  }
+  if (a.side) p.set('side', a.side)
+  if (a.jack) p.set('jack', a.jack)
+  if (a.list) p.set('list', a.list)
+  const s = p.toString()
+  return s ? `?${s}` : ''
+}
+
+export function fromSearch(search: string): Address {
+  const p = new URLSearchParams(search)
+  const view = VIEWS.find((v) => v === p.get('view')) ?? 'map'
+  const a: Address = { view }
+  const plan = p.get('plan')
+  if (plan) a.plan = plan
+  const net = p.get('net')
+  if (net) a.net = net
+  const sel = p.get('sel')
+  if (sel) a.sel = sel
+  for (const [key, level] of PLACE_KEYS) {
+    const id = p.get(key)
+    if (id) {
+      a.place = { level, id }
+      break
+    }
+  }
+  const side = p.get('side')
+  if (side === 'front' || side === 'rear') a.side = side
+  const jack = p.get('jack')
+  if (jack) a.jack = jack
+  const list = LISTS.find((l) => l === p.get('list'))
+  if (list) a.list = list
+  return a
+}
+
+/** A change of plan, view or place is a step of the browser's history; the rest only updates the address. */
+export function isStep(from: Address, to: Address): boolean {
+  return (
+    from.plan !== to.plan ||
+    from.view !== to.view ||
+    from.place?.level !== to.place?.level ||
+    from.place?.id !== to.place?.id
+  )
+}
+
+const placeIds = (s: Snapshot, level: Address['place'] & object) =>
+  level.level === 'equipment'
+    ? s.equipment
+    : level.level === 'rack'
+      ? s.racks
+      : level.level === 'node'
+        ? s.nodes
+        : s.sites
+
+/** The deepest place of a location, as the address writes it, and its side and jack. */
+export function placeAddress(
+  location: PhysicalLocation,
+): Pick<Address, 'place' | 'side' | 'jack'> {
+  const at =
+    location.level === 'equipment' && location.equipmentId
+      ? { level: 'equipment' as const, id: location.equipmentId }
+      : location.level === 'rack' && location.rackId
+        ? { level: 'rack' as const, id: location.rackId }
+        : location.level === 'node' && location.nodeId
+          ? { level: 'node' as const, id: location.nodeId }
+          : location.level === 'site' && location.siteId
+            ? { level: 'site' as const, id: location.siteId }
+            : undefined
+  if (!at) return {}
+  if (at.level !== 'equipment') return { place: at }
+  return {
+    place: at,
+    ...(location.side ? { side: location.side } : {}),
+    ...(location.endpointId ? { jack: location.endpointId } : {}),
+  }
+}
+
+/** The location an address names (ancestors are filled by `resolveLocation`). */
+export function addressLocation(a: Address): PhysicalLocation {
+  if (!a.place) return { level: 'sites' }
+  const { level, id } = a.place
+  const at: PhysicalLocation =
+    level === 'equipment'
+      ? { level, equipmentId: id }
+      : level === 'rack'
+        ? { level, rackId: id }
+        : level === 'node'
+          ? { level, nodeId: id }
+          : { level, siteId: id }
+  if (level === 'equipment') {
+    if (a.jack) at.endpointId = a.jack
+    if (a.side) at.side = a.side
+  }
+  return at
+}
+
+/**
+ * An address from a link, kept to what the shown snapshot has: a place that is
+ * not there opens Sites (the nearest place that exists, since only the deepest
+ * place is written), a selection that is not there is dropped, and each says so.
+ */
+export function resolveAddress(
+  a: Address,
+  snapshot: Snapshot,
+): { address: Address; missing: TextPiece[][] } {
+  const where = snapshot.context === 'planned' ? 'this plan' : 'Installed'
+  const missing: TextPiece[][] = []
+  const gone = (id: string) =>
+    missing.push([{ name: id }, { text: ` is not in ${where}.` }])
+  const address: Address = { ...a }
+  if (
+    a.place &&
+    !placeIds(snapshot, a.place).some((x) => x.id === a.place!.id)
+  ) {
+    gone(a.place.id)
+    delete address.place
+    delete address.side
+    delete address.jack
+  }
+  if (address.jack) {
+    const owner = address.place?.id
+    if (
+      !snapshot.endpoints.some(
+        (e) => e.id === address.jack && e.equipmentId === owner,
+      )
+    )
+      delete address.jack
+  }
+  if (address.place?.level !== 'equipment') {
+    delete address.side
+    delete address.jack
+  }
+  if (a.sel && !snapshot.equipment.some((e) => e.id === a.sel)) {
+    gone(a.sel)
+    delete address.sel
+  }
+  if (a.net && !snapshot.networks.some((n) => n.id === a.net))
+    delete address.net
+  return { address, missing }
+}

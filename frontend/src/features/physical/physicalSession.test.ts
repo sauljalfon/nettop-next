@@ -194,3 +194,22 @@ describe('D50 the rack level keeps its chosen unit and jack per rack, session-on
     expect(s.rackView('r1')).toEqual({ equipmentId: 'agg-03' })
   })
 })
+
+describe('AD-02 restore makes the browser and the app agree', () => {
+  it('restoring the Back target is back()', () => {
+    const s = createPhysicalSession()
+    s.navigate(site)
+    s.navigate(node)
+    s.restore(site)
+    expect(s.location()).toEqual(site)
+    expect(s.history().back).toEqual([SITES])
+  })
+
+  it('restoring anywhere else replaces without a history entry', () => {
+    const s = createPhysicalSession()
+    s.navigate(site)
+    s.restore(node)
+    expect(s.location()).toEqual(node)
+    expect(s.history().back).toEqual([SITES])
+  })
+})

@@ -249,7 +249,7 @@ test('ST-08 the default for HDFs and panels is kept, and a flip stays over it', 
   await expect(jack(page, 'hdf-02:sp-1C:5:f').locator('.jack-line')).toHaveText(
     ['9', '10'],
   )
-  await page.reload()
+  await page.goto('/')
   await fitted(page)
   await openSettings(page)
   await expect(radio(page, 'Pigtails')).toHaveAttribute('aria-checked', 'true')
