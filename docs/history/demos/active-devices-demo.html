@@ -1,0 +1,822 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2b, active devices: demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Hebrew:wght@400;500;600&family=Saira+Semi+Condensed:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* The app's tokens (frontend/src/shared/theme.css, D55), copied so the demo looks like the app. */
+:root, [data-theme='light'] {
+  --g1:#ebecee;--g2:#e7e8ea;--g3:#e4e5e7;--g4:#dcdee1;--g6:#cfd2d6;--g7:#9a9fa6;--g8:#868b92;--g9:#72777e;--g10:#5d6269;--g11:#41454b;--g12:#17191c;
+  --surface:#f3f3f4;--surface-selected:#dfe3e9;
+  --steel-1:#c9ccd1;--steel-2:#dadde1;--steel-3:#b9bdc3;--steel-4:#a7acb3;--steel-5:#8e949c;--steel-6:#50555c;--steel-7:#3a3e44;--steel-8:#25282c;
+  --tape:#f3f3f4;--tape-ink:#17191c;--socket:#686d73;--socket-ink:#f3f3f4;
+  --route:#16834a;--route-text:#137443;--route-soft:#dcefe3;--link-light:#4bf09a;--link-ring:#17191c;
+  --warn:#b8430c;--warn-soft:#f8e1d4;--warn-text:#8f3209;--danger:#b8312a;
+  --proposed:#8f5600;--proposed-soft:#f9efd8;--proposed-steel-bg:#f5e7cc;--plan-band:#f5e7cc;--plan-edge:#b07200;
+  --success:#127a43;--focus-ring:#1c5fc4;--on-fill:#fff;
+  --shadow-2:0 4px 12px -2px #17191c29;--shadow-3:0 16px 40px -12px #17191c47;--scrim:#17191c66;
+  color-scheme:light;
+}
+[data-theme='dark'] {
+  --g1:#20242a;--g2:#23272d;--g3:#0f1114;--g4:#272c32;--g6:#2b3036;--g7:#434a52;--g8:#535a63;--g9:#646c75;--g10:#828c95;--g11:#9aa5af;--g12:#dce3e8;
+  --surface:#181b1f;--surface-selected:#22324a;
+  --steel-1:#08090b;--steel-2:#121417;--steel-3:#262b31;--steel-4:#343a41;--steel-5:#4d555d;--steel-6:#6f7a85;--steel-7:#8d9aa6;--steel-8:#b0bbc5;
+  --tape:#121417;--tape-ink:#dce3e8;--socket:#262b31;--socket-ink:#c3ccd6;
+  --route:#3ddc84;--route-text:#3ddc84;--route-soft:#10301f;--link-light:#3ddc84;--link-ring:#08090b;
+  --warn:#ff8a3d;--warn-soft:#3a2012;--warn-text:#ffa968;--danger:#ff5a4f;
+  --proposed:#f0b429;--proposed-soft:#352a10;--proposed-steel-bg:#2a230f;--plan-band:#352a10;--plan-edge:#f0b429;
+  --success:#3ddc84;--focus-ring:#4da3ff;--on-fill:#fff;
+  --shadow-2:0 6px 16px -4px #000000a6;--shadow-3:0 18px 44px -12px #000000cc;--scrim:#000000a6;
+  color-scheme:dark;
+}
+:root, [data-theme] {
+  --surface-page:var(--g3);--surface-sunk:var(--g1);--surface-hover:var(--g2);
+  --border-subtle:var(--g4);--border:var(--g6);--border-strong:var(--g7);--border-field:var(--g9);
+  --text:var(--g12);--text-muted:var(--g11);--text-faint:var(--g10);--on-ink:var(--surface);
+  --sans:'Saira Semi Condensed','IBM Plex Sans Hebrew','Segoe UI',Arial,sans-serif;
+  --mono:'IBM Plex Mono',Consolas,ui-monospace,monospace;
+  --u:30px;
+}
+* { box-sizing:border-box; }
+html,body { height:100%; }
+body { margin:0; font:400 14px/1.45 var(--sans); letter-spacing:.01em; color:var(--text); background:var(--surface-page); display:flex; flex-direction:column; overflow:hidden; font-variant-numeric:tabular-nums; }
+button,input,select { font:inherit; color:inherit; }
+button { cursor:pointer; }
+h1,h2,h3,p { margin:0; }
+bdi { unicode-bidi:isolate; }
+.mono { font-family:var(--mono); }
+.muted { color:var(--text-muted); } .faint { color:var(--text-faint); }
+.sp { flex:1; }
+:focus-visible { outline:2px solid var(--focus-ring); outline-offset:2px; }
+
+/* The demo's own bar: not part of the app. */
+.demo-bar { position:relative; z-index:50; flex:none; display:flex; align-items:center; gap:6px; flex-wrap:wrap; padding:6px 12px; background:#1c2b3a; color:#e9eef3; font-size:12.5px; }
+.demo-bar b { font-weight:600; margin-right:6px; }
+.demo-bar button { border:1px solid #42566b; background:#243649; color:#e9eef3; border-radius:4px; padding:2px 8px; }
+.demo-bar button.on { background:#e9eef3; color:#1c2b3a; border-color:#e9eef3; }
+.demo-note { flex:none; padding:6px 14px; background:#e8f0f9; color:#1c2b3a; font-size:13px; border-bottom:1px solid #c6d6e8; }
+[data-theme='dark'] .demo-note { background:#17222e; color:#d4e0ec; border-color:#2b3c4f; }
+
+/* The frame */
+.top { flex:none; height:44px; display:flex; align-items:center; gap:12px; padding:0 12px; background:var(--plan-band); border-bottom:2px solid var(--plan-edge); }
+.brand { font-weight:700; font-size:15px; }
+.seg { display:inline-flex; border:1px solid var(--border); border-radius:6px; overflow:hidden; background:var(--surface-sunk); padding:2px; gap:2px; }
+.seg button { border:0; background:none; padding:3px 11px; color:var(--text-muted); border-radius:4px; }
+.seg button.on { background:var(--g12); color:var(--on-ink); font-weight:600; }
+.seg button:disabled { opacity:.4; cursor:default; }
+.top select { height:30px; border:1px solid var(--border-field); border-radius:6px; background:var(--surface); padding:0 8px; }
+.find { width:320px; height:30px; border:1px solid var(--border); border-radius:6px; background:var(--surface-sunk); display:flex; align-items:center; padding:0 10px; color:var(--text-faint); font-size:13px; }
+.plan-btn { border:1px solid var(--plan-edge); background:var(--surface); color:var(--proposed); border-radius:6px; padding:3px 10px; font-weight:600; }
+.frame { flex:1; min-height:0; display:flex; }
+.rail { width:48px; flex:none; background:var(--surface); border-right:1px solid var(--border); display:flex; flex-direction:column; align-items:center; padding-top:8px; gap:4px; }
+.rail button { width:44px; border:0; background:none; border-radius:6px; padding:4px 0; font-size:11px; color:var(--text-muted); display:grid; justify-items:center; gap:1px; position:relative; }
+.rail button .i { font-size:16px; line-height:18px; }
+.rail button.on { color:var(--text); box-shadow:inset 2px 0 0 var(--g12); background:var(--surface-hover); }
+.rail .badge { position:absolute; top:0; right:3px; font-size:10px; font-weight:600; }
+.dock { width:380px; flex:none; background:var(--surface); border-right:1px solid var(--border); display:flex; flex-direction:column; min-height:0; }
+.dock-head { display:flex; align-items:center; padding:12px 16px 8px; }
+.dock-head h2 { font:600 16px/22px var(--sans); }
+.x { border:0; background:none; font-size:18px; color:var(--text-muted); margin-left:auto; }
+.dock-body { padding:4px 16px 16px; overflow:auto; flex:1; }
+.page { flex:1; min-width:0; min-height:0; overflow:auto; padding:14px 22px 24px; position:relative; }
+.status { flex:none; height:30px; display:flex; align-items:center; background:var(--surface); border-top:1px solid var(--plan-edge); font-size:12px; color:var(--text-muted); padding:0 12px; }
+.status > span { padding:0 12px; border-left:1px solid var(--border); white-space:nowrap; }
+.status > span:first-child { border-left:0; padding-left:0; }
+.status .msg { color:var(--text); display:inline-flex; align-items:center; gap:6px; }
+.status .msg::before { content:''; width:8px; height:8px; border-radius:99px; background:var(--success); }
+.status .msg:empty { display:none; }
+
+/* Shared pieces */
+.btn { border:1px solid var(--border-field); background:var(--surface); border-radius:6px; padding:4px 11px; white-space:nowrap; display:inline-flex; align-items:center; gap:6px; height:32px; }
+.btn:hover { border-color:var(--border-strong); background:var(--surface-hover); }
+.btn.primary { background:var(--g12); color:var(--on-ink); border-color:var(--g12); font-weight:600; }
+.btn.sm { height:26px; padding:2px 8px; font-size:13px; }
+.btn:disabled { opacity:.45; cursor:default; }
+.link { border:0; background:none; padding:0; color:var(--text); text-decoration:underline; text-decoration-color:var(--border-strong); text-underline-offset:2px; font-weight:500; }
+.chip { display:inline-flex; align-items:center; gap:5px; border:1px solid var(--border); border-radius:99px; padding:1px 9px; font:500 12px/18px var(--sans); background:var(--surface); white-space:nowrap; }
+.chip.type { background:var(--g12); color:var(--on-ink); border-color:var(--g12); }
+.chip.prop { color:var(--proposed); border:1px dashed var(--proposed); background:var(--proposed-soft); }
+.dot { width:8px; height:8px; border-radius:99px; display:inline-block; flex:none; }
+.rows { display:grid; grid-template-columns:110px 1fr; gap:7px 10px; font-size:13.5px; margin:14px 0; padding-top:12px; border-top:1px solid var(--border-subtle); }
+.rows .k { color:var(--text-muted); }
+.actions { display:flex; flex-wrap:wrap; gap:8px; }
+.card { background:var(--surface); border:1px solid var(--border); border-radius:8px; }
+.crumbs { font-size:13px; color:var(--text-muted); margin-bottom:4px; }
+.crumbs b { color:var(--text); font-weight:500; }
+h1.page-title { font:600 20px/28px var(--sans); display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
+h1.page-title small { font:400 13px/18px var(--sans); color:var(--text-muted); }
+.hint { font-size:12px; color:var(--text-faint); }
+.err { font-size:12.5px; color:var(--danger); }
+.warn-text { color:var(--warn-text); }
+.netlist { display:inline-flex; flex-wrap:wrap; gap:4px 10px; }
+.netlist span { display:inline-flex; align-items:center; gap:5px; }
+.menu { position:absolute; z-index:30; background:var(--surface); border:1px solid var(--border); border-radius:6px; box-shadow:var(--shadow-2); padding:4px; min-width:200px; }
+.menu button { display:block; width:100%; text-align:left; border:0; background:none; padding:6px 10px; border-radius:4px; }
+.menu button:hover { background:var(--surface-hover); }
+.menu .new::after { content:'new'; font-size:10.5px; color:var(--proposed); border:1px dashed var(--proposed); border-radius:99px; padding:0 5px; margin-left:8px; }
+
+/* The tree */
+.tree { position:relative; margin:40px auto 0; width:900px; height:420px; }
+.tree .col-h { position:absolute; top:0; font-size:13px; color:var(--text-muted); }
+.tbox { position:absolute; height:32px; border:1px solid var(--border-strong); background:var(--surface); border-radius:6px; display:flex; align-items:center; gap:8px; padding:0 10px; font-weight:600; font-size:13.5px; cursor:pointer; }
+.tbox:hover { border-color:var(--g12); }
+.tbox.sel { outline:2px solid var(--g12); outline-offset:1px; }
+.tbox .tag { margin-left:auto; font:500 11.5px/16px var(--sans); border:1px solid var(--border); border-radius:4px; padding:0 6px; color:var(--text-muted); }
+.tbox .multi { display:inline-flex; gap:2px; }
+.tbox.node { font-weight:600; }
+.tbox .cnt { margin-left:auto; font-size:12px; color:var(--text-muted); font-weight:500; }
+.tree svg { position:absolute; inset:0; pointer-events:none; }
+.tree-panel { position:absolute; top:14px; left:24px; width:260px; padding:12px 14px; }
+.tree-panel h3 { font:600 14px/20px var(--sans); }
+.tree-panel p { font-size:12.5px; color:var(--text-muted); }
+.legend { display:flex; gap:12px; flex-wrap:wrap; margin-top:8px; font-size:12px; color:var(--text-muted); }
+
+/* Physical: the rack */
+.phys { display:flex; gap:20px; align-items:flex-start; margin-top:12px; }
+.rack { width:330px; flex:none; background:var(--steel-1); border:1px solid var(--steel-4); border-radius:4px; padding:6px 8px 6px 0; }
+.urow { display:flex; height:var(--u); align-items:stretch; }
+.unum { width:30px; flex:none; font:400 12px/var(--u) var(--mono); color:var(--steel-6); text-align:center; }
+.slot { flex:1; display:flex; gap:3px; padding:2px 0; min-width:0; }
+.blk { flex:1; min-width:0; display:flex; align-items:center; gap:6px; background:var(--steel-2); border:1px solid var(--steel-4); border-radius:2px; padding:0 6px 0 0; cursor:pointer; font:500 12px/14px var(--sans); color:var(--steel-8); overflow:hidden; position:relative; }
+.blk:hover { border-color:var(--steel-5); }
+.blk.sel { outline:2px solid var(--focus-ring); outline-offset:0; }
+.blk .stripe { width:5px; align-self:stretch; flex:none; display:flex; flex-direction:column; }
+.blk .stripe i { flex:1; }
+.blk .nm { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:600; }
+.blk .ty { color:var(--steel-6); white-space:nowrap; font-size:11px; }
+.blk .ty.tail { margin-left:auto; }
+.blk.item { background:transparent; border-style:solid; color:var(--steel-7); }
+.blk.prop { border:1px dashed var(--proposed); background:var(--proposed-steel-bg); }
+.blk.free { border:1px dashed var(--steel-3); background:transparent; color:var(--steel-6); justify-content:center; font-weight:400; }
+.blk.free:hover { border-color:var(--steel-6); color:var(--steel-8); }
+.blk.tall { height:calc(var(--u) * 2 - 4px); align-self:flex-start; }
+.blk .half-tag { font:400 10.5px/12px var(--mono); color:var(--steel-6); position:absolute; right:4px; top:2px; }
+.side { flex:1; min-width:0; display:grid; gap:14px; }
+.side-head { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
+.side-head h2 { font:600 18px/24px var(--sans); }
+.side-head .meta { font-size:13px; color:var(--text-muted); }
+.side-head .meta b { color:var(--text); font-weight:500; }
+.facewrap { padding:16px; background:var(--surface-sunk); border:1px solid var(--border); border-radius:8px; display:grid; gap:12px; justify-items:start; }
+.plate { background:var(--steel-1); border:1px solid var(--steel-4); border-radius:3px; padding:8px 10px; display:grid; gap:6px; }
+.plate .tape { background:var(--tape); color:var(--tape-ink); font:500 12px/16px var(--sans); padding:1px 8px; border-radius:2px; justify-self:start; }
+.plate .lbl { font:500 11px/14px var(--sans); color:var(--steel-7); }
+.jacks { display:grid; grid-auto-flow:column; grid-template-rows:repeat(2, 30px); gap:2px; }
+.jacks.one { grid-template-rows:30px; }
+.jack { width:30px; height:30px; background:var(--socket); color:var(--socket-ink); border-radius:2px; display:grid; place-items:center; font:500 11px/1 var(--sans); position:relative; cursor:pointer; border:0; }
+.jack.on::after { content:''; position:absolute; top:3px; right:3px; width:6px; height:6px; border-radius:99px; background:var(--link-light); box-shadow:0 0 0 1.5px var(--link-ring); }
+.jack.sel { outline:2px solid var(--select-on-steel, var(--g12)); outline-offset:1px; }
+.jack.fiber { width:40px; border-radius:8px; }
+.connects { padding:10px 12px; font-size:13.5px; }
+.connects h3 { font:600 14px/20px var(--sans); margin-bottom:6px; }
+.connects li { margin:3px 0; }
+.connects ul { margin:0; padding-left:18px; }
+.pathbar { padding:12px 14px; }
+.pathbar h3 { font:600 14px/20px var(--sans); margin-bottom:8px; }
+.path { display:flex; align-items:center; flex-wrap:wrap; gap:6px; font-size:13px; }
+.hop { border:1px solid var(--border); background:var(--surface-sunk); border-radius:6px; padding:4px 8px; display:grid; gap:1px; }
+.hop b { font-weight:600; }
+.hop small { color:var(--text-muted); font-size:11.5px; }
+.hop.lc { border-color:var(--steel-5); background:var(--steel-2); }
+.hop.lc small i { font-style:normal; color:var(--text); }
+.hop.end { border-color:var(--route); background:var(--route-soft); }
+.hop.stop { border-color:var(--g12); }
+.arrow { color:var(--text-faint); }
+.outcome { margin-top:10px; padding:10px 12px; border-radius:6px; background:var(--surface-sunk); border:1px solid var(--border); font-size:13.5px; line-height:1.9; }
+.outcome .btn { margin-left:8px; vertical-align:middle; }
+.outcome.ok { border-color:var(--route); background:var(--route-soft); }
+.rackpick { display:flex; gap:8px; align-items:center; }
+
+/* Add box and dialogs */
+.addbox { position:absolute; z-index:20; width:360px; background:var(--surface); border:1px solid var(--border); border-radius:8px; box-shadow:var(--shadow-3); padding:14px; display:grid; gap:12px; }
+.addbox h3, .dialog h3 { font:600 16px/22px var(--sans); }
+.f { display:grid; gap:4px; font:500 12px/16px var(--sans); color:var(--text-muted); }
+.f input[type=text], .f select { height:34px; border:1px solid var(--border-field); border-radius:6px; background:var(--surface); color:var(--text); padding:0 8px; font:400 14px var(--sans); }
+.picks { display:grid; gap:4px; max-height:220px; overflow:auto; }
+.pick { display:flex; align-items:center; gap:8px; padding:6px 8px; border:1px solid var(--border); border-radius:6px; background:var(--surface); text-align:left; }
+.pick:hover { border-color:var(--border-strong); }
+.pick.on { border-color:var(--g12); box-shadow:inset 0 0 0 1px var(--g12); }
+.pick .ico { width:40px; height:14px; border-radius:2px; background:var(--steel-2); border:1px solid var(--steel-4); flex:none; }
+.pick .ico.half { width:20px; }
+.pick .sub { margin-left:auto; font-size:12px; color:var(--text-muted); }
+.checks { display:flex; flex-wrap:wrap; gap:6px 14px; font:400 13.5px var(--sans); color:var(--text); }
+.checks label { display:inline-flex; gap:6px; align-items:center; }
+.scrim { position:fixed; inset:0; background:var(--scrim); z-index:40; display:grid; place-items:center; }
+.dialog { width:460px; background:var(--surface); border-radius:10px; box-shadow:var(--shadow-3); padding:18px; display:grid; gap:14px; }
+.radios { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+.radios label { display:flex; gap:8px; align-items:center; border:1px solid var(--border); border-radius:6px; padding:6px 10px; font-size:14px; color:var(--text); }
+.radios label.on { border-color:var(--g12); box-shadow:inset 0 0 0 1px var(--g12); }
+.radios label.dis { opacity:.45; }
+.dlg-foot { display:flex; gap:8px; justify-content:flex-end; }
+.note { font-size:12.5px; color:var(--text-muted); background:var(--surface-sunk); border-radius:6px; padding:8px 10px; }
+
+.half-toggle .half-ico { display:inline-flex; gap:2px; }
+.half-toggle .half-ico i { width:9px; height:10px; border:1.5px solid currentColor; border-radius:2px; }
+.half-toggle .half-ico i:last-child { opacity:.35; }
+.half-toggle.on { background:var(--g12); color:var(--on-ink); border-color:var(--g12); font-weight:600; }
+.half-toggle:disabled { opacity:1; cursor:default; }
+.unit-sketch { display:inline-flex; gap:3px; padding:3px; background:var(--steel-1); border:1px solid var(--steel-4); border-radius:3px; width:96px; height:22px; }
+.unit-sketch i { flex:1; border:1px dashed var(--steel-3); border-radius:2px; }
+.unit-sketch i.used { background:var(--steel-2); border:1px solid var(--steel-4); }
+.unit-sketch i.new { border:1px dashed var(--proposed); background:var(--proposed-steel-bg); }
+
+/* Inventory */
+.inv { display:grid; grid-template-columns:190px 1fr; gap:14px; margin-top:10px; }
+.lists { padding:8px; align-self:start; }
+.lists button { display:flex; width:100%; border:0; background:none; padding:7px 9px; border-radius:6px; text-align:left; }
+.lists button.on { background:var(--g12); color:var(--on-ink); font-weight:600; }
+.lists button span { margin-left:auto; }
+.lists button .bad { color:var(--danger); }
+.lists button.on .bad { color:var(--on-ink); }
+.tablecard { overflow:hidden; }
+.toolbar { display:flex; gap:6px; padding:8px 10px; border-bottom:1px solid var(--border-subtle); flex-wrap:wrap; }
+.toolbar .btn { border-color:transparent; background:none; height:28px; }
+.toolbar .btn:not(:disabled):hover { border-color:var(--border); }
+table { border-collapse:collapse; width:100%; font-size:13.5px; }
+th { text-align:left; font:500 12.5px/16px var(--sans); color:var(--text-muted); padding:8px 10px; border-bottom:1px solid var(--border); background:var(--surface); }
+td { padding:6px 10px; border-bottom:1px solid var(--border-subtle); white-space:nowrap; }
+td.nm { font-weight:600; }
+tr.selrow td { background:var(--surface-selected); }
+tr:hover td { background:var(--surface-hover); }
+
+/* Changes */
+.chg { list-style:none; margin:0; padding:0; display:grid; gap:6px; }
+.chg li { border:1px dashed var(--proposed); background:var(--proposed-soft); border-radius:6px; padding:7px 10px; font-size:13.5px; display:flex; gap:8px; align-items:baseline; }
+.chg li button { margin-left:auto; }
+</style>
+</head>
+<body>
+<div class="demo-bar" id="demoBar"></div>
+<div class="demo-note" id="demoNote"></div>
+<header class="top">
+  <span class="brand">nettop</span>
+  <div class="seg" id="views"></div>
+  <span class="muted" style="font-size:13px">Network</span>
+  <select id="netSel"></select>
+  <div class="find">Find equipment, a port, a cable label <span class="sp"></span><span class="mono" style="font-size:11px">Ctrl K</span></div>
+  <span class="sp"></span>
+  <button class="plan-btn">Plan: Building A equipment</button>
+</header>
+<div class="frame">
+  <nav class="rail" id="rail"></nav>
+  <aside class="dock" id="dock"></aside>
+  <main class="page" id="page"></main>
+</div>
+<footer class="status" id="status"></footer>
+<div id="overlay"></div>
+
+<script>
+const NETS = {
+  A: { name: 'Network A', color: '#2f6fd6' },
+  B: { name: 'Network B', color: '#8a4fc9' },
+  C: { name: 'Management', color: '#0f8b7a' },
+  D: { name: 'Cameras', color: '#c2410c' },
+};
+const TYPE = { switch: 'Switch', router: 'Router', firewall: 'Firewall', server: 'Server', other: 'Other device', panel: 'Patch panel', lancast: 'Lancast', hdf: 'HDF', item: 'Rack item' };
+const ACTIVE = ['switch', 'router', 'firewall', 'server', 'other'];
+const RACKS = {
+  A03: { name: 'Rack A03', node: 'Building A', site: 'Main Campus', units: 12 },
+  CORE: { name: 'Rack Core 01', node: 'Main Distribution', site: 'Main Campus', units: 12 },
+};
+const MODELS = [
+  { id: 'm1', name: 'Catalyst 9200-24', type: 'switch', ports: 24 },
+  { id: 'm2', name: 'ISR 4331', type: 'router', ports: 8 },
+  { id: 'm3', name: 'FortiGate 100F', type: 'firewall', ports: 16 },
+  { id: 'm4', name: 'PowerEdge R250', type: 'server', ports: 4 },
+  { id: 'm5', name: 'Aruba 7010', type: 'other', what: 'Wireless controller', ports: 8 },
+];
+let EQ;
+function freshData() {
+  EQ = [
+    { id: 'fw01', name: 'FW-01', type: 'firewall', role: 'backbone', nets: ['A', 'B', 'C', 'D'], rack: 'CORE', u: 12, ports: 16, model: 'FortiGate 100F' },
+    { id: 'rtr01', name: 'RTR-01', type: 'router', role: 'backbone', nets: ['A', 'B'], rack: 'CORE', u: 11, ports: 8, model: 'ISR 4331' },
+    { id: 'bb02', name: 'BB-02', type: 'switch', role: 'backbone', nets: ['B'], rack: 'CORE', u: 9, ports: 24, note: 'really a router, entered as a BB switch before 2b' },
+    { id: 'bb01', name: 'BB-01', type: 'switch', role: 'backbone', nets: ['A'], rack: 'CORE', u: 8, ports: 24 },
+    { id: 'agg03', name: 'AGG-03', type: 'switch', role: 'aggregation', nets: ['A'], rack: 'CORE', u: 6, ports: 24 },
+    { id: 'agg12', name: 'AGG-12', type: 'switch', role: 'aggregation', nets: ['B'], rack: 'CORE', u: 5, ports: 24 },
+    { id: 'hdf01', name: 'HDF-01', type: 'hdf', rack: 'CORE', u: 3, h: 2, ports: 48 },
+    { id: 'cm', name: 'CM-A03', type: 'item', what: 'Cable manager', rack: 'A03', u: 12 },
+    { id: 'panelA', name: 'PANEL-A', type: 'panel', rack: 'A03', u: 11, ports: 24 },
+    { id: 'lc01', name: 'LC-01', type: 'lancast', rack: 'A03', u: 10, half: 'L', positions: 1 },
+    { id: 'lc02', name: 'LC-02', type: 'lancast', rack: 'A03', u: 10, half: 'R', positions: 1 },
+    { id: 'edge17', name: 'EDGE-17', type: 'switch', role: 'access', nets: ['A'], rack: 'A03', u: 8, ports: 24 },
+    { id: 'srv01', name: 'SRV-01', type: 'server', role: 'access', nets: ['A'], rack: 'A03', u: 7, half: 'L', ports: 4, model: 'PowerEdge R250' },
+    { id: 'srv02', name: 'SRV-02', type: 'server', role: 'access', nets: ['A'], rack: 'A03', u: 6, half: 'L', ports: 4, model: 'PowerEdge R250' },
+    { id: 'wlc01', name: 'WLC-01', type: 'other', what: 'Wireless controller', role: 'access', nets: ['A'], rack: 'A03', u: 6, half: 'R', ports: 8, model: 'Aruba 7010' },
+    { id: 'panelLC', name: 'PANEL-LC', type: 'panel', rack: 'A03', u: 4, ports: 2, note: 'two Lancasts entered as one two-position panel before 2b' },
+    { id: 'srv09', name: 'SRV-09', type: 'server', role: 'access', nets: ['A'], rack: 'A03', u: 3, ports: 2 },
+    { id: 'ups', name: 'UPS-A03', type: 'item', what: 'UPS', rack: 'A03', u: 1 },
+  ];
+}
+// Where each server or device is cabled (the switch port it reaches) and the walk.
+const UPLINK = {
+  srv01: { sw: 'edge17', port: 5, via: [['PANEL-A', 'position 5']] },
+  srv02: { sw: 'edge17', port: 6, via: [['PANEL-A', 'position 6']] },
+  wlc01: { sw: 'edge17', port: 7, via: [] },
+};
+const S = {
+  step: 0, view: 'tree', net: 'A', rack: 'A03', sel: null, dock: 'details', treeSel: null,
+  jack: null, add: null, dialog: null, menu: null, changes: [], msg: '', inv: 'equipment', invSel: new Set(), trace: null, modelSel: 'm2',
+};
+const $ = (s) => document.querySelector(s);
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const eq = (id) => EQ.find((e) => e.id === id);
+const typeName = (e) => (e.type === 'other' ? e.what || 'Other device' : e.type === 'item' ? e.what : TYPE[e.type]);
+const netDots = (nets) => nets.map((n) => `<span class="dot" style="background:${NETS[n].color}"></span>`).join('');
+const netList = (nets) => `<span class="netlist">${nets.map((n) => `<span>${netDots([n])}${NETS[n].name}</span>`).join('')}</span>`;
+const servedBy = (swId) => Object.entries(UPLINK).filter(([, v]) => v.sw === swId).map(([k]) => eq(k)).filter(Boolean);
+function servedLine(swId) {
+  const list = servedBy(swId);
+  if (!list.length) return '';
+  const s = list.filter((e) => e.type === 'server').length, o = list.length - s;
+  return [s && `${s} server${s > 1 ? 's' : ''}`, o && `${o} other device${o > 1 ? 's' : ''}`].filter(Boolean).join(', ');
+}
+function say(t) { S.msg = t; }
+function addChange(text) { S.changes.push(text); }
+
+/* ---------- The walkthrough ---------- */
+const STEPS = [
+  { t: '1 The tree', note: 'Routers and firewalls sit at the top, in the BB column, on the tree of <b>each</b> of their networks. Switch the header\'s Network to Network B: RTR-01 and FW-01 are there too. Servers are not on the tree: click <b>Building A</b>, then EDGE-17, to see "2 servers, 1 other device".', go: () => Object.assign(S, { view: 'tree', net: 'A', sel: null, treeSel: null, dock: 'details' }) },
+  { t: '2 Half units', note: 'Rack A03: two Lancasts share U10 and a server and a wireless controller share U6, each on its half. U7 has a free right half: click it to add there. Rack Core 01 (the button above the rack) shows the split network stripe of RTR-01 and the grey "4 networks" stripe of FW-01; click AGG-12, then its jack 1: a Network B switch reaching RTR-01 is a route.', go: () => Object.assign(S, { view: 'physical', rack: 'A03', sel: null, jack: null, add: null }) },
+  { t: '3 Add a router', note: 'The add box at a free unit: pick from Device models (each says its type), click <b>Half width</b> to put it on half a unit (Left or Right when both are free), and tick the networks of a router or firewall (at least one). A server takes one network; an Other device asks what it is.', go: () => { Object.assign(S, { view: 'physical', rack: 'CORE', sel: null, jack: null }); S.add = { rack: 'CORE', u: 10, half: null, pick: 'm2', nets: ['A'], name: 'RTR-02', what: '', positions: 1, net: 'A' }; } },
+  { t: '4 A server\'s way up', note: 'SRV-01 is named "Server SRV-01" everywhere. Its way up is two steps: connected to EDGE-17 port 5, then EDGE-17\'s own way up. Try <b>Find AGG / BB</b> and <b>Show on map</b> in the Details panel.', go: () => Object.assign(S, { view: 'physical', rack: 'A03', sel: 'srv01', jack: 1, add: null, dock: 'details' }) },
+  { t: '5 A Lancast in a path', note: 'LC-01 is a Lancast: its front is copper, its rear fiber. It passes a path through like a panel position and is named among the passives. Click jack 24 of EDGE-17 to see the path through it.', go: () => Object.assign(S, { view: 'physical', rack: 'A03', sel: 'edge17', jack: 24, add: null }) },
+  { t: '6 A router\'s networks', note: 'On a router\'s or firewall\'s ⋯ menu, in a plan: <b>Networks…</b> changes its networks later, with the same ticks as the add box; it keeps its ports and cables and goes into Changes. There is no Change type: a device of another kind is deleted and added again.', go: () => { Object.assign(S, { view: 'physical', rack: 'CORE', sel: 'rtr01', jack: null, add: null }); S.dialog = { kind: 'nets', id: 'rtr01', nets: ['A', 'B', 'C'] }; } },
+  { t: '7 Inventory', note: 'The Type column names each device; a router lists all its networks. The Problems list holds a server with no cable and a server cabled into another network\'s switch.', go: () => Object.assign(S, { view: 'inventory', inv: 'equipment', invSel: new Set(['bb01', 'srv09']) }) },
+  { t: '8 Device models', note: 'Switch models become Device models: each model has a Type, so adding one is a single pick with its ports already named.', go: () => Object.assign(S, { view: 'models' }) },
+  { t: '9 Move onto a half', note: 'SRV-09 was entered in its own unit. <b>⋯ › Move…</b> with <b>Half width</b> on lists only the free halves: put it on U7\'s right half, beside SRV-01. The rack heading counts a free half as half a unit.', go: () => { Object.assign(S, { view: 'physical', rack: 'A03', sel: 'srv09', jack: null, add: null }); S.dialog = { kind: 'move', id: 'srv09', rack: 'A03', half: true, at: '7R' }; } },
+];
+
+function renderDemoBar() {
+  $('#demoBar').innerHTML = `<b>2b demo</b>${STEPS.map((s, i) => `<button data-step="${i}" class="${i === S.step ? 'on' : ''}">${s.t}</button>`).join('')}
+    <span class="sp"></span><button data-act="theme">${document.documentElement.dataset.theme === 'dark' ? 'Light' : 'Dark'}</button><button data-act="reset">Reset</button>`;
+  $('#demoNote').innerHTML = STEPS[S.step].note;
+}
+
+/* ---------- Header, rail, status ---------- */
+function renderTop() {
+  $('#views').innerHTML = [['tree', 'Conceptual'], ['physical', 'Physical'], ['inventory', 'Inventory']]
+    .map(([v, l]) => `<button data-view="${v}" class="${S.view === v ? 'on' : ''}">${l}</button>`).join('');
+  $('#netSel').innerHTML = Object.entries(NETS).filter(([k]) => k === 'A' || k === 'B').map(([k, n]) => `<option value="${k}" ${S.net === k ? 'selected' : ''}>${n.name}</option>`).join('');
+  $('#rail').innerHTML = [['add', '+', 'Add'], ['explore', '⌕', 'Explore'], ['details', 'ⓘ', 'Details'], ['changes', '≡', 'Changes']]
+    .map(([k, i, l]) => `<button data-dock="${k}" class="${S.dock === k ? 'on' : ''}"><span class="i">${i}</span>${l}${k === 'changes' && S.changes.length ? `<span class="badge">${S.changes.length}</span>` : ''}</button>`).join('')
+    + `<span class="sp"></span><button data-act="models"><span class="i">▤</span>Models</button>`;
+  $('#status').innerHTML = `<span class="msg">${esc(S.msg)}</span><span>Plan <b style="color:var(--text)">Building A equipment</b></span><span>Changes ${S.changes.length}</span><span class="sp" style="border:0"></span><span>Installed revision <span class="mono">r-212</span></span><span>Server PROD</span>`;
+}
+
+/* ---------- The dock ---------- */
+function renderDock() {
+  const d = $('#dock');
+  if (!S.dock || S.view === 'models') { d.hidden = true; return; }
+  d.hidden = false;
+  let title = '', body = '';
+  if (S.dock === 'changes') {
+    title = 'Changes';
+    body = S.changes.length ? `<ul class="chg">${S.changes.map((c, i) => `<li>${c}<button class="btn sm" data-rmchange="${i}">Remove</button></li>`).join('')}</ul>`
+      : '<p class="muted">No changes in this plan yet. Add a device, move one or change a router\'s networks to see them here.</p>';
+  } else if (S.dock === 'add') {
+    title = 'Add';
+    body = `<p class="muted" style="margin-bottom:10px">Drag one onto a free unit or a free half, or click a free unit in a rack.</p><h3 style="font:600 14px/20px var(--sans);margin-bottom:6px">Device models</h3><div class="picks">${MODELS.map((m) => `<div class="pick"><span class="ico"></span>${m.name}<span class="sub">${m.type === 'other' ? m.what : TYPE[m.type]} · ${m.ports} ports</span></div>`).join('')}</div>
+      <h3 style="font:600 14px/20px var(--sans);margin:12px 0 6px">Passive</h3><div class="picks"><div class="pick"><span class="ico"></span>Patch panel</div><div class="pick"><span class="ico half"></span>Lancast<span class="sub">copper front, fiber rear</span></div><div class="pick"><span class="ico"></span>HDF</div></div>`;
+  } else if (S.dock === 'explore') {
+    title = 'Explore'; body = '<p class="muted">Unchanged by 2b.</p>';
+  } else {
+    title = 'Details';
+    const e = S.sel && eq(S.sel);
+    if (S.view === 'tree' && S.treeSel) body = treeDetails(S.treeSel);
+    else if (e) body = eqDetails(e);
+    else body = '<p class="muted">Select a box on the tree or a unit in a rack.</p>';
+  }
+  d.innerHTML = `<div class="dock-head"><h2>${title}</h2><button class="x" data-dock="">×</button></div><div class="dock-body">${body}</div>`;
+}
+function chips(e) {
+  const c = [`<span class="chip type">${esc(typeName(e))}</span>`];
+  if (e.role === 'backbone') c.push('<span class="chip">Backbone</span>');
+  if (e.role === 'aggregation') c.push('<span class="chip">Aggregation</span>');
+  (e.nets || []).forEach((n) => c.push(`<span class="chip">${netDots([n])}${NETS[n].name}</span>`));
+  c.push(e.proposed ? '<span class="chip prop">Proposed</span>' : '<span class="chip">Installed</span>');
+  return `<div class="actions" style="gap:6px">${c.join('')}</div>`;
+}
+function where(e) {
+  const r = RACKS[e.rack];
+  return `${r.site} › ${r.node} › ${r.name} · U${e.u}${e.half ? ` ${e.half === 'L' ? 'left' : 'right'} half` : ''}`;
+}
+function wayUp(e) {
+  if (e.type === 'server' || e.type === 'other') {
+    const up = UPLINK[e.id];
+    if (!up) return `<span class="warn-text">Not cabled: a Problem in the Inventory</span>`;
+    return `Connected to <button class="link" data-sel="${up.sw}">${eq(up.sw).name}</button> port ${up.port}<br><span class="muted">then EDGE-17's way up: AGG-03 › BB-01</span>`;
+  }
+  if (e.type === 'lancast') return '<span class="muted">Passive: a path passes through it</span>';
+  if (e.role === 'backbone') return '<span class="muted">Top of the tree</span>';
+  if (e.id === 'edge17') return 'AGG-03 › BB-01 <span class="muted">(through LC-01, HDF-01)</span>';
+  if (e.role === 'aggregation') return e.nets[0] === 'A' ? 'BB-01, RTR-01' : 'RTR-01, FW-01';
+  return '—';
+}
+function eqDetails(e) {
+  const isActive = ACTIVE.includes(e.type);
+  const served = servedLine(e.id);
+  return `<h3 style="font:600 18px/24px var(--sans);margin-bottom:8px">${esc(e.name)}</h3>${chips(e)}
+  <div class="rows">
+    <span class="k">Where</span><span>${where(e)}</span>
+    ${e.model ? `<span class="k">Model</span><span>${e.model}</span>` : ''}
+    ${e.type === 'lancast' ? `<span class="k">Converters</span><span>${e.positions} · copper front, fiber rear</span>` : ''}
+    ${e.ports && e.type !== 'lancast' ? `<span class="k">Ports</span><span>${e.ports}</span>` : ''}
+    ${e.nets && e.nets.length > 1 ? `<span class="k">Networks</span><span>${netList(e.nets)}</span>` : ''}
+    ${isActive || e.type === 'lancast' ? `<span class="k">Way up</span><span>${wayUp(e)}</span>` : ''}
+    ${served ? `<span class="k">Behind it</span><span>${served}: ${servedBy(e.id).map((s) => `<button class="link" data-sel="${s.id}">${s.name}</button>`).join(', ')}</span>` : ''}
+    ${e.note ? `<span class="k">Note</span><span class="muted">${e.note}</span>` : ''}
+  </div>
+  <div class="actions">
+    ${isActive ? `<button class="btn primary" data-act="findagg">Find AGG / BB</button>` : ''}
+    <button class="btn" data-act="showmap">Show on map</button>
+    <button class="btn" data-act="openphys">Open in Physical</button>
+  </div>`;
+}
+function treeDetails(t) {
+  if (t === 'nodeA') {
+    const e = eq('edge17');
+    return `<h3 style="font:600 18px/24px var(--sans);margin-bottom:8px">Building A</h3><div class="actions" style="gap:6px"><span class="chip">Node</span><span class="chip">${netDots(['A'])}Network A</span></div>
+      <div class="rows"><span class="k">Switches</span><span><button class="link" data-sel="edge17">EDGE-17</button> · access · 24 ports</span>
+      <span class="k">Behind EDGE-17</span><span>${servedLine('edge17')}: ${servedBy('edge17').map((s) => `<button class="link" data-sel="${s.id}">${s.name}</button> <span class="muted">(${typeName(s)}, port ${UPLINK[s.id].port})</span>`).join('<br>')}</span>
+      <span class="k">Way up</span><span>AGG-03 › BB-01</span></div>
+      <p class="hint">Servers and other devices are counted under their switch; they are never boxes on the tree.</p>`;
+  }
+  const e = eq(t);
+  return e ? eqDetails(e) : '';
+}
+
+/* ---------- The tree ---------- */
+function renderTree() {
+  const net = S.net;
+  const top = EQ.filter((e) => e.role === 'backbone' && e.nets.includes(net));
+  const aggs = EQ.filter((e) => e.role === 'aggregation' && e.nets.includes(net));
+  const node = net === 'A' ? { id: 'nodeA', name: 'Building A', count: '1 switch · 3 behind it' } : { id: 'nodeB', name: 'DR Access', count: '1 switch' };
+  const boxes = [];
+  top.forEach((e, i) => boxes.push({ id: e.id, x: 0, y: 70 + i * 46, w: 190, e }));
+  aggs.forEach((e, i) => boxes.push({ id: e.id, x: 330, y: 70 + 46, w: 220, e }));
+  boxes.push({ id: node.id, x: 660, y: 70 + 46, w: 240, node });
+  const lines = [];
+  const agg = boxes.find((b) => b.e && b.e.role === 'aggregation');
+  boxes.filter((b) => b.e && b.e.role === 'backbone').forEach((b) => lines.push([b.x + b.w, b.y + 16, agg.x, agg.y + 16]));
+  lines.push([agg.x + agg.w, agg.y + 16, 660, agg.y + 16]);
+  const tag = (e) => {
+    if (e.type === 'router' || e.type === 'firewall') {
+      const others = e.nets.filter((n) => n !== net).length;
+      return `<span class="tag">${TYPE[e.type]}${others ? ` · +${others} network${others > 1 ? 's' : ''}` : ''}</span>`;
+    }
+    return e.role === 'backbone' ? '<span class="tag">BB</span>' : '';
+  };
+  const n = NETS[net];
+  $('#page').innerHTML = `
+  <div class="card tree-panel"><h3>${n.name}</h3><p>${top.length} at the top · ${aggs.length} AGG · 1 node</p>
+    <div class="legend"><span>BB, Router, Firewall: the top</span><span>Servers: counted on their switch</span></div></div>
+  <div class="tree" style="margin-top:170px">
+    <span class="col-h" style="left:0">Backbone, routers and firewalls</span><span class="col-h" style="left:330px">Aggregation</span><span class="col-h" style="left:660px">Nodes</span>
+    <svg width="900" height="420">${lines.map(([a, b, c, d]) => `<path d="M${a} ${b} C ${(a + c) / 2} ${b}, ${(a + c) / 2} ${d}, ${c} ${d}" stroke="var(--border-strong)" fill="none" stroke-width="1.5"/>`).join('')}</svg>
+    ${boxes.map((b) => b.node
+      ? `<div class="tbox node ${S.treeSel === b.id ? 'sel' : ''}" data-tree="${b.id}" style="left:${b.x}px;top:${b.y}px;width:${b.w}px">${b.node.name}<span class="cnt">${b.node.count}</span></div>`
+      : `<div class="tbox ${S.treeSel === b.id ? 'sel' : ''}" data-tree="${b.id}" style="left:${b.x}px;top:${b.y}px;width:${b.w}px">${b.e.proposed ? '<span class="chip prop" style="padding:0 6px">+</span>' : ''}${esc(b.e.name)}${tag(b.e)}</div>`).join('')}
+  </div>`;
+}
+
+/* ---------- Physical ---------- */
+function stripe(e) {
+  if (e.type === 'item') return '';
+  if (!e.nets) return `<span class="stripe"><i style="background:var(--steel-5)"></i></span>`;
+  if (e.nets.length > 3) return `<span class="stripe"><i style="background:var(--steel-5)"></i></span>`;
+  return `<span class="stripe">${e.nets.map((n) => `<i style="background:${NETS[n].color}"></i>`).join('')}</span>`;
+}
+function block(e) {
+  const tail = e.nets && e.nets.length > 3 ? `${e.nets.length} networks` : e.type === 'item' ? e.what : typeName(e);
+  return `<div class="blk ${e.type === 'item' ? 'item' : ''} ${e.proposed || e.moved ? 'prop' : ''} ${S.sel === e.id ? 'sel' : ''} ${e.h === 2 ? 'tall' : ''}" data-sel="${e.id}" title="${esc(typeName(e))} ${esc(e.name)}">${stripe(e)}<span class="nm">${esc(e.name)}</span><span class="ty ${e.half ? '' : 'tail'}">${esc(tail)}</span></div>`;
+}
+function rackRows(rackId) {
+  const r = RACKS[rackId];
+  const inRack = EQ.filter((e) => e.rack === rackId);
+  let out = '';
+  for (let u = r.units; u >= 1; u--) {
+    // A 2U device is drawn from its top unit down over the one below.
+    if (inRack.some((e) => e.h === 2 && e.u === u)) { out += `<div class="urow"><span class="unum">${u}</span><span class="slot"></span></div>`; continue; }
+    const here = inRack.filter((e) => e.u === u || (e.h === 2 && e.u + 1 === u));
+    let slot = '';
+    if (!here.length) slot = `<div class="blk free" data-free="${u}">+ Free</div>`;
+    else if (here.some((e) => e.half)) {
+      const L = here.find((e) => e.half === 'L'), R = here.find((e) => e.half === 'R');
+      slot = (L ? block(L) : `<div class="blk free" data-free="${u}" data-half="L">+ Free half</div>`) + (R ? block(R) : `<div class="blk free" data-free="${u}" data-half="R">+ Free half</div>`);
+    } else slot = block(here[0]);
+    out += `<div class="urow"><span class="unum">${u}</span><span class="slot">${slot}</span></div>`;
+  }
+  return out;
+}
+function faceOf(e) {
+  if (e.type === 'item') return '<div class="facewrap"><p class="muted">A rack item has no ports.</p></div>';
+  if (e.type === 'lancast') {
+    const n = e.positions || 1;
+    const rng = Array.from({ length: n }, (_, i) => i + 1);
+    const on = (i) => (e.id === 'lc01' || (e.id === 'lc02' && false));
+    return `<div class="facewrap">
+      <div class="plate"><span class="tape">${esc(e.name)}</span><span class="lbl">Front · copper (RJ45)</span><div class="jacks one">${rng.map((i) => `<button class="jack ${on(i) ? 'on' : ''}">${i}</button>`).join('')}</div></div>
+      <div class="plate"><span class="lbl">Rear · fiber (LC pair)</span><div class="jacks one">${rng.map((i) => `<button class="jack fiber ${on(i) ? 'on' : ''}">${i}</button>`).join('')}</div></div>
+      <p class="hint">${n > 1 ? `A Lancast chassis: ${n} converters, each one position (front copper, rear fiber).` : 'One converter: one position, front copper and rear fiber.'}</p></div>`;
+  }
+  const n = e.ports || 24;
+  const cabled = new Set(e.id === 'edge17' ? [5, 6, 7, 24] : e.id === 'srv01' || e.id === 'srv02' ? [1] : e.id === 'wlc01' ? [1] : e.id === 'panelA' ? [5, 6] : e.id === 'rtr01' ? [1, 2] : e.id === 'agg12' ? [1] : e.id === 'panelLC' ? [1] : []);
+  const rows = n <= 4 ? 1 : 2;
+  return `<div class="facewrap"><div class="plate"><span class="tape">${esc(e.name)}</span><div class="jacks ${rows === 1 ? 'one' : ''}">${Array.from({ length: n }, (_, i) => i + 1).map((i) => `<button class="jack ${cabled.has(i) ? 'on' : ''} ${S.jack === i ? 'sel' : ''}" data-jack="${i}">${i}</button>`).join('')}</div></div>
+  <p class="hint">${cabled.size ? 'Click a cabled jack (green light) to see its path.' : 'No cables yet.'}</p></div>`;
+}
+function pathOf(e, jack) {
+  if (!jack) return '<p class="muted">Select a cabled jack to draw its path.</p>';
+  const H = (b, s, cls = '') => `<span class="hop ${cls}"><b>${b}</b><small>${s}</small></span>`;
+  const A = '<span class="arrow">—</span>';
+  if ((e.type === 'server' || e.type === 'other') && UPLINK[e.id]) {
+    const up = UPLINK[e.id];
+    return `<div class="path">${H(e.name, `${typeName(e)} · port ${jack}`)}${A}${up.via.map(([n, p]) => H(n, p)).join(A)}${up.via.length ? A : ''}${H(eq(up.sw).name, `Switch · port ${up.port}`, 'stop')}</div>
+      <div class="outcome">Reaches <b>EDGE-17 port ${up.port}</b> (a switch). A server stops at the first active device. <button class="btn sm" data-act="edgetrace">Open EDGE-17's trace</button></div>`;
+  }
+  if (e.id === 'agg12' && jack === 1) {
+    return `<div class="path">${H('AGG-12', 'Switch · port 1 · Network B')}${A}${H('HDF-01', 'B2, pair 1')}${A}${H('RTR-01', 'Router · port 2', 'end')}</div>
+      <div class="outcome ok">Reaches <b>RTR-01</b>, a router in Network A and Network B: a route from Network B, not a mismatch. A switch of any other network would still be a mismatch.</div>`;
+  }
+  if (e.id === 'edge17' && jack === 24) {
+    return `<div class="path">${H('EDGE-17', 'Switch · port 24')}${A}${H('LC-01', '<i>front, copper</i> › <i>rear, fiber</i>', 'lc')}${A}${H('HDF-01', 'A1, pair 3')}${A}${H('AGG-03', 'Switch · port 1', 'end')}</div>
+      <div class="outcome ok">Reaches <b>AGG-03</b> (Network A). Passives passed: LC-01 (Lancast), HDF-01.</div>`;
+  }
+  if (e.id === 'edge17' && UPLINK_BY_PORT[jack]) {
+    const s = eq(UPLINK_BY_PORT[jack]);
+    return `<div class="path">${H('EDGE-17', `Switch · port ${jack}`)}${A}${UPLINK[s.id].via.map(([n, p]) => H(n, p)).join(A)}${UPLINK[s.id].via.length ? A : ''}${H(s.name, `${typeName(s)} · port 1`)}</div><p class="hint" style="margin-top:8px">A ${typeName(s).toLowerCase()} behind this switch: it is counted on EDGE-17, never drawn on the tree.</p>`;
+  }
+  return '<p class="muted">Not cabled.</p>';
+}
+const UPLINK_BY_PORT = { 5: 'srv01', 6: 'srv02', 7: 'wlc01' };
+function freeOf(rackId) {
+  let used = 0;
+  EQ.filter((e) => e.rack === rackId).forEach((e) => { used += e.half ? 0.5 : (e.h || 1); });
+  return String(RACKS[rackId].units - used).replace('.5', '½');
+}
+function renderPhysical() {
+  const r = RACKS[S.rack];
+  const e = S.sel && eq(S.sel);
+  const meta = e ? [typeName(e), e.ports && e.type !== 'lancast' ? `${e.ports} ports` : e.type === 'lancast' ? `${e.positions} converter${e.positions > 1 ? 's' : ''}` : '', `${e.h || 1}U`, e.half ? `${e.half === 'L' ? 'left' : 'right'} half` : '', e.role || '', e.nets ? e.nets.map((n) => `<b>${NETS[n].name}</b>`).join(', ') : '', `U${e.u}`].filter(Boolean).join(' · ') : '';
+  $('#page').innerHTML = `
+  <div class="crumbs">← Back &nbsp; Sites › <b>${r.site}</b> › <b>${r.node}</b> › <b>${r.name}</b></div>
+  <h1 class="page-title">${r.name}<small>${r.units}U · front elevation · ${freeOf(S.rack)} U free</small><span class="sp"></span>
+    <span class="rackpick"><span class="muted" style="font:400 13px var(--sans)">Demo: other rack</span><button class="btn sm" data-rack="${S.rack === 'A03' ? 'CORE' : 'A03'}">${RACKS[S.rack === 'A03' ? 'CORE' : 'A03'].name}</button></span></h1>
+  <div class="phys">
+    <div><div class="rack">${rackRows(S.rack)}</div><p class="hint" style="margin-top:6px">A half is 1U only. Any 1U equipment but an HDF can take a half.</p></div>
+    <div class="side">${e ? `
+      <div class="side-head"><h2>${esc(e.name)}</h2><span class="meta">${meta}</span><span class="sp"></span>
+        <button class="btn">Open page</button><button class="btn" data-act="menu" style="position:relative">⋯</button></div>
+      ${faceOf(e)}
+      ${e.type !== 'item' ? `<div class="card pathbar"><h3>Path</h3>${pathOf(e, S.jack)}</div>` : ''}` : `<div class="card connects"><p class="muted">Click a unit to see it; click a free unit or a free half to add a device there.</p></div>`}
+    </div>
+  </div>${S.add ? addBox() : ''}${S.menu ? `<div class="menu" style="top:${S.menu.y}px;left:${S.menu.x}px">
+      ${e.type === 'router' || e.type === 'firewall' ? '<button data-act="networks" class="new">Networks…</button>' : ''}<button data-act="move" class="new">Move…</button><button>History</button><button style="color:var(--danger)">Delete…</button></div>` : ''}`;
+}
+function addBox() {
+  const a = S.add;
+  const m = MODELS.find((x) => x.id === a.pick);
+  const kind = a.pick === 'lancast' ? 'lancast' : a.pick === 'panel' ? 'panel' : m.type;
+  const halfFree = (h) => !EQ.some((e) => e.rack === a.rack && e.u === a.u && (e.half === h || !e.half));
+  const unitEmpty = !EQ.some((e) => e.rack === a.rack && e.u === a.u);
+  const width = a.half || 'F';
+  const many = kind === 'router' || kind === 'firewall';
+  const one = kind === 'server' || kind === 'other' || kind === 'switch';
+  const err = many && !a.nets.length ? '<p class="err">Tick at least one network.</p>' : '';
+  return `<div class="addbox" style="top:120px;left:380px">
+    <h3>Add at ${RACKS[a.rack].name} · U${a.u}</h3>
+    <div class="f">Device models and passives<div class="picks">
+      ${MODELS.map((x) => `<button class="pick ${a.pick === x.id ? 'on' : ''}" data-pick="${x.id}"><span class="ico"></span>${x.name}<span class="sub">${x.type === 'other' ? x.what : TYPE[x.type]}</span></button>`).join('')}
+      <button class="pick ${a.pick === 'lancast' ? 'on' : ''}" data-pick="lancast"><span class="ico half"></span>Lancast<span class="sub">media converter</span></button>
+      <button class="pick ${a.pick === 'panel' ? 'on' : ''}" data-pick="panel"><span class="ico"></span>Patch panel<span class="sub">passive</span></button>
+    </div></div>
+    <label class="f">Name<input type="text" data-addf="name" value="${esc(a.name)}"></label>
+    <div class="f">Size
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <button class="btn half-toggle ${a.half ? 'on' : ''}" data-width="${a.half ? 'F' : (halfFree('L') ? 'L' : 'R')}" aria-pressed="${a.half ? 'true' : 'false'}" ${a.half && !unitEmpty ? 'disabled' : ''}><span class="half-ico"><i></i><i></i></span>Half width</button>
+        ${a.half && unitEmpty ? `<div class="seg"><button data-width="L" class="${a.half === 'L' ? 'on' : ''}">Left</button><button data-width="R" class="${a.half === 'R' ? 'on' : ''}">Right</button></div>` : ''}
+        <span class="unit-sketch">${a.half ? `<i class="${a.half === 'L' ? 'new' : unitEmpty ? '' : 'used'}"></i><i class="${a.half === 'R' ? 'new' : unitEmpty ? '' : 'used'}"></i>` : '<i class="new wide"></i>'}</span>
+      </div>
+      <span class="hint">${a.half && !unitEmpty ? 'This unit has one free half, so the device takes it.' : a.half ? 'Half width: 1U, and the other half stays free for one more device.' : 'Full width. Click Half width to share the unit with one other device.'}</span></div>
+    ${many ? `<div class="f">Networks (at least one, all equal)<div class="checks">${Object.entries(NETS).map(([k, n]) => `<label><input type="checkbox" data-addnet="${k}" ${a.nets.includes(k) ? 'checked' : ''}>${netDots([k])}${n.name}</label>`).join('')}</div>${err}<span class="hint">On the tree of each, at the top (BB column).</span></div>` : ''}
+    ${one ? `<label class="f">Network<select data-addf="net">${Object.entries(NETS).map(([k, n]) => `<option value="${k}" ${a.net === k ? 'selected' : ''}>${n.name}</option>`).join('')}</select></label>` : ''}
+    ${kind === 'other' ? `<label class="f">What it is<input type="text" data-addf="what" value="${esc(a.what || m.what || '')}" placeholder="e.g. Wireless controller"></label>` : ''}
+    ${kind === 'lancast' ? `<label class="f">Converters<select data-addf="positions"><option value="1">1, a standalone converter</option><option value="2">2, a chassis</option><option value="4">4, a chassis</option></select></label>` : ''}
+    <div class="dlg-foot"><button class="btn" data-act="addcancel">Cancel</button><button class="btn primary" data-act="addok" ${err ? 'disabled' : ''}>Add ${kind === 'other' ? 'device' : TYPE[kind].toLowerCase()}</button></div>
+  </div>`;
+}
+
+/* ---------- Dialogs ---------- */
+function freePlaces(rackId, half, except) {
+  const out = [];
+  for (let u = RACKS[rackId].units; u >= 1; u--) {
+    const here = EQ.filter((e) => e.id !== except && e.rack === rackId && (e.u === u || (e.h === 2 && e.u + 1 === u)));
+    if (!half) { if (!here.length) out.push({ u, label: `U${u}` }); continue; }
+    if (here.some((e) => !e.half)) continue;
+    const L = here.some((e) => e.half === 'L'), R = here.some((e) => e.half === 'R');
+    if (!L) out.push({ u, h: 'L', label: `U${u} left half${R ? '' : ''}` });
+    if (!R) out.push({ u, h: 'R', label: `U${u} right half` });
+  }
+  return out;
+}
+function renderMove(o, d) {
+  const e = eq(d.id);
+  const canHalf = (e.h || 1) === 1 && e.type !== 'hdf';
+  const places = freePlaces(d.rack, d.half, e.id);
+  const at = places.find((p) => `${p.u}${p.h || ''}` === d.at) || places[0];
+  o.innerHTML = `<div class="scrim" data-act="dlgcancel"><div class="dialog" data-stop>
+    <h3>Move ${esc(e.name)}</h3>
+    <p class="muted" style="font-size:13.5px">Now: ${where(e)}. It keeps its cables.</p>
+    <label class="f">Rack<select data-movef="rack">${Object.entries(RACKS).map(([k, r]) => `<option value="${k}" ${d.rack === k ? 'selected' : ''}>${r.node} › ${r.name}</option>`).join('')}</select></label>
+    <div class="f">Size<div style="display:flex;gap:10px;align-items:center">
+      <button class="btn half-toggle ${d.half ? 'on' : ''}" data-act="movehalf" aria-pressed="${d.half}" ${canHalf ? '' : 'disabled'}><span class="half-ico"><i></i><i></i></span>Half width</button>
+      <span class="hint">${canHalf ? (d.half ? 'Only free halves are listed.' : 'Full width: only free units are listed.') : 'Only a 1U device that is not an HDF can take a half.'}</span></div></div>
+    <label class="f">To<select data-movef="at">${places.map((p) => `<option value="${p.u}${p.h || ''}" ${at && `${p.u}${p.h || ''}` === `${at.u}${at.h || ''}` ? 'selected' : ''}>${p.label}</option>`).join('') || '<option>No free place</option>'}</select></label>
+    <div class="dlg-foot"><button class="btn" data-act="dlgcancel">Cancel</button><button class="btn primary" data-act="moveok" ${at ? '' : 'disabled'}>Move</button></div>
+  </div></div>`;
+}
+function renderOverlay() {
+  const o = $('#overlay');
+  const d = S.dialog;
+  if (!d) { o.innerHTML = ''; return; }
+  if (d.kind === 'move') return renderMove(o, d);
+  const e = eq(d.id);
+  const same = d.nets.slice().sort().join() === e.nets.slice().sort().join();
+  o.innerHTML = `<div class="scrim" data-act="dlgcancel"><div class="dialog" data-stop>
+    <h3>Networks of ${esc(e.name)}</h3>
+    <p class="muted" style="font-size:13.5px">${TYPE[e.type]} ${esc(e.name)} is on the tree of each network ticked, at the top. It keeps the ${e.type}'s ports and cables, and goes into this plan's Changes.</p>
+    <div class="f">Networks (at least one, all equal)<div class="checks">${Object.entries(NETS).map(([k, n]) => `<label><input type="checkbox" data-dlgnet="${k}" ${d.nets.includes(k) ? 'checked' : ''}>${netDots([k])}${n.name}</label>`).join('')}</div>
+      ${d.nets.length ? '' : '<p class="err">Tick at least one network.</p>'}</div>
+    <p class="note">To make it another kind of device, delete it and add it again.</p>
+    <div class="dlg-foot"><button class="btn" data-act="dlgcancel">Cancel</button><button class="btn primary" data-act="dlgok" ${!d.nets.length || same ? 'disabled' : ''}>Change networks</button></div>
+  </div></div>`;
+}
+
+/* ---------- Inventory ---------- */
+function renderInventory() {
+  const problems = [
+    { e: eq('srv09'), t: 'Not cabled' },
+    { e: { name: 'SRV-04', type: 'server', nets: ['A'] }, t: 'Cabled into EDGE-22, a Network B switch; SRV-04 is in Network A' },
+  ];
+  const rows = EQ.slice().sort((a, b) => a.name.localeCompare(b.name));
+  const sel = S.invSel;
+  let table;
+  if (S.inv === 'problems') {
+    table = `<table><tr><th>Name</th><th>Type</th><th>Network</th><th>Problem</th></tr>${problems.map((p) => `<tr><td class="nm">${p.e.name}</td><td>${typeName(p.e)}</td><td>${netList(p.e.nets)}</td><td class="warn-text">${p.t}</td></tr>`).join('')}</table>`;
+  } else {
+    table = `<table><tr><th style="width:30px"></th><th>Name ↑</th><th>Type</th><th>Role</th><th>Network</th><th>Node</th><th>Rack</th><th>U</th></tr>
+    ${rows.map((e) => `<tr class="${sel.has(e.id) ? 'selrow' : ''}"><td><input type="checkbox" data-invsel="${e.id}" ${sel.has(e.id) ? 'checked' : ''}></td><td class="nm">${esc(e.name)}${e.proposed ? ' <span class="chip prop">Proposed</span>' : ''}</td><td>${esc(typeName(e))}${e.type === 'lancast' && e.positions > 1 ? ` · ${e.positions}` : ''}</td>
+      <td>${e.role ? e.role[0].toUpperCase() + e.role.slice(1) : e.type === 'item' ? '—' : 'Passive'}</td><td>${e.nets ? netList(e.nets) : '—'}</td><td>${RACKS[e.rack].node}</td><td>${RACKS[e.rack].name}</td><td>${e.u}${e.half ? ` ${e.half === 'L' ? 'left' : 'right'}` : ''}</td></tr>`).join('')}</table>`;
+  }
+  $('#page').innerHTML = `<div class="crumbs">net-top › <b>Inventory</b></div><h1 class="page-title">Inventory<small>Plan: Building A equipment</small></h1>
+  <div class="inv"><div class="card lists">
+    <button data-inv="equipment" class="${S.inv === 'equipment' ? 'on' : ''}">Equipment<span>${EQ.length}</span></button>
+    <button>Ports and positions<span>212</span></button><button>Cables<span>31</span></button><button>Racks<span>2</span></button>
+    <button data-inv="problems" class="${S.inv === 'problems' ? 'on' : ''}">Problems<span class="bad">${problems.length}</span></button></div>
+  <div class="card tablecard"><div class="toolbar"><button class="btn">+ Add in a plan</button><button class="btn">Export to CSV</button><span style="border-left:1px solid var(--border);margin:0 4px"></span>
+    <button class="btn" ${sel.size ? '' : 'disabled'}>Show on map</button><button class="btn" ${sel.size ? '' : 'disabled'}>Edit details…</button><button class="btn" ${sel.size ? '' : 'disabled'}>Set model…</button>
+    <span class="sp"></span><span class="muted" style="font-size:13px;align-self:center">${sel.size ? `${sel.size} selected` : ''}</span></div>${table}</div></div>`;
+}
+
+/* ---------- Device models ---------- */
+function renderModels() {
+  const m = MODELS.find((x) => x.id === S.modelSel);
+  $('#page').innerHTML = `<div class="crumbs">← Back &nbsp; net-top › <b>Device models</b></div><h1 class="page-title">Device models<small>Each model says its type, so adding one is a single pick.</small><span class="sp"></span><button class="btn">+ New model</button></h1>
+  <div style="display:grid;grid-template-columns:1fr 380px;gap:16px;margin-top:12px">
+    <div class="card tablecard"><table><tr><th>Name</th><th>Type</th><th>Ports</th><th>Height</th><th>Used by</th></tr>
+      ${MODELS.map((x) => `<tr class="${x.id === S.modelSel ? 'selrow' : ''}" data-model="${x.id}" style="cursor:pointer"><td class="nm">${x.name}</td><td>${x.type === 'other' ? `Other device · ${x.what}` : TYPE[x.type]}</td><td>${x.ports}</td><td>1U</td><td>${EQ.filter((e) => e.model === x.name).length}</td></tr>`).join('')}</table></div>
+    <div class="card" style="padding:14px;display:grid;gap:12px;align-self:start"><h3 style="font:600 16px/22px var(--sans)">${m.name}</h3>
+      <label class="f">Name<input type="text" value="${m.name}"></label>
+      <label class="f">Type<select>${ACTIVE.map((t) => `<option ${m.type === t ? 'selected' : ''}>${TYPE[t]}</option>`).join('')}</select><span class="hint">New in 2b. Switch, Router, Firewall, Server or Other device.</span></label>
+      ${m.type === 'other' ? `<label class="f">What it is<input type="text" value="${m.what}"></label>` : ''}
+      <label class="f">Ports<input type="text" value="${m.ports}"></label>
+      <div class="facewrap"><div class="plate"><span class="tape">${m.name}</span><div class="jacks ${m.ports <= 4 ? 'one' : ''}">${Array.from({ length: m.ports }, (_, i) => `<span class="jack">${i + 1}</span>`).join('')}</div></div></div>
+      <div class="dlg-foot"><button class="btn">Cancel</button><button class="btn primary">Save model</button></div></div></div>`;
+}
+
+/* ---------- Render and events ---------- */
+function render() {
+  renderDemoBar(); renderTop(); renderDock();
+  if (S.view === 'tree') renderTree();
+  else if (S.view === 'physical') renderPhysical();
+  else if (S.view === 'inventory') renderInventory();
+  else renderModels();
+  renderOverlay();
+}
+function goStep(i) { S.step = i; S.add = null; S.dialog = null; S.menu = null; S.msg = ''; STEPS[i].go(); render(); }
+
+document.addEventListener('click', (ev) => {
+  const t = ev.target.closest('[data-step],[data-act],[data-view],[data-dock],[data-tree],[data-sel],[data-free],[data-rack],[data-jack],[data-pick],[data-width],[data-to],[data-inv],[data-invsel],[data-rmchange],[data-model],[data-stop]');
+  if (!t) { if (S.menu) { S.menu = null; render(); } return; }
+  const d = t.dataset;
+  if (d.stop !== undefined && !d.act && !t.matches('[data-to],[data-dlgnet]')) {
+    const inner = ev.target.closest('[data-act],[data-to]');
+    if (!inner) return;
+  }
+  if (d.step) return goStep(+d.step);
+  if (d.view) { S.view = d.view; S.menu = null; S.add = null; return render(); }
+  if (d.dock !== undefined) { S.dock = d.dock || null; return render(); }
+  if (d.tree) { S.treeSel = d.tree; S.dock = 'details'; return render(); }
+  if (d.sel) {
+    const e = eq(d.sel);
+    S.sel = d.sel; S.treeSel = null; S.add = null; S.menu = null;
+    S.jack = e.type === 'server' || e.type === 'other' ? 1 : null; S.dock = 'details';
+    if (S.view === 'tree' || S.view === 'inventory') { S.view = 'physical'; }
+    S.rack = e.rack;
+    return render();
+  }
+  if (d.free) {
+    const half = d.half || null;
+    S.add = { rack: S.rack, u: +d.free, half, pick: half ? 'm4' : 'm2', nets: ['A'], name: half ? 'SRV-03' : 'RTR-02', what: '', positions: 1, net: 'A' };
+    S.sel = null; return render();
+  }
+  if (d.rack) { S.rack = d.rack; S.sel = null; S.add = null; return render(); }
+  if (d.jack) { S.jack = +d.jack; return render(); }
+  if (d.pick) {
+    const a = S.add; a.pick = d.pick;
+    const m = MODELS.find((x) => x.id === d.pick);
+    const base = d.pick === 'lancast' ? 'LC-0' : d.pick === 'panel' ? 'PANEL-' : { switch: 'EDGE-', router: 'RTR-0', firewall: 'FW-0', server: 'SRV-0', other: 'WLC-0' }[m.type];
+    a.name = base + (d.pick === 'lancast' ? '3' : d.pick === 'panel' ? 'B' : m.type === 'switch' ? '18' : m.type === 'server' ? '3' : '2');
+    return render();
+  }
+  if (d.width) { S.add.half = d.width === 'F' ? null : d.width; return render(); }
+  if (d.to) { S.dialog.to = d.to; return renderOverlay(); }
+  if (d.inv) { S.inv = d.inv; return render(); }
+  if (d.invsel) { const s = S.invSel; s.has(d.invsel) ? s.delete(d.invsel) : s.add(d.invsel); return render(); }
+  if (d.rmchange) { S.changes.splice(+d.rmchange, 1); return render(); }
+  if (d.model) { S.modelSel = d.model; return render(); }
+  switch (d.act) {
+    case 'theme': document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; return render();
+    case 'reset': freshData(); S.changes = []; return goStep(0);
+    case 'models': S.view = 'models'; return render();
+    case 'menu': { const r = t.getBoundingClientRect(), p = $('#page').getBoundingClientRect(); S.menu = { x: r.left - p.left + $('#page').scrollLeft - 160, y: r.bottom - p.top + $('#page').scrollTop + 4 }; ev.stopPropagation(); return render(); }
+    case 'networks': { const e = eq(S.sel); S.menu = null; S.dialog = { kind: 'nets', id: e.id, nets: [...e.nets] }; return render(); }
+    case 'dlgcancel': if (ev.target.closest('.dialog') && !t.matches('button')) return; S.dialog = null; return render();
+    case 'dlgok': {
+      const dl = S.dialog, e = eq(dl.id);
+      e.nets = Object.keys(NETS).filter((k) => dl.nets.includes(k));
+      addChange(`Changed networks: ${e.name}, ${e.nets.map((n) => NETS[n].name).join(', ')}`);
+      say(`Changed networks: ${e.name}`);
+      S.dialog = null; return render();
+    }
+    case 'move': { const e = eq(S.sel); S.menu = null; S.dialog = { kind: 'move', id: e.id, rack: e.rack, half: e.id === 'srv09' ? true : !!e.half, at: '' }; return render(); }
+    case 'movehalf': S.dialog.half = !S.dialog.half; S.dialog.at = ''; return renderOverlay();
+    case 'moveok': {
+      const dl = S.dialog, e = eq(dl.id);
+      const places = freePlaces(dl.rack, dl.half, e.id);
+      const at = places.find((p) => `${p.u}${p.h || ''}` === dl.at) || places[0];
+      e.rack = dl.rack; e.u = at.u; e.half = at.h; e.moved = true;
+      addChange(`Moved ${typeName(e)} ${e.name} to ${RACKS[dl.rack].name} ${at.label}`);
+      say(`Moved ${e.name} to ${at.label}`);
+      S.dialog = null; S.rack = dl.rack; return render();
+    }
+    case 'addcancel': S.add = null; return render();
+    case 'addok': {
+      const a = S.add; const m = MODELS.find((x) => x.id === a.pick);
+      const type = a.pick === 'lancast' ? 'lancast' : a.pick === 'panel' ? 'panel' : m.type;
+      const e = { id: 'n' + Date.now(), name: a.name, type, rack: a.rack, u: a.u, half: a.half || undefined, proposed: true, model: m && m.name, ports: m ? m.ports : 24 };
+      if (type === 'router' || type === 'firewall') { e.role = 'backbone'; e.nets = [...a.nets]; }
+      if (type === 'server' || type === 'other' || type === 'switch') { e.role = type === 'switch' ? 'access' : 'access'; e.nets = [a.net]; }
+      if (type === 'other') e.what = a.what || (m && m.what) || 'Other device';
+      if (type === 'lancast') e.positions = +a.positions || 1;
+      EQ.push(e);
+      addChange(`Added ${typeName(e)} ${e.name} at ${RACKS[a.rack].name} U${a.u}${a.half ? ` (${a.half === 'L' ? 'left' : 'right'} half)` : ''}${e.nets && e.nets.length > 1 ? `, in ${e.nets.map((n) => NETS[n].name).join(', ')}` : ''}`);
+      say(`Added ${typeName(e)} ${e.name}`);
+      S.add = null; S.sel = e.id; return render();
+    }
+    case 'findagg': {
+      const e = eq(S.sel);
+      if (e && (e.type === 'server' || e.type === 'other')) { S.jack = 1; S.view = 'physical'; say(`${e.name} reaches EDGE-17 port ${UPLINK[e.id] ? UPLINK[e.id].port : '?'} (a switch)`); }
+      else if (e) { S.sel = 'edge17'; S.jack = 24; S.rack = 'A03'; say(`${e.name}: the Trace page opens here, unchanged`); }
+      return render();
+    }
+    case 'edgetrace': S.sel = 'edge17'; S.jack = 24; S.rack = 'A03'; say("EDGE-17's trace (in the app, the Trace page)"); return render();
+    case 'showmap': {
+      const e = eq(S.sel);
+      if (e && UPLINK[e.id]) { S.view = 'tree'; S.net = e.nets[0]; S.treeSel = 'nodeA'; say(`Showing EDGE-17, the switch ${e.name} is cabled to`); }
+      else if (e && e.role) { S.view = 'tree'; S.net = e.nets[0]; S.treeSel = e.role === 'access' ? 'nodeA' : e.id; say(`Showing ${e.name} on the tree`); }
+      else if (e && e.type === 'lancast') { S.view = 'tree'; S.net = 'A'; S.treeSel = 'nodeA'; say(`Showing EDGE-17, the switch ${e.name} is cabled to`); }
+      return render();
+    }
+    case 'openphys': S.view = 'physical'; return render();
+  }
+});
+document.addEventListener('change', (ev) => {
+  const t = ev.target;
+  if (t.id === 'netSel') { S.net = t.value; S.treeSel = null; return render(); }
+  if (t.dataset.addnet) { const n = S.add.nets; const k = t.dataset.addnet; S.add.nets = n.includes(k) ? n.filter((x) => x !== k) : [...n, k]; return render(); }
+  if (t.dataset.dlgnet) { const n = S.dialog.nets; const k = t.dataset.dlgnet; S.dialog.nets = n.includes(k) ? n.filter((x) => x !== k) : [...n, k]; return renderOverlay(); }
+  if (t.dataset.movef) { S.dialog[t.dataset.movef] = t.value; if (t.dataset.movef === 'rack') S.dialog.at = ''; return renderOverlay(); }
+  if (t.dataset.addf) { S.add[t.dataset.addf] = t.value; if (t.dataset.addf !== 'name' && t.dataset.addf !== 'what') render(); }
+});
+document.addEventListener('input', (ev) => { const t = ev.target; if (t.dataset.addf === 'name' || t.dataset.addf === 'what') S.add[t.dataset.addf] = t.value; });
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { S.dialog = null; S.add = null; S.menu = null; render(); } });
+
+freshData();
+goStep(0);
+</script>
+</body>
+</html>
