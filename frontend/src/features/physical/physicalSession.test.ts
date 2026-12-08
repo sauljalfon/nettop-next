@@ -213,3 +213,13 @@ describe('AD-02 restore makes the browser and the app agree', () => {
     expect(s.history().back).toEqual([SITES])
   })
 })
+
+describe('FD-02 a cable asked for by Find is taken once', () => {
+  it('takeCable answers true once, and only for the cable asked for', () => {
+    const s = createPhysicalSession()
+    s.requestCable('A03')
+    expect(s.takeCable('A04')).toBe(false)
+    expect(s.takeCable('A03')).toBe(true)
+    expect(s.takeCable('A03')).toBe(false)
+  })
+})

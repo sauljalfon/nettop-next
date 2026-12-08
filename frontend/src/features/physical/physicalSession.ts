@@ -47,6 +47,10 @@ export interface PhysicalSession {
   wantsEdit(equipmentId: string): boolean
   /** True once for the equipment asked for; the request is then spent. */
   takeEdit(equipmentId: string): boolean
+  /** Show the card of this cable on the page that opens (Find, D57). */
+  requestCable(cableId: string): void
+  /** True once for the cable asked for; the request is then spent. */
+  takeCable(cableId: string): boolean
   subscribe(listener: () => void): () => void
 }
 
@@ -96,6 +100,7 @@ export function createPhysicalSession(): PhysicalSession {
   const viewports = new Map<string, Viewport>()
   const racks = new Map<string, RackView>()
   let wantEdit: string | undefined
+  let wantCable: string | undefined
   const listeners = new Set<() => void>()
   const setRack = (rackId: string, next: RackView) => {
     racks.set(rackId, next)
@@ -161,6 +166,14 @@ export function createPhysicalSession(): PhysicalSession {
     takeEdit(equipmentId) {
       if (wantEdit !== equipmentId) return false
       wantEdit = undefined
+      return true
+    },
+    requestCable(cableId) {
+      wantCable = cableId
+    },
+    takeCable(cableId) {
+      if (wantCable !== cableId) return false
+      wantCable = undefined
       return true
     },
     subscribe(listener) {

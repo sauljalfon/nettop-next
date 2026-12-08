@@ -39,6 +39,9 @@ import { useDetailsTab } from '../features/frame/useDetailsTab'
 import { startThemeSync } from '../shared/themeMode'
 import SettingsPanel from '../features/settings/SettingsPanel'
 import Rail from '../features/frame/Rail'
+import FindHost from '../features/find/FindHost'
+import { buildFindIndex, type FindRow } from '../features/find/findIndex'
+import { findKeyLabel, findSession } from '../features/find/findSession'
 import {
   DETAILS_EMPTY,
   dockSession,
@@ -462,6 +465,16 @@ export default function App() {
             }}
             onManage={() => dockSession.open('networks')}
           />
+          <button
+            type="button"
+            className="find-box"
+            aria-haspopup="dialog"
+            onClick={() => findSession.open()}
+          >
+            <Search size={14} aria-hidden="true" />
+            <span>Find equipment, a port, a cable label</span>
+            <kbd>{findKeyLabel()}</kbd>
+          </button>
           <div className="context-switch">
             <button
               className={context === 'installed' ? 'active' : ''}
@@ -747,6 +760,11 @@ function Workspace({
   const tree = useMemo(() => locationTree(snapshot), [snapshot])
   // Explore's search list: built once per snapshot when the browser is idle, never when a drawer opens.
   const searchItems = useIdleLazy(() => buildSearchItems(index), [index])
+  // Find anything's list: the same, once per snapshot when idle (in a plan, the plan's snapshot).
+  const findItems = useIdleLazy(
+    () => buildFindIndex(index, snapshot),
+    [index, snapshot],
+  )
   const installedIDs = useMemo(
     () => new Set(installed.equipment.map((e) => e.id)),
     [installed.equipment],
@@ -978,6 +996,26 @@ function Workspace({
     },
     [onViewChange],
   )
+  // A Find result opens in its own place from any view (D57).
+  const openFound = useCallback(
+    (row: FindRow) => {
+      if (row.kind === 'place') {
+        showPlace(
+          row.place === 'site'
+            ? { siteId: row.id }
+            : row.place === 'node'
+              ? { nodeId: row.id }
+              : { rackId: row.id },
+        )
+        return
+      }
+      if (!row.equipmentId) return
+      // A cable opens at its first end with its card.
+      if (row.kind === 'cable') physicalSession.requestCable(row.id)
+      showInPhysical(row.equipmentId, row.endpointId)
+    },
+    [showPlace, showInPhysical],
+  )
   // A passive chip in the drawer, or Full page on a jack's path: Find AGG / BB from that
   // jack (the Trace page opens and says "Tracing…" until the server answers).
   const showJackRoute = traceFromPort
@@ -1100,6 +1138,11 @@ function Workspace({
   return (
     <CableActions.Provider value={cableActions}>
       <div className={`workspace-canvas${onPage ? ' page-open' : ''}`}>
+        <FindHost
+          items={findItems}
+          onOpen={openFound}
+          onShowOnMap={showOnMap}
+        />
         <PatchingHost
           snapshot={snapshot}
           index={index}

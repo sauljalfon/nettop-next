@@ -1,4 +1,11 @@
-import { Fragment, useId, useState, type CSSProperties } from 'react'
+import {
+  Fragment,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react'
 import { kindLabel } from '../../shared/equipment'
 import Name from '../../shared/ui/Name'
 import { OPENER } from '../planning/useInlineDialog'
@@ -6,6 +13,7 @@ import CableCard from './CableCard'
 import PlacePath from '../../shared/ui/PlacePath'
 import { colorOf, numberOn } from '../map/networkColors'
 import type { SnapshotIndex } from '../map/snapshotIndex'
+import { physicalSession } from '../physical/physicalSession'
 import { hdfJackName, panelJackName } from '../physical/faces'
 import type { NumberingOf } from '../physical/hdfNumbering'
 import type { PathJack, PathPlate, PathStep } from './pathLine'
@@ -87,9 +95,16 @@ function cableColor(
 function CableButton({ env, linkId }: { env: PathEnv; linkId: string }) {
   const key = `cable-${useId()}`
   const [anchor, setAnchor] = useState<DOMRect>()
+  const hit = useRef<HTMLButtonElement>(null)
+  // Find opened the page for this cable (D57): its card opens once the line is drawn.
+  useEffect(() => {
+    if (physicalSession.takeCable(linkId))
+      setAnchor(hit.current?.getBoundingClientRect())
+  }, [linkId])
   return (
     <>
       <button
+        ref={hit}
         type="button"
         className="cable-hit"
         aria-label={`Cable ${linkId}`}

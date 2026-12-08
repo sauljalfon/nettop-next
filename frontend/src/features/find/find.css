@@ -1,0 +1,135 @@
+/* Find anything (D57): a box over every view. */
+.find-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: var(--s-7);
+  background: var(--scrim);
+}
+.find-dialog {
+  width: min(640px, 92vw);
+  max-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-3);
+  color: var(--text);
+}
+.find-input {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  border-bottom: 1px solid var(--border);
+  color: var(--text-muted);
+}
+.find-input input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  font: var(--type-body);
+  color: var(--text);
+}
+.find-input input:focus-visible {
+  outline: none;
+}
+.find-input:focus-within {
+  box-shadow: var(--focus-ring);
+}
+.find-body {
+  overflow-y: auto;
+  padding: var(--s-2) 0;
+}
+.find-note {
+  margin: 0;
+  padding: var(--s-3) var(--s-4);
+  font: var(--type-small);
+  color: var(--text-muted);
+}
+.find-group-title {
+  padding: var(--s-3) var(--s-4) var(--s-1);
+  font: var(--type-label);
+  color: var(--text-muted);
+}
+.find-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding-inline-end: var(--s-3);
+}
+.find-option {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-4);
+  padding: var(--s-2) var(--s-4);
+  font: var(--type-dense);
+  cursor: pointer;
+}
+.find-option[aria-selected='true'] {
+  background: var(--surface-sunk);
+  box-shadow: inset 3px 0 0 var(--text);
+}
+.find-main {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.find-detail {
+  margin-inline-start: auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--type-small);
+  color: var(--text-muted);
+}
+.find-more {
+  padding: var(--s-1) var(--s-4);
+  font: var(--type-small);
+  color: var(--text-muted);
+}
+.find-map {
+  flex: none;
+}
+
+/* The header's box: the demo's .search. */
+.find-box {
+  flex: 0 1 340px;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-width: 0;
+  height: var(--h-control);
+  padding: 0 var(--s-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface-sunk);
+  color: var(--text-muted);
+  font: var(--type-dense);
+  cursor: pointer;
+  text-align: start;
+}
+.find-box > span:first-of-type {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.find-box kbd {
+  margin-inline-start: auto;
+  flex: none;
+  font: var(--type-hw);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: 0 var(--s-2);
+  color: var(--text-muted);
+}
