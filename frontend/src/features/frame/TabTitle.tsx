@@ -6,7 +6,7 @@ import { physicalSession } from '../physical/physicalSession'
 import { pageTitle, placeName, type TitleView } from './pageTitle'
 
 /** Sets the browser tab's title from what is shown; draws nothing. */
-export default function PageTitle({
+export default function TabTitle({
   snapshot,
   view,
   planName,

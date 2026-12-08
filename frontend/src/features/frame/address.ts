@@ -14,6 +14,11 @@ export interface Address {
   /** The tree's selected equipment. */
   sel?: string
   place?: { level: Exclude<PhysicalLevel, 'sites'>; id: string }
+  /**
+   * The rack of the page's equipment, written beside `eq` so a link to equipment that
+   * is gone can still open its rack. Never a step by itself.
+   */
+  rack?: string
   side?: 'front' | 'rear'
   jack?: string
   list?: InventoryList
@@ -44,6 +49,7 @@ export function toSearch(a: Address): string {
   if (a.place) {
     const key = PLACE_KEYS.find(([, level]) => level === a.place!.level)![0]
     p.set(key, a.place.id)
+    if (a.place.level === 'equipment' && a.rack) p.set('rack', a.rack)
   }
   if (a.side) p.set('side', a.side)
   if (a.jack) p.set('jack', a.jack)
@@ -69,6 +75,8 @@ export function fromSearch(search: string): Address {
       break
     }
   }
+  const rack = p.get('rack')
+  if (rack && a.place?.level === 'equipment') a.rack = rack
   const side = p.get('side')
   if (side === 'front' || side === 'rear') a.side = side
   const jack = p.get('jack')
@@ -100,7 +108,8 @@ const placeIds = (s: Snapshot, level: Address['place'] & object) =>
 /** The deepest place of a location, as the address writes it, and its side and jack. */
 export function placeAddress(
   location: PhysicalLocation,
-): Pick<Address, 'place' | 'side' | 'jack'> {
+  rackOf?: (equipmentId: string) => string | undefined,
+): Pick<Address, 'place' | 'side' | 'jack' | 'rack'> {
   const at =
     location.level === 'equipment' && location.equipmentId
       ? { level: 'equipment' as const, id: location.equipmentId }
@@ -113,8 +122,10 @@ export function placeAddress(
             : undefined
   if (!at) return {}
   if (at.level !== 'equipment') return { place: at }
+  const rack = location.rackId ?? rackOf?.(at.id)
   return {
     place: at,
+    ...(rack ? { rack } : {}),
     ...(location.side ? { side: location.side } : {}),
     ...(location.endpointId ? { jack: location.endpointId } : {}),
   }
@@ -161,7 +172,15 @@ export function resolveAddress(
     delete address.place
     delete address.side
     delete address.jack
+    // Only the equipment's rack is knowable from a link: open it when it is still there.
+    if (
+      a.place.level === 'equipment' &&
+      a.rack &&
+      snapshot.racks.some((r) => r.id === a.rack)
+    )
+      address.place = { level: 'rack', id: a.rack }
   }
+  delete address.rack
   if (address.jack) {
     const owner = address.place?.id
     if (
@@ -182,4 +201,24 @@ export function resolveAddress(
   if (a.net && !snapshot.networks.some((n) => n.id === a.net))
     delete address.net
   return { address, missing }
+}
+
+/**
+ * What to do about the plan a link asks for. `wanted` is the link's plan (none: Installed),
+ * `current` the plan the app shows, `drafts` the open drafts (undefined while they load) and
+ * `asked` whether the app was already told to go. A plan that is not an open draft (recorded
+ * or deleted) is `gone`: the app opens Installed and says so, so Back never loops.
+ */
+export function planGate(
+  wanted: string | undefined,
+  current: string | undefined,
+  drafts: ReadonlySet<string> | undefined,
+  asked: boolean,
+): 'ok' | 'wait' | 'ask' | 'gone' {
+  if (wanted === current) return 'ok'
+  if (wanted) {
+    if (!drafts) return 'wait'
+    if (!drafts.has(wanted)) return 'gone'
+  }
+  return asked ? 'wait' : 'ask'
 }

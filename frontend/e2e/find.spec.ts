@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './fixtures'
-import { fitted } from './helpers'
+import { fitted, railButton } from './helpers'
 
 const dialog = (page: Page) =>
   page.getByRole('dialog', { name: 'Find anything' })
@@ -82,10 +82,11 @@ test('FD-14 Show on map on a switch row selects it on the tree', async ({
   await page.getByRole('button', { name: 'Physical', exact: true }).click()
   await page.keyboard.press('Control+k')
   await box(page).fill('EDGE-17')
-  await dialog(page)
-    .getByRole('button', { name: 'Show on map' })
-    .first()
-    .click()
+  // The button sits beside the list, never inside the listbox.
+  await expect(
+    dialog(page).getByRole('listbox').getByRole('button'),
+  ).toHaveCount(0)
+  await dialog(page).getByRole('button', { name: 'Show on map' }).click()
   await expect(page.locator('[data-view="hierarchy"]')).toBeVisible()
   await expect(
     page.locator('[data-card-key="agg-03+agg-08|node-building-a"]'),
@@ -141,4 +142,61 @@ test('FD-17 more than eight matches say how many more', async ({ page }) => {
     dialog(page).getByRole('group', { name: 'Ports' }).getByRole('option'),
   ).toHaveCount(8)
   await expect(dialog(page).getByText(/and \d+ more/)).toBeVisible()
+})
+
+test('FD-18 Alt+Enter on a switch row shows it on the map', async ({
+  page,
+}) => {
+  await start(page)
+  await page.getByRole('button', { name: 'Physical', exact: true }).click()
+  await page.keyboard.press('Control+k')
+  await box(page).fill('EDGE-17')
+  await page.keyboard.press('Alt+Enter')
+  await expect(page.locator('[data-view="hierarchy"]')).toBeVisible()
+})
+
+test('FD-19 with the first end already chosen, Find the cable opens its card; later navigation opens none', async ({
+  page,
+}) => {
+  await start(page)
+  const card = page.getByRole('dialog', { name: /^Cable cable-a03/ })
+  const findCable = async () => {
+    await page.keyboard.press('Control+k')
+    await box(page).fill('cable-a03')
+    await dialog(page).locator('[data-find-kind="cable"]').first().click()
+    await expect(card).toBeVisible()
+  }
+  await findCable()
+  await page.keyboard.press('Escape')
+  await expect(card).toHaveCount(0)
+  // The page is on the cable's first end, with its jack chosen: Find again opens the card.
+  await findCable()
+  await page.keyboard.press('Escape')
+  await expect(card).toHaveCount(0)
+  // Elsewhere and back: no card opens by itself.
+  await page
+    .getByRole('navigation', { name: 'Breadcrumbs' })
+    .getByRole('button', { name: 'Sites', exact: true })
+    .click()
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await expect(page.getByTestId('equipment-bar')).toContainText('HDF-01')
+  await page.waitForTimeout(500)
+  await expect(card).toHaveCount(0)
+})
+
+test('FD-21 Esc in Find closes Find and leaves the status list open', async ({
+  page,
+}) => {
+  await start(page)
+  // Installed: Add says why in the status line.
+  await railButton(page, 'Add').click({ force: true })
+  const footer = page.locator('footer.status-line')
+  await footer.getByRole('status').getByRole('button').click()
+  const list = page.getByRole('region', { name: 'Recent messages' })
+  await expect(list).toBeVisible()
+  await page.keyboard.press('Control+k')
+  await expect(dialog(page)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog(page)).toHaveCount(0)
+  await expect(list).toBeVisible()
 })

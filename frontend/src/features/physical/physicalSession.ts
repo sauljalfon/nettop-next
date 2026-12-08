@@ -23,7 +23,8 @@ export interface PhysicalSession {
   /**
    * The browser's Back or Forward arrived at this place: when it is the Back
    * target this is `back()`, so the app's ← Back and the browser agree;
-   * otherwise `replace`.
+   * otherwise it navigates (Forward, or Back past several places), so ← Back
+   * then shows the place the app was at.
    */
   restore(to: PhysicalLocation): void
   /** True until the site's screen has been fitted: it fits once per session. */
@@ -47,7 +48,10 @@ export interface PhysicalSession {
   wantsEdit(equipmentId: string): boolean
   /** True once for the equipment asked for; the request is then spent. */
   takeEdit(equipmentId: string): boolean
-  /** Show the card of this cable on the page that opens (Find, D57). */
+  /**
+   * Show the card of this cable on the page that opens or is open (Find, D57): the
+   * subscribers are told. Any navigation drops a request nobody took.
+   */
   requestCable(cableId: string): void
   /** True once for the cable asked for; the request is then spent. */
   takeCable(cableId: string): boolean
@@ -116,19 +120,29 @@ export function createPhysicalSession(): PhysicalSession {
     location: () => history.current,
     navigate(to) {
       const next = historyReducer(history, { type: 'navigate', to })
+      if (next !== history) wantCable = undefined
       if (next !== history && to.level === 'rack' && to.rackId)
         racks.delete(to.rackId)
       set(next)
     },
     replace: (to) => set(historyReducer(history, { type: 'replace', to })),
-    back: () => set(historyReducer(history, { type: 'back' })),
+    back() {
+      const next = historyReducer(history, { type: 'back' })
+      if (next !== history) wantCable = undefined
+      set(next)
+    },
     restore(to) {
       const target = history.back[history.back.length - 1]
       if (target && placeKey(target) === placeKey(to)) {
+        wantCable = undefined
         set(historyReducer(history, { type: 'back' }))
         if (!sameLocation(history.current, to))
           set(historyReducer(history, { type: 'replace', to }))
-      } else set(historyReducer(history, { type: 'replace', to }))
+      } else {
+        // Forward, or a Back that skipped entries: a step of the app too, so ← Back agrees.
+        if (!sameLocation(history.current, to)) wantCable = undefined
+        set(historyReducer(history, { type: 'navigate', to }))
+      }
     },
     needsFit: (siteId) => !fitted.has(siteId),
     markFitted: (siteId) => void fitted.add(siteId),
@@ -170,6 +184,7 @@ export function createPhysicalSession(): PhysicalSession {
     },
     requestCable(cableId) {
       wantCable = cableId
+      for (const listener of listeners) listener()
     },
     takeCable(cableId) {
       if (wantCable !== cableId) return false

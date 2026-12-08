@@ -28,6 +28,7 @@ test('AD-01 a reload keeps the equipment page, its side and its jack', async ({
   await expect(explorer(page)).toHaveAttribute('data-selected-endpoint', id)
   await expect(page).toHaveURL(/view=physical/)
   await expect(page).toHaveURL(/eq=hdf-01/)
+  await expect(page).toHaveURL(/rack=/)
   await expect(page).toHaveURL(/side=rear/)
   await page.reload()
   await expect(explorer(page)).toHaveAttribute(
@@ -38,30 +39,80 @@ test('AD-01 a reload keeps the equipment page, its side and its jack', async ({
   await expect(explorer(page)).toHaveAttribute('data-selected-endpoint', id)
 })
 
-test('AD-02 the browser Back steps through views and places, and the app Back agrees', async ({
+test('AD-02 the browser Back steps through views and places, one entry at a time, and the app Back agrees', async ({
   page,
 }) => {
   await page.goto('/')
+  const urls = [page.url()]
   await view(page, 'Inventory').click()
   await page
     .getByRole('navigation', { name: 'Inventory lists' })
     .getByRole('button', { name: /^Cables/ })
     .click()
   await expect(page).toHaveURL(/list=cables/)
+  urls.push(page.url())
   await openRackInPhysical(page, 'Main Campus', 'North Sub-main', 'Rack SM01')
   await expect(explorer(page)).toHaveAttribute('data-physical-level', 'rack')
   const rackURL = page.url()
-  await page.goBack()
-  // Back from the rack steps to the node, the site, then the Inventory's Cables.
-  for (let i = 0; i < 6 && !/list=cables/.test(page.url()); i++)
+  // Each Back goes to exactly the entry before: rack, node, site, Sites, Inventory's Cables.
+  const levels = ['node', 'site', 'sites']
+  for (const level of levels) {
     await page.goBack()
+    await expect(explorer(page)).toHaveAttribute('data-physical-level', level)
+  }
+  await page.goBack()
   await expect(page.locator('[data-inventory-list]')).toHaveAttribute(
     'data-inventory-list',
     'cables',
   )
+  expect(page.url()).toBe(urls[1])
   await page.goForward()
-  await expect(explorer(page)).toBeVisible()
+  await expect(explorer(page)).toHaveAttribute('data-physical-level', 'sites')
   expect(page.url()).not.toBe(rackURL)
+})
+
+test('AD-07 rack A, rack B, browser Back, Forward: the app Back shows A', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await openRackInPhysical(
+    page,
+    'Main Campus',
+    'Main Distribution',
+    'Rack Core 01',
+  )
+  await expect(explorer(page)).toHaveAttribute(
+    'data-location',
+    /rack:rack-core-01/,
+  )
+  // Straight to another rack (Find), so there is no node level between them.
+  await page.keyboard.press('Control+k')
+  await page
+    .getByRole('combobox', { name: /^Find equipment/ })
+    .fill('rack core 02')
+  await page
+    .getByRole('option', { name: /Rack Core 02/ })
+    .first()
+    .click()
+  await expect(explorer(page)).toHaveAttribute(
+    'data-location',
+    /rack:rack-core-02/,
+  )
+  await page.goBack()
+  await expect(explorer(page)).toHaveAttribute(
+    'data-location',
+    /rack:rack-core-01/,
+  )
+  await page.goForward()
+  await expect(explorer(page)).toHaveAttribute(
+    'data-location',
+    /rack:rack-core-02/,
+  )
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await expect(explorer(page)).toHaveAttribute(
+    'data-location',
+    /rack:rack-core-01/,
+  )
 })
 
 test('AD-03 after a browser Back, the app Back shows the page before it', async ({
@@ -135,4 +186,26 @@ test('AD-06 the tree’s selected switch survives a reload', async ({ page }) =>
     'data-open',
     'true',
   )
+})
+
+test('AD-08 a link to a deleted plan opens Installed with a message, and one Back leaves to the entry before', async ({
+  page,
+  request,
+}) => {
+  const id = await newPlan(request, unique('Gone'))
+  const gone = await request.delete(`/api/plans/${id}`)
+  expect(gone.ok(), await gone.text()).toBe(true)
+  await page.goto('/')
+  await page.goto(`/?plan=${id}`)
+  await expect(
+    page.getByRole('button', { name: 'Installed', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true')
+  await expect(status(page)).toContainText('That plan is not an open draft.')
+  await expect(page).not.toHaveURL(/plan=/)
+  // One Back leaves for the entry before (another page load): no loop back into the link.
+  await page.goBack()
+  await expect(status(page)).not.toContainText('not an open draft')
+  await page.waitForTimeout(500)
+  await expect(page).not.toHaveURL(/plan=/)
+  await expect(status(page)).not.toContainText('not an open draft')
 })

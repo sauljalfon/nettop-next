@@ -96,10 +96,15 @@ function CableButton({ env, linkId }: { env: PathEnv; linkId: string }) {
   const key = `cable-${useId()}`
   const [anchor, setAnchor] = useState<DOMRect>()
   const hit = useRef<HTMLButtonElement>(null)
-  // Find opened the page for this cable (D57): its card opens once the line is drawn.
+  // Find asked for this cable (D57): its card opens once the line is drawn, or at once when
+  // the page was already open on its first end.
   useEffect(() => {
-    if (physicalSession.takeCable(linkId))
-      setAnchor(hit.current?.getBoundingClientRect())
+    const take = () => {
+      if (physicalSession.takeCable(linkId))
+        setAnchor(hit.current?.getBoundingClientRect())
+    }
+    take()
+    return physicalSession.subscribe(take)
   }, [linkId])
   return (
     <>

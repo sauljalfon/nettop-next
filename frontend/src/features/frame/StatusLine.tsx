@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { checkPlan, getHealth } from '../../shared/api'
 import Pieces from '../../shared/ui/Pieces'
@@ -20,7 +20,7 @@ export default function StatusLine({
   refreshError,
   onRetry,
 }: {
-  plan?: { id: string; name: string }
+  plan?: { id: string; name: string; revision: string }
   changes: number
   /** The open draft is on an older Installed. */
   stale: boolean
@@ -32,6 +32,7 @@ export default function StatusLine({
   const [listed, setListed] = useState(false)
   const button = useRef<HTMLButtonElement>(null)
   const root = useRef<HTMLElement>(null)
+  const listId = useId()
   const last = entries[0]
   const health = useQuery({
     queryKey: ['health'],
@@ -40,7 +41,8 @@ export default function StatusLine({
     retry: false,
   })
   const check = useQuery({
-    queryKey: ['plan-check', plan?.id],
+    // The revision is in the key: removing a conflicting change refreshes the count.
+    queryKey: ['plan-check', plan?.id, plan?.revision],
     queryFn: () => checkPlan(plan!.id),
     enabled: !!plan && stale,
   })
@@ -49,7 +51,9 @@ export default function StatusLine({
   useEffect(() => {
     if (!listed) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
+      // Esc belongs to the list only while focus is in the footer (a dialog opened over it keeps its own).
+      if (e.key !== 'Escape' || !root.current?.contains(document.activeElement))
+        return
       e.stopPropagation()
       setListed(false)
       button.current?.focus()
@@ -83,7 +87,7 @@ export default function StatusLine({
             type="button"
             className={`status-last ${last.tone === 'bad' ? 'status-bad' : 'status-ok'}`}
             aria-expanded={listed}
-            aria-haspopup="true"
+            aria-controls={listed ? listId : undefined}
             onClick={() => setListed((v) => !v)}
           >
             <Pieces pieces={last.pieces} />
@@ -91,11 +95,19 @@ export default function StatusLine({
         ) : null}
       </div>
       {listed && entries.length > 0 && (
-        <div className="status-list" role="region" aria-label="Recent messages">
+        <div
+          id={listId}
+          className="status-list"
+          role="region"
+          aria-label="Recent messages"
+        >
           <ul>
             {entries.map((e) => (
               <li key={e.at + ':' + entries.indexOf(e)}>
-                <time className="status-time">
+                <time
+                  className="status-time"
+                  dateTime={new Date(e.at).toISOString()}
+                >
                   {new Date(e.at).toLocaleTimeString()}
                 </time>
                 <span className={e.tone === 'bad' ? 'status-bad' : undefined}>

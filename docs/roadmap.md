@@ -143,11 +143,44 @@ Equipment outside a rack (wall outlets, access points, cameras) is not wanted no
 
 Built 2026-11-03 (D42 in [decisions.md](decisions.md)); what runs is in [status.md](status.md), and the design, the owner's answers and the steps are in [history/plans/2026-11-01-rack-items.md](history/plans/2026-11-01-rack-items.md).
 
-### 2b. Active devices (not designed yet)
+### 2b. Active devices (designed 2026-12-08 with the owner; the demo comes next, D30)
 
 **Next after M5d part 3** (the owner, 2026-12-08: needed now, before M5d's part 4, so the screens are drawn once with these devices in them). Until it lands the owner enters routers and firewalls as BB switches, servers as access switches and Lancast media converters (copper in, fiber out) as one-position patch panels, so a trace passes through them; 2b converts them by ID. The owner's first answers: Find AGG / BB stays as it is; some of these devices show on the tree and others do not; the kinds are Lancast media converters, servers, and routers / firewalls (a router may stay a BB). **A router belongs to more than one network** (the owner, 2026-12-08): today every switch has exactly one, so until 2b a router is entered in its main network, and a Find AGG / BB from another network that reaches it is listed as a mismatch, not a route; 2b gives a router several networks. **Two devices in one unit** (the owner, 2026-12-08): at most two, each on a half (left or right), and a half-width device is **1U only**; a full-width device never shares its unit. Until 2b two Lancasts in one unit are one two-position panel, and two different devices take neighbouring units with the real half in their description.
 
-Servers, firewalls, routers, controllers and the owner's other cabled equipment that is not a rack item. It starts with a demo (D30) and the owner's answers on their roles, whether they show on the tree, and where a trace stops.
+**Why.** The real network has cabled equipment that is not a switch, and the owner is entering it now: the data must say what each box is, the tree must stay readable, and traces must stay true.
+
+**The kinds** (the owner, 2026-12-08). Every one is entered, placed, cabled, planned, recorded, listed in the Inventory and found by Find like today's equipment.
+
+| Type | Networks | On the tree | In a trace |
+|---|---|---|---|
+| **Router**, **Firewall** | one or several, all equal | yes, in the BB column of **each** of its networks | a destination like a BB: a route from every network it belongs to, never a mismatch |
+| **Server**, **Other device** (with a typed "what it is", e.g. "Wireless controller") | exactly one | no; the switch it is cabled to says "N servers" (or "N devices") in its details | a start like an access switch; it stops at the first active device it reaches (no transit through a switch's sibling ports, unchanged) |
+| **Lancast** (a media converter; the type is named Lancast) | none | no; named among the passives of a way up | passes through like a panel position: its front is the copper side, its rear the fiber side; one position for a standalone converter, one per converter in a chassis |
+
+Find AGG / BB keeps its rules (the owner); only the router and firewall's several networks change what counts as a mismatch. A server behind an access switch shows its way up in two steps: "Connected to EDGE-17 port 5", then EDGE-17's own way up, with a link to its trace. Show on map on a server, an Other device or a Lancast selects the switch it is cabled to.
+
+**Half-width units** (the owner). At most two devices in one unit, each on a half (left or right); a half-width device is **1U only**, and a full-width device never shares its unit. Any 1U equipment except an HDF can be half-width, chosen when it is added and changed with Move. Rack drawings show the two halves side by side, each with its own name; free space counts a half as half a unit; the drop and the add box offer a free half.
+
+**Change type…** (the owner, approach A of the conversion). On the equipment page's ⋯ menu, **in a plan**: an active device between Switch, Router, Firewall, Server and Other device (a role and the networks are asked for when the tree needs them), a panel between Panel and Lancast. It keeps the name, ports, positions and cables, is listed in Changes, and is reviewed and recorded like any plan change (it changes the tree). The Inventory changes several at once. This converts what the owner entered before 2b (routers and firewalls as BB switches, servers as access switches, Lancasts as panels).
+
+**Device models.** Switch models (D51) become **Device models**: a model also says its device type (Switch, Router, Firewall, Server, Other), so adding one is one pick with its ports named. A Lancast is added as a panel with the Lancast type and its number of positions.
+
+**The owner's answers of 2026-12-08, second round** (all as proposed):
+- **Routers and firewalls are always at the top** (the BB column, role `backbone`); a firewall between an AGG and access switches is not modelled.
+- **A router's or firewall's networks are all equal** (the owner corrected the main-plus-extras proposal): **at least one**, ticked in the add box; changing them later is a plan change (like C3). A route from any of them is a route, and it is on each of their trees. In Physical its stripe is split into its networks' colours (up to three; more is grey with "4 networks"); the Inventory lists them all ("Network A, Network B") and the header's network filter shows it under each; a network a router or firewall belongs to is in use and cannot be removed.
+- **A server or Other device has exactly one network**; a second card cabled into another network's switch stays a mismatch, a true warning. An Other device always behaves like a server.
+- **Where a server hangs:** under each switch it is cabled to (counted on both when cabled to two; Show on map selects the first by port order); cabled straight to an AGG, router or firewall, that device is its way up and Show on map selects it; not cabled, it is a **Problem in the Inventory** (as is a server cabled into another network's switch); the tree's problem counts stay switches only.
+- **Find AGG / BB from a server behind a switch** says "Reaches EDGE-17 port 5 (a switch)" with a link to that switch's own trace: a new plain outcome, not a trace through the switch.
+- **The type is named "Lancast"** on screen. A two-position panel entered for two Lancasts becomes one Lancast chassis with two positions (no split command); two different devices in neighbouring units are put on their halves with Move.
+- **Half width:** any 1U equipment except an HDF. **Device models** replace Switch models, with a Type field.
+
+**The process** (my call): the demo first (D30), then one plan for all of 2b.
+
+**Approach** (the owner chose B, 2026-12-08). A device type on the kinds that already work, not new kinds: switch, router, firewall, server and other device are the switch kind with a **device type**; a Lancast is the panel kind with a **converter** type. Ports, models, patching, faces, the Inventory and traces work unchanged; new are the type everywhere it is named ("Server SRV-01", never "Switch"), the tree leaving out servers and other devices, the extra networks of routers and firewalls, half units, Change type… and Device models. Considered and dropped: **A**, new equipment kinds (cleanest data, but every place that knows "switch" learns five kinds: the biggest and slowest); **C**, labels only (leaves out several networks and half units, which the owner asked for).
+
+**Constraints.** One migration, append-only: the device type (switches) and converter type (panels) with their checks, the extra networks of a router or firewall (a table of equipment and network), and the half of a placement (left, right or none); existing rows read as switch, panel and full width. Roles stay explicit fields, never read from a type or a name; a router or firewall is `backbone`, a server or other device `access`. The plan overlay and its commands carry the new fields; a stored plan without them reads as today. `api/openapi.yaml` and `shared/types.ts` follow.
+
+**Left to the builder:** the field and column names, how the extra networks are sent (a list beside `networkId`), the order of the plan's tasks, and the icons and wording, which follow the demo.
 
 ## 3. M6 — Layout, undo and measured scale
 

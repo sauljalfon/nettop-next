@@ -205,16 +205,52 @@ describe('AD-02 restore makes the browser and the app agree', () => {
     expect(s.history().back).toEqual([SITES])
   })
 
-  it('restoring anywhere else replaces without a history entry', () => {
+  it('restoring anywhere else is a navigation: the app’s Back then shows where it was', () => {
     const s = createPhysicalSession()
     s.navigate(site)
     s.restore(node)
     expect(s.location()).toEqual(node)
-    expect(s.history().back).toEqual([SITES])
+    expect(s.history().back).toEqual([SITES, site])
+    s.back()
+    expect(s.location()).toEqual(site)
+  })
+
+  it('rack A, rack B, browser Back, Forward: the app’s Back shows A', () => {
+    const s = createPhysicalSession()
+    const a = { level: 'rack' as const, rackId: 'A' }
+    const b = { level: 'rack' as const, rackId: 'B' }
+    s.navigate(a)
+    s.navigate(b)
+    s.restore(a)
+    s.restore(b)
+    expect(s.location()).toEqual(b)
+    s.back()
+    expect(s.location()).toEqual(a)
+  })
+
+  it('restoring where we already are changes nothing', () => {
+    const s = createPhysicalSession()
+    s.navigate(site)
+    const before = s.history()
+    s.restore(site)
+    expect(s.history()).toBe(before)
   })
 })
 
 describe('FD-02 a cable asked for by Find is taken once', () => {
+  it('asking tells subscribers, and any navigation drops a request still waiting', () => {
+    const s = createPhysicalSession()
+    let told = 0
+    s.subscribe(() => told++)
+    s.requestCable('A03')
+    expect(told).toBe(1)
+    s.navigate(site)
+    expect(s.takeCable('A03')).toBe(false)
+    s.requestCable('A03')
+    s.back()
+    expect(s.takeCable('A03')).toBe(false)
+  })
+
   it('takeCable answers true once, and only for the cable asked for', () => {
     const s = createPhysicalSession()
     s.requestCable('A03')

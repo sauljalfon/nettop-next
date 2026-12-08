@@ -571,7 +571,6 @@ button:hover:not(:disabled) {
   margin: var(--s-3) 0;
   color: var(--text-muted);
 }
-.save-toast,
 .error-toast {
   position: absolute;
   z-index: 80;

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   fromSearch,
   isStep,
+  placeAddress,
+  planGate,
   resolveAddress,
   toSearch,
   type Address,
@@ -99,5 +101,76 @@ describe('AD-03 a link to what is gone opens the nearest place', () => {
   it('drops a jack that is not on that equipment', () => {
     const r = resolveAddress(fromSearch('?eq=e1&jack=other'), snapshot)
     expect(r.address.jack).toBeUndefined()
+  })
+})
+
+describe('AD-08 a deleted equipment falls back to its rack', () => {
+  const snapshot = {
+    context: 'installed',
+    sites: [{ id: 's1' }],
+    nodes: [],
+    racks: [{ id: 'r1' }],
+    equipment: [],
+    endpoints: [],
+    networks: [],
+  } as unknown as Snapshot
+
+  it('writes the rack beside the equipment, and reads it back', () => {
+    const a: Address = {
+      view: 'physical',
+      place: { level: 'equipment', id: 'e1' },
+      rack: 'r1',
+    }
+    expect(toSearch(a)).toBe('?view=physical&eq=e1&rack=r1')
+    expect(fromSearch(toSearch(a))).toEqual(a)
+    expect(isStep(a, { ...a, rack: 'r2' })).toBe(false)
+  })
+
+  it('placeAddress adds the equipment’s rack', () => {
+    expect(
+      placeAddress({ level: 'equipment', equipmentId: 'e1' }, (id) =>
+        id === 'e1' ? 'r1' : undefined,
+      ),
+    ).toEqual({ place: { level: 'equipment', id: 'e1' }, rack: 'r1' })
+  })
+
+  it('opens the rack when the equipment is gone and the rack exists', () => {
+    const r = resolveAddress(
+      fromSearch('?view=physical&eq=gone&rack=r1&side=rear&jack=x'),
+      snapshot,
+    )
+    expect(r.address).toEqual({
+      view: 'physical',
+      place: { level: 'rack', id: 'r1' },
+    })
+    expect(r.missing).toEqual([
+      [{ name: 'gone' }, { text: ' is not in Installed.' }],
+    ])
+  })
+
+  it('opens Sites when the rack is gone too', () => {
+    const r = resolveAddress(
+      fromSearch('?view=physical&eq=gone&rack=zz'),
+      snapshot,
+    )
+    expect(r.address).toEqual({ view: 'physical' })
+  })
+})
+
+describe('AD-09 a link to a plan that is not an open draft', () => {
+  const drafts = new Set(['d1'])
+  it('waits for the drafts, then asks, then is done', () => {
+    expect(planGate('d1', undefined, undefined, false)).toBe('wait')
+    expect(planGate('d1', undefined, drafts, false)).toBe('ask')
+    expect(planGate('d1', undefined, drafts, true)).toBe('wait')
+    expect(planGate('d1', 'd1', drafts, true)).toBe('ok')
+    expect(planGate(undefined, undefined, drafts, false)).toBe('ok')
+  })
+  it('a plan that is recorded or deleted is gone, whatever was asked before', () => {
+    expect(planGate('old', undefined, drafts, false)).toBe('gone')
+    expect(planGate('old', undefined, drafts, true)).toBe('gone')
+  })
+  it('leaving a plan to Installed is a plain ask', () => {
+    expect(planGate(undefined, 'd1', drafts, false)).toBe('ask')
   })
 })

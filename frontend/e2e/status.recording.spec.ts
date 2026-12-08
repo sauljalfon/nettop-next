@@ -45,3 +45,27 @@ test('FR-24 a stale draft shows its conflicts count in the status line', async (
   await expect(page.getByTestId('stale-card')).toBeVisible()
   await expect(page.getByTestId('status-conflicts')).toContainText('conflict')
 })
+
+test('FR-25 dropping the conflicting change refreshes the conflicts count', async ({
+  page,
+  request,
+}) => {
+  const id = await newPlan(request, unique('STALE'))
+  await addSwitch(request, id, 'rack-core-03', unique('SW'), 11)
+  const other = await newPlan(request, unique('OTHER'))
+  await addSwitch(request, other, 'rack-core-03', unique('SW2'), 11)
+  await record(request, other)
+  await page.goto(`/?plan=${id}`)
+  await expect(page.getByTestId('status-conflicts')).toContainText('1 conflict')
+  await page
+    .getByTestId('stale-card')
+    .getByRole('button', { name: 'Update draft' })
+    .click()
+  await page
+    .getByRole('button', { name: /^Drop:/ })
+    .first()
+    .click()
+  await expect(page.getByTestId('status-conflicts')).toContainText(
+    '0 conflicts',
+  )
+})

@@ -24,21 +24,26 @@ const FOCUSABLE = 'input, button:not([disabled])'
 /**
  * Find anything (D57): one box over every view that opens a result in its own
  * place. A combobox with a listbox of up to eight rows per group; ↑ ↓ move the
- * highlight, Enter opens it, a switch row has Show on map as a button, Esc
- * closes and focus returns to where it was.
+ * highlight, Enter opens it, Esc closes and focus returns to where it was. When the
+ * highlighted row is a switch, Show on map is a button beside the list (the listbox
+ * holds options only), and Alt+Enter does the same from the box.
+ * With no `items` (nothing is shown yet, or the page has no topology) there is nothing to search.
  */
 export default function FindDialog({
   items,
+  loading,
   onOpen,
   onShowOnMap,
 }: {
-  items: Lazy<FindItems>
+  items?: Lazy<FindItems>
+  /** Topology is still loading: say "Getting ready…" rather than "nothing to search". */
+  loading?: boolean
   onOpen: (row: FindRow) => void
   onShowOnMap: (equipmentId: string) => void
 }) {
   const uid = useId()
   const [query, setQuery] = useState('')
-  const [ready, setReady] = useState(items.ready())
+  const [ready, setReady] = useState(items?.ready() ?? false)
   const [active, setActive] = useState(0)
   const box = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
@@ -46,6 +51,10 @@ export default function FindDialog({
   useEffect(() => input.current?.focus(), [])
   // Say "Getting ready…" first, then build the list, and search as soon as it is there.
   useEffect(() => {
+    if (!items) {
+      setReady(false)
+      return
+    }
     if (ready) return
     const id = setTimeout(() => {
       items.get()
@@ -55,7 +64,7 @@ export default function FindDialog({
   }, [items, ready])
 
   const groups = useMemo(
-    () => (ready ? findAll(items.get(), query) : []),
+    () => (items && ready ? findAll(items.get(), query) : []),
     [items, query, ready],
   )
   const flat = useMemo(() => groups.flatMap((g) => g.rows), [groups])
@@ -111,7 +120,8 @@ export default function FindDialog({
       setActive((at - 1 + flat.length) % flat.length)
     } else if (event.key === 'Enter' && current) {
       event.preventDefault()
-      choose(current)
+      if (event.altKey && current.isSwitch) showOnMap(current)
+      else choose(current)
     }
   }
 
@@ -154,7 +164,12 @@ export default function FindDialog({
           />
         </div>
         <div className="find-body">
-          {!ready && (
+          {!items && !loading && (
+            <p className="find-note" role="status">
+              Nothing to search here.
+            </p>
+          )}
+          {(items ? !ready : !!loading) && (
             <p className="find-note" role="status">
               Getting ready…
             </p>
@@ -201,15 +216,6 @@ export default function FindDialog({
                         </span>
                       )}
                     </div>
-                    {row.isSwitch && (
-                      <button
-                        type="button"
-                        className="btn quiet find-map"
-                        onClick={() => showOnMap(row)}
-                      >
-                        Show on map
-                      </button>
-                    )}
                   </div>
                 ))}
                 {g.more > 0 && (
@@ -221,6 +227,18 @@ export default function FindDialog({
             ))}
           </div>
         </div>
+        {current?.isSwitch && (
+          <div className="find-actions">
+            <button
+              type="button"
+              className="btn quiet find-map"
+              onClick={() => showOnMap(current)}
+            >
+              Show on map
+            </button>
+            <span className="find-hint">Alt+Enter</span>
+          </div>
+        )}
       </div>
     </div>,
     document.body,

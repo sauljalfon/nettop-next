@@ -97,6 +97,17 @@
   font: var(--type-small);
   color: var(--text-muted);
 }
+.find-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-2) var(--s-4);
+  border-top: 1px solid var(--border);
+}
+.find-hint {
+  font: var(--type-small);
+  color: var(--text-muted);
+}
 .find-map {
   flex: none;
 }

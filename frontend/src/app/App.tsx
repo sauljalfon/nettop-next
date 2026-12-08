@@ -40,7 +40,11 @@ import { startThemeSync } from '../shared/themeMode'
 import SettingsPanel from '../features/settings/SettingsPanel'
 import Rail from '../features/frame/Rail'
 import FindHost from '../features/find/FindHost'
-import { buildFindIndex, type FindRow } from '../features/find/findIndex'
+import {
+  buildFindIndex,
+  type FindItems,
+  type FindRow,
+} from '../features/find/findIndex'
 import { findKeyLabel, findSession } from '../features/find/findSession'
 import {
   DETAILS_EMPTY,
@@ -139,6 +143,7 @@ export default function App() {
   )
   const dock = useDock()
   const refreshing = useRefreshMark()
+  const [findHandlers, setFindHandlers] = useState<FindHandlers | null>(null)
   const [view, setView] = useState<MapView>(() => {
     const first = fromSearch(location.search).view
     return first === 'map' ? 'conceptual' : first
@@ -195,6 +200,10 @@ export default function App() {
   })
   // Recorded plans are history: only drafts can be opened in Plan view.
   const drafts = useMemo(() => draftsOf(plans.data ?? []), [plans.data])
+  const draftIds = useMemo(
+    () => (plans.data ? new Set(drafts.map((p) => p.id)) : undefined),
+    [plans.data, drafts],
+  )
   const selectedPlan =
     drafts.find((p) => p.id === planID) ?? (!planID ? drafts[0] : undefined)
   // A draft on an older Installed cannot be drawn: it shows a card instead.
@@ -388,6 +397,11 @@ export default function App() {
   )
   const addressView = isPage(view) ? pageBack : view
   const shownPlan = context === 'planned' ? selectedPlan?.id : undefined
+  const rackOf = useCallback(
+    (equipmentId: string) =>
+      topology.data?.equipment.find((e) => e.id === equipmentId)?.rackId,
+    [topology.data],
+  )
   const address = useMemo<Address>(
     () => ({
       view: addressView === 'conceptual' ? 'map' : addressView,
@@ -396,7 +410,7 @@ export default function App() {
         ? { net: addressView === 'conceptual' ? mapNetworkId : networkId }
         : {}),
       ...(treeSelection?.kind === 'equipment' ? { sel: treeSelection.id } : {}),
-      ...placeAddress(physicalAt),
+      ...placeAddress(physicalAt, rackOf),
       ...(addressView === 'inventory' ? { list: inventory.list } : {}),
     }),
     [
@@ -406,15 +420,15 @@ export default function App() {
       networkId,
       treeSelection,
       physicalAt,
+      rackOf,
       inventory.list,
     ],
   )
   useAddress({
     address,
-    currentPlan:
-      context === 'planned'
-        ? (selectedPlan?.id ?? planID) || undefined
-        : undefined,
+    // From the drafts only: a plan that is gone is never "current", so a link to it is answered.
+    currentPlan: context === 'planned' ? selectedPlan?.id : undefined,
+    drafts: draftIds,
     snapshot:
       topology.data ??
       (context === 'planned' &&
@@ -426,18 +440,23 @@ export default function App() {
     applyPlan: (plan) => {
       addSession.clear()
       if (plan) openPlan(plan)
-      else setMode('installed')
+      else {
+        // A plan id that is no draft (a link to a recorded plan) is forgotten.
+        if (planID && draftIds && !draftIds.has(planID)) setPlanID('')
+        setMode('installed')
+      }
     },
-    apply: (a, snap) => {
+    apply: (a, snap, initial) => {
       setView(a.view === 'map' ? 'conceptual' : a.view)
       setNetworkChoice(a.net)
       if (a.view === 'map' && a.net) mapSession.showNetwork(a.net)
       if (a.sel) mapSession.select({ kind: 'equipment', id: a.sel })
       else if (mapSession.selection()?.kind === 'equipment') mapSession.clear()
       const at = addressLocation(a)
-      physicalSession.restore(
-        snap ? resolveLocation(indexSnapshot(snap), at) : at,
-      )
+      const place = snap ? resolveLocation(indexSnapshot(snap), at) : at
+      // The first load sets the place; a Back or Forward is a step of the app's history too.
+      if (initial) physicalSession.replace(place)
+      else physicalSession.restore(place)
       if (a.list) inventorySession.setList(a.list)
     },
   })
@@ -523,7 +542,7 @@ export default function App() {
           changes={changeCount(selectedPlan)}
           onChoose={(tab, button, wasOpen) => {
             if (tab === 'add' && context !== 'planned') {
-              notify([{ text: 'Open a plan to add equipment' }])
+              statusLog.push([{ text: 'Open a plan to add equipment' }], 'bad')
               return
             }
             // On the Trace page a button leaves the page for that panel.
@@ -568,6 +587,7 @@ export default function App() {
             topology.data && (
               <Workspace
                 onFixed={fixed}
+                onFindHandlers={setFindHandlers}
                 key={`${context}:${selectedID ?? 'installed'}`}
                 snapshot={topology.data}
                 installed={installed.data}
@@ -623,6 +643,12 @@ export default function App() {
             />
           </DockBody>
         )}
+        <FindHost
+          items={findHandlers?.items}
+          loading={!installed.data || !plans.data}
+          onOpen={findHandlers?.open}
+          onShowOnMap={findHandlers?.showOnMap}
+        />
         <StatusLine
           plan={context === 'planned' ? selectedPlan : undefined}
           changes={changeCount(selectedPlan)}
@@ -636,7 +662,16 @@ export default function App() {
   )
 }
 
+/** What Find needs from the mounted Workspace: its list and the open actions (App owns the dialog). */
+interface FindHandlers {
+  items: Lazy<FindItems>
+  open: (row: FindRow) => void
+  showOnMap: (equipmentId: string) => void
+}
+
 interface WorkspaceProps {
+  /** Tells App what Find can search and open now; null when the Workspace goes away. */
+  onFindHandlers: (handlers: FindHandlers | null) => void
   snapshot: Snapshot
   installed: Snapshot
   plan?: Plan
@@ -671,6 +706,7 @@ interface WorkspaceProps {
 const noop = () => {}
 
 function Workspace({
+  onFindHandlers,
   snapshot,
   installed,
   plan,
@@ -1010,12 +1046,16 @@ function Workspace({
         return
       }
       if (!row.equipmentId) return
-      // A cable opens at its first end with its card.
-      if (row.kind === 'cable') physicalSession.requestCable(row.id)
       showInPhysical(row.equipmentId, row.endpointId)
+      // A cable opens at its first end with its card (asked after the move, which drops older requests).
+      if (row.kind === 'cable') physicalSession.requestCable(row.id)
     },
     [showPlace, showInPhysical],
   )
+  useEffect(() => {
+    onFindHandlers({ items: findItems, open: openFound, showOnMap })
+    return () => onFindHandlers(null)
+  }, [onFindHandlers, findItems, openFound, showOnMap])
   // A passive chip in the drawer, or Full page on a jack's path: Find AGG / BB from that
   // jack (the Trace page opens and says "Tracing…" until the server answers).
   const showJackRoute = traceFromPort
@@ -1138,11 +1178,6 @@ function Workspace({
   return (
     <CableActions.Provider value={cableActions}>
       <div className={`workspace-canvas${onPage ? ' page-open' : ''}`}>
-        <FindHost
-          items={findItems}
-          onOpen={openFound}
-          onShowOnMap={showOnMap}
-        />
         <PatchingHost
           snapshot={snapshot}
           index={index}

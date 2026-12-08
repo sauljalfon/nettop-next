@@ -6,18 +6,22 @@ import type { FindItems, FindRow } from './findIndex'
 import { findSession, useFindOpen } from './findSession'
 
 /**
- * Mounted once in the Workspace: the keys that open Find (Ctrl K or ⌘K from
+ * Mounted once in App, outside the Workspace, so Find opens at once even on a
+ * stale draft's card or while loading: the keys that open it (Ctrl K or ⌘K from
  * anywhere, a field included; "/" only when focus is not in a field) and the
- * dialog itself.
+ * dialog itself. The Workspace supplies the items and the open actions when it
+ * is mounted; without them the dialog has nothing to search.
  */
 export default function FindHost({
   items,
+  loading,
   onOpen,
   onShowOnMap,
 }: {
-  items: Lazy<FindItems>
-  onOpen: (row: FindRow) => void
-  onShowOnMap: (equipmentId: string) => void
+  items?: Lazy<FindItems>
+  loading?: boolean
+  onOpen?: (row: FindRow) => void
+  onShowOnMap?: (equipmentId: string) => void
 }) {
   const open = useFindOpen()
   useEffect(() => {
@@ -42,9 +46,14 @@ export default function FindHost({
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
-  // A Workspace that goes away (Installed/Plan) takes an open dialog with it.
+  // The app going away closes an open dialog.
   useEffect(() => () => findSession.done(), [])
   return open ? (
-    <FindDialog items={items} onOpen={onOpen} onShowOnMap={onShowOnMap} />
+    <FindDialog
+      items={items}
+      loading={loading}
+      onOpen={(row) => onOpen?.(row)}
+      onShowOnMap={(id) => onShowOnMap?.(id)}
+    />
   ) : null
 }
