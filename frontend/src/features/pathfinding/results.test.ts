@@ -21,6 +21,7 @@ const sw = (id: string, name: string, role: string, networkId: string) => ({
 })
 
 const snapshot: Snapshot = {
+  equipmentNetworks: [],
   networks: [
     { id: 'a', name: 'Network A', color: '#2f6fdb' },
     { id: 'b', name: 'Network B', color: '#9a4fc7' },

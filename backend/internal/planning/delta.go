@@ -50,6 +50,7 @@ func Diff(installed, proposed topology.Snapshot) (Delta, error) {
 		return d, err
 	}
 	d.RemovedEquipment, d.AddedEquipment, err = byID("equipment", installed.Equipment, proposed.Equipment, func(e topology.Equipment) string { return e.ID }, func(a, b topology.Equipment) bool {
+		a, b = topology.Normalize(a), topology.Normalize(b)
 		if a != b {
 			a.RackID, a.Unit = b.RackID, b.Unit // a placement is the one allowed change
 			return a == b

@@ -72,6 +72,9 @@ func TestRoundTripSurvivesReconnectAndSeedIsNonDestructive(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	for i := range base.Equipment { // rows read back with their device type
+		base.Equipment[i] = topology.Normalize(base.Equipment[i])
+	}
 	sort.Slice(base.Sites, func(i, j int) bool { return base.Sites[i].ID < base.Sites[j].ID })
 	sort.Slice(base.Nodes, func(i, j int) bool { return base.Nodes[i].ID < base.Nodes[j].ID })
 	sort.Slice(base.Racks, func(i, j int) bool { return base.Racks[i].ID < base.Racks[j].ID })
@@ -377,6 +380,9 @@ func TestSavedPlanCarriesNetworkMembershipThroughPersistence(t *testing.T) {
 // preflight error before altering anything when membership is unknown.
 func rewindToBeforeNetworks(t *testing.T, s *Store) {
 	t.Helper()
+	// 013 (equipment_networks) depends on networks: take it back first. It is
+	// recorded as not applied, so the Migrate that follows runs it again after 003.
+	rewindTo013(t, s)
 	_, err := s.pool.Exec(context.Background(), `ALTER TABLE equipment DROP COLUMN network_id; DROP TABLE networks; DELETE FROM schema_migrations WHERE name='003_networks.sql'`)
 	if err != nil {
 		t.Fatal(err)

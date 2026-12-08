@@ -61,6 +61,10 @@ func traceOf(t *testing.T, s topology.Snapshot) string {
 
 func sameDetails(t *testing.T, got, want topology.Snapshot) {
 	t.Helper()
+	want.Equipment = append([]topology.Equipment{}, want.Equipment...)
+	for i := range want.Equipment {
+		want.Equipment[i] = topology.Normalize(want.Equipment[i])
+	}
 	byID := func(s topology.Snapshot) (map[string]topology.Site, map[string]topology.LocationNode, map[string]topology.Rack) {
 		a, b, c := map[string]topology.Site{}, map[string]topology.LocationNode{}, map[string]topology.Rack{}
 		for _, x := range s.Sites {

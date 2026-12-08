@@ -66,6 +66,7 @@ export function campusSnapshot(): Snapshot {
   }
   return {
     context: 'installed',
+    equipmentNetworks: [],
     revision: '1',
     site: 'S',
     room: '',

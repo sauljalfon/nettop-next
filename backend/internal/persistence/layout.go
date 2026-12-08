@@ -182,7 +182,8 @@ func (s *Store) UpdateNetwork(ctx context.Context, id string, name, color *strin
 }
 
 // networkUsage is the one count behind NetworkUsage and DeleteNetwork: the
-// installed equipment on the network, plus the switches each plan that is not
+// installed equipment on the network (a router's or firewall's extra networks
+// count too), plus the switches each plan that is not
 // recorded adds on it (stale drafts included; placements never count).
 func networkUsage(ctx context.Context, tx pgx.Tx, id string) (topology.Network, topology.NetworkUsage, error) {
 	n := topology.Network{}
@@ -194,7 +195,7 @@ func networkUsage(ctx context.Context, tx pgx.Tx, id string) (topology.Network, 
 	if err != nil {
 		return n, usage, err
 	}
-	if err = tx.QueryRow(ctx, `SELECT count(*) FROM equipment WHERE network_id=$1`, id).Scan(&usage.Installed); err != nil {
+	if err = tx.QueryRow(ctx, `SELECT (SELECT count(*) FROM equipment WHERE network_id=$1) + (SELECT count(*) FROM equipment_networks WHERE network_id=$1)`, id).Scan(&usage.Installed); err != nil {
 		return n, usage, err
 	}
 	rows, err := tx.Query(ctx, `SELECT id FROM plans WHERE status <> 'recorded' ORDER BY created_at,id`)

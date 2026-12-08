@@ -24,6 +24,9 @@ export interface Removals {
   nodes?: string[]
   sites?: string[]
 }
+/** Kind switch: switch, router, firewall, server or other; kind panel: panel or lancast. */
+export type DeviceType =
+  'switch' | 'router' | 'firewall' | 'server' | 'other' | 'panel' | 'lancast'
 /** The type of a rack item (kind rack_item). */
 export type RackItemType = 'ups' | 'pdu' | 'shelf' | 'cable-manager' | 'other'
 /**
@@ -46,6 +49,8 @@ export interface EquipmentDetails {
   itemType?: RackItemType
   /** Rack items only: what it is, 1–100 characters; required for 'other', empty otherwise. */
   itemText?: string
+  /** Other devices only: what it is, 1–100 characters. */
+  deviceText?: string
 }
 export interface PortDetails {
   portType?: 'copper' | 'fiber'
@@ -319,6 +324,10 @@ export interface Equipment extends EquipmentDetails {
   rackId: string
   unit: number
   height: number
+  /** Absent on an HDF and a rack item; rows from before 2b read as switch or panel. */
+  deviceType?: DeviceType
+  /** The half of the unit a 1U device takes; absent for the whole width. */
+  half?: 'left' | 'right'
 }
 export interface Subpanel {
   id: string
@@ -410,6 +419,8 @@ export interface Snapshot {
   equipment: Equipment[]
   endpoints: Endpoint[]
   links: Link[]
+  /** The networks of a router or firewall beyond its networkId. */
+  equipmentNetworks: { equipmentId: string; networkId: string }[]
 }
 export type TraceRequest =
   | { mode: 'point_to_point'; start: string; end: string }

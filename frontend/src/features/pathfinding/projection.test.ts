@@ -8,6 +8,7 @@ import {
 import type { Snapshot } from '../../shared/types'
 
 const snapshot: Snapshot = {
+  equipmentNetworks: [],
   networks: [{ id: 'n', name: 'N', color: '#2f6fdb' }],
   subpanels: [],
   sites: [],

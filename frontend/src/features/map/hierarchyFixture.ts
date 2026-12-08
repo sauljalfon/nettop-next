@@ -131,6 +131,7 @@ export function hierarchyFixture() {
     snapshot(): Snapshot {
       return {
         context: 'installed',
+        equipmentNetworks: [],
         revision: '1',
         site: '',
         room: '',

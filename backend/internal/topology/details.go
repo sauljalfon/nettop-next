@@ -47,6 +47,7 @@ type Details struct {
 	RackType     *string `json:"rackType,omitempty"`
 	ItemType     *string `json:"itemType,omitempty"`
 	ItemText     *string `json:"itemText,omitempty"`
+	DeviceText   *string `json:"deviceText,omitempty"`
 }
 
 // Fields lists the given fields, names in a fixed order, values trimmed.
@@ -59,7 +60,7 @@ func (d Details) Fields() []DetailField {
 		{"manufacturer", d.Manufacturer}, {"model", d.Model}, {"serialNumber", d.SerialNumber}, {"ipAddress", d.IPAddress},
 		{"status", d.Status}, {"description", d.Description}, {"portType", d.PortType}, {"connector", d.Connector},
 		{"speed", d.Speed}, {"state", d.State}, {"label", d.Label}, {"notes", d.Notes}, {"location", d.Location}, {"rackType", d.RackType},
-		{"itemType", d.ItemType}, {"itemText", d.ItemText},
+		{"itemType", d.ItemType}, {"itemText", d.ItemText}, {"deviceText", d.DeviceText},
 	} {
 		if f.v != nil {
 			out = append(out, DetailField{f.name, strings.TrimSpace(*f.v)})
@@ -83,7 +84,7 @@ func (d Details) Merge(later Details) Details {
 		PortType: pick(d.PortType, later.PortType), Connector: pick(d.Connector, later.Connector),
 		Speed: pick(d.Speed, later.Speed), State: pick(d.State, later.State), Label: pick(d.Label, later.Label),
 		Notes: pick(d.Notes, later.Notes), Location: pick(d.Location, later.Location), RackType: pick(d.RackType, later.RackType),
-		ItemType: pick(d.ItemType, later.ItemType), ItemText: pick(d.ItemText, later.ItemText),
+		ItemType: pick(d.ItemType, later.ItemType), ItemText: pick(d.ItemText, later.ItemText), DeviceText: pick(d.DeviceText, later.DeviceText),
 	}
 }
 
@@ -116,6 +117,11 @@ func (e *Equipment) SetDetail(f DetailField) bool {
 			return false
 		}
 		e.ItemText = f.Value
+	case "deviceText":
+		if e.Kind != "switch" {
+			return false
+		}
+		e.DeviceText = f.Value
 	default:
 		return false
 	}
@@ -209,7 +215,7 @@ func DetailWord(name string) string {
 		return "rack type"
 	case "itemType":
 		return "type"
-	case "itemText":
+	case "itemText", "deviceText":
 		return "what it is"
 	}
 	return name
@@ -262,7 +268,7 @@ func (e Equipment) DetailProblem() string {
 		field{"manufacturer", e.Manufacturer, MaxDetailText, nil}, field{"model", e.Model, MaxDetailText, nil},
 		field{"serialNumber", e.SerialNumber, MaxDetailText, nil}, field{"ipAddress", e.IPAddress, MaxDetailText, nil},
 		field{"status", e.Status, MaxDetailText, equipmentStatuses}, field{"description", e.Description, MaxDetailLong, nil},
-		field{"itemType", e.ItemType, MaxDetailText, RackItemTypes}, field{"itemText", e.ItemText, MaxItemText, nil}); p != "" {
+		field{"itemType", e.ItemType, MaxDetailText, RackItemTypes}, field{"itemText", e.ItemText, MaxItemText, nil}, field{"deviceText", e.DeviceText, MaxDeviceText, nil}); p != "" {
 		return p
 	}
 	if e.IPAddress != "" {

@@ -283,3 +283,31 @@ func TestManyPortGroupsAreValidatedOnce(t *testing.T) {
 		t.Fatalf("%+v", next.Endpoints)
 	}
 }
+
+// AD-01: the "what it is" of an Other device is a detail field of a direct fix, like a rack item's text.
+func TestAD01DeviceTextFixesLikeItemText(t *testing.T) {
+	s := acceptance.Installed()
+	s.Equipment = append(s.Equipment, topology.Equipment{ID: "wlc", Name: "WLC-01", Kind: "switch", Role: "access", NetworkID: "net-a", RackID: "rack-a03", Unit: 7, Height: 1, DeviceType: "other", DeviceText: "Wireless controller"})
+	next, changes := mustApply(t, s, Fix{Kind: Equipment, ID: "wlc", Details: topology.Details{DeviceText: ptr("Access controller")}})
+	want := []Change{{Field: "deviceText", OldValue: "Wireless controller", NewValue: "Access controller"}}
+	if !reflect.DeepEqual(changes, want) {
+		t.Fatalf("changes = %+v, want %+v", changes, want)
+	}
+	if next.Revision != s.Revision {
+		t.Fatal("a fix must not change the revision")
+	}
+	if _, _, err := Apply(s, Fix{Kind: Equipment, ID: "wlc", Details: topology.Details{DeviceText: ptr("")}}); !errors.Is(err, topology.ErrInvalidInput) || !strings.Contains(err.Error(), "say what it is") {
+		t.Fatalf("clearing the text of an Other device must be refused: %v", err)
+	}
+	if _, _, err := Apply(s, Fix{Kind: Equipment, ID: "wlc", Details: topology.Details{DeviceText: ptr(strings.Repeat("x", 101))}}); !errors.Is(err, topology.ErrInvalidInput) {
+		t.Fatalf("a long text must be refused: %v", err)
+	}
+	_, _, err := Apply(s, Fix{Kind: Equipment, ID: "agg-03", Details: topology.Details{DeviceText: ptr("x")}})
+	if !errors.Is(err, topology.ErrInvalidInput) || !strings.Contains(err.Error(), "what it is is only for an Other device") {
+		t.Fatalf("a text on a switch must be refused: %v", err)
+	}
+	_, _, err = Apply(s, Fix{Kind: Equipment, ID: "panel-a", Details: topology.Details{DeviceText: ptr("x")}})
+	if !errors.Is(err, topology.ErrInvalidInput) || !strings.Contains(err.Error(), "does not apply here") {
+		t.Fatalf("a text on a panel must be refused: %v", err)
+	}
+}

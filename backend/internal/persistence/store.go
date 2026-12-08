@@ -120,17 +120,33 @@ func loadInstalled(ctx context.Context, tx pgx.Tx) (topology.Snapshot, error) {
 	if err = rows.Err(); err != nil {
 		return s, err
 	}
-	rows, err = tx.Query(ctx, `SELECT id,name,kind,role,COALESCE(network_id,''),rack_id,unit,height,COALESCE(manufacturer,''),COALESCE(model,''),COALESCE(serial_number,''),COALESCE(ip_address,''),COALESCE(status,''),COALESCE(description,''),COALESCE(item_type,''),COALESCE(item_text,'') FROM equipment ORDER BY id`)
+	rows, err = tx.Query(ctx, `SELECT id,name,kind,role,COALESCE(network_id,''),rack_id,unit,height,COALESCE(manufacturer,''),COALESCE(model,''),COALESCE(serial_number,''),COALESCE(ip_address,''),COALESCE(status,''),COALESCE(description,''),COALESCE(item_type,''),COALESCE(item_text,''),COALESCE(device_type,''),COALESCE(device_text,''),COALESCE(half,'') FROM equipment ORDER BY id`)
 	if err != nil {
 		return s, err
 	}
 	for rows.Next() {
 		var e topology.Equipment
-		if err = rows.Scan(&e.ID, &e.Name, &e.Kind, &e.Role, &e.NetworkID, &e.RackID, &e.Unit, &e.Height, &e.Manufacturer, &e.Model, &e.SerialNumber, &e.IPAddress, &e.Status, &e.Description, &e.ItemType, &e.ItemText); err != nil {
+		if err = rows.Scan(&e.ID, &e.Name, &e.Kind, &e.Role, &e.NetworkID, &e.RackID, &e.Unit, &e.Height, &e.Manufacturer, &e.Model, &e.SerialNumber, &e.IPAddress, &e.Status, &e.Description, &e.ItemType, &e.ItemText, &e.DeviceType, &e.DeviceText, &e.Half); err != nil {
 			rows.Close()
 			return s, err
 		}
-		s.Equipment = append(s.Equipment, e)
+		s.Equipment = append(s.Equipment, topology.Normalize(e))
+	}
+	rows.Close()
+	if err = rows.Err(); err != nil {
+		return s, err
+	}
+	rows, err = tx.Query(ctx, `SELECT equipment_id,network_id FROM equipment_networks ORDER BY equipment_id,network_id`)
+	if err != nil {
+		return s, err
+	}
+	for rows.Next() {
+		var x topology.EquipmentNetwork
+		if err = rows.Scan(&x.EquipmentID, &x.NetworkID); err != nil {
+			rows.Close()
+			return s, err
+		}
+		s.EquipmentNetworks = append(s.EquipmentNetworks, x)
 	}
 	rows.Close()
 	if err = rows.Err(); err != nil {
@@ -256,6 +272,11 @@ func (s *Store) Seed(ctx context.Context, base topology.Snapshot, plans ...plann
 	}
 	if err = b.flush(ctx); err != nil {
 		return err
+	}
+	for _, x := range base.EquipmentNetworks { // not batched: the rows read the equipment just written
+		if err = insertEquipmentNetworks(ctx, tx, x); err != nil {
+			return err
+		}
 	}
 	for _, plan := range plans {
 		if plan.Name == "" {
@@ -414,13 +435,23 @@ func insertRack(ctx context.Context, tx execer, r topology.Rack) error {
 
 // insertEquipment writes the equipment row and its rack occupancy.
 func insertEquipment(ctx context.Context, tx execer, e topology.Equipment) error {
-	if _, err := tx.Exec(ctx, `INSERT INTO equipment(id,name,kind,role,rack_id,unit,height,network_id,manufacturer,model,serial_number,ip_address,status,description,item_type,item_text) VALUES ($1,$2,$3,$4,$5,$6,$7,NULLIF($8,''),NULLIF($9,''),NULLIF($10,''),NULLIF($11,''),NULLIF($12,''),NULLIF($13,''),NULLIF($14,''),NULLIF($15,''),NULLIF($16,''))`, e.ID, e.Name, e.Kind, e.Role, e.RackID, e.Unit, e.Height, e.NetworkID, e.Manufacturer, e.Model, e.SerialNumber, e.IPAddress, e.Status, e.Description, e.ItemType, e.ItemText); err != nil {
+	e = topology.Normalize(e)
+	if _, err := tx.Exec(ctx, `INSERT INTO equipment(id,name,kind,role,rack_id,unit,height,network_id,manufacturer,model,serial_number,ip_address,status,description,item_type,item_text,device_type,device_text,half) VALUES ($1,$2,$3,$4,$5,$6,$7,NULLIF($8,''),NULLIF($9,''),NULLIF($10,''),NULLIF($11,''),NULLIF($12,''),NULLIF($13,''),NULLIF($14,''),NULLIF($15,''),NULLIF($16,''),NULLIF($17,''),NULLIF($18,''),NULLIF($19,''))`, e.ID, e.Name, e.Kind, e.Role, e.RackID, e.Unit, e.Height, e.NetworkID, e.Manufacturer, e.Model, e.SerialNumber, e.IPAddress, e.Status, e.Description, e.ItemType, e.ItemText, e.DeviceType, e.DeviceText, e.Half); err != nil {
 		return err
 	}
 	return insertOccupancy(ctx, tx, e)
 }
 func insertOccupancy(ctx context.Context, tx execer, e topology.Equipment) error {
-	_, err := tx.Exec(ctx, `INSERT INTO rack_occupancy SELECT $1,$2,generate_series($3::integer,$4::integer)`, e.ID, e.RackID, e.Unit, e.Unit+e.Height-1)
+	_, err := tx.Exec(ctx, `INSERT INTO rack_occupancy(equipment_id,rack_id,unit,slot) SELECT $1,$2,u,s FROM generate_series($3::integer,$4::integer) u, unnest($5::text[]) s`, e.ID, e.RackID, e.Unit, e.Unit+e.Height-1, topology.Slots(e))
+	return err
+}
+
+// insertEquipmentNetworks writes the networks of a router or firewall beyond its own.
+func insertEquipmentNetworks(ctx context.Context, tx execer, x topology.EquipmentNetwork) error {
+	tag, err := tx.Exec(ctx, `INSERT INTO equipment_networks(equipment_id,device_type,network_id) SELECT id,device_type,$2 FROM equipment WHERE id=$1`, x.EquipmentID, x.NetworkID)
+	if err == nil && tag.RowsAffected() != 1 {
+		err = fmt.Errorf("networks of equipment %s: no such equipment, so network %s was not written", x.EquipmentID, x.NetworkID)
+	}
 	return err
 }
 func insertSubpanel(ctx context.Context, tx execer, sp topology.Subpanel) error {

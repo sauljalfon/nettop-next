@@ -679,6 +679,7 @@ components:
         rackType: {type: string, enum: [standard, wall-mount, open-frame, ''], description: Rack.}
         itemType: {type: string, enum: [ups, pdu, shelf, cable-manager, other, ''], description: "Rack item only (a rack item must have one). Changing it away from other must send itemText '' in the same request."}
         itemText: {type: string, maxLength: 100, description: "Rack item only: what it is. Required (1–100 characters) when itemType is other, and empty otherwise."}
+        deviceText: {type: string, maxLength: 100, description: "Other device only (equipment of kind switch whose deviceType is other): what it is, 1–100 characters; empty otherwise."}
     DetailUpdate:
       type: object
       required: [id, details]
@@ -1112,7 +1113,7 @@ components:
         role: {type: string, enum: [access, aggregation, backbone, passive, none], description: "none is only for a rack item (kind rack_item), which has no endpoints, subpanels or links."}
         networkId:
           type: string
-          description: Present exactly for switches (one network each); omitted for passive panels and rack items.
+          description: Present exactly for kind switch (its first network, in the networks' order); omitted for passive panels and rack items. A router or firewall may be on more networks, listed in equipmentNetworks of the snapshot.
         rackId: {type: string}
         unit: {type: integer, minimum: 1}
         height: {type: integer, minimum: 1}
@@ -1124,6 +1125,12 @@ components:
         description: {type: string, maxLength: 1000}
         itemType: {type: string, enum: [ups, pdu, shelf, cable-manager, other], description: Rack items only; required on a rack item and absent on every other kind.}
         itemText: {type: string, maxLength: 100, description: "Rack items only: what it is. Present exactly when itemType is other."}
+        deviceType:
+          type: string
+          enum: [switch, router, firewall, server, other, panel, lancast]
+          description: "Kind switch: switch, router, firewall, server or other. Kind panel: panel or lancast. Absent on an hdf and a rack item. A router or firewall has role backbone, a server or other device role access, a Lancast role passive. Rows and plans from before this field read as switch or panel."
+        deviceText: {type: string, minLength: 1, maxLength: 100, description: "Present exactly when deviceType is other: what it is."}
+        half: {type: string, enum: [left, right], description: "The half of the unit a 1U device takes. Absent for the whole width. Never on an HDF or a taller device. A unit holds one full-width device, or at most one left and one right."}
     Endpoint:
       type: object
       required: [id, equipmentId, label]
@@ -1253,7 +1260,7 @@ components:
         column: {type: string, enum: [A, B, C, D]}
     Snapshot:
       type: object
-      required: [context, revision, site, room, networks, subpanels, sites, nodes, racks, equipment, endpoints, links]
+      required: [context, revision, site, room, networks, subpanels, sites, nodes, racks, equipment, endpoints, links, equipmentNetworks]
       properties:
         networks:
           type: array
@@ -1283,6 +1290,15 @@ components:
         links:
           type: array
           items: {$ref: '#/components/schemas/Link'}
+        equipmentNetworks:
+          type: array
+          description: The networks of a router or firewall beyond its networkId (always present, empty when there are none).
+          items:
+            type: object
+            required: [equipmentId, networkId]
+            properties:
+              equipmentId: {type: string}
+              networkId: {type: string}
     Hop:
       type: object
       required: [linkId, from, to, kind]

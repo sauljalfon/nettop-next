@@ -20,6 +20,7 @@ go run ./cmd/api             # :8080 (HTTP_ADDR to change); needs APP_ENV=dev|te
 go test -race ./...
 go vet ./...
 go test ./internal/pathfinding -run TestName   # single test
+../scripts/go-test-remote.sh       # go vet + go test ./... with the database on the test machine (E2E_REMOTE in .env; no -race there); args go to go test, e.g. ./internal/persistence -run TestX -count=1
 ```
 
 Without `TEST_DATABASE_URL`, PostgreSQL tests skip. A green run with skipped DB tests does not verify migrations or round trips. DB tests use unique schemas and drop them afterward.

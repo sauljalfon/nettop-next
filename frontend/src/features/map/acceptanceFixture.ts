@@ -160,6 +160,7 @@ export function acceptanceSnapshot(): Snapshot {
 
   return {
     context: 'installed',
+    equipmentNetworks: [],
     revision: '1',
     site: 'Main Campus',
     room: '',

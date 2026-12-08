@@ -68,7 +68,7 @@ func sameTopology(t *testing.T, got, want topology.Snapshot) {
 func occupancyIsConsistent(t *testing.T, s *Store) {
 	t.Helper()
 	var total, expected, wrong int
-	if err := s.pool.QueryRow(context.Background(), `SELECT (SELECT count(*) FROM rack_occupancy), (SELECT COALESCE(sum(height),0) FROM equipment),
+	if err := s.pool.QueryRow(context.Background(), `SELECT (SELECT count(*) FROM rack_occupancy), (SELECT COALESCE(sum(height*CASE WHEN half IS NULL THEN 2 ELSE 1 END),0) FROM equipment),
 		(SELECT count(*) FROM rack_occupancy o JOIN equipment e ON e.id=o.equipment_id WHERE o.rack_id<>e.rack_id OR o.unit<e.unit OR o.unit>=e.unit+e.height)`).Scan(&total, &expected, &wrong); err != nil {
 		t.Fatal(err)
 	}

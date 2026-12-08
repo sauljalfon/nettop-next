@@ -452,7 +452,7 @@ func steps(plan Plan) []step {
 			if problem := placementProblem(*s, e.RackID, e.Unit, e.Height, leaving, plan.Labels); problem != "" {
 				return invalidf("%s", problem)
 			}
-			s.Equipment = append(s.Equipment, e)
+			s.Equipment = append(s.Equipment, topology.Normalize(e))
 			s.Subpanels = append(s.Subpanels, subpanelsOf[e.ID]...)
 			s.Endpoints = append(s.Endpoints, endpointsOf[e.ID]...)
 			s.Links = append(s.Links, bridgesOf[e.ID]...)

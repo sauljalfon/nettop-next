@@ -19,3 +19,6 @@ infra/compose/backups/
 # Real inventory spreadsheets (owner data): never committed
 *.xlsx
 *.xls
+
+# Claude Code: personal settings and hooks for this machine
+.claude/

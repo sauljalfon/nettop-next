@@ -128,7 +128,7 @@ The repo has no Dockerfiles today.
 
   Every step is safe to re-run. A failure stops the run with the old version still serving and prints the next action.
 - **Transports:** USB (copy to a node, run `deploy`) and `deploy --push` from the laptop over SSH. Same script.
-- **Rollback:** `deploy --rollback` returns the app to the previous release. Rule: every migration must work with both the new and the previous app version. A bad migration is fixed by restoring the pre-migration backup.
+- **Rollback:** `deploy --rollback` returns the app to the previous release. Rule: every migration must work with both the new and the previous app version. A bad migration is fixed by restoring the pre-migration backup. Exception: migration 013 (D58 in [decisions.md](decisions.md)).
 - **Updating the tooling:** changes to `deploy.sh` or the public key arrive only through a baseline playbook run from the owner's computer, never through a bundle.
 - Nodes keep the images of the last 3 releases.
 

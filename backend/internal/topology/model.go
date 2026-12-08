@@ -1,5 +1,7 @@
 package topology
 
+import "encoding/json"
+
 // The detail fields on the types below are flat, optional strings (empty
 // means not set). They are descriptive data, never topology: nothing traverses
 // them, and keeping the structs comparable lets Diff compare with ==. See
@@ -45,6 +47,17 @@ type Equipment struct {
 	// type and, for an Other, what it is.
 	ItemType string `json:"itemType,omitempty"`
 	ItemText string `json:"itemText,omitempty"`
+
+	// DeviceType is the type of an active device (kind switch: switch, router,
+	// firewall, server or other) or of a panel (panel or lancast); an HDF and a
+	// rack item have none. Empty on a stored row or plan from before 2b: see
+	// Normalize. DeviceText says what an Other device is. Half is "left" or
+	// "right" for a device on half a unit (height 1 only), empty for the whole
+	// width. A router's or firewall's networks beyond NetworkID are in
+	// Snapshot.EquipmentNetworks, so Equipment stays comparable.
+	DeviceType string `json:"deviceType,omitempty"`
+	DeviceText string `json:"deviceText,omitempty"`
+	Half       string `json:"half,omitempty"`
 }
 
 type Rack struct {
@@ -111,4 +124,22 @@ type Snapshot struct {
 	Equipment []Equipment    `json:"equipment"`
 	Endpoints []Endpoint     `json:"endpoints"`
 	Links     []Link         `json:"links"`
+
+	// EquipmentNetworks are the networks of a router or firewall beyond its
+	// NetworkID (it has one or more, all equal). Never null in JSON.
+	EquipmentNetworks []EquipmentNetwork `json:"equipmentNetworks"`
+}
+
+type EquipmentNetwork struct {
+	EquipmentID string `json:"equipmentId"`
+	NetworkID   string `json:"networkId"`
+}
+
+// MarshalJSON writes equipmentNetworks as [] when there are none.
+func (s Snapshot) MarshalJSON() ([]byte, error) {
+	type plain Snapshot
+	if s.EquipmentNetworks == nil {
+		s.EquipmentNetworks = []EquipmentNetwork{}
+	}
+	return json.Marshal(plain(s))
 }

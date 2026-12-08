@@ -35,11 +35,12 @@ test('FR-24 a stale draft shows its conflicts count in the status line', async (
   request,
 }) => {
   const id = await newPlan(request, unique('STALE'))
-  await addSwitch(request, id, 'rack-a03', unique('SW'), 6)
+  await addSwitch(request, id, 'rack-a03', unique('SW'), 9)
   // Another draft takes the same unit and is recorded first, so this one is on an
-  // older Installed and its switch no longer fits.
+  // older Installed and its switch no longer fits. (U9: no other recording spec
+  // records there; specs on one lane share its Installed.)
   const other = await newPlan(request, unique('OTHER'))
-  await addSwitch(request, other, 'rack-a03', unique('SW2'), 6)
+  await addSwitch(request, other, 'rack-a03', unique('SW2'), 9)
   await record(request, other)
   await page.goto(`/?plan=${id}`)
   await expect(page.getByTestId('stale-card')).toBeVisible()

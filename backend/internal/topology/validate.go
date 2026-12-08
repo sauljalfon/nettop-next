@@ -62,8 +62,13 @@ func Validate(s Snapshot) error {
 		racks[r.ID] = r
 	}
 	equipment := map[string]Equipment{}
-	occupied := map[string]string{}
+	type slotKey struct {
+		rack, slot string
+		unit       int
+	}
+	occupied := map[slotKey]string{}
 	for _, e := range s.Equipment {
+		e = Normalize(e)
 		if _, ok := equipment[e.ID]; ok || e.ID == "" {
 			return fmt.Errorf("duplicate or empty equipment ID")
 		}
@@ -100,14 +105,22 @@ func Validate(s Snapshot) error {
 		if err := rackItemProblem(e); err != nil {
 			return err
 		}
+		if err := deviceProblem(e); err != nil {
+			return err
+		}
 		for u := e.Unit; u < e.Unit+e.Height; u++ {
-			key := fmt.Sprintf("%s:%d", e.RackID, u)
-			if occupied[key] != "" {
-				return fmt.Errorf("rack collision: %s and %s", occupied[key], e.ID)
+			for _, slot := range slotsOf(e) {
+				key := slotKey{e.RackID, slot, u}
+				if occupied[key] != "" {
+					return fmt.Errorf("rack collision: %s and %s", occupied[key], e.ID)
+				}
+				occupied[key] = e.ID
 			}
-			occupied[key] = e.ID
 		}
 		equipment[e.ID] = e
+	}
+	if err := networksProblem(s, equipment, networks); err != nil {
+		return err
 	}
 	// HDF structure: each subpanel is a stable ID with structured row/column
 	// fields. Labels are display text and are never parsed.

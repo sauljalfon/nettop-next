@@ -22,6 +22,9 @@ func hdfBase() topology.Snapshot {
 }
 
 func sortSnapshot(s *topology.Snapshot) {
+	for i := range s.Equipment { // rows read back with their device type
+		s.Equipment[i] = topology.Normalize(s.Equipment[i])
+	}
 	sort.Slice(s.Networks, func(i, j int) bool { return s.Networks[i].ID < s.Networks[j].ID })
 	sort.Slice(s.Sites, func(i, j int) bool { return s.Sites[i].ID < s.Sites[j].ID })
 	sort.Slice(s.Nodes, func(i, j int) bool { return s.Nodes[i].ID < s.Nodes[j].ID })
@@ -180,7 +183,7 @@ DELETE FROM schema_migrations WHERE name='004_hdf_structure.sql'`)
 const legacyPanel = `INSERT INTO sites VALUES('s','Site'); INSERT INTO location_nodes VALUES('node-server','s','Room');
 INSERT INTO installed_topology VALUES(true,'r1','Site','Room'); INSERT INTO racks VALUES('rk','Rack',12,'node-server');
 INSERT INTO equipment(id,name,kind,role,rack_id,unit,height) VALUES('pn','PN','panel','passive','rk',1,1);
-INSERT INTO rack_occupancy VALUES('pn','rk',1);
+INSERT INTO rack_occupancy VALUES('pn','rk',1,'left'),('pn','rk',1,'right');
 INSERT INTO links VALUES('br','internal');`
 
 func legacyEndpoints(subpanel string) string {
