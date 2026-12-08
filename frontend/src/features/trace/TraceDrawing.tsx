@@ -1,7 +1,7 @@
 import { useMemo, type ReactNode } from 'react'
 import PlacePath from '../../shared/ui/PlacePath'
 import type { SnapshotIndex } from '../map/snapshotIndex'
-import type { HdfNumbering } from '../physical/hdfNumbering'
+import type { NumberingOf } from '../physical/hdfNumbering'
 import type { PathStep } from '../paths/pathLine'
 import { PathStepCell, type PathEnv } from '../paths/PathPlates'
 import { isFrame, nodeFrames } from './model'
@@ -26,14 +26,14 @@ export default function TraceDrawing({
   index,
   lines,
   colors,
-  numbering,
+  numberingOf,
   shared,
   onOpen,
 }: {
   index: SnapshotIndex
   lines: DrawnLine[]
   colors: ReadonlyMap<string, string>
-  numbering: HdfNumbering
+  numberingOf: NumberingOf
   /** Equipment every route passes: outlined in amber (All routes). */
   shared?: ReadonlySet<string>
   /** Opens an equipment on that endpoint. */
@@ -48,7 +48,7 @@ export default function TraceDrawing({
             index={index}
             steps={line.steps}
             colors={colors}
-            numbering={numbering}
+            numberingOf={numberingOf}
             shared={shared}
             onOpen={onOpen}
           />
@@ -64,7 +64,7 @@ export default function TraceDrawing({
               index={index}
               steps={line.steps}
               colors={colors}
-              numbering={numbering}
+              numberingOf={numberingOf}
               shared={shared}
               onOpen={onOpen}
             />
@@ -79,14 +79,14 @@ function Line({
   index,
   steps,
   colors,
-  numbering,
+  numberingOf,
   shared,
   onOpen,
 }: {
   index: SnapshotIndex
   steps: PathStep[]
   colors: ReadonlyMap<string, string>
-  numbering: HdfNumbering
+  numberingOf: NumberingOf
   shared?: ReadonlySet<string>
   onOpen?: (endpointId: string) => void
 }) {
@@ -94,7 +94,7 @@ function Line({
     index,
     steps,
     colors,
-    numbering,
+    numberingOf,
     onOpen,
     shared,
     framed: true,

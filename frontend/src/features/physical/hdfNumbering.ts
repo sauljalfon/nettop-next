@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react'
+import { useMemo, useSyncExternalStore } from 'react'
 
 /** How an HDF jack is numbered: by fiber pair (5) or by its two pigtails (9, 10). */
 export type HdfNumbering = 'pairs' | 'pigtails'
@@ -17,25 +17,48 @@ const read = (): HdfNumbering => {
 }
 
 let current: HdfNumbering = read()
+/** Per-face flips: session-only, never stored. */
+const overrides = new Map<string, HdfNumbering>()
+let version = 0
 const listeners = new Set<() => void>()
+const changed = () => {
+  version++
+  listeners.forEach((l) => l())
+}
 
-export const hdfNumbering = (): HdfNumbering => current
+/** The default for every HDF and panel (Settings). */
+export const defaultNumbering = (): HdfNumbering => current
+
+/** One equipment's numbering: its own flip, else the default. */
+export const numberingFor = (equipmentId: string): HdfNumbering =>
+  overrides.get(equipmentId) ?? current
+
+/** How to number an equipment's jacks: a function of its id. */
+export type NumberingOf = (equipmentId: string) => HdfNumbering
 
 /** Remembered in localStorage; with storage blocked it lasts for the session. */
-export function setHdfNumbering(n: HdfNumbering): void {
+export function setDefaultNumbering(n: HdfNumbering): void {
   current = n
   try {
     localStorage.setItem(HDF_NUMBERING_KEY, n)
   } catch {
     // The choice still holds for this session.
   }
-  listeners.forEach((l) => l())
+  changed()
 }
 
-/** Re-reads the stored choice (tests simulate a fresh start with it). */
+/** One face's own choice, for this visit only; one equal to the default is no override. */
+export function flipFace(equipmentId: string, n: HdfNumbering): void {
+  if (n === current) overrides.delete(equipmentId)
+  else overrides.set(equipmentId, n)
+  changed()
+}
+
+/** Re-reads the stored default and drops every flip (a fresh start). */
 export function reloadHdfNumbering(): void {
   current = read()
-  listeners.forEach((l) => l())
+  overrides.clear()
+  changed()
 }
 
 const subscribe = (l: () => void) => {
@@ -45,5 +68,20 @@ const subscribe = (l: () => void) => {
   }
 }
 
-export const useHdfNumbering = (): HdfNumbering =>
-  useSyncExternalStore(subscribe, hdfNumbering, hdfNumbering)
+const versionNow = () => version
+
+/** Re-renders when any numbering changes; the function it returns changes identity with it. */
+export function useNumberingOf(): NumberingOf {
+  const v = useSyncExternalStore(subscribe, versionNow, versionNow)
+  return useMemo(() => numberingFor, [v])
+}
+
+export const useNumberingFor = (equipmentId: string): HdfNumbering => {
+  useNumberingOf()
+  return numberingFor(equipmentId)
+}
+
+export const useDefaultNumbering = (): HdfNumbering => {
+  useNumberingOf()
+  return current
+}

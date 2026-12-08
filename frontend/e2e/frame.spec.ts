@@ -1097,49 +1097,6 @@ async function expectReadable(page: Page, where: string, selectors: string[]) {
     ).toBeGreaterThanOrEqual(4.5)
 }
 
-test('D52-16 the Light | Dark switch sets the theme and keeps it; the system decides until a choice is made; no flash', async ({
-  page,
-}) => {
-  await page.emulateMedia({ colorScheme: 'light' })
-  await page.goto('/')
-  await expect(canvas(page)).toBeVisible()
-  expect(await theme(page)).toBe('light')
-  const sw = page.getByRole('group', { name: 'Theme', exact: true })
-  await expect(sw).toHaveAttribute(
-    'title',
-    'Follows the system until you choose; the choice is remembered in this browser.',
-  )
-  // After Installed | Plan, before the environment badge.
-  const at = async (l: ReturnType<Page['locator']>) =>
-    (await l.boundingBox())!.x
-  expect(await at(sw)).toBeGreaterThan(
-    await at(page.getByRole('button', { name: 'Installed', exact: true })),
-  )
-  expect(await at(sw)).toBeLessThan(
-    await at(page.getByTestId('environment-badge')),
-  )
-  const light = sw.getByRole('button', { name: 'Light', exact: true })
-  const dark = sw.getByRole('button', { name: 'Dark', exact: true })
-  await expect(light).toHaveAttribute('aria-pressed', 'true')
-  await dark.click()
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-  await expect(dark).toHaveAttribute('aria-pressed', 'true')
-  expect(
-    await page.evaluate(() => getComputedStyle(document.body).colorScheme),
-  ).toBe('dark')
-  await page.reload()
-  await expect(canvas(page)).toBeVisible()
-  expect(await theme(page)).toBe('dark')
-  // A stored choice beats the system.
-  await page.emulateMedia({ colorScheme: 'light' })
-  await page.reload()
-  expect(await theme(page)).toBe('dark')
-  await sw.getByRole('button', { name: 'Light', exact: true }).click()
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
-  await page.reload()
-  expect(await theme(page)).toBe('light')
-})
-
 test('D52-16 with the system dark and no choice, a fresh page opens dark, already set at domcontentloaded', async ({
   browser,
   baseURL,
@@ -1159,10 +1116,8 @@ test('D52-16 with the system dark and no choice, a fresh page opens dark, alread
   await page.emulateMedia({ colorScheme: 'dark' })
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   // After a choice it stops following.
-  await page
-    .getByRole('group', { name: 'Theme', exact: true })
-    .getByRole('button', { name: 'Light', exact: true })
-    .click()
+  await openPanel(page, 'Settings')
+  await page.getByRole('radio', { name: 'Light', exact: true }).click()
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.emulateMedia({ colorScheme: 'light' })
   await page.emulateMedia({ colorScheme: 'dark' })

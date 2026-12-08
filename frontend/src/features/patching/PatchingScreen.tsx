@@ -14,7 +14,7 @@ import type { SnapshotIndex } from '../map/snapshotIndex'
 import { endpointTooltip, faceFor } from '../physical/equipmentModel'
 import { PATCHING_COLUMNS } from '../physical/faces'
 import FaceView, { type JackMark } from '../physical/FaceView'
-import { useHdfNumbering } from '../physical/hdfNumbering'
+import { useNumberingOf } from '../physical/hdfNumbering'
 import NumberingSwitch from '../physical/NumberingSwitch'
 import '../physical/physical.css'
 import { EditError } from '../planning/ConfirmShell'
@@ -98,7 +98,7 @@ export default function PatchingScreen({
     patchingSession.subscribe,
     patchingSession.sides,
   )
-  const numbering = useHdfNumbering()
+  const numberingOf = useNumberingOf()
   const [made, setMade] = useState<Made[]>([])
   const madeIds = useMemo(
     () => new Set(made.flatMap((m) => [m.near, m.far])),
@@ -311,7 +311,7 @@ export default function PatchingScreen({
     return p
       ? [
           { name: index.equipment.get(p.equipmentId)?.name ?? '' },
-          { text: ` · ${jackLabel(index, p, numbering)}` },
+          { text: ` · ${jackLabel(index, p, numberingOf(p.equipmentId))}` },
         ]
       : [{ text: id }]
   }
@@ -435,7 +435,9 @@ export default function PatchingScreen({
           )}
           each cable is saved to the plan at once
         </span>
-        <NumberingSwitch />
+        <NumberingSwitch
+          equipmentIds={[nearEquipmentId, far?.equipmentId ?? '']}
+        />
         <button
           type="button"
           className="patching-close"
@@ -596,7 +598,13 @@ export default function PatchingScreen({
                       <span>
                         {p.n}.{' '}
                         {p.near ? (
-                          <Name text={jackLabel(index, p.near, numbering)} />
+                          <Name
+                            text={jackLabel(
+                              index,
+                              p.near,
+                              numberingOf(p.near.equipmentId),
+                            )}
+                          />
                         ) : (
                           '—'
                         )}{' '}
@@ -610,7 +618,13 @@ export default function PatchingScreen({
                               }
                             />
                             {' · '}
-                            <Name text={jackLabel(index, p.far, numbering)} />
+                            <Name
+                              text={jackLabel(
+                                index,
+                                p.far,
+                                numberingOf(p.far.equipmentId),
+                              )}
+                            />
                           </>
                         ) : (
                           '—'

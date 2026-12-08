@@ -17,7 +17,7 @@ import {
   type Face,
 } from './equipmentModel'
 import EquipmentWork, { faceCellsOf } from './EquipmentWork'
-import { useHdfNumbering } from './hdfNumbering'
+import { useNumberingOf } from './hdfNumbering'
 import type { PhysicalLocation } from './location'
 import { physicalSession } from './physicalSession'
 import type { RouteMarks } from './inventory'
@@ -107,7 +107,7 @@ export default function EquipmentPage({
         : undefined,
     [snapshot.context, installedIds, installedLinkIds],
   )
-  const numbering = useHdfNumbering()
+  const numberingOf = useNumberingOf()
   // The path card's height : the room the face keeps free under itself.
   const slot = useRef<HTMLDivElement>(null)
   const [pathH, setPathH] = useState(0)
@@ -271,7 +271,7 @@ export default function EquipmentPage({
                 endpointId={detail?.endpointId}
                 installed={installed}
                 colors={colors}
-                numbering={numbering}
+                numberingOf={numberingOf}
                 onOpen={onGoToPeer}
                 onClose={closePort}
                 onFullPage={onFullPage}

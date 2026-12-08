@@ -71,13 +71,3 @@
 .dock-body.dock-details {
   padding: 0;
 }
-
-/* Light | Dark in the header (A2 task 3). */
-.theme-switch button {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s-2);
-}
-.studio-header > .theme-switch {
-  margin: 0;
-}

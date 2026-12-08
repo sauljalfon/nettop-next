@@ -143,7 +143,7 @@ test('PB-04 the HDF is one steel chassis: letters above, row numbers at the left
   )
 })
 
-test('PB-07 Pairs | Pigtails changes the numbers and is remembered', async ({
+test('PB-07 Pairs | Pigtails changes the numbers of this face and a reload forgets it', async ({
   page,
 }) => {
   await openEquipment(
@@ -185,7 +185,9 @@ test('PB-07 Pairs | Pigtails changes the numbers and is remembered', async ({
     'Rack SM01',
     'hdf-01',
   )
-  await expect(jack.locator('.jack-line')).toHaveText(['9', '10'])
+  // A flip is this visit's (M5d.3): the default, Pairs, is back.
+  await expect(jack).toHaveText('5')
+  await numbers.getByRole('button', { name: 'Pigtails' }).click()
   await numbers.getByRole('button', { name: 'Pairs' }).click()
   await expect(jack).toHaveText('5')
 
@@ -469,7 +471,7 @@ test('PD-02 (D50) a switch port is port → cable → far end; a side with no ca
   await expectMark(page, 'data-side', 'rear')
 })
 
-test('D48-01 Pairs | Pigtails is on every panel and is the same choice as the HDF', async ({
+test('D48-01 Pairs | Pigtails is on every panel and is that panel’s own flip, not the HDF’s', async ({
   page,
 }) => {
   await openEquipment(page, 'Main Campus', 'Building A', 'Rack A03', 'panel-a')
@@ -503,7 +505,7 @@ test('D48-01 Pairs | Pigtails is on every panel and is the same choice as the HD
   }
   await page.screenshot({ path: 'test-results/d48/panel-a-pigtails.png' })
 
-  // The same choice: the HDF is already on Pigtails, and Pairs there puts the panel back.
+  // The panel's own flip: the HDF keeps the default.
   await openEquipment(
     page,
     'Main Campus',
@@ -511,17 +513,15 @@ test('D48-01 Pairs | Pigtails is on every panel and is the same choice as the HD
     'Rack SM01',
     'hdf-01',
   )
-  await expect(
-    numbers.getByRole('button', { name: 'Pigtails' }),
-  ).toHaveAttribute('aria-pressed', 'true')
-  await expect(
-    endpoint(page, 'hdf-01:sp-3C:5:f').locator('.jack-line'),
-  ).toHaveText(['9', '10'])
-  await numbers.getByRole('button', { name: 'Pairs' }).click()
-  await openEquipment(page, 'Main Campus', 'Building A', 'Rack A03', 'panel-a')
   await expect(numbers.getByRole('button', { name: 'Pairs' })).toHaveAttribute(
     'aria-pressed',
     'true',
   )
+  await expect(endpoint(page, 'hdf-01:sp-3C:5:f')).toHaveText('5')
+  await openEquipment(page, 'Main Campus', 'Building A', 'Rack A03', 'panel-a')
+  await expect(
+    numbers.getByRole('button', { name: 'Pigtails' }),
+  ).toHaveAttribute('aria-pressed', 'true')
+  await numbers.getByRole('button', { name: 'Pairs' }).click()
   await expect(jack).toHaveText('1')
 })

@@ -24,7 +24,7 @@ import {
   pageFace,
 } from './equipmentModel'
 import EquipmentWork from './EquipmentWork'
-import { useHdfNumbering } from './hdfNumbering'
+import { useNumberingOf } from './hdfNumbering'
 import type { RouteMarks } from './inventory'
 import { dockSession } from '../frame/dock'
 import { typing } from '../frame/typing'
@@ -164,7 +164,7 @@ export default function RackLevel({
         : undefined,
     [snapshot.context, installedIds, installedLinkIds],
   )
-  const numbering = useHdfNumbering()
+  const numberingOf = useNumberingOf()
   // The path card's height: the room the rack and the face keep free under themselves.
   const slot = useRef<HTMLDivElement>(null)
   const [pathH, setPathH] = useState(0)
@@ -358,7 +358,7 @@ export default function RackLevel({
               endpointId={detail?.endpointId}
               installed={installed}
               colors={colors}
-              numbering={numbering}
+              numberingOf={numberingOf}
               onOpen={onGoToPeer}
               onClose={clearJack}
               onFullPage={onFullPage}

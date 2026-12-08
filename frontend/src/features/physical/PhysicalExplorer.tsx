@@ -402,7 +402,11 @@ export default function PhysicalExplorer({
                   : undefined
               }
               onSide={setSide}
-              numbering={face?.kind === 'hdf' || face?.kind === 'panel'}
+              numberingIds={
+                face?.kind === 'hdf' || face?.kind === 'panel'
+                  ? [equipment.id]
+                  : undefined
+              }
               onOpenInventory={
                 face ? () => onOpenInInventory(equipment.name) : undefined
               }

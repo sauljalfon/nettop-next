@@ -36,6 +36,8 @@ import type {
 import ConceptualMap from '../features/map/ConceptualMap'
 import Dock, { DockBody, DockProvider } from '../features/frame/DockView'
 import { useDetailsTab } from '../features/frame/useDetailsTab'
+import { startThemeSync } from '../shared/themeMode'
+import SettingsPanel from '../features/settings/SettingsPanel'
 import Rail from '../features/frame/Rail'
 import {
   DETAILS_EMPTY,
@@ -101,7 +103,6 @@ import type { RecordedInfo } from '../features/planning/ReviewStep'
 import StaleCard from '../features/planning/StaleCard'
 import type { GoTarget } from '../features/planning/summary'
 import EnvironmentBadge from '../features/environment/EnvironmentBadge'
-import ThemeSwitch from '../features/frame/ThemeSwitch'
 import type { PlanEdit } from '../features/planning/editing'
 import PatchingHost from '../features/patching/PatchingHost'
 import { resolveLocation } from '../features/physical/location'
@@ -198,6 +199,8 @@ export default function App() {
     enabled:
       context === 'installed' || (!!selectedID && !!installed.data && !stale),
   })
+  // Auto follows the system, and a theme chosen in another tab reaches this one.
+  useEffect(() => startThemeSync(), [])
   useEffect(() => {
     const url = new URL(location.href)
     if (context === 'planned' && selectedID)
@@ -416,7 +419,6 @@ export default function App() {
               {selectedPlan ? <Name text={selectedPlan.name} /> : 'New draft'}
             </button>
           </div>
-          <ThemeSwitch />
           <EnvironmentBadge />
         </header>
         <Rail
@@ -1155,7 +1157,9 @@ function Workspace({
             {dockErrors}
           </DockBody>
         )}
-        <DockBody tab="settings" />
+        <DockBody tab="settings">
+          <SettingsPanel />
+        </DockBody>
         {!onPage &&
           (view === 'conceptual' || view === 'physical') &&
           traceSession.get() && (

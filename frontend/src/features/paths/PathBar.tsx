@@ -4,7 +4,7 @@ import Name from '../../shared/ui/Name'
 import NetworkBadge from '../map/NetworkBadge'
 import { colorOf } from '../map/networkColors'
 import type { SnapshotIndex } from '../map/snapshotIndex'
-import type { HdfNumbering } from '../physical/hdfNumbering'
+import type { NumberingOf } from '../physical/hdfNumbering'
 import { pathLine, type PathPlate } from './pathLine'
 import { PathStepCell, jackName, type PathEnv } from './PathPlates'
 import './pathBar.css'
@@ -29,7 +29,7 @@ export default function PathBar({
   endpointId,
   installed,
   colors,
-  numbering,
+  numberingOf,
   onOpen,
   onClose,
   onFullPage,
@@ -40,7 +40,7 @@ export default function PathBar({
   /** In a plan: what is installed, so proposed plates and cables are dashed. */
   installed?: Installed
   colors: ReadonlyMap<string, string>
-  numbering: HdfNumbering
+  numberingOf: NumberingOf
   /** Opens an equipment's page on that endpoint. */
   onOpen: (endpointId: string) => void
   /** Clears the selection, like Close port. */
@@ -73,8 +73,15 @@ export default function PathBar({
   const here = steps[hereAt] as PathPlate | undefined
   const hereJack = here?.jacks.find((j) => j.selected)
   const title =
-    here && hereJack ? jackName(index, here, hereJack, numbering) : ''
-  const env: PathEnv = { index, steps, colors, numbering, onOpen, reach: true }
+    here && hereJack ? jackName(index, here, hereJack, numberingOf) : ''
+  const env: PathEnv = {
+    index,
+    steps,
+    colors,
+    numberingOf,
+    onOpen,
+    reach: true,
+  }
   const networkId = steps.find(
     (s): s is Extract<typeof s, { kind: 'cable' }> =>
       s.kind === 'cable' && !!s.networkId,

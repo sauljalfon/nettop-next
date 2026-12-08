@@ -15,7 +15,7 @@ import PlacePath from '../../shared/ui/PlacePath'
 import { exportHeader, exportRouteView } from '../map/exportRoute'
 import { colorOf, networkColors } from '../map/networkColors'
 import type { SnapshotIndex } from '../map/snapshotIndex'
-import { useHdfNumbering } from '../physical/hdfNumbering'
+import { useNumberingOf, type NumberingOf } from '../physical/hdfNumbering'
 import { jackName } from '../paths/PathPlates'
 import { endpointLabel, endpointPieces } from '../pathfinding/projection'
 import { truncationNotice } from '../pathfinding/results'
@@ -85,7 +85,7 @@ export default function TracePage(props: Props) {
     traceSession.subscribe,
     traceSession.picture,
   )
-  const numbering = useHdfNumbering()
+  const numberingOf = useNumberingOf()
   const colors = useMemo(
     () => networkColors(snapshot.networks),
     [snapshot.networks],
@@ -475,7 +475,7 @@ export default function TracePage(props: Props) {
         index={index}
         lines={drawn}
         colors={colors}
-        numbering={numbering}
+        numberingOf={numberingOf}
         shared={shared}
         onOpen={(endpointId) => {
           const owner = index.owner.get(endpointId)
@@ -536,7 +536,7 @@ export default function TracePage(props: Props) {
                 <Walk
                   index={index}
                   steps={lines.get(route)?.steps ?? []}
-                  numbering={numbering}
+                  numberingOf={numberingOf}
                   colors={colors}
                   walkRef={null}
                   onOpen={props.onOpen}
@@ -556,7 +556,7 @@ export default function TracePage(props: Props) {
         <Walk
           index={index}
           steps={oneLine?.steps ?? []}
-          numbering={numbering}
+          numberingOf={numberingOf}
           colors={colors}
           walkRef={walkEl}
           onOpen={props.onOpen}
@@ -746,14 +746,14 @@ function Outcomes({
 function Walk({
   index,
   steps,
-  numbering,
+  numberingOf,
   colors,
   walkRef,
   onOpen,
 }: {
   index: SnapshotIndex
   steps: ReturnType<typeof routeLine>['steps']
-  numbering: ReturnType<typeof useHdfNumbering>
+  numberingOf: NumberingOf
   colors: ReadonlyMap<string, string>
   walkRef: React.Ref<HTMLDivElement>
   onOpen: (equipmentId: string, endpointId?: string) => void
@@ -799,7 +799,7 @@ function Walk({
               )
             const jack = row.arrives ?? row.leaves
             const text = (j?: typeof jack) =>
-              j ? jackName(index, row.plate, j, numbering) : '—'
+              j ? jackName(index, row.plate, j, numberingOf) : '—'
             return (
               <tr
                 key={`s${row.n}`}

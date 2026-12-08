@@ -1,0 +1,27 @@
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+  padding: var(--s-5);
+}
+.settings-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--s-2) var(--s-4);
+}
+.settings-label {
+  font-weight: 500;
+  color: var(--text);
+}
+.settings-hint {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: var(--t-sm);
+  color: var(--text-muted);
+}
+.settings-note {
+  margin: 0;
+  font-size: var(--t-sm);
+  color: var(--text-muted);
+}

@@ -22,7 +22,7 @@ export default function EquipmentBar({
   proposed,
   side,
   onSide,
-  numbering,
+  numberingIds,
   onOpenInventory,
   menuItems,
   menuOpenerKey,
@@ -40,7 +40,7 @@ export default function EquipmentBar({
   side?: 'front' | 'rear'
   onSide: (side: 'front' | 'rear') => void
   /** An HDF: Pairs | Pigtails. */
-  numbering: boolean
+  numberingIds?: readonly string[]
   /** Absent for a rack item. */
   onOpenInventory?: () => void
   menuItems: readonly MenuItem[]
@@ -103,7 +103,9 @@ export default function EquipmentBar({
               ))}
             </div>
           )}
-          {numbering && <NumberingSwitch />}
+          {numberingIds && numberingIds.length > 0 && (
+            <NumberingSwitch equipmentIds={numberingIds} />
+          )}
           {onOpenInventory && (
             <button type="button" className="btn" onClick={onOpenInventory}>
               Open in inventory

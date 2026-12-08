@@ -3,24 +3,20 @@ import {
   applyTheme,
   followSystem,
   inLightTheme,
-  initialTheme,
-  readStoredTheme,
-  storeTheme,
+  readThemeChoice,
+  resolveTheme,
+  storeThemeChoice,
+  watchOtherTabs,
 } from './themeMode'
 
-describe('initialTheme', () => {
-  it('a stored choice wins over the system', () => {
-    expect(initialTheme('light', true)).toBe('light')
-    expect(initialTheme('dark', false)).toBe('dark')
+describe('resolveTheme', () => {
+  it('Light and Dark are themselves, whatever the system is', () => {
+    expect(resolveTheme('light', true)).toBe('light')
+    expect(resolveTheme('dark', false)).toBe('dark')
   })
-  it('otherwise the system decides', () => {
-    expect(initialTheme(null, true)).toBe('dark')
-    expect(initialTheme(null, false)).toBe('light')
-  })
-  it('junk stored values are ignored', () => {
-    expect(initialTheme('purple', true)).toBe('dark')
-    expect(initialTheme('', false)).toBe('light')
-    expect(initialTheme('DARK', false)).toBe('light')
+  it('Auto follows the system', () => {
+    expect(resolveTheme('auto', true)).toBe('dark')
+    expect(resolveTheme('auto', false)).toBe('light')
   })
 })
 
@@ -68,12 +64,36 @@ describe('the browser wrappers', () => {
   })
   afterEach(() => vi.unstubAllGlobals())
 
-  it('stores and reads a choice, and ignores junk', () => {
-    expect(readStoredTheme()).toBeNull()
-    storeTheme('dark')
-    expect(readStoredTheme()).toBe('dark')
+  it('stores and reads a choice; nothing or junk stored reads as auto', () => {
+    expect(readThemeChoice()).toBe('auto')
+    storeThemeChoice('dark')
+    expect(readThemeChoice()).toBe('dark')
+    storeThemeChoice('light')
+    expect(readThemeChoice()).toBe('light')
     localStorage.setItem('nettop-theme', 'blue')
-    expect(readStoredTheme()).toBeNull()
+    expect(readThemeChoice()).toBe('auto')
+  })
+
+  it('a storage event from another tab calls onChange with its choice', () => {
+    let fn:
+      ((e: { key: string | null; newValue: string | null }) => void) | null =
+      null
+    vi.stubGlobal('window', {
+      addEventListener: (_: string, f: typeof fn) => {
+        fn = f
+      },
+      removeEventListener: () => {
+        fn = null
+      },
+    })
+    const seen: string[] = []
+    const stop = watchOtherTabs((c) => seen.push(c))
+    fn!({ key: 'nettop-theme', newValue: 'dark' })
+    fn!({ key: 'other', newValue: 'light' })
+    fn!({ key: 'nettop-theme', newValue: 'blue' })
+    expect(seen).toEqual(['dark', 'auto'])
+    stop()
+    expect(fn).toBeNull()
   })
 
   it('does not throw when storage is blocked', () => {
@@ -85,8 +105,8 @@ describe('the browser wrappers', () => {
         throw new Error('blocked')
       },
     })
-    expect(readStoredTheme()).toBeNull()
-    expect(() => storeTheme('light')).not.toThrow()
+    expect(() => storeThemeChoice('light')).not.toThrow()
+    expect(readThemeChoice()).toBe('light') // lasts the visit
   })
 
   it('applyTheme sets the attribute', () => {
@@ -94,7 +114,7 @@ describe('the browser wrappers', () => {
     expect(root.getAttribute('data-theme')).toBe('dark')
   })
 
-  it('followSystem applies a system change while nothing is stored', () => {
+  it('followSystem applies a system change while the choice is auto', () => {
     const stop = followSystem()
     listener!({ matches: true })
     expect(root.getAttribute('data-theme')).toBe('dark')
@@ -104,9 +124,9 @@ describe('the browser wrappers', () => {
     expect(listener).toBeNull()
   })
 
-  it('followSystem does nothing once a choice is stored', () => {
+  it('followSystem does nothing once Light or Dark is chosen', () => {
     followSystem()
-    storeTheme('light')
+    storeThemeChoice('light')
     root.setAttribute('data-theme', 'light')
     listener!({ matches: true })
     expect(root.getAttribute('data-theme')).toBe('light')

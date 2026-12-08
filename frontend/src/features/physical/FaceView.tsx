@@ -1,5 +1,5 @@
 import { FACE_COLUMNS, fiberPair, hdfJackText, layoutPlate } from './faces'
-import { useHdfNumbering } from './hdfNumbering'
+import { useNumberingFor } from './hdfNumbering'
 import NumberingSwitch from './NumberingSwitch'
 import {
   useRef,
@@ -184,7 +184,7 @@ export default function FaceView({
   headless,
   fit,
 }: Props) {
-  const numbering = useHdfNumbering()
+  const numbering = useNumberingFor(equipment.id)
   const networkName = (id?: string) => networks.find((n) => n.id === id)?.name
   const cells = navCells(face, columns)
   const container = useRef<HTMLDivElement>(null)
@@ -427,7 +427,7 @@ export default function FaceView({
               </div>
             )}
             {(face.kind === 'hdf' || face.kind === 'panel') && !printing && (
-              <NumberingSwitch />
+              <NumberingSwitch equipmentIds={[equipment.id]} />
             )}
           </div>
         </header>

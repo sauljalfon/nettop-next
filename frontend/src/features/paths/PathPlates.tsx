@@ -7,7 +7,7 @@ import PlacePath from '../../shared/ui/PlacePath'
 import { colorOf, numberOn } from '../map/networkColors'
 import type { SnapshotIndex } from '../map/snapshotIndex'
 import { hdfJackName, panelJackName } from '../physical/faces'
-import type { HdfNumbering } from '../physical/hdfNumbering'
+import type { NumberingOf } from '../physical/hdfNumbering'
 import type { PathJack, PathPlate, PathStep } from './pathLine'
 import './pathBar.css'
 
@@ -24,12 +24,13 @@ function squareText(index: SnapshotIndex, jack: PathJack): string {
  */
 export function jackName(
   index: SnapshotIndex,
-  plate: Pick<PathPlate, 'equipmentKind'>,
+  plate: Pick<PathPlate, 'equipmentKind' | 'equipmentId'>,
   jack: PathJack,
-  numbering: HdfNumbering,
+  numberingOf: NumberingOf,
 ): string {
   const p = index.lookup.endpoints.get(jack.endpointId)
   if (!p || !jack.side) return jack.label
+  const numbering = numberingOf(plate.equipmentId)
   if (plate.equipmentKind === 'hdf' && p.position !== undefined) {
     const sub = index.lookup.subpanels.get(p.subpanelId ?? '')
     if (sub)
@@ -50,7 +51,7 @@ export interface PathEnv {
   /** The whole line the cell belongs to, in order. */
   steps: PathStep[]
   colors: ReadonlyMap<string, string>
-  numbering: HdfNumbering
+  numberingOf: NumberingOf
   /** Opens an equipment's page on that endpoint; absent: plates are not buttons. */
   onOpen?: (endpointId: string) => void
   /** Equipment ids every route passes (All routes): outlined in amber. */
@@ -122,7 +123,7 @@ function CableButton({ env, linkId }: { env: PathEnv; linkId: string }) {
  * draw every step through this one component (D45, D46).
  */
 export function PathStepCell({ env, i }: { env: PathEnv; i: number }) {
-  const { index, steps, colors, numbering } = env
+  const { index, steps, colors, numberingOf } = env
   const s = steps[i]
   if (s.kind === 'gap')
     return (
@@ -182,8 +183,9 @@ export function PathStepCell({ env, i }: { env: PathEnv; i: number }) {
     const text =
       k === 0 &&
       (p.equipmentKind === 'hdf' ||
-        (p.equipmentKind === 'panel' && numbering === 'pigtails'))
-        ? jackName(index, p, j, numbering)
+        (p.equipmentKind === 'panel' &&
+          numberingOf(p.equipmentId) === 'pigtails'))
+        ? jackName(index, p, j, numberingOf)
         : (j.side ?? j.label)
     return (
       <span key={j.endpointId}>
@@ -262,7 +264,7 @@ export function PathStepCell({ env, i }: { env: PathEnv; i: number }) {
         <button
           type="button"
           {...common}
-          aria-label={`Open ${p.name} at ${jackName(index, p, open, numbering)}`}
+          aria-label={`Open ${p.name} at ${jackName(index, p, open, numberingOf)}`}
           onClick={() => env.onOpen?.(open.endpointId)}
         >
           {content}

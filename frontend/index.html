@@ -7,8 +7,8 @@
     <title>Net-Top · Network Studio</title>
     <script>
       /* The theme is set before anything is drawn: a choice remembered in this
-         browser wins, otherwise the system's. Keep in step with src/shared/themeMode.ts
-         (initialTheme and STORAGE_KEY). */
+         browser wins ('auto', nothing stored or anything else follows the system). Keep in
+         step with src/shared/themeMode.ts (resolveTheme and STORAGE_KEY). */
       ;(function () {
         var t = null
         try {
