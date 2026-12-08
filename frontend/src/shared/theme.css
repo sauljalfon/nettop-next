@@ -71,7 +71,7 @@
   --proposed-on-steel: #8f5600; /* dashed border of a proposed block on steel */
   --proposed-steel-bg: #f5e7cc;
   --plan-band: #f5e7cc; /* the header while a plan is open */
-  --plan-edge: #c17e00; /* its bottom border */
+  --plan-edge: #b07200; /* its bottom border */
   --success: #127a43;
   --success-soft: #e3f2e8;
   --unresolved: #9bacc0; /* a network that cannot be resolved */
@@ -258,6 +258,8 @@
 
   --dock-w: 380px;
   --site-inset: 100px; /* where the site screen's note and cable list start from the left */
+  --status-h: 30px; /* the frame's status line */
+  --edge-w: 2px; /* the plan's header edge and the refresh bar */
   --rail-w: 48px; /* the frame's rail; the narrow dock starts after it */
   --h-control: 32px;
   --h-control-lg: 36px;
@@ -440,11 +442,11 @@ input:focus-visible {
   border-radius: var(--r-sm);
 }
 .seg button.active,
-.seg button[aria-pressed='true'] {
-  font-weight: 500;
-  color: var(--text);
-  background: var(--surface);
-  box-shadow: 0 0 0 1px var(--border);
+.seg button[aria-pressed='true'],
+.seg button[aria-checked='true'] {
+  font-weight: 600;
+  color: var(--on-ink);
+  background: var(--g12);
 }
 
 /* Forms: label above, hint and error below, two columns. */

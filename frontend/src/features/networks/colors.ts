@@ -58,7 +58,7 @@ export const STATE_COLORS: readonly {
   { name: 'route (on a jack)', hex: '#1e8750', theme: 'both' },
   { name: 'link light', hex: '#4bf09a', theme: 'light' },
   { name: 'link light', hex: '#3ddc84', theme: 'dark' },
-  { name: 'plan edge', hex: '#c17e00', theme: 'light' },
+  { name: 'plan edge', hex: '#b07200', theme: 'light' },
   { name: 'plan edge', hex: '#f0b429', theme: 'dark' },
   { name: 'warn', hex: '#b8430c', theme: 'light' },
   { name: 'warn', hex: '#ff8a3d', theme: 'dark' },

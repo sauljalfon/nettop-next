@@ -18,31 +18,60 @@ button:hover:not(:disabled) {
   position: relative;
   display: grid;
   grid-template-columns: var(--rail-w) auto minmax(0, 1fr);
-  grid-template-rows: 44px auto minmax(0, 1fr);
+  grid-template-rows: 44px auto minmax(0, 1fr) var(--status-h);
   background: var(--surface);
-}
-.studio > .workspace-canvas,
-.studio > .workspace-message,
-.studio > .stale-card {
-  grid-column: 3;
-  grid-row: 3;
 }
 .studio > .dock {
   grid-column: 2;
   grid-row: 3;
 }
-/* Could not refresh: a quiet line under the header; the page below keeps its data. */
-.studio > .refresh-note {
+.studio > .page-area {
+  grid-column: 3;
+  grid-row: 3;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+.page-area > * {
+  grid-area: 1 / 1;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+/* A refetch that takes more than 400 ms: a thin bar under the header; it takes no room. */
+.studio > .refresh-bar {
   grid-column: 1 / -1;
   grid-row: 2;
-  display: flex;
-  align-items: center;
-  gap: var(--s-3);
-  padding: var(--s-2) var(--s-4);
-  background: var(--surface-sunk);
-  border-bottom: 1px solid var(--border);
-  font-size: var(--t-sm);
-  color: var(--warn-text);
+  align-self: start;
+  height: var(--edge-w);
+  margin-bottom: calc(-1 * var(--edge-w));
+  z-index: 70;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--route), transparent);
+  background-size: 40% 100%;
+  background-repeat: no-repeat;
+  animation: refresh-sweep 1.2s linear infinite;
+}
+@keyframes refresh-sweep {
+  from {
+    background-position: -40% 0;
+  }
+  to {
+    background-position: 140% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio > .refresh-bar {
+    animation: none;
+    background: var(--route);
+  }
 }
 .studio-header {
   grid-column: 1 / -1;
@@ -59,7 +88,16 @@ button:hover:not(:disabled) {
 }
 .studio.in-plan .studio-header {
   background: var(--plan-band);
-  border-bottom-color: var(--plan-edge);
+  border-bottom: var(--edge-w) solid var(--plan-edge);
+}
+/* The plan is amber and the segment chosen is ink (demo): never the same colour for two meanings. */
+.context-switch button.plan {
+  color: var(--proposed);
+}
+.context-switch button.plan.active {
+  background: var(--plan-band);
+  color: var(--proposed);
+  box-shadow: 0 0 0 1px var(--plan-edge);
 }
 .brand {
   display: flex;
@@ -123,10 +161,9 @@ button:hover:not(:disabled) {
 }
 .context-switch .active,
 .view-switch .active {
-  background: var(--surface);
-  color: var(--text);
-  font-weight: 500;
-  box-shadow: 0 0 0 1px var(--border);
+  background: var(--g12);
+  color: var(--on-ink);
+  font-weight: 600;
 }
 .tool-rail button {
   position: relative;

@@ -1,0 +1,141 @@
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { checkPlan, getHealth } from '../../shared/api'
+import Pieces from '../../shared/ui/Pieces'
+import Name from '../../shared/ui/Name'
+import { statusLog } from './statusLog'
+import { environmentLabel } from '../environment/environmentLabel'
+import './statusline.css'
+
+/**
+ * The frame's foot (D57): the last saved message (a click lists the last ten with their
+ * times), the open plan with its change count, a stale draft's conflicts, the Installed
+ * revision and the server. "Could not refresh" takes the message's place while it lasts.
+ */
+export default function StatusLine({
+  plan,
+  changes,
+  stale,
+  revision,
+  refreshError,
+  onRetry,
+}: {
+  plan?: { id: string; name: string }
+  changes: number
+  /** The open draft is on an older Installed. */
+  stale: boolean
+  revision?: string
+  refreshError: boolean
+  onRetry: () => void
+}) {
+  const entries = useSyncExternalStore(statusLog.subscribe, statusLog.entries)
+  const [listed, setListed] = useState(false)
+  const button = useRef<HTMLButtonElement>(null)
+  const root = useRef<HTMLElement>(null)
+  const last = entries[0]
+  const health = useQuery({
+    queryKey: ['health'],
+    queryFn: ({ signal }) => getHealth(signal),
+    staleTime: Infinity,
+    retry: false,
+  })
+  const check = useQuery({
+    queryKey: ['plan-check', plan?.id],
+    queryFn: () => checkPlan(plan!.id),
+    enabled: !!plan && stale,
+  })
+  const conflicts =
+    plan && stale && check.data ? check.data.conflicts.length : undefined
+  useEffect(() => {
+    if (!listed) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      e.stopPropagation()
+      setListed(false)
+      button.current?.focus()
+    }
+    const onDown = (e: MouseEvent) => {
+      if (!root.current?.contains(e.target as Node)) setListed(false)
+    }
+    window.addEventListener('keydown', onKey, true)
+    window.addEventListener('mousedown', onDown)
+    return () => {
+      window.removeEventListener('keydown', onKey, true)
+      window.removeEventListener('mousedown', onDown)
+    }
+  }, [listed])
+  const server =
+    environmentLabel(health.data?.environment)?.text ??
+    (health.data ? 'Production' : undefined)
+  return (
+    <footer className="status-line" ref={root}>
+      <div className="status-message" role="status">
+        {refreshError ? (
+          <span className="status-bad">
+            Could not refresh.{' '}
+            <button type="button" className="text-button" onClick={onRetry}>
+              Retry
+            </button>
+          </span>
+        ) : last ? (
+          <button
+            ref={button}
+            type="button"
+            className={`status-last ${last.tone === 'bad' ? 'status-bad' : 'status-ok'}`}
+            aria-expanded={listed}
+            aria-haspopup="true"
+            onClick={() => setListed((v) => !v)}
+          >
+            <Pieces pieces={last.pieces} />
+          </button>
+        ) : null}
+      </div>
+      {listed && entries.length > 0 && (
+        <div className="status-list" role="region" aria-label="Recent messages">
+          <ul>
+            {entries.map((e) => (
+              <li key={e.at + ':' + entries.indexOf(e)}>
+                <time className="status-time">
+                  {new Date(e.at).toLocaleTimeString()}
+                </time>
+                <span className={e.tone === 'bad' ? 'status-bad' : undefined}>
+                  <Pieces pieces={e.pieces} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {plan && (
+        <>
+          <span className="status-item">
+            <span className="status-k">Plan</span> <Name text={plan.name} />
+          </span>
+          <span className="status-item">
+            <span className="status-k">Changes</span> {changes}
+          </span>
+        </>
+      )}
+      {conflicts !== undefined && (
+        <span
+          className={`status-item${conflicts > 0 ? ' status-bad' : ''}`}
+          data-testid="status-conflicts"
+        >
+          {conflicts} {conflicts === 1 ? 'conflict' : 'conflicts'}
+        </span>
+      )}
+      <span className="status-fill" />
+      {revision && (
+        <span className="status-item">
+          <span className="status-k">Installed revision</span>{' '}
+          <span className="status-mono">{revision}</span>
+        </span>
+      )}
+      {server && (
+        <span className="status-item">
+          <span className="status-k">Server</span> {server}
+        </span>
+      )}
+    </footer>
+  )
+}

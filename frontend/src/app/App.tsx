@@ -108,6 +108,10 @@ import PatchingHost from '../features/patching/PatchingHost'
 import { resolveLocation } from '../features/physical/location'
 import { searchEquipment } from '../features/map/search'
 import './styles.css'
+import StatusLine from '../features/frame/StatusLine'
+import TabTitle from '../features/frame/TabTitle'
+import { statusLog } from '../features/frame/statusLog'
+import { useRefreshMark } from '../features/frame/useRefreshMark'
 import Pieces from '../shared/ui/Pieces'
 import type { TextPiece } from '../shared/textPieces'
 import Name from '../shared/ui/Name'
@@ -124,10 +128,7 @@ export default function App() {
     () => new URLSearchParams(location.search).get('plan') ?? '',
   )
   const dock = useDock()
-  const [status, setStatus] = useState<readonly TextPiece[]>([])
-  const statusTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
-    undefined,
-  )
+  const refreshing = useRefreshMark()
   const [view, setView] = useState<MapView>('conceptual')
   // The view a full page (Trace, Switch models) was opened from: ← Back returns to it, still mounted.
   const [pageBack, setPageBack] =
@@ -208,17 +209,11 @@ export default function App() {
     else url.searchParams.delete('plan')
     history.replaceState(null, '', url)
   }, [context, selectedID])
-  useEffect(
-    () => () => {
-      if (statusTimer.current) clearTimeout(statusTimer.current)
-    },
+  // A saved message goes to the status line (D57); it stays until the next one.
+  const notify = useCallback(
+    (message: readonly TextPiece[]) => statusLog.push(message, 'ok'),
     [],
   )
-  const notify = useCallback((message: readonly TextPiece[]) => {
-    setStatus(message)
-    if (statusTimer.current) clearTimeout(statusTimer.current)
-    statusTimer.current = setTimeout(() => setStatus([]), 5000)
-  }, [])
   const refresh = useCallback(async () => {
     await Promise.all([
       client.invalidateQueries({ queryKey: ['plans'] }),
@@ -264,7 +259,6 @@ export default function App() {
     setContext(next)
     dockSession.setPlanned(next === 'planned')
     if (next === 'planned') dockSession.open('changes')
-    setStatus([])
   }
   // Installed's drawer: open a draft in Plan view, or start a new one.
   const openPlan = (id: string) => {
@@ -410,7 +404,7 @@ export default function App() {
               Installed
             </button>
             <button
-              className={context === 'planned' ? 'active' : ''}
+              className={context === 'planned' ? 'plan active' : 'plan'}
               aria-pressed={context === 'planned'}
               onClick={() => setMode('planned')}
             >
@@ -421,6 +415,28 @@ export default function App() {
           </div>
           <EnvironmentBadge />
         </header>
+        {refreshing && (
+          <div
+            className="refresh-bar"
+            data-testid="refresh-bar"
+            aria-hidden="true"
+          />
+        )}
+        <TabTitle
+          snapshot={topology.data}
+          view={
+            view === 'trace'
+              ? 'Trace'
+              : view === 'models'
+                ? 'Switch models'
+                : view === 'physical'
+                  ? 'Physical'
+                  : view === 'inventory'
+                    ? 'Inventory'
+                    : 'Map'
+          }
+          planName={context === 'planned' ? selectedPlan?.name : undefined}
+        />
         <Rail
           open={!isPage(view) && dock.open ? dock.tab : undefined}
           planned={context === 'planned'}
@@ -437,72 +453,64 @@ export default function App() {
             dockSession.rail(tab)
           }}
         />
-        {error && ready && (
-          // role="status": a polite note, not an interruption; the page stays usable and its focus is not taken.
-          <div className="refresh-note" role="status">
-            <span>Could not refresh.</span>
-            <button
-              type="button"
-              className="btn"
-              onClick={() => void refresh()}
-            >
-              Retry
-            </button>
-          </div>
-        )}
         {/* Before the page in the DOM, so Tab goes rail, dock, page; the grid keeps it between them. */}
         <Dock suppressed={isPage(view)} />
-        {error && !ready ? (
-          <div className="workspace-message" role="alert">
-            <h2>Cannot load the workspace</h2>
-            <p>{error.message}</p>
-            <button className="btn" onClick={() => void refresh()}>
-              Retry
-            </button>
-          </div>
-        ) : !installed.data ||
-          !plans.data ||
-          ((context === 'installed' || (selectedID && !stale)) &&
-            !topology.data) ? (
-          <div className="workspace-message">Loading infrastructure…</div>
-        ) : context === 'planned' && !selectedPlan ? (
-          <div className="workspace-message">
-            Create or select a plan in Changes to begin.
-          </div>
-        ) : context === 'planned' && selectedPlan && stale ? (
-          <StaleCard
-            plan={selectedPlan}
-            onSaved={saved}
-            notify={notify}
-            onOpenChanges={() => dockSession.open('changes')}
-            onViewInstalled={() => setMode('installed')}
-          />
-        ) : (
-          topology.data && (
-            <Workspace
-              onFixed={fixed}
-              key={`${context}:${selectedID ?? 'installed'}`}
-              snapshot={topology.data}
-              installed={installed.data}
-              plan={context === 'planned' ? selectedPlan : undefined}
-              onEquipmentAdded={() => dockSession.close()}
-              onSelectEquipment={openInspector}
-              onManageNetworks={() => dockSession.open('networks')}
-              onPlanSaved={saved}
-              onRefresh={refresh}
-              onOpenAdd={() => dockSession.open('add')}
-              onNetworkChange={setNetworkChoice}
-              view={view}
-              pageBack={pageBack}
-              onViewChange={setView}
-              onOpenPage={openTracePage}
-              onOpenModels={openModelsPage}
-              modelsNew={modelsNew}
-              onBack={() => closeTracePage()}
-              networkId={networkId}
+        <main className="page-area" aria-busy={refreshing}>
+          {view === 'conceptual' && <h1 className="sr-only">Map</h1>}
+          {error && !ready ? (
+            <div className="workspace-message" role="alert">
+              <h2>Cannot load the workspace</h2>
+              <p>{error.message}</p>
+              <button className="btn" onClick={() => void refresh()}>
+                Retry
+              </button>
+            </div>
+          ) : !installed.data ||
+            !plans.data ||
+            ((context === 'installed' || (selectedID && !stale)) &&
+              !topology.data) ? (
+            <div className="workspace-message" role="status">
+              Loading infrastructure…
+            </div>
+          ) : context === 'planned' && !selectedPlan ? (
+            <div className="workspace-message">
+              Create or select a plan in Changes to begin.
+            </div>
+          ) : context === 'planned' && selectedPlan && stale ? (
+            <StaleCard
+              plan={selectedPlan}
+              onSaved={saved}
+              notify={notify}
+              onOpenChanges={() => dockSession.open('changes')}
+              onViewInstalled={() => setMode('installed')}
             />
-          )
-        )}
+          ) : (
+            topology.data && (
+              <Workspace
+                onFixed={fixed}
+                key={`${context}:${selectedID ?? 'installed'}`}
+                snapshot={topology.data}
+                installed={installed.data}
+                plan={context === 'planned' ? selectedPlan : undefined}
+                onEquipmentAdded={() => dockSession.close()}
+                onSelectEquipment={openInspector}
+                onManageNetworks={() => dockSession.open('networks')}
+                onPlanSaved={saved}
+                onRefresh={refresh}
+                onOpenAdd={() => dockSession.open('add')}
+                onNetworkChange={setNetworkChoice}
+                view={view}
+                pageBack={pageBack}
+                onViewChange={setView}
+                onOpenPage={openTracePage}
+                onOpenModels={openModelsPage}
+                modelsNew={modelsNew}
+                onBack={() => closeTracePage()}
+                networkId={networkId}
+              />
+            )
+          )}
+        </main>
         {installed.data && plans.data && (
           <DockBody tab="changes">
             <ChangesDrawer
@@ -535,11 +543,14 @@ export default function App() {
             />
           </DockBody>
         )}
-        {status.length > 0 && (
-          <div className="save-toast" role="status">
-            ✓ <Pieces pieces={status} />
-          </div>
-        )}
+        <StatusLine
+          plan={context === 'planned' ? selectedPlan : undefined}
+          changes={changeCount(selectedPlan)}
+          stale={context === 'planned' && stale}
+          revision={installed.data?.revision}
+          refreshError={!!error && ready}
+          onRetry={() => void refresh()}
+        />
       </div>
     </DockProvider>
   )
@@ -1021,7 +1032,7 @@ function Workspace({
   )
   return (
     <CableActions.Provider value={cableActions}>
-      <main className={`workspace-canvas${onPage ? ' page-open' : ''}`}>
+      <div className={`workspace-canvas${onPage ? ' page-open' : ''}`}>
         <PatchingHost
           snapshot={snapshot}
           index={index}
@@ -1229,7 +1240,7 @@ function Workspace({
             </button>
           </div>
         )}
-      </main>
+      </div>
     </CableActions.Provider>
   )
 }

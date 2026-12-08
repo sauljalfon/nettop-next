@@ -68,6 +68,12 @@ const CHECKS: [string, string, string, number][] = [
   ['Chosen mark on steel', '--select-on-steel', '--steel-1', 3],
   ['Proposed text on the plan band', '--proposed', '--plan-band', 4.5],
   ['Plan edge on a card', '--plan-edge', '--surface', 3],
+  ['Plan edge on the plan band (T2)', '--plan-edge', '--plan-band', 3],
+  ['Selected segment against its neighbour (T1)', '--g12', '--surface-sunk', 3],
+  ['Selected segment label', '--on-ink', '--g12', 4.5],
+  ['Plan button label on the plan band', '--proposed', '--plan-band', 4.5],
+  ['Status line text on its row', '--text-muted', '--surface', 4.5],
+  ['A conflict count on its row', '--danger', '--surface', 4.5],
   ['Link light inside its ring', '--link-light', '--link-ring', 3],
   ['Fault light on the plate', '--fault-light', '--steel-1', 3],
 ]

@@ -1,0 +1,100 @@
+/* The frame's foot (D57): one row, the demo's footer.status. */
+.status-line {
+  grid-column: 1 / -1;
+  grid-row: 4;
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  font-size: var(--t-xs);
+  color: var(--text-muted);
+  padding: 0 var(--s-4);
+}
+.status-message {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding-inline-end: var(--s-4);
+}
+.status-last {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  max-width: 50ch;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--text);
+  cursor: pointer;
+}
+.status-ok::before {
+  content: '';
+  flex: none;
+  width: var(--s-3);
+  height: var(--s-3);
+  border-radius: var(--r-pill);
+  background: var(--success);
+}
+.status-bad {
+  color: var(--danger);
+}
+.status-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: 0 var(--s-4);
+  border-inline-start: 1px solid var(--border);
+  white-space: nowrap;
+  color: var(--text);
+}
+.status-item.status-bad {
+  color: var(--danger);
+}
+.status-k {
+  color: var(--text-muted);
+}
+.status-mono {
+  font-family: var(--mono);
+}
+.status-fill {
+  flex: 1;
+}
+.status-list {
+  position: absolute;
+  inset-inline-start: var(--s-4);
+  bottom: 100%;
+  z-index: 90;
+  min-width: 320px;
+  max-width: 60vw;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-2);
+  padding: var(--s-3) var(--s-4);
+  color: var(--text);
+}
+.status-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s-2);
+}
+.status-list li {
+  display: flex;
+  gap: var(--s-4);
+}
+.status-time {
+  flex: none;
+  color: var(--text-muted);
+  font-family: var(--mono);
+}
+.studio.in-plan .status-line {
+  border-top-color: var(--plan-edge);
+}

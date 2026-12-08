@@ -11,7 +11,7 @@ test('Names a toast shows a Hebrew name inside a bdi', async ({ page }) => {
   await page.getByRole('button', { name: 'New draft', exact: true }).click()
   await page.getByLabel('Draft name').fill(HEBREW)
   await page.getByRole('button', { name: 'Create draft', exact: true }).click()
-  const toast = page.locator('.save-toast')
+  const toast = page.locator('footer.status-line').getByRole('status')
   await expect(toast).toContainText('revision')
   await expect(toast.locator('bdi')).toHaveText(HEBREW)
 })

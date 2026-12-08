@@ -67,7 +67,7 @@ const TOKENS: Record<string, string> = {
   '--proposed-on-steel': '#8f5600',
   '--proposed-steel-bg': '#f5e7cc',
   '--plan-band': '#f5e7cc',
-  '--plan-edge': '#c17e00',
+  '--plan-edge': '#b07200',
   '--success': '#127a43',
   '--success-soft': '#e3f2e8',
   '--unresolved': '#9bacc0',
@@ -624,6 +624,8 @@ describe('disabled is drawn with colour (A2, research 5.4)', () => {
 // Named size tokens (besides --s-* and --r-*) that a spacing value may use.
 const SIZE_TOKENS = [
   '--rail-w',
+  '--status-h',
+  '--edge-w',
   '--work-gap',
   '--site-inset',
   '--h-control',

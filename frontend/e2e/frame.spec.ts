@@ -1,7 +1,9 @@
-import { expect, test, type Page } from './fixtures'
+import { expect, test, type Page, type Route } from './fixtures'
 import { tokenColor, tokenValue } from './tokens'
 import {
   BUILDING_A,
+  chooseMore,
+  openEquipmentPage,
   findAggBb,
   fitted,
   leaveTrace,
@@ -962,7 +964,7 @@ test('D52-12 Delete draft… on a draft someone else already deleted removes it 
     .getByRole('button', { name: 'Delete draft', exact: true })
     .click()
   await expect(row).toHaveCount(0)
-  await expect(page.getByRole('status')).toHaveText('✓ Draft deleted.')
+  await expect(page.getByRole('status')).toHaveText('Draft deleted.')
 })
 
 test('D52-13 a node card on the site screen takes the keyboard: Tab to it, Enter opens its racks', async ({
@@ -1313,10 +1315,10 @@ test.describe('a refetch that fails', () => {
     await expect(page.locator('[data-view="hierarchy"]')).toBeVisible()
     await expect(page.locator('[data-selected="true"]')).toHaveCount(1)
     expect(await viewport(page)).toBe(before)
-    // The line sits under the header.
-    const h = (await header(page).boundingBox())!
-    const l = (await line.boundingBox())!
-    expect(Math.abs(l.y - (h.y + h.height))).toBeLessThanOrEqual(1)
+    // The line sits in the status line, at the foot of the frame.
+    await expect(
+      page.locator('footer.status-line').getByRole('status'),
+    ).toContainText('Could not refresh.')
     // Still failing: Retry keeps the line; restored: it clears.
     await page.unroute('**/api/topology*', fail)
     await line.getByRole('button', { name: 'Retry' }).click()
@@ -1455,4 +1457,126 @@ test('FR-19 the rail is a toolbar: ↓ and ↑ move focus, Home and End go to th
   await expect(bar.locator('button[tabindex="0"]')).toHaveCount(1)
   await page.keyboard.press('End')
   await expect(open(page, 'Settings')).toHaveAttribute('tabindex', '0')
+})
+
+test.describe('the status line, the plan edge, the refresh mark and the title (task 3)', () => {
+  const footer = (page: Page) => page.locator('footer.status-line')
+  const message = (page: Page) => footer(page).getByRole('status')
+
+  test('FR-21 the status line keeps the last ten, newest first', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await fitted(page)
+    const add = open(page, 'Add')
+    for (let i = 0; i < 12; i++) await add.click({ force: true })
+    await message(page).getByRole('button').click()
+    await expect(
+      page.getByRole('region', { name: 'Recent messages' }).locator('li'),
+    ).toHaveCount(10)
+  })
+
+  test('FR-22 in a plan the header has a 2px plan edge, and the status line shows the plan and its count', async ({
+    page,
+    request,
+  }) => {
+    const name = unique('EDGE')
+    const id = await newPlan(request, name)
+    await addSwitch(request, id, 'rack-a03', unique('SW'), 6)
+    await page.goto(`/?plan=${id}`)
+    await fitted(page)
+    await expect(header(page)).toHaveCSS('border-bottom-width', '2px')
+    await expect(header(page)).toHaveCSS(
+      'border-bottom-color',
+      await tokenColor(page, '--plan-edge'),
+    )
+    await expect(footer(page)).toContainText(name)
+    await expect(footer(page)).toContainText('Changes 1')
+    await expect(footer(page)).toContainText('Installed revision')
+    await expect(footer(page)).toContainText('Server DEV')
+  })
+
+  test('FR-23 the Plan button is amber text on the plan band', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await fitted(page)
+    await page.getByRole('button', { name: /^Plan:/ }).click()
+    await expect(page.getByRole('button', { name: /^Plan:/ })).toHaveCSS(
+      'color',
+      await tokenColor(page, '--proposed'),
+    )
+  })
+
+  test('FR-25 the tab title names the place, the view and the plan', async ({
+    page,
+    request,
+  }) => {
+    const name = unique('Title')
+    const id = await newPlan(request, name)
+    await page.goto(`/?plan=${id}`)
+    await fitted(page)
+    await expect(page).toHaveTitle(`DEV · Map · Plan “${name}” — Net-Top`)
+    await openEquipmentPage(page, 'EDGE-17')
+    await expect(page).toHaveTitle(
+      `DEV · EDGE-17 · Physical · Plan “${name}” — Net-Top`,
+    )
+  })
+
+  test('FR-26 a refetch held for a second sets aria-busy and shows the bar; a quick one shows neither', async ({
+    page,
+    request,
+  }) => {
+    const id = await newPlan(request, unique('BUSY'))
+    await page.goto(`/?plan=${id}`)
+    await fitted(page)
+    const main = page.getByRole('main')
+    await expect(main).toHaveAttribute('aria-busy', 'false')
+    // Records whether aria-busy ever turned true.
+    await page.evaluate(() => {
+      const w = window as unknown as { busySeen: boolean }
+      w.busySeen = false
+      new MutationObserver(() => {
+        if (document.querySelector('main[aria-busy="true"]')) w.busySeen = true
+      }).observe(document.body, {
+        attributes: true,
+        subtree: true,
+        attributeFilter: ['aria-busy'],
+      })
+    })
+    // A delete in the plan saves it, and saving refetches the plan's topology.
+    const deleteInPlan = async (name: string) => {
+      await openEquipmentPage(page, name)
+      await chooseMore(page, 'Delete…')
+      await page
+        .getByRole('group', { name: 'Confirm delete', exact: true })
+        .getByRole('button', { name: 'Delete in plan' })
+        .click()
+    }
+    const delayed = (ms: number) => async (route: Route) => {
+      await new Promise((r) => setTimeout(r, ms))
+      await route.continue()
+    }
+    // Quick: a refetch of 100 ms shows nothing.
+    const quick = delayed(100)
+    await page.route('**/api/topology*', quick)
+    await deleteInPlan('PANEL-A')
+    await expect(footer(page)).toContainText('Changes 1')
+    await page.waitForTimeout(600)
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { busySeen: boolean }).busySeen,
+      ),
+    ).toBe(false)
+    await expect(page.getByTestId('refresh-bar')).toHaveCount(0)
+    await page.unroute('**/api/topology*', quick)
+    // Held for 1.5 s: aria-busy and a 2px bar.
+    const hold = delayed(1500)
+    await page.route('**/api/topology*', hold)
+    await deleteInPlan('PANEL-DR')
+    await expect(main).toHaveAttribute('aria-busy', 'true')
+    await expect(page.getByTestId('refresh-bar')).toHaveCSS('height', '2px')
+    await expect(main).toHaveAttribute('aria-busy', 'false', { timeout: 8000 })
+    await page.unroute('**/api/topology*', hold)
+  })
 })
