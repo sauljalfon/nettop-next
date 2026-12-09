@@ -102,6 +102,7 @@ A read of the code for what this plan would break or forget:
 **Interfaces:**
 - `typeLabel(e): string` (the labels of the global constraints; an Other device's text); `isEndDevice(e)` (server or other); `isOnTree(e)` (switch, router, firewall); `isPassiveEquipment` stays true for a Lancast (kind panel).
 - `networksOf(index | snapshot, e): string[]`, the frontend twin of `topology.NetworksOf`.
+- Network usage: since Task 2 a draft's count (`DraftUse.switches`) holds every active device of the network (routers by any of their networks, servers too); the refusal's wording says devices, not switches.
 - Inventory: the **Type** column (`typeLabel`) replaces Kind, and its pill; the Network column and its pill are list-valued (a router under each of its networks); the header's network filter counts a router in each; U reads "7 left" for a half.
 
 - [ ] **Step 1: failing tests.** `typeLabel` for each type; Inventory rows: RTR-01's network value is both networks and the Network B pill keeps it; the Type pill lists Router, Server, Lancast; U of a half. Find finds "Server SRV-01". A saved view holding a Kind pill opens without it and returns the status line's message. E2E AD-03: the Inventory shows the Type column and RTR-01 under the Network B filter (update the three specs that use Kind).
@@ -134,14 +135,15 @@ A read of the code for what this plan would break or forget:
 - A Lancast's face: front plate **Front · copper**, rear plate **Rear · fiber**, one position per converter; patching and paths name the sides the same way.
 - With a network chosen in the header, a router or firewall is muted only when none of its networks is the chosen one.
 - A click on a free half opens the add box with Half width on and fixed (Task 7's `openAt(rackId, unit, half)`).
+- **A move says where it lands** (the owner, 2026-12-09, answering Task 2's review): `move_equipment` without `half` puts the device on the whole unit (Task 2 built and tested it), so every move flow that exists today (Physical's drag, ⋯ Move to another rack…, a batch move) sends the device's **current** `half`. A half device keeps its side; moving onto another half is Part 2.
 
-- [ ] **Step 1: failing tests.** `rackElevation` with SRV-01 left only → one `shared` row, right free; full rows unchanged; `stripeOf` for 1, 2, 3, 4 networks; `unitText`; free units 11.5 with one half used; RTR-01 (A and B) is not muted with Network B chosen. E2E AD-05: Rack A03 shows SRV-01 and WLC-01 side by side with their names; RTR-01's stripe has two colours; LC-01's face shows Front · copper and Rear · fiber.
+- [ ] **Step 1: failing tests.** `rackElevation` with SRV-01 left only → one `shared` row, right free; full rows unchanged; `stripeOf` for 1, 2, 3, 4 networks; `unitText`; free units 11.5 with one half used; RTR-01 (A and B) is not muted with Network B chosen; each move flow's command carries SRV-01's `half: 'left'`. E2E AD-05: Rack A03 shows SRV-01 and WLC-01 side by side with their names; RTR-01's stripe has two colours; LC-01's face shows Front · copper and Rear · fiber.
 - [ ] **Step 2–4:** fail, implement, pass.
 - [ ] **Step 5:** checks (global list).
 
 ### Task 7: adding (Device models and the add box), and Part 1's docs
 
-**Files:** `internal/persistence/models.go`, `internal/planning/models.go`, `internal/httpapi/server.go` (+ tests); `api/openapi.yaml`; `features/models/` (`model.ts`, `ModelsPage.tsx`, `ModelEditor.tsx`, `ModelPreview.tsx`, `addSwitchCommands` → `addDeviceCommands`, `SetModelDialog.tsx`, `setModelMany.ts`), `features/planning/boxModel.ts`, `AddBox.tsx`, `LibraryItems.tsx`, `addSession.ts` (+ tests); every on-screen "Switch model(s)" (grep). Docs: `docs/status.md`, `ui-spec.md`, `architecture.md` (the device type, extra networks, halves), `testing.md`, `decisions.md` (**D59**: 2b's decisions and the demo; D58 is 013's deploy exception), `CLAUDE.md` (the type labels, `endDevices`, `unitText`); screenshot `look.screens.spec.ts` 15-rack-halves.
+**Files:** `internal/persistence/models.go`, `internal/planning/models.go`, `internal/httpapi/server.go` (+ tests); `api/openapi.yaml`; `features/models/` (`model.ts`, `ModelsPage.tsx`, `ModelEditor.tsx`, `ModelPreview.tsx`, `addSwitchCommands` → `addDeviceCommands`, `SetModelDialog.tsx`, `setModelMany.ts`), `features/planning/boxModel.ts`, `AddBox.tsx`, `LibraryItems.tsx`, `addSession.ts` (+ tests); every on-screen "Switch model(s)" (grep). Docs: `docs/status.md`, `ui-spec.md`, `architecture.md` (the device type, extra networks, halves), `testing.md`, `decisions.md` (**D59**: 2b's decisions and the demo, with the owner's answer of 2026-12-09 that a move says where it lands (Task 6); D58 is 013's deploy exception), `CLAUDE.md` (the type labels, `endDevices`, `unitText`); screenshot `look.screens.spec.ts` 15-rack-halves.
 
 **Interfaces:**
 - A model has `deviceType` (default `switch`) and `deviceText` (for `other`); Lancasts have no models (the owner). The page and every label say **Device models**; the editor has a **Type** select and, for Other device, What it is.

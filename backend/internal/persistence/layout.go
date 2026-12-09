@@ -183,8 +183,8 @@ func (s *Store) UpdateNetwork(ctx context.Context, id string, name, color *strin
 
 // networkUsage is the one count behind NetworkUsage and DeleteNetwork: the
 // installed equipment on the network (a router's or firewall's extra networks
-// count too), plus the switches each plan that is not
-// recorded adds on it (stale drafts included; placements never count).
+// count too), plus the active devices each plan that is not
+// recorded adds on it, by any of their networks (stale drafts included; placements never count).
 func networkUsage(ctx context.Context, tx pgx.Tx, id string) (topology.Network, topology.NetworkUsage, error) {
 	n := topology.Network{}
 	usage := topology.NetworkUsage{Drafts: []topology.DraftUse{}}
@@ -220,9 +220,15 @@ func networkUsage(ctx context.Context, tx pgx.Tx, id string) (topology.Network, 
 		if err != nil {
 			return n, usage, err
 		}
-		switches := 0
+		ticked := map[string]bool{} // the routers and firewalls that tick it as an extra network
+		for _, x := range p.EquipmentNetworks {
+			if x.NetworkID == id {
+				ticked[x.EquipmentID] = true
+			}
+		}
+		switches := 0 // active devices of the draft on the network, by any of their networks
 		for _, e := range p.Equipment {
-			if e.Kind == "switch" && e.NetworkID == id {
+			if e.Kind == "switch" && (e.NetworkID == id || ticked[e.ID]) {
 				switches++
 			}
 		}

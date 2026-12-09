@@ -105,7 +105,7 @@ func (s *Store) Record(ctx context.Context, id, expectedRevision, note, recorded
 	if err != nil {
 		return planning.Plan{}, "", fmt.Errorf("recorded topology is invalid: %w", err)
 	}
-	if rest, err := planning.Diff(after, proposed); err != nil || len(rest.AddedEquipment)+len(rest.RemovedEquipment)+len(rest.AddedLinks)+len(rest.RemovedLinks)+len(rest.Moved)+len(rest.AddedEndpoints)+len(rest.RemovedEndpoints) != 0 {
+	if rest, err := planning.Diff(after, proposed); err != nil || len(rest.AddedEquipment)+len(rest.RemovedEquipment)+len(rest.AddedLinks)+len(rest.RemovedLinks)+len(rest.Moved)+len(rest.AddedEndpoints)+len(rest.RemovedEndpoints)+len(rest.AddedEquipmentNetworks)+len(rest.RemovedEquipmentNetworks) != 0 {
 		return planning.Plan{}, "", fmt.Errorf("recorded topology differs from the proposal: %v", err)
 	}
 	return recorded, revision, tx.Commit(ctx)
@@ -118,7 +118,7 @@ func (s *Store) Record(ctx context.Context, id, expectedRevision, note, recorded
 //  3. placement moves (occupancy is rewritten around the equipment update);
 //  4. deletes of racks, nodes and sites, now empty (moves had to leave first;
 //     node layouts cascade);
-//  5. new equipment with occupancy, subpanels, endpoints, links.
+//  5. new equipment with occupancy, then its extra networks, subpanels, endpoints, links.
 func writeDelta(ctx context.Context, tx pgx.Tx, d planning.Delta) error {
 	exec := func(sql string, args ...any) error {
 		_, err := tx.Exec(ctx, sql, args...)
@@ -136,6 +136,11 @@ func writeDelta(ctx context.Context, tx pgx.Tx, d planning.Delta) error {
 	}
 	if err := exec(`DELETE FROM rack_occupancy WHERE equipment_id = ANY($1) OR equipment_id = ANY($2)`, d.RemovedEquipment, moved); err != nil {
 		return err
+	}
+	for _, x := range d.RemovedEquipmentNetworks { // the equipment's own deletion would cascade; this is explicit
+		if err := exec(`DELETE FROM equipment_networks WHERE equipment_id=$1 AND network_id=$2`, x.EquipmentID, x.NetworkID); err != nil {
+			return err
+		}
 	}
 	if err := exec(`DELETE FROM endpoints WHERE id = ANY($1)`, d.RemovedEndpoints); err != nil {
 		return err
@@ -162,7 +167,7 @@ func writeDelta(ctx context.Context, tx pgx.Tx, d planning.Delta) error {
 		}
 	}
 	for _, e := range d.Moved {
-		if err := exec(`UPDATE equipment SET rack_id=$2, unit=$3 WHERE id=$1`, e.ID, e.RackID, e.Unit); err != nil {
+		if err := exec(`UPDATE equipment SET rack_id=$2, unit=$3, half=NULLIF($4,'') WHERE id=$1`, e.ID, e.RackID, e.Unit, e.Half); err != nil {
 			return err
 		}
 	}
@@ -182,6 +187,11 @@ func writeDelta(ctx context.Context, tx pgx.Tx, d planning.Delta) error {
 	}
 	for _, e := range d.AddedEquipment {
 		if err := insertEquipment(ctx, tx, e); err != nil {
+			return err
+		}
+	}
+	for _, x := range d.AddedEquipmentNetworks {
+		if err := insertEquipmentNetworks(ctx, tx, x); err != nil {
 			return err
 		}
 	}

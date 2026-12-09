@@ -1,4 +1,5 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type APIRequestContext, type Page } from '@playwright/test'
+import { command } from './plan-api'
 
 /** Building A's node card under AGG-03 + AGG-08 in the acceptance fixture's Network A. */
 export const BUILDING_A = 'agg-03+agg-08|node-building-a'
@@ -333,4 +334,99 @@ export async function showNodeDetails(page: Page) {
   await expect(
     page.getByRole('complementary', { name: 'Node details' }),
   ).toBeVisible()
+}
+
+/**
+ * Adds the 2b devices to a draft of Rack A03 (acceptance data, free units 3 to 7), through
+ * the API: RTR-01 (router, Networks A and B) U3, FW-01 (firewall, Network A) U4, SRV-01 on
+ * the left and WLC-01 (other, "Wireless controller") on the right half of U5, SRV-02 full
+ * width U6, LC-01 (Lancast, 1 converter) U7, and the cable SRV-01 port 1 to EDGE-17's first
+ * free port. Returns their IDs and the cable's.
+ */
+export async function addActiveDevices(
+  request: APIRequestContext,
+  planId: string,
+) {
+  const add = async (equipment: Record<string, unknown>) => {
+    const plan = await command(request, planId, {
+      type: 'add_equipment',
+      equipment: { rackId: 'rack-a03', height: 1, ...equipment },
+    })
+    return plan.equipment.find(
+      (e: { name: string }) => e.name === equipment.name,
+    ).id as string
+  }
+  const router = await add({
+    name: 'RTR-01',
+    kind: 'switch',
+    deviceType: 'router',
+    networkIds: ['net-a', 'net-b'],
+    unit: 3,
+    portCount: 4,
+  })
+  const firewall = await add({
+    name: 'FW-01',
+    kind: 'switch',
+    deviceType: 'firewall',
+    networkIds: ['net-a'],
+    unit: 4,
+    portCount: 4,
+  })
+  const srv01 = await add({
+    name: 'SRV-01',
+    kind: 'switch',
+    deviceType: 'server',
+    networkId: 'net-a',
+    unit: 5,
+    half: 'left',
+    portCount: 2,
+  })
+  const wlc01 = await add({
+    name: 'WLC-01',
+    kind: 'switch',
+    deviceType: 'other',
+    deviceText: 'Wireless controller',
+    networkId: 'net-a',
+    unit: 5,
+    half: 'right',
+    portCount: 2,
+  })
+  const srv02 = await add({
+    name: 'SRV-02',
+    kind: 'switch',
+    deviceType: 'server',
+    networkId: 'net-a',
+    unit: 6,
+    portCount: 2,
+  })
+  const lc01 = await add({
+    name: 'LC-01',
+    kind: 'panel',
+    deviceType: 'lancast',
+    unit: 7,
+    portCount: 1,
+  })
+  const installed = await (
+    await request.get('/api/topology?context=installed')
+  ).json()
+  const cabled = new Set<string>(
+    installed.links
+      .filter((l: { kind: string }) => l.kind === 'cable')
+      .flatMap((l: { a: string; b: string }) => [l.a, l.b]),
+  )
+  const portNumber = (id: string) => Number(id.slice(id.lastIndexOf(':p') + 2))
+  const free = installed.endpoints
+    .filter((p: { equipmentId: string }) => p.equipmentId === 'edge-17')
+    .sort(
+      (a: { id: string }, b: { id: string }) =>
+        portNumber(a.id) - portNumber(b.id),
+    )
+    .find((p: { id: string }) => !cabled.has(p.id))
+  expect(free, 'EDGE-17 has a free port').toBeTruthy()
+  const plan = await command(request, planId, {
+    type: 'add_cable',
+    cable: { a: `${srv01}:p1`, b: free.id },
+  })
+  const cable = plan.links.at(-1).id as string
+  return { router, firewall, srv01, wlc01, srv02, lc01, cable }
 }

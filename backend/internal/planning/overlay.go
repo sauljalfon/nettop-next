@@ -53,6 +53,10 @@ type Plan struct {
 	// Renames are rename_equipment changes on equipment the plan adds: one entry
 	// per equipment, holding its name in the proposed topology.
 	Renames []Rename `json:"renames,omitempty"`
+	// EquipmentNetworks are the networks beyond NetworkID of the routers and
+	// firewalls the plan adds (they have one or more, all equal). A plan saved
+	// before 2b has none.
+	EquipmentNetworks []topology.EquipmentNetwork `json:"equipmentNetworks,omitempty"`
 }
 
 // Rename is the new name of one piece of equipment the plan adds.
@@ -250,6 +254,7 @@ func (p Plan) remove(base, current topology.Snapshot, kind RemovalKind, id strin
 			}
 			dropDetails(&next, dropped, func(string) {})
 			dropRenames(&next, dropped, func(string) {})
+			next.EquipmentNetworks = slices.DeleteFunc(next.EquipmentNetworks, func(x topology.EquipmentNetwork) bool { return x.EquipmentID == id })
 			next.Links = slices.DeleteFunc(next.Links, func(l topology.Link) bool { return own[l.A] || own[l.B] })
 			return next, nil
 		}
@@ -365,6 +370,7 @@ func (p Plan) clone() Plan {
 	p.Links = slices.Clone(p.Links)
 	p.Details = slices.Clone(p.Details)
 	p.Renames = slices.Clone(p.Renames)
+	p.EquipmentNetworks = slices.Clone(p.EquipmentNetworks)
 	return p
 }
 
@@ -373,7 +379,7 @@ func (p Plan) clone() Plan {
 func (p Plan) effectivePlacements() []PlacementInput {
 	out := slices.Clone(p.Placements)
 	for _, u := range p.Updates {
-		out = append(out, PlacementInput{EquipmentID: u.ID, RackID: u.RackID, Unit: u.Unit})
+		out = append(out, PlacementInput{EquipmentID: u.ID, RackID: u.RackID, Unit: u.Unit, Half: u.Half})
 	}
 	return out
 }
@@ -387,6 +393,7 @@ func cloneSnapshot(s topology.Snapshot) topology.Snapshot {
 	s.Subpanels = append([]topology.Subpanel{}, s.Subpanels...)
 	s.Endpoints = append([]topology.Endpoint{}, s.Endpoints...)
 	s.Links = append([]topology.Link{}, s.Links...)
+	s.EquipmentNetworks = slices.Clone(s.EquipmentNetworks) // nil stays nil, like a snapshot loaded without extras
 	return s
 }
 
@@ -439,6 +446,10 @@ func steps(plan Plan) []step {
 			strays = append(strays, step{"add_subpanel:" + sp.ID, func(s *topology.Snapshot) error { s.Subpanels = append(s.Subpanels, sp); return nil }})
 		}
 	}
+	extrasOf := map[string][]topology.EquipmentNetwork{}
+	for _, x := range plan.EquipmentNetworks {
+		extrasOf[x.EquipmentID] = append(extrasOf[x.EquipmentID], x)
+	}
 	var cables []topology.Link
 	for _, l := range plan.Links {
 		if eq := owner[l.A]; l.Kind == "internal" && eq != "" && eq == owner[l.B] {
@@ -449,10 +460,11 @@ func steps(plan Plan) []step {
 	}
 	for _, e := range plan.Equipment {
 		add("add_equipment:"+e.ID, func(s *topology.Snapshot) error {
-			if problem := placementProblem(*s, e.RackID, e.Unit, e.Height, leaving, plan.Labels); problem != "" {
+			if problem := placementProblem(*s, e.RackID, e.Unit, e.Height, e.Half, leaving, plan.Labels); problem != "" {
 				return invalidf("%s", problem)
 			}
 			s.Equipment = append(s.Equipment, topology.Normalize(e))
+			s.EquipmentNetworks = append(s.EquipmentNetworks, extrasOf[e.ID]...)
 			s.Subpanels = append(s.Subpanels, subpanelsOf[e.ID]...)
 			s.Endpoints = append(s.Endpoints, endpointsOf[e.ID]...)
 			s.Links = append(s.Links, bridgesOf[e.ID]...)
@@ -473,10 +485,10 @@ func steps(plan Plan) []step {
 			if i < 0 {
 				return invalidf("%s", gone(plan.Labels, pl.EquipmentID, "placement references unknown equipment "+pl.EquipmentID))
 			}
-			if problem := placementProblem(*s, pl.RackID, pl.Unit, s.Equipment[i].Height, withSelf(leaving, pl.EquipmentID), plan.Labels); problem != "" {
+			if problem := placementProblem(*s, pl.RackID, pl.Unit, s.Equipment[i].Height, pl.Half, withSelf(leaving, pl.EquipmentID), plan.Labels); problem != "" {
 				return invalidf("%s", problem)
 			}
-			s.Equipment[i].RackID, s.Equipment[i].Unit = pl.RackID, pl.Unit
+			s.Equipment[i].RackID, s.Equipment[i].Unit, s.Equipment[i].Half = pl.RackID, pl.Unit, pl.Half
 			return nil
 		})
 	}
@@ -510,6 +522,7 @@ func steps(plan Plan) []step {
 			s.Endpoints = slices.DeleteFunc(s.Endpoints, func(e topology.Endpoint) bool { return e.EquipmentID == id })
 			s.Subpanels = slices.DeleteFunc(s.Subpanels, func(sp topology.Subpanel) bool { return sp.EquipmentID == id })
 			s.Links = slices.DeleteFunc(s.Links, func(l topology.Link) bool { return own[l.A] || own[l.B] })
+			s.EquipmentNetworks = slices.DeleteFunc(s.EquipmentNetworks, func(x topology.EquipmentNetwork) bool { return x.EquipmentID == id })
 			return nil
 		})
 	}

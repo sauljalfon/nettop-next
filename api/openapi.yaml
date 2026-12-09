@@ -775,6 +775,15 @@ components:
           type: array
           description: rename_equipment changes on equipment the plan adds, one entry per equipment, holding its proposed name (undo with remove_change rename_equipment:<id>). The equipment entry keeps the name it was added with. Omitted when empty.
           items: {$ref: '#/components/schemas/Rename'}
+        equipmentNetworks:
+          type: array
+          description: The networks beyond networkId of the routers and firewalls the plan adds (a router or firewall is on one or more networks, all equal; networkId is the first in the networks' order). Omitted when empty; a plan saved before this field has none and reads and applies unchanged.
+          items:
+            type: object
+            required: [equipmentId, networkId]
+            properties:
+              equipmentId: {type: string}
+              networkId: {type: string}
     HDFInput:
       type: object
       additionalProperties: false
@@ -793,18 +802,28 @@ components:
     EquipmentInput:
       type: object
       additionalProperties: false
-      required: [name, kind, role, rackId, unit, height]
-      description: A switch needs portCount or portGroups (not both unless portCount equals their total); a panel needs portCount. A rack item (kind rack_item, role none) takes no portCount (or 0), no portGroups and no networkId, and gives its type, and its text for an Other, in details (itemType, itemText); it creates no endpoints.
+      required: [name, kind, rackId, unit, height]
+      description: A switch needs portCount or portGroups (not both unless portCount equals their total); a panel needs portCount (a Lancast, 1–16 converters). A rack item (kind rack_item, role none) takes no portCount (or 0), no portGroups and no networkId, and gives its type, and its text for an Other, in details (itemType, itemText); it creates no endpoints. The type of an active device is deviceType; its role comes from the type (a router or firewall is backbone, a server or other device access, a Lancast passive), so role may be left out for those, and a role that does not fit the type is refused. Refusals are 422 in names, e.g. 'Tick at least one network.' (a router or firewall with no network) or 'U7 of Rack A03 has SRV-01 and WLC-01' (a third device in a shared unit).
       properties:
         name: {type: string, minLength: 1, maxLength: 100}
         kind: {type: string, enum: [switch, panel, rack_item]}
         role:
           type: string
           enum: [access, aggregation, backbone, passive, none]
-          description: Switches allow access, aggregation, or backbone; panels require passive; a rack item requires none.
+          description: Switches allow access, aggregation, or backbone; panels require passive; a rack item requires none. Required for a switch (deviceType switch), a panel and a rack item; optional for a router, firewall, server, other device and Lancast, where it must equal what the type gives.
+        deviceType:
+          type: string
+          enum: [switch, router, firewall, server, other, panel, lancast]
+          description: "Kind switch: switch (the default), router, firewall, server or other. Kind panel: panel (the default) or lancast. Not for a rack item."
+        deviceText: {type: string, minLength: 1, maxLength: 100, description: "What an Other device is; required for deviceType other and refused for every other type."}
         networkId:
           type: string
-          description: Required for switches and must reference an existing network. Rejected for panels, which are shared passive equipment, and for rack items.
+          description: Required for switches (and for any active device, unless networkIds gives its network) and must reference an existing network. Rejected for panels, which are shared passive equipment, and for rack items.
+        networkIds:
+          type: array
+          items: {type: string}
+          description: "A router's or firewall's networks, one or more, all equal, in any order (empty fails with 'Tick at least one network.'); the first in the networks' order is stored as its networkId and the rest in the plan's equipmentNetworks. Every other active device (switch, server, other device) is on exactly one network, given as networkId or as a networkIds of one; two fail. Passives take none."
+        half: {type: string, enum: [left, right], description: "Puts a 1U device on the left or right half of its unit; omitted means the whole width. A taller device or an HDF cannot be on a half."}
         rackId: {type: string}
         unit: {type: integer, minimum: 1, maximum: 100}
         height: {type: integer, minimum: 1, maximum: 100}
@@ -812,7 +831,7 @@ components:
           type: integer
           minimum: 0
           maximum: 96
-          description: "Switch ports (1–96) or panel positions (1–48; each creates front/rear endpoints and one internal bridge). A switch made this way has one port group, \"Port {n}\". Leave it out when portGroups is given, or give their total."
+          description: "Switch ports (1–96), panel positions (1–48) or Lancast converters (1–16); each panel position or converter creates front/rear endpoints and one internal bridge. A switch made this way has one port group, \"Port {n}\". Leave it out when portGroups is given, or give their total."
         portGroups:
           type: array
           minItems: 1
@@ -922,6 +941,7 @@ components:
         equipmentId: {type: string}
         rackId: {type: string}
         unit: {type: integer, minimum: 1, maximum: 100}
+        half: {type: string, enum: [left, right], description: "Where the equipment ends up in the unit (move_equipment): left or right half for a 1U device; omitted means the whole width, so a move without it puts a half-width device back to full width. A unit with the half taken is refused in names."}
     Removals:
       type: object
       description: Installed objects the plan removes. Removing equipment also removes its endpoints, bridges, subpanels and every cable on them. A rack, node or site is removed only when empty after the plan. Removing something the plan itself added deletes the addition and records nothing here.

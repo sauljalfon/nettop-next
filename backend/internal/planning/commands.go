@@ -21,8 +21,22 @@ type EquipmentInput struct {
 	RackID    string `json:"rackId"`
 	Unit      int    `json:"unit"`
 	Height    int    `json:"height"`
-	// PortCount is the ports of a switch (1–96) or the positions of a panel
-	// (1–48). A switch given portGroups leaves it out (or gives their total).
+	// DeviceType is switch (default), router, firewall, server or other for a
+	// switch-kind device, and panel (default) or lancast for a panel. DeviceText
+	// says what an Other device is (required for it, 1–100 characters, and only
+	// for it). A router or firewall takes NetworkIDs (one or more, all equal;
+	// the first by the network order is stored as its NetworkID and the rest as
+	// extra networks); every other active device is on exactly one network, given
+	// as NetworkID or as a NetworkIDs of one. Half is "left" or "right" for a 1U
+	// device on half a unit. The role of a router, firewall, server, other device
+	// and Lancast comes from its type; leaving Role out is fine.
+	DeviceType string   `json:"deviceType,omitempty"`
+	DeviceText string   `json:"deviceText,omitempty"`
+	NetworkIDs []string `json:"networkIds,omitempty"`
+	Half       string   `json:"half,omitempty"`
+	// PortCount is the ports of a switch (1–96), the positions of a panel
+	// (1–48) or the converters of a Lancast (1–16). A switch given portGroups
+	// leaves it out (or gives their total).
 	PortCount int `json:"portCount"`
 	// PortGroups (switches only, 1–8) name and describe the ports in groups,
 	// such as 24 × Gi1/0/{n} copper and 4 × Te1/1/{n} fiber. Without them a
@@ -73,6 +87,10 @@ type PlacementInput struct {
 	EquipmentID string `json:"equipmentId"`
 	RackID      string `json:"rackId"`
 	Unit        int    `json:"unit"`
+	// Half is the half of the unit the equipment takes after the move ("left" or
+	// "right"); empty is the whole width. It is where the equipment ends up, so a
+	// move without it puts half-width equipment back to full width.
+	Half string `json:"half,omitempty"`
 }
 type SiteInput struct {
 	Name    string            `json:"name"`
@@ -187,7 +205,7 @@ func applyCommand(base, current topology.Snapshot, p Plan, c Command, id string)
 	}
 	var delta Plan
 	next := p.clone()
-	was := struct{ sites, nodes, racks, equipment, subpanels, endpoints, links int }{len(p.Sites), len(p.Nodes), len(p.Racks), len(p.Equipment), len(p.Subpanels), len(p.Endpoints), len(p.Links)}
+	was := struct{ sites, nodes, racks, equipment, subpanels, endpoints, links, networks int }{len(p.Sites), len(p.Nodes), len(p.Racks), len(p.Equipment), len(p.Subpanels), len(p.Endpoints), len(p.Links), len(p.EquipmentNetworks)}
 	// New code writes placements, never the legacy full-equipment updates.
 	next.Placements, next.Updates = p.effectivePlacements(), []topology.Equipment{}
 	if next.Subpanels == nil {
@@ -230,6 +248,8 @@ func applyCommand(base, current topology.Snapshot, p Plan, c Command, id string)
 			most := 48 // panel positions
 			if e.Kind == "switch" {
 				most = MaxSwitchPorts
+			} else if e.DeviceType == "lancast" {
+				most = MaxLancastConverters
 			}
 			if e.PortCount < 1 || e.PortCount > most {
 				return invalid(fmt.Sprintf("port count must be between 1 and %d", most))
@@ -243,27 +263,29 @@ func applyCommand(base, current topology.Snapshot, p Plan, c Command, id string)
 		if e.Unit < 1 || e.Unit > 100 || e.Height < 1 || e.Height > 100 {
 			return invalid("rack unit and height must be between 1 and 100")
 		}
-		if (e.Kind == "switch" && e.Role != "access" && e.Role != "aggregation" && e.Role != "backbone") || (e.Kind == "panel" && e.Role != "passive") || (e.Kind == "rack_item" && e.Role != "none") || (e.Kind != "panel" && e.Kind != "switch" && e.Kind != "rack_item") {
+		if e.Kind != "panel" && e.Kind != "switch" && e.Kind != "rack_item" {
 			return invalid("choose access/aggregation/backbone for a switch, passive for a panel or none for a rack item")
 		}
-		if e.Kind == "switch" && e.NetworkID == "" {
-			return invalid("a switch requires networkId")
+		d, err := resolveDevice(current, e)
+		if err != nil {
+			return invalid(err.Error())
 		}
-		if e.Kind == "panel" && e.NetworkID != "" {
-			return invalid("passive panels are shared and cannot have a networkId")
-		}
-		if e.Kind == "rack_item" && e.NetworkID != "" {
-			return invalid("a rack item cannot have a networkId")
+		e.Role = d.Role
+		if (e.Kind == "switch" && e.Role != "access" && e.Role != "aggregation" && e.Role != "backbone") || (e.Kind == "panel" && e.Role != "passive") || (e.Kind == "rack_item" && e.Role != "none") {
+			return invalid("choose access/aggregation/backbone for a switch, passive for a panel or none for a rack item")
 		}
 		for _, existing := range current.Equipment {
 			if strings.EqualFold(existing.Name, e.Name) {
 				return invalid("equipment name already exists in this topology")
 			}
 		}
-		if problem := placementProblem(current, e.RackID, e.Unit, e.Height, nil, p.Labels); problem != "" {
+		if problem := placementProblem(current, e.RackID, e.Unit, e.Height, d.Half, nil, p.Labels); problem != "" {
 			return invalid(problem)
 		}
-		added := topology.Equipment{ID: id, Name: e.Name, Kind: e.Kind, Role: e.Role, NetworkID: e.NetworkID, RackID: e.RackID, Unit: e.Unit, Height: e.Height}
+		added := topology.Equipment{ID: id, Name: e.Name, Kind: e.Kind, Role: e.Role, NetworkID: d.NetworkID, RackID: e.RackID, Unit: e.Unit, Height: e.Height, DeviceType: d.Type, DeviceText: d.Text, Half: d.Half}
+		for _, network := range d.Extras {
+			next.EquipmentNetworks = append(next.EquipmentNetworks, topology.EquipmentNetwork{EquipmentID: id, NetworkID: network})
+		}
 		if err := setDetails(c.Equipment.Details, "equipment "+e.Name, added.SetDetail); err != nil {
 			return Plan{}, Plan{}, err
 		}
@@ -304,7 +326,7 @@ func applyCommand(base, current topology.Snapshot, p Plan, c Command, id string)
 				return invalid("equipment name already exists in this topology")
 			}
 		}
-		if problem := placementProblem(current, h.RackID, h.Unit, h.Height, nil, p.Labels); problem != "" {
+		if problem := placementProblem(current, h.RackID, h.Unit, h.Height, "", nil, p.Labels); problem != "" {
 			return invalid(problem)
 		}
 		built := topology.NewHDF(id, h.Name, h.RackID, h.Unit, h.Height, h.Rows)
@@ -351,13 +373,25 @@ func applyCommand(base, current topology.Snapshot, p Plan, c Command, id string)
 		if !found {
 			return invalid("unknown equipment")
 		}
-		if problem := placementProblem(current, input.RackID, input.Unit, updated.Height, map[string]bool{updated.ID: true}, p.Labels); problem != "" {
+		switch input.Half {
+		case "":
+		case "left", "right":
+			if updated.Kind == "hdf" {
+				return invalid(updated.Name + ": an HDF takes the whole unit")
+			}
+			if updated.Height != 1 {
+				return invalid(updated.Name + ": only a 1U device can be on half a unit")
+			}
+		default:
+			return invalid(updated.Name + ": half must be left or right")
+		}
+		if problem := placementProblem(current, input.RackID, input.Unit, updated.Height, input.Half, map[string]bool{updated.ID: true}, p.Labels); problem != "" {
 			return invalid(problem)
 		}
-		updated.RackID, updated.Unit = input.RackID, input.Unit
+		updated.RackID, updated.Unit, updated.Half = input.RackID, input.Unit, input.Half
 		delta.Placements = []PlacementInput{*input}
 		if i := slices.IndexFunc(next.Equipment, func(e topology.Equipment) bool { return e.ID == input.EquipmentID }); i >= 0 {
-			next.Equipment[i].RackID, next.Equipment[i].Unit = input.RackID, input.Unit // proposed equipment is moved in its addition
+			next.Equipment[i].RackID, next.Equipment[i].Unit, next.Equipment[i].Half = input.RackID, input.Unit, input.Half // proposed equipment is moved in its addition
 		} else if i := slices.IndexFunc(next.Placements, func(pl PlacementInput) bool { return pl.EquipmentID == input.EquipmentID }); i >= 0 {
 			next.Placements[i] = *input
 		} else {
@@ -459,6 +493,7 @@ func applyCommand(base, current topology.Snapshot, p Plan, c Command, id string)
 	delta.Sites, delta.Nodes, delta.Racks = next.Sites[min(was.sites, len(next.Sites)):], next.Nodes[min(was.nodes, len(next.Nodes)):], next.Racks[min(was.racks, len(next.Racks)):]
 	delta.Equipment, delta.Subpanels = next.Equipment[min(was.equipment, len(next.Equipment)):], next.Subpanels[min(was.subpanels, len(next.Subpanels)):]
 	delta.Endpoints, delta.Links = next.Endpoints[min(was.endpoints, len(next.Endpoints)):], next.Links[min(was.links, len(next.Links)):]
+	delta.EquipmentNetworks = next.EquipmentNetworks[min(was.networks, len(next.EquipmentNetworks)):]
 	if problem := addedDetailsProblem(current, delta); problem != "" {
 		return invalid(problem)
 	}
@@ -500,11 +535,12 @@ func unitsWord(n int) string {
 	return fmt.Sprintf("%d units", n)
 }
 
-// placementProblem says in names why equipment of this height cannot sit at the
-// unit in the rack: it does not fit, or other equipment holds the units. It
-// returns "" when the placement is fine. ignore holds the equipment that does not count as in the way (the one being moved, or what a plan moves or removes).
+// placementProblem says in names why equipment of this height, on this half
+// ("" is the whole width), cannot sit at the unit in the rack: it does not fit,
+// or other equipment holds the units or the half. It returns "" when the
+// placement is fine. ignore holds the equipment that does not count as in the way (the one being moved, or what a plan moves or removes).
 // Validate stays the safety net; this is what the user reads.
-func placementProblem(s topology.Snapshot, rackID string, unit, height int, ignore map[string]bool, labels map[string]string) string {
+func placementProblem(s topology.Snapshot, rackID string, unit, height int, half string, ignore map[string]bool, labels map[string]string) string {
 	i := slices.IndexFunc(s.Racks, func(r topology.Rack) bool { return r.ID == rackID })
 	if i < 0 {
 		return gone(labels, rackID, "unknown rack "+rackID)
@@ -517,8 +553,10 @@ func placementProblem(s topology.Snapshot, rackID string, unit, height int, igno
 		}
 		return fmt.Sprintf("%s has units 1–%d; %s from U%d %s not fit", rack.Name, rack.Units, unitsWord(height), unit, verb)
 	}
+	wanted := topology.Slots(topology.Equipment{Half: half})
 	from, to := 1<<30, 0
 	var names []string
+	var sharing []topology.Equipment // what is in the way and is on a half, or shares a unit with a half
 	for _, e := range s.Equipment {
 		if e.RackID != rackID || ignore[e.ID] {
 			continue
@@ -527,11 +565,35 @@ func placementProblem(s topology.Snapshot, rackID string, unit, height int, igno
 		if lo > hi {
 			continue
 		}
+		if !slices.ContainsFunc(topology.Slots(e), func(slot string) bool { return slices.Contains(wanted, slot) }) {
+			continue // the other half of a shared unit
+		}
 		from, to = min(from, lo), max(to, hi)
 		names = append(names, e.Name)
+		if half != "" || e.Half != "" {
+			sharing = append(sharing, e)
+		}
 	}
 	if len(names) == 0 {
 		return ""
+	}
+	if len(sharing) > 0 {
+		// A unit shared by halves: name its devices ("U7 of Rack A03 has SRV-01 and
+		// WLC-01", or "has SRV-01 on its left half"), the lowest such unit first.
+		at := from
+		var here []topology.Equipment
+		for _, e := range s.Equipment {
+			if e.RackID == rackID && !ignore[e.ID] && e.Unit <= at && at <= e.Unit+e.Height-1 {
+				here = append(here, e)
+			}
+		}
+		slices.SortFunc(here, func(a, b topology.Equipment) int { return strings.Compare(a.Half, b.Half) })
+		if len(here) >= 2 {
+			return fmt.Sprintf("U%d of %s has %s and %s", at, rack.Name, here[0].Name, here[1].Name)
+		}
+		if len(here) == 1 && here[0].Half != "" {
+			return fmt.Sprintf("U%d of %s has %s on its %s half", at, rack.Name, here[0].Name, here[0].Half)
+		}
 	}
 	who := names[0]
 	if len(names) > 1 {

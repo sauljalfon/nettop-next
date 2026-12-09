@@ -15,6 +15,8 @@ export interface Placement {
   equipmentId: string
   rackId: string
   unit: number
+  /** The half of the unit the device takes; absent for the whole width (move_equipment: the destination's half). */
+  half?: 'left' | 'right'
 }
 /** IDs of installed objects a plan removes (omitted lists are empty). */
 export interface Removals {
@@ -175,13 +177,25 @@ export interface Plan {
   details?: DetailUpdate[]
   /** rename_equipment entries (undo with remove_change key rename_equipment:<id>). */
   renames?: Rename[]
+  /** The networks beyond networkId of the routers and firewalls the plan adds (absent on plans saved before 2b). */
+  equipmentNetworks?: { equipmentId: string; networkId: string }[]
 }
 
 export interface EquipmentInput {
   name: string
   kind: 'switch' | 'panel' | 'rack_item'
-  role: 'access' | 'aggregation' | 'backbone' | 'passive' | 'none'
+  /** Left out for a router, firewall, server, other device or Lancast, the role comes from the type. */
+  role?: 'access' | 'aggregation' | 'backbone' | 'passive' | 'none'
+  /** A switch's network (also accepted for any one-network device). */
   networkId?: string
+  /** Kind switch: switch (default), router, firewall, server or other; kind panel: panel (default) or lancast. */
+  deviceType?: DeviceType
+  /** What an Other device is, 1–100 characters; required for it and only for it. */
+  deviceText?: string
+  /** A router's or firewall's networks (one or more, all equal); every other active device takes exactly one (this or networkId). */
+  networkIds?: string[]
+  /** Left or right half of the unit, for a 1U device; absent for the whole width. */
+  half?: 'left' | 'right'
   rackId: string
   unit: number
   height: number

@@ -24,12 +24,15 @@ type Delta struct {
 	AddedSubpanels []topology.Subpanel
 	AddedEndpoints []topology.Endpoint
 	AddedLinks     []topology.Link
-	// Moved holds the new rack and unit of equipment present in both.
+	// Moved holds the new rack, unit and half of equipment present in both.
 	Moved []topology.Equipment
+	// The extra networks of the routers and firewalls added and removed (those of
+	// removed equipment go with it in the database too).
+	AddedEquipmentNetworks, RemovedEquipmentNetworks []topology.EquipmentNetwork
 }
 
 // Diff compares installed with proposed. Any change to an existing object other
-// than an equipment placement (rack and unit) is a bug in the plan or in Apply,
+// than an equipment placement (rack, unit and half) is a bug in the plan or in Apply,
 // so it returns an error instead of silently ignoring it.
 func Diff(installed, proposed topology.Snapshot) (Delta, error) {
 	var d Delta
@@ -52,7 +55,7 @@ func Diff(installed, proposed topology.Snapshot) (Delta, error) {
 	d.RemovedEquipment, d.AddedEquipment, err = byID("equipment", installed.Equipment, proposed.Equipment, func(e topology.Equipment) string { return e.ID }, func(a, b topology.Equipment) bool {
 		a, b = topology.Normalize(a), topology.Normalize(b)
 		if a != b {
-			a.RackID, a.Unit = b.RackID, b.Unit // a placement is the one allowed change
+			a.RackID, a.Unit, a.Half = b.RackID, b.Unit, b.Half // a placement is the one allowed change
 			return a == b
 		}
 		return true
@@ -65,9 +68,12 @@ func Diff(installed, proposed topology.Snapshot) (Delta, error) {
 		was[e.ID] = e
 	}
 	for _, e := range proposed.Equipment {
-		if old, ok := was[e.ID]; ok && (old.RackID != e.RackID || old.Unit != e.Unit) {
+		if old, ok := was[e.ID]; ok && (old.RackID != e.RackID || old.Unit != e.Unit || old.Half != e.Half) {
 			d.Moved = append(d.Moved, e)
 		}
+	}
+	if d.AddedEquipmentNetworks, d.RemovedEquipmentNetworks, err = diffEquipmentNetworks(installed, proposed); err != nil {
+		return d, err
 	}
 	d.RemovedSubpanels, d.AddedSubpanels, err = byID("subpanel", installed.Subpanels, proposed.Subpanels, func(s topology.Subpanel) string { return s.ID }, func(a, b topology.Subpanel) bool { return a == b })
 	if err != nil {
@@ -116,4 +122,41 @@ func byID[T any](kind string, old, new []T, id func(T) string, same func(a, b T)
 		}
 	}
 	return removed, added, nil
+}
+
+// diffEquipmentNetworks finds the extra networks of added and removed equipment.
+// Equipment in both must keep its networks: changing them is not a placement.
+func diffEquipmentNetworks(installed, proposed topology.Snapshot) (added, removed []topology.EquipmentNetwork, err error) {
+	was, now := map[string]bool{}, map[string]bool{}
+	for _, e := range installed.Equipment {
+		was[e.ID] = true
+	}
+	for _, e := range proposed.Equipment {
+		now[e.ID] = true
+	}
+	had := map[topology.EquipmentNetwork]bool{}
+	has := map[topology.EquipmentNetwork]bool{}
+	for _, x := range installed.EquipmentNetworks {
+		had[x] = true
+		if !now[x.EquipmentID] {
+			removed = append(removed, x)
+		}
+	}
+	for _, x := range proposed.EquipmentNetworks {
+		has[x] = true
+		if !was[x.EquipmentID] {
+			added = append(added, x)
+		}
+	}
+	for x := range had {
+		if now[x.EquipmentID] && !has[x] {
+			return nil, nil, fmt.Errorf("equipment %s changed in place; only placements may change (its network %s was taken away)", x.EquipmentID, x.NetworkID)
+		}
+	}
+	for x := range has {
+		if was[x.EquipmentID] && !had[x] {
+			return nil, nil, fmt.Errorf("equipment %s changed in place; only placements may change (it gained network %s)", x.EquipmentID, x.NetworkID)
+		}
+	}
+	return added, removed, nil
 }

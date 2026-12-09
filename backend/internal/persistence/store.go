@@ -379,6 +379,7 @@ func loadPlan(ctx context.Context, tx pgx.Tx, id string, lock bool) (planning.Pl
 	p.Links = additions.Links
 	p.Details = additions.Details
 	p.Renames = additions.Renames
+	p.EquipmentNetworks = additions.EquipmentNetworks // none on a plan saved before 2b
 	return p, nil
 }
 

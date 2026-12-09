@@ -53,6 +53,7 @@ func RemoveChange(p Plan, key string) (Plan, []string, error) {
 		next.Equipment = slices.DeleteFunc(next.Equipment, func(e topology.Equipment) bool { return e.ID == id })
 		next.Endpoints = slices.DeleteFunc(next.Endpoints, func(e topology.Endpoint) bool { return e.EquipmentID == id })
 		next.Subpanels = slices.DeleteFunc(next.Subpanels, func(s topology.Subpanel) bool { return s.EquipmentID == id })
+		next.EquipmentNetworks = slices.DeleteFunc(next.EquipmentNetworks, func(x topology.EquipmentNetwork) bool { return x.EquipmentID == id })
 		next.Links = slices.DeleteFunc(next.Links, func(l topology.Link) bool {
 			if own[l.A] || own[l.B] {
 				if l.Kind != "internal" { // bridges belong to the equipment
