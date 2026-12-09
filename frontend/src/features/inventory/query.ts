@@ -63,6 +63,13 @@ function matchValues(row: InventoryRow, key: string): readonly string[] {
   return list.length === 0 ? [''] : list
 }
 
+/** A group's own name: for a list-valued field its one value's text, never the joined cell. */
+function groupText(row: InventoryRow, key: string, value: string): string {
+  const own = row.lists?.[key]
+  if (own) return row.listTexts?.[key]?.[own.indexOf(value)] ?? value
+  return row.values[key] ?? value
+}
+
 export function applyQuery(
   rows: readonly InventoryRow[],
   list: InventoryList,
@@ -115,7 +122,7 @@ export function applyQuery(
       text:
         value === ''
           ? emptyText(list, query.group!)
-          : (members[0].values[query.group!] ?? value),
+          : groupText(members[0], query.group!, value),
       count: members.length,
       rows: members,
     }))
@@ -146,16 +153,18 @@ export function valueOptions(
 ): { value: string; text: string }[] {
   const seen = new Map<string, string>()
   for (const row of rows)
-    for (const value of matchValues(row, key))
-      if (!seen.has(value))
-        seen.set(
-          value,
-          value === ''
-            ? emptyText(list, key)
-            : row.lists?.[key]
-              ? value
-              : (row.values[key] ?? value),
-        )
+    matchValues(row, key).forEach((value, i) => {
+      if (seen.has(value)) return
+      const own = row.lists?.[key]
+      seen.set(
+        value,
+        value === ''
+          ? emptyText(list, key)
+          : own
+            ? (row.listTexts?.[key]?.[i] ?? value)
+            : (row.values[key] ?? value),
+      )
+    })
   return [...seen]
     .map(([value, text]) => ({ value, text }))
     .sort(

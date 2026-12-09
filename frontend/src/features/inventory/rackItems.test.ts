@@ -44,15 +44,14 @@ describe('RI-11 rack items in the Inventory', () => {
   const rows = rowsOf(s)
   const row = (id: string) => rows.equipment.find((r) => r.key === id)!
 
-  it('has a Type column after Kind, and a Type pill', () => {
+  it('has a Type column after Name, and a Type pill', () => {
     const keys = COLUMNS.equipment.map((c) => c.key)
-    expect(keys.indexOf('type')).toBe(keys.indexOf('kind') + 1)
+    expect(keys.indexOf('type')).toBe(keys.indexOf('name') + 1)
     expect(PILLS.equipment.map(([k]) => k)).toContain('type')
   })
 
-  it('reads Kind "Rack item" and its Type; Role, Network and Ports stay empty', () => {
+  it('reads its Type (UPS); Role, Network and Ports stay empty', () => {
     expect(row('UPS-A03').values).toMatchObject({
-      kind: 'Rack item',
       type: 'UPS',
       role: '',
       net: '',
@@ -71,9 +70,10 @@ describe('RI-11 rack items in the Inventory', () => {
     ])
   })
 
-  it('a switch, a panel and an HDF have no type', () => {
-    for (const id of ['AGG-03', 'PANEL-A', 'HDF-01']) {
-      expect(row(id).values.type).toBe('')
+  it('a switch, a panel and an HDF read their own type, with no pieces', () => {
+    const types = { 'AGG-03': 'Switch', 'PANEL-A': 'Panel', 'HDF-01': 'HDF' }
+    for (const [id, type] of Object.entries(types)) {
+      expect(row(id).values.type).toBe(type)
       expect(row(id).parts?.type).toBeUndefined()
     }
   })

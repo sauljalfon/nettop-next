@@ -7,7 +7,6 @@ import {
   useSyncExternalStore,
 } from 'react'
 import type { Route, Snapshot, TraceResult } from '../../shared/types'
-import { kindLabel } from '../../shared/equipment'
 import Name from '../../shared/ui/Name'
 import PageHead from '../../shared/ui/PageHead'
 import Pieces from '../../shared/ui/Pieces'
@@ -812,7 +811,7 @@ function Walk({
                     <Name text={row.plate.name} />
                   </b>{' '}
                   <span className="tag">
-                    {kindLabel({ kind: row.plate.equipmentKind })}
+                    <span dir="auto">{row.plate.equipmentType}</span>
                   </span>
                 </td>
                 <td className="walk-where sub">

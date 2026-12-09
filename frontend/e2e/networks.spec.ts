@@ -79,7 +79,7 @@ test('NET-04 adding a network shows it in the selector, the drawer and the add b
     'click a swatch to change its colour',
   )
   await expect(drawer(page)).toContainText(
-    'A network can be removed only when nothing uses it, counting switches added in any open draft.',
+    'A network can be removed only when nothing uses it, counting devices added in any open draft.',
   )
   const before0 = (await (await request.get('/api/topology')).json()).networks
   const colours: string[] = before0.map((n: { color: string }) => n.color)
@@ -333,10 +333,10 @@ test('NET-08 Remove… refuses a network that is used and removes one nothing us
   await removeButton(page, 'Network A').click()
   const refusal = drawer(page).getByRole('alert')
   await expect(refusal).toContainText(
-    `Network A can't be removed. Used by ${usage.installed} switch`,
+    `Network A can't be removed. Used by ${usage.installed} device`,
   )
   await expect(refusal).toContainText(
-    'Remove those switches in a plan, or remove them from the drafts, first.',
+    'Remove those devices in a plan, or remove them from the drafts, first.',
   )
   await page.screenshot({ path: 'test-results/networks-refusal.png' })
   await refusal.getByRole('button', { name: 'OK' }).click()
@@ -409,10 +409,10 @@ test('NET-10 a switch added in a draft keeps its network from being removed, unt
     await removeButton(page, name).click()
     const refusal = drawer(page).getByRole('alert')
     await expect(refusal).toContainText(
-      `${name} can't be removed. Used by 1 switch in the draft ${draftName}.`,
+      `${name} can't be removed. Used by 1 device in the draft ${draftName}.`,
     )
     await expect(refusal).toContainText(
-      'Remove those switches in a plan, or remove them from the drafts, first.',
+      'Remove those devices in a plan, or remove them from the drafts, first.',
     )
     await refusal.getByRole('button', { name: 'OK' }).click()
     expect((await request.delete(`/api/networks/${net.id}`)).status()).toBe(409)

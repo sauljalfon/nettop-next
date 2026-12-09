@@ -56,7 +56,12 @@ import {
 import { ColumnsPane, CsvPane, LIST_TITLES } from './Panes'
 import { applyQuery, valueOptions } from './query'
 import { buildRows, type InventoryRow } from './rows'
-import { resolveView, savedViews, type SavedView } from './savedViews'
+import {
+  resolveView,
+  savedViews,
+  withoutKind,
+  type SavedView,
+} from './savedViews'
 import { buildWorkList } from './workList'
 import type { TextPiece } from '../../shared/textPieces'
 import { CommandIcon } from './RowMenu'
@@ -99,6 +104,8 @@ interface Props {
   networkId?: string
   /** One network (or none) chosen in the Network pill: the header follows. */
   onNetworkChange: (id: string | undefined) => void
+  /** A saved message for the status line. */
+  notify: (message: readonly TextPiece[]) => void
   onOpenAdd: () => void
   onRefresh: () => Promise<void>
   /** Select the equipment and open the inspector, on the port when there is one. */
@@ -158,6 +165,7 @@ export default function InventoryPage({
   onNetworkChange,
   onOpenAdd,
   onRefresh,
+  notify,
   onOpenEquipment,
   onShowOnMap,
   onShowInPhysical,
@@ -382,7 +390,11 @@ export default function InventoryPage({
   const openView = (view: SavedView) => {
     const valuesOf = (key: string) =>
       valueOptions(rowsOf(view.list), view.list, key).map((o) => o.value)
-    const { view: resolved, dropped } = resolveView(
+    const {
+      view: resolved,
+      dropped,
+      notice,
+    } = resolveView(
       view,
       valuesOf,
       snapshot.networks.map((n) => n.id),
@@ -393,6 +405,11 @@ export default function InventoryPage({
       return
     }
     setActiveView(view.name)
+    if (notice) {
+      notify([{ text: notice }])
+      // Written back (guarded in the store): the notice is shown once.
+      savedViews.save(withoutKind(view))
+    }
     setNote(
       dropped.length
         ? `Left out because they no longer exist: ${dropped.join(', ')}.`

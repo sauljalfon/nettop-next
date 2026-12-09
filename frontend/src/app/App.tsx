@@ -603,6 +603,7 @@ export default function App() {
             topology.data && (
               <Workspace
                 onFixed={fixed}
+                notify={notify}
                 onFindHandlers={setFindHandlers}
                 key={`${context}:${selectedID ?? 'installed'}`}
                 snapshot={topology.data}
@@ -705,6 +706,7 @@ interface WorkspaceProps {
   onNetworkChange: (networkId: string | undefined) => void
   /** After a direct fix: refetch and toast. */
   onFixed: (message: readonly TextPiece[]) => Promise<void>
+  notify: (message: readonly TextPiece[]) => void
   view: MapView
   /** The view the Trace page returns to: it stays mounted under the page. */
   pageBack: Exclude<MapView, PageView>
@@ -735,6 +737,7 @@ function Workspace({
   onOpenAdd,
   onNetworkChange,
   onFixed,
+  notify,
   view: viewState,
   pageBack,
   onViewChange,
@@ -1233,6 +1236,7 @@ function Workspace({
             canEdit={canEdit}
             networkId={networkId}
             onNetworkChange={onNetworkChange}
+            notify={notify}
             onOpenAdd={onOpenAdd}
             onRefresh={onRefresh}
             onOpenEquipment={openFromInventory}

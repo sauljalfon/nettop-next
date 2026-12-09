@@ -1,5 +1,6 @@
 import type { TextPiece } from '../../shared/textPieces'
-import type { Plan, Snapshot } from '../../shared/types'
+import type { Equipment, Plan, Snapshot } from '../../shared/types'
+import { typeIsName, typeLabel } from '../../shared/equipment'
 import { plural } from '../physical/text'
 import { FIELD_LABELS } from '../details/model'
 import { rackItemPieces } from '../../shared/rackItems'
@@ -35,6 +36,13 @@ export interface ChangeLine {
 /** A line part: a plain string is text, a `{ name }` is a user-given name. */
 type Part = string | TextPiece
 const nm = (name: string): Part => ({ name })
+
+/** A router, firewall, server, other device or Lancast says its type in place of "access switch". */
+const typedAs = (e: Pick<Equipment, 'kind' | 'deviceType'>) =>
+  (e.kind === 'switch' || e.kind === 'panel') &&
+  !!e.deviceType &&
+  e.deviceType !== 'switch' &&
+  e.deviceType !== 'panel'
 
 /** The line's text and pieces from its parts; the text is the pieces joined. */
 function parts(...list: Part[]): { text: string; pieces: TextPiece[] } {
@@ -155,11 +163,19 @@ export function planSummary(plan: Plan, installed: Snapshot): ChangeLine[] {
             ' · ',
             ...place,
           )
-        : parts(
-            nm(e.name),
-            ` · ${e.kind === 'hdf' ? `HDF, ${plural(rows, 'row')}` : `${e.role} ${e.kind}`} · `,
-            ...place,
-          )
+        : typedAs(e)
+          ? parts(
+              nm(e.name),
+              ' · ',
+              typeIsName(e) ? nm(typeLabel(e)) : typeLabel(e),
+              ' · ',
+              ...place,
+            )
+          : parts(
+              nm(e.name),
+              ` · ${e.kind === 'hdf' ? `HDF, ${plural(rows, 'row')}` : `${e.role} ${e.kind}`} · `,
+              ...place,
+            )
     add({
       key: `add_equipment:${e.id}`,
       group: 'Equipment added',

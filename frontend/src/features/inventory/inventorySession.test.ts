@@ -199,10 +199,10 @@ describe('inventorySession', () => {
   describe('toggleColumn', () => {
     it('hides and shows a column', () => {
       const s = createInventorySession()
-      s.toggleColumn('equipment', 'kind')
-      expect(s.getSnapshot().hidden.equipment.has('kind')).toBe(true)
-      s.toggleColumn('equipment', 'kind')
-      expect(s.getSnapshot().hidden.equipment.has('kind')).toBe(false)
+      s.toggleColumn('equipment', 'type')
+      expect(s.getSnapshot().hidden.equipment.has('type')).toBe(true)
+      s.toggleColumn('equipment', 'type')
+      expect(s.getSnapshot().hidden.equipment.has('type')).toBe(false)
     })
 
     it('never hides the first column', () => {
@@ -231,7 +231,7 @@ describe('inventorySession', () => {
     it('clears the group when its column is hidden', () => {
       const s = createInventorySession()
       s.setGroup('role')
-      s.toggleColumn('equipment', 'kind')
+      s.toggleColumn('equipment', 'type')
       expect(s.getSnapshot().lists.equipment.group).toBe('role')
       s.toggleColumn('equipment', 'role')
       expect(s.getSnapshot().lists.equipment.group).toBeUndefined()
@@ -255,9 +255,9 @@ describe('inventorySession', () => {
       })
       s.sortBy('role')
       expect(s.getSnapshot().lists.equipment.sort.dir).toBe(-1)
-      s.sortBy('kind')
+      s.sortBy('type')
       expect(s.getSnapshot().lists.equipment.sort).toEqual({
-        key: 'kind',
+        key: 'type',
         dir: 1,
       })
     })

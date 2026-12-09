@@ -208,6 +208,13 @@ export default function FindDialog({
                       onClick={() => choose(row)}
                     >
                       <span className="find-main">
+                        {row.type && (
+                          <>
+                            <bdi dir="auto" className="find-type">
+                              {row.type}
+                            </bdi>{' '}
+                          </>
+                        )}
                         <Pieces pieces={row.pieces} />
                       </span>
                       {row.detail && (

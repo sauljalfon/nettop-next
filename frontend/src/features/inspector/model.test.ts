@@ -29,6 +29,7 @@ describe('POL-09 header and location', () => {
       name: 'EDGE-17',
       role: 'access',
       network: 'Network A',
+      networks: [{ id: 'A', name: 'Network A' }],
       proposed: false,
       summary: '3 of 24 cabled',
     })
@@ -95,6 +96,25 @@ describe('RI-09 a rack item has no ports to show', () => {
       inspectorHeader(withItem, idx, item, new Set()).network,
     ).toBeUndefined()
     expect(canFindFromDevice(item)).toBe(false)
+  })
+})
+
+describe('AD-03 the card lists every network of a router', () => {
+  it('gives each network of a router', () => {
+    const base = s.equipment.find((e) => e.id === 'AGG-03')!
+    const rtr = { ...base, deviceType: 'router' as const }
+    const withRtr = {
+      ...s,
+      equipment: s.equipment.map((e) => (e.id === rtr.id ? rtr : e)),
+      equipmentNetworks: [{ equipmentId: rtr.id, networkId: 'B' }],
+    }
+    const header = inspectorHeader(
+      withRtr,
+      indexSnapshot(withRtr),
+      rtr,
+      new Set([rtr.id]),
+    )
+    expect(header.networks.map((n) => n.id)).toEqual(['A', 'B'])
   })
 })
 

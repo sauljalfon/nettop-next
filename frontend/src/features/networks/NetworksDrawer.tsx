@@ -114,7 +114,7 @@ export default function NetworksDrawer({
         </tbody>
       </table>
       <p className="network-note">
-        A network can be removed only when nothing uses it, counting switches
+        A network can be removed only when nothing uses it, counting devices
         added in any open draft.
       </p>
     </div>

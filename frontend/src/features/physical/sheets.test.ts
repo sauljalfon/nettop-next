@@ -16,20 +16,20 @@ const index = indexSnapshot(s)
 const inv = buildInventory(s, index)
 
 describe('PR-01 the rack sheet table', () => {
-  it('lists equipment from the top unit down: unit, name, kind, role, network', () => {
+  it('lists equipment from the top unit down: unit, name, type, role, network', () => {
     const rows = rackSheetRows(inv, 'rack-core-01', s.networks)
     expect(rows).toEqual([
       {
         unit: 'U8',
         name: 'AGG-03',
-        kind: 'switch',
+        type: 'Switch',
         role: 'aggregation',
         network: 'Network A',
       },
       {
         unit: 'U4–U6',
         name: 'HDF-02',
-        kind: 'hdf',
+        type: 'HDF',
         role: 'passive',
         network: '',
       },
@@ -152,7 +152,7 @@ describe('the sheet header and file names', () => {
 })
 
 describe('RI-09 a rack item on the rack sheet', () => {
-  it('reads its type as the kind, with no role and no network', () => {
+  it('reads its type, with no role and no network', () => {
     const withItem = {
       ...s,
       equipment: [
@@ -178,7 +178,7 @@ describe('RI-09 a rack item on the rack sheet', () => {
     expect(rows.at(-1)).toEqual({
       unit: 'U1',
       name: 'KVM 1',
-      kind: 'Other · KVM switch',
+      type: 'Other · KVM switch',
       role: '',
       network: '',
     })

@@ -1,4 +1,5 @@
 import { piecesText, type TextPiece } from '../../shared/textPieces'
+import { typeIsName, typeLabel } from '../../shared/equipment'
 import type { Snapshot } from '../../shared/types'
 import { cableNetwork, endpointNetwork } from '../map/circuitNetwork'
 import { buildHierarchies } from '../map/hierarchy'
@@ -115,9 +116,18 @@ export function buildProblems(
   // A switch with no serial number.
   for (const e of snapshot.equipment)
     if (e.kind === 'switch' && !e.serialNumber?.trim())
-      add(`serial:${e.id}`, e.id, 'A switch has no serial number', [
-        { text: 'Fill it in with Edit details' },
-      ])
+      add(
+        `serial:${e.id}`,
+        e.id,
+        // A plain switch keeps today's words; any other type is named by its type.
+        typeLabel(e) === 'Switch'
+          ? 'A switch has no serial number'
+          : `${typeIsName(e) ? 'Other device' : typeLabel(e)} has no serial number`,
+        [
+          ...(typeIsName(e) ? [{ name: typeLabel(e) }, { text: ' · ' }] : []),
+          { text: 'Fill it in with Edit details' },
+        ],
+      )
 
   // An access switch the hierarchy marks, and an AGG with no BB: one row each, over every network.
   const names = (ids: string[]): TextPiece[] =>

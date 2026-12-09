@@ -88,3 +88,58 @@ describe('FD-01 Find reads names, details and cable labels', () => {
     expect(places.rows[0].place).toBe('rack')
   })
 })
+
+describe('AD-03 Find reads the type', () => {
+  const withServer = (s: Snapshot): Snapshot => ({
+    ...s,
+    equipment: [
+      ...s.equipment,
+      {
+        id: 'SRV-01',
+        name: 'SRV-01',
+        kind: 'switch',
+        deviceType: 'server',
+        role: 'none',
+        networkId: 'A',
+        rackId: 'rack-a03',
+        unit: 7,
+        height: 1,
+      },
+    ],
+  })
+  it('finds "Server SRV-01" and shows the type', () => {
+    const f = items(withServer)
+    const found = ids(findAll(f, 'Server SRV-01'), 'equipment')
+    expect(found).toEqual(['SRV-01'])
+    expect(f.rows.get('equipment:SRV-01')?.type).toBe('Server')
+  })
+  it('does not find a switch by "server"', () => {
+    expect(
+      ids(findAll(items(withServer), 'server edge-17'), 'equipment'),
+    ).toEqual([])
+  })
+})
+
+describe('FD-13 a rack beats a rack item whose type word matches', () => {
+  it('"rack a03" finds Rack A03 and no equipment', () => {
+    const f = items((s) => ({
+      ...s,
+      equipment: [
+        ...s.equipment,
+        {
+          id: 'UPS-A03',
+          name: 'UPS-A03',
+          kind: 'rack_item',
+          role: 'none',
+          rackId: 'rack-a03',
+          unit: 20,
+          height: 2,
+          itemType: 'ups',
+        },
+      ],
+    }))
+    const g = findAll(f, 'rack a03')
+    expect(g[0].kind).toBe('place')
+    expect(ids(g, 'equipment')).toEqual([])
+  })
+})

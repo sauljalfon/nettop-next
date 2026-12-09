@@ -1,4 +1,4 @@
-import { kindLabel } from '../../shared/equipment'
+import { typeIsName, typeLabel } from '../../shared/equipment'
 import { rackItemPieces } from '../../shared/rackItems'
 import { piecesText, type TextPiece } from '../../shared/textPieces'
 import type { Endpoint, Plan, Snapshot } from '../../shared/types'
@@ -135,7 +135,11 @@ export function buildWorkList(
           const cables = installedIndex.cablesByEquipment.get(id)?.length ?? 0
           const kind =
             equipment.model || equipment.kind !== 'rack_item'
-              ? [text(equipment.model || kindLabel(equipment))]
+              ? equipment.model
+                ? [text(equipment.model)]
+                : typeIsName(equipment)
+                  ? [{ name: typeLabel(equipment) }]
+                  : [text(typeLabel(equipment))]
               : rackItemPieces(equipment)
           detail = [
             ...kind,

@@ -1,4 +1,5 @@
 import type { Equipment, Route, Snapshot } from '../../shared/types'
+import { networksOf } from '../../shared/networks'
 import type { SnapshotIndex } from '../map/snapshotIndex'
 
 /** Counts shared by sites, nodes and racks. */
@@ -34,13 +35,15 @@ export interface Inventory {
 
 const counts = (): Counts => ({ equipment: 0, passive: 0, active: new Map() })
 
-function count(c: Counts, e: Equipment) {
+function count(c: Counts, e: Equipment, networks: readonly string[]) {
   c.equipment++
   // A rack item is neither passive nor an active device of a network.
   if (e.kind === 'rack_item') return
   if (e.role === 'passive') c.passive++
   else
-    c.active.set(e.networkId ?? '', (c.active.get(e.networkId ?? '') ?? 0) + 1)
+    // A router or firewall counts in each of its networks.
+    for (const n of networks.length > 0 ? networks : [''])
+      c.active.set(n, (c.active.get(n) ?? 0) + 1)
 }
 
 function push<K, V>(map: Map<K, V[]>, key: K, value: V) {
@@ -81,15 +84,16 @@ export function buildInventory(s: Snapshot, index: SnapshotIndex): Inventory {
     const rack = racks.get(e.rackId)
     if (!rack) continue
     push(equipmentByRack, e.rackId, e.id)
-    count(rack, e)
+    const nets = networksOf(index, e)
+    count(rack, e, nets)
     const lo = Math.max(e.unit, 1)
     const hi = Math.min(e.unit + e.height - 1, rack.units)
     rack.occupiedUnits += Math.max(hi - lo + 1, 0)
     const place = index.places.get(e.id)
     const node = nodes.get(place?.nodeId ?? '')
-    if (node) count(node, e)
+    if (node) count(node, e, nets)
     const site = sites.get(place?.siteId ?? '')
-    if (site) count(site, e)
+    if (site) count(site, e, nets)
   }
   return {
     sites,

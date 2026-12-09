@@ -54,3 +54,47 @@ test('AD-02 a Network B access switch cabled to RTR-01 (Networks A and B) finds 
     list.locator('[data-testid="trace-item"][data-kind="mismatch"]'),
   ).toHaveCount(0)
 })
+
+test('AD-03 the Inventory shows the Type column, and RTR-01 is listed under the Network B filter', async ({
+  page,
+  request,
+}) => {
+  const id = await newPlan(request, unique('Active'))
+  await addActiveDevices(request, id)
+  await page.goto(`/?plan=${id}`)
+  await fitted(page)
+  await page
+    .getByRole('group', { name: 'View' })
+    .getByRole('button', { name: 'Inventory', exact: true })
+    .click()
+  const table = page.getByRole('table')
+  await expect(table.getByRole('columnheader', { name: /^Type/ })).toBeVisible()
+  await expect(table.getByRole('columnheader', { name: /^Kind/ })).toHaveCount(
+    0,
+  )
+  const rtr = table.getByRole('row', { name: /(^|\s)RTR-01(\s|$)/ })
+  await expect(rtr).toContainText('Router')
+  await expect(rtr).toContainText('Network B')
+  await expect(rtr).toContainText('Network A')
+  await expect(
+    table.getByRole('row', { name: /(^|\s)SRV-01(\s|$)/ }),
+  ).toContainText('Server')
+  await expect(
+    table.getByRole('row', { name: /(^|\s)LC-01(\s|$)/ }),
+  ).toContainText('Lancast')
+  // The half device says which half.
+  await expect(
+    table.getByRole('row', { name: /(^|\s)SRV-01(\s|$)/ }),
+  ).toContainText('5 left')
+
+  await page
+    .getByRole('combobox', { name: 'Show network' })
+    .selectOption({ label: 'Network B' })
+  await expect(
+    table.getByRole('row', { name: /(^|\s)RTR-01(\s|$)/ }),
+  ).toHaveCount(1)
+  // A server of Network A only is not in Network B.
+  await expect(
+    table.getByRole('row', { name: /(^|\s)SRV-01(\s|$)/ }),
+  ).toHaveCount(0)
+})

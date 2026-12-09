@@ -1,4 +1,5 @@
 import { piecesText } from '../../shared/textPieces'
+import { typeLabel } from '../../shared/equipment'
 import { rackItemPieces } from '../../shared/rackItems'
 import { facetLabel } from '../map/facets'
 import type { Network } from '../../shared/types'
@@ -10,7 +11,8 @@ import type { Inventory } from './inventory'
 export interface RackSheetRow {
   unit: string
   name: string
-  kind: string
+  /** The type, as typeLabel says it (a rack item: its own type). */
+  type: string
   role: string
   /** Empty for passive equipment. */
   network: string
@@ -30,7 +32,8 @@ export function rackSheetRows(
         e.height > 1 ? `U${e.unit}–U${e.unit + e.height - 1}` : `U${e.unit}`,
       name: e.name,
       // A rack item reads as its type ("UPS", "Other · KVM switch") and has no role.
-      kind: e.kind === 'rack_item' ? piecesText(rackItemPieces(e)) : e.kind,
+      type:
+        e.kind === 'rack_item' ? piecesText(rackItemPieces(e)) : typeLabel(e),
       role: e.kind === 'rack_item' ? '' : e.role,
       network:
         e.role === 'passive' || e.kind === 'rack_item'

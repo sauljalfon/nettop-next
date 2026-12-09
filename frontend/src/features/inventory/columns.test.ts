@@ -18,7 +18,6 @@ describe('columns', () => {
   it('has the demo columns, keys, labels and widths', () => {
     expect(COLUMNS.equipment.map((c) => [c.key, c.label, c.width])).toEqual([
       ['name', 'Name', 190],
-      ['kind', 'Kind', 90],
       ['type', 'Type', 130],
       ['role', 'Role', 110],
       ['net', 'Network', 130],
@@ -140,7 +139,6 @@ describe('columns', () => {
       ['site', 'Site'],
       ['node', 'Node'],
       ['net', 'Network'],
-      ['kind', 'Kind'],
       ['type', 'Type'],
       ['role', 'Role'],
       ['status', 'Status'],
@@ -177,7 +175,7 @@ describe('columns', () => {
       'site',
       'node',
       'net',
-      'kind',
+      'type',
       'role',
       'status',
     ])
@@ -221,11 +219,11 @@ describe('columns', () => {
   })
 
   it('always keeps the first column visible', () => {
-    const keys = visibleColumns('equipment', new Set(['name', 'kind'])).map(
+    const keys = visibleColumns('equipment', new Set(['name', 'type'])).map(
       (c) => c.key,
     )
     expect(keys).toContain('name')
-    expect(keys).not.toContain('kind')
+    expect(keys).not.toContain('type')
   })
 
   it('sorts each list by its first key by default', () => {

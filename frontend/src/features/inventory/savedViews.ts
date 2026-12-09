@@ -132,10 +132,18 @@ export function resolveView(
   view: SavedView,
   valuesOf: (key: string) => readonly string[] | undefined,
   networkIds?: readonly string[],
-): { view: SavedView; dropped: string[] } {
+): { view: SavedView; dropped: string[]; notice?: string } {
   const { list } = view
   const dropped: string[] = []
+  // The Equipment list's Kind became Type (2b): a view that used Kind opens
+  // without it and the status line says so (`notice`), not the generic list.
+  const kind = (key: string) => list === 'equipment' && key === 'kind'
+  let usedKind = false
   const hidden = view.hidden.filter((key) => {
+    if (kind(key)) {
+      usedKind = true
+      return false
+    }
     const ok = !!columnOf(list, key) && !columnOf(list, key)?.first
     if (!ok) dropped.push(`column ${key}`)
     return ok
@@ -143,6 +151,10 @@ export function resolveView(
   const pills = new Set(PILLS[list].map(([key]) => key))
   const filters: Record<string, string[]> = {}
   for (const [key, chosen] of Object.entries(view.filters)) {
+    if (kind(key)) {
+      usedKind = true
+      continue
+    }
     if (!pills.has(key)) {
       dropped.push(`filter ${key}`)
       continue
@@ -158,10 +170,14 @@ export function resolveView(
   }
   const sortOk =
     !!columnOf(list, view.sort.key) && sortable(list, view.sort.key)
-  if (!sortOk) dropped.push(`sort ${view.sort.key}`)
+  if (!sortOk)
+    if (kind(view.sort.key)) usedKind = true
+    else dropped.push(`sort ${view.sort.key}`)
   const groupOk =
     view.group === undefined || GROUPS[list].some(([key]) => key === view.group)
-  if (!groupOk) dropped.push(`group ${view.group}`)
+  if (!groupOk)
+    if (kind(view.group!)) usedKind = true
+    else dropped.push(`group ${view.group}`)
   return {
     view: {
       ...view,
@@ -171,5 +187,22 @@ export function resolveView(
       ...(groupOk ? {} : { group: undefined }),
     },
     dropped,
+    ...(usedKind ? { notice: KIND_DROPPED } : {}),
   }
 }
+
+/** The view without its Kind items (equipment list only); written back so the notice shows once. */
+export function withoutKind(view: SavedView): SavedView {
+  if (view.list !== 'equipment') return view
+  const { kind: _kind, ...filters } = view.filters
+  return {
+    ...view,
+    filters,
+    hidden: view.hidden.filter((k) => k !== 'kind'),
+    sort: view.sort.key === 'kind' ? defaultSort('equipment') : view.sort,
+    ...(view.group === 'kind' ? { group: undefined } : {}),
+  }
+}
+
+/** What the status line says when a saved view's Kind filter, column, sort or group is dropped. */
+export const KIND_DROPPED = "A saved view's Kind filter was dropped: use Type"

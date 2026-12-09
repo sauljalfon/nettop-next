@@ -11,9 +11,9 @@ func TestNetworkInUseErrorText(t *testing.T) {
 		usage NetworkUsage
 		want  string
 	}{
-		{NetworkUsage{Installed: 12, Drafts: []DraftUse{{PlanID: "p", Name: "Expansion", Switches: 2}}}, "Network B is used by 12 switches and by 2 switches in the draft Expansion"},
-		{NetworkUsage{Installed: 1}, "Network B is used by 1 switch"},
-		{NetworkUsage{Drafts: []DraftUse{{Name: "Expansion", Switches: 1}, {Name: "Other", Switches: 3}}}, "Network B is used by 1 switch in the draft Expansion and by 3 switches in the draft Other"},
+		{NetworkUsage{Installed: 12, Drafts: []DraftUse{{PlanID: "p", Name: "Expansion", Switches: 2}}}, "Network B is used by 12 devices and by 2 devices in the draft Expansion"},
+		{NetworkUsage{Installed: 1}, "Network B is used by 1 device"},
+		{NetworkUsage{Drafts: []DraftUse{{Name: "Expansion", Switches: 1}, {Name: "Other", Switches: 3}}}, "Network B is used by 1 device in the draft Expansion and by 3 devices in the draft Other"},
 	}
 	for _, c := range cases {
 		if got := (&NetworkInUseError{Network: b, Usage: c.usage}).Error(); got != c.want {

@@ -144,6 +144,43 @@ describe('the face header says what the equipment is', () => {
     ])
   })
 
+  it('AD-03 leads with the type of a server, a router and an Other device', () => {
+    const base = { ...eq('EDGE-17'), networkId: undefined }
+    const server = { ...base, deviceType: 'server' as const, role: 'none' }
+    expect(faceMeta(server, { count: 4, networks: [] })).toEqual([
+      { text: 'Server · 4 ports · 1U' },
+    ])
+    const other = {
+      ...base,
+      deviceType: 'other' as const,
+      deviceText: 'Camera',
+      role: 'none',
+    }
+    expect(faceMeta(other, { count: 2, networks: [] })).toEqual([
+      { name: 'Camera' },
+      { text: ' · 2 ports · 1U' },
+    ])
+    expect(
+      faceMeta({ ...base, deviceType: 'router' as const }, { networks: [] }),
+    ).toEqual([{ text: 'Router · 0 ports · 1U' }])
+  })
+
+  it('AD-03 names every network of a router, each as its own piece', () => {
+    const router = { ...eq('EDGE-17'), deviceType: 'router' as const }
+    const nets = [
+      { id: 'A', name: 'Network A', color: '#111' },
+      { id: 'B', name: 'Network B', color: '#222' },
+    ]
+    expect(
+      faceMeta(router, { count: 4, networks: nets, networkIds: ['B', 'A'] }),
+    ).toEqual([
+      { text: 'Router · 4 ports · 1U · ' },
+      { name: 'Network B' },
+      { text: ', ' },
+      { name: 'Network A' },
+    ])
+  })
+
   it('panel and switch', () => {
     expect(
       piecesText(

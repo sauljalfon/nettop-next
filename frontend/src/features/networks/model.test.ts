@@ -76,9 +76,9 @@ describe('C1 usagePieces', () => {
         drafts: [{ planId: 'p', name: 'הרחבה 3', switches: 1 }],
       }),
     ).toEqual([
-      { text: '2 switches' },
+      { text: '2 devices' },
       { text: ' and by ' },
-      { text: '1 switch in the draft ' },
+      { text: '1 device in the draft ' },
       { name: 'הרחבה 3' },
     ])
   })
@@ -91,10 +91,10 @@ describe('C1 usageText', () => {
         installed: 12,
         drafts: [{ planId: 'p', name: 'Expansion', switches: 2 }],
       }),
-    ).toBe('12 switches and by 2 switches in the draft Expansion')
+    ).toBe('12 devices and by 2 devices in the draft Expansion')
   })
   it('uses the singular and skips a zero installed count', () => {
-    expect(usageText({ installed: 1, drafts: [] })).toBe('1 switch')
+    expect(usageText({ installed: 1, drafts: [] })).toBe('1 device')
     expect(
       usageText({
         installed: 0,
@@ -103,6 +103,6 @@ describe('C1 usageText', () => {
           { planId: 'q', name: 'Y', switches: 3 },
         ],
       }),
-    ).toBe('1 switch in the draft X and by 3 switches in the draft Y')
+    ).toBe('1 device in the draft X and by 3 devices in the draft Y')
   })
 })

@@ -132,8 +132,8 @@ test('PR-01 the rack sheet is a one-page PDF with the header band and the equipm
     'Rack SM01',
     'Main Campus / North Sub-main',
     `Installed - ${today()}`,
-    'Unit | Name | Kind | Role | Network',
-    'U4-U6 | HDF-01 | hdf | passive |',
+    'Unit | Name | Type | Role | Network',
+    'U4-U6 | HDF-01 | HDF | passive |',
   ])
     expect(text).toContain(line)
   // Printing never changes state.
@@ -151,7 +151,7 @@ test('PR-01 in a plan the header says Proposed with the plan name', async ({
   const { bytes } = await printSheet(page)
   const text = bytes.toString('latin1')
   expect(text).toContain(`Proposed: Expansion - ${today()}`)
-  expect(text).toContain('EDGE-18 | switch | access | Network A')
+  expect(text).toContain('EDGE-18 | Switch | access | Network A')
 })
 
 test('PR-02 the HDF-01 sheet lists its four cabled positions, both sides, with cables, far ends and locations', async ({

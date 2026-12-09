@@ -1,3 +1,4 @@
+import { networksOf } from '../../shared/networks'
 import {
   useEffect,
   type MouseEvent,
@@ -257,6 +258,7 @@ export default function RackLevel({
                 : undefined,
           side,
           networks: snapshot.networks,
+          networkIds: networksOf(index, equipment),
         })
       : undefined
   const keepBelow = face ? pathH + WORK_GAP : 0

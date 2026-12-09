@@ -79,7 +79,24 @@ export default function Cell({ row, column, icon, colors, onOpen }: CellProps) {
     }
     case 'pieces':
       return <Pieces pieces={row.parts?.[column.key] ?? [{ text }]} />
-    case 'network':
+    case 'network': {
+      // A device of several networks: a dot and a name for each, never one joined text.
+      const ids = row.lists?.[column.key]
+      if (ids && ids.length > 1)
+        return (
+          <span className="inv-net">
+            {ids.map((id, i) => (
+              <span className="inv-net" key={id}>
+                <i
+                  className="dot"
+                  style={{ background: colorOf(colors, id) }}
+                  aria-hidden="true"
+                />
+                <Name text={row.listTexts?.[column.key]?.[i] ?? id} />
+              </span>
+            ))}
+          </span>
+        )
       return (
         <span className="inv-net">
           <i
@@ -90,6 +107,7 @@ export default function Cell({ row, column, icon, colors, onOpen }: CellProps) {
           <Name text={text} />
         </span>
       )
+    }
     case 'status': {
       const word = row.raw[column.key] ?? ''
       return (

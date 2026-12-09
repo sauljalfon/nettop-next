@@ -1,5 +1,6 @@
 import type { SnapshotIndex } from '../map/snapshotIndex'
 import type { Snapshot } from '../../shared/types'
+import { typeLabel } from '../../shared/equipment'
 import type { TextPiece } from '../../shared/textPieces'
 import { buildSearchItems } from '../explore/portSearch'
 import { matchPicker, type PickerItem } from '../pathfinding/picker'
@@ -16,6 +17,8 @@ export interface FindRow {
   equipmentId?: string
   /** The jack a result opens (a cable: its first end). */
   endpointId?: string
+  /** An equipment's type as typeLabel says it (Server, Router, …). */
+  type?: string
   isSwitch?: boolean
   /** Which level a place is. */
   place?: 'site' | 'node' | 'rack'
@@ -63,7 +66,15 @@ export function buildFindIndex(
       value: e.id,
       label: e.name,
       search: fold(
-        [e.name, e.ipAddress, e.serialNumber, e.model, e.manufacturer]
+        [
+          // "Rack item" is no name: it would make "rack a03" find a UPS before Rack A03.
+          e.kind === 'rack_item' ? '' : typeLabel(e),
+          e.name,
+          e.ipAddress,
+          e.serialNumber,
+          e.model,
+          e.manufacturer,
+        ]
           .filter(Boolean)
           .join(' '),
       ),
@@ -75,6 +86,7 @@ export function buildFindIndex(
       pieces: [{ name: e.name }],
       detail: parts ? joined(parts) : undefined,
       equipmentId: e.id,
+      type: typeLabel(e),
       isSwitch: e.kind === 'switch',
     })
   }

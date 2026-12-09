@@ -29,7 +29,7 @@ describe('buildRows', () => {
     expect(agg.equipmentId).toBe('AGG-03')
     expect(agg.values).toMatchObject({
       name: 'AGG-03',
-      kind: 'Switch',
+      type: 'Switch',
       role: 'Aggregation',
       net: 'Network A',
       site: 'Main Campus',
@@ -40,13 +40,13 @@ describe('buildRows', () => {
     expect(agg.raw.net).toBe('A')
   })
 
-  it('gives passive equipment no network and capitalises the kind', () => {
+  it('gives passive equipment no network and reads the type', () => {
     const hdf = rows.equipment.find((r) => r.key === 'HDF-01')!
-    expect(hdf.values.kind).toBe('HDF')
+    expect(hdf.values.type).toBe('HDF')
     expect(hdf.values.role).toBe('Passive')
     expect(hdf.values.net).toBe('')
     expect(hdf.raw.net).toBe('')
-    expect(rows.equipment.find((r) => r.key === 'PANEL-A')!.values.kind).toBe(
+    expect(rows.equipment.find((r) => r.key === 'PANEL-A')!.values.type).toBe(
       'Panel',
     )
   })

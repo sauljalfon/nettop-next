@@ -1,4 +1,4 @@
-import { hasPorts } from '../../shared/equipment'
+import { hasPorts, typeIsName, typeLabel } from '../../shared/equipment'
 import { hasSide } from '../../shared/ports'
 import { rackItemPieces } from '../../shared/rackItems'
 import type { TextPiece } from '../../shared/textPieces'
@@ -77,7 +77,10 @@ const ROLE: Record<string, string> = {
 
 /** The muted line under the equipment's name on the face card. */
 export function faceMeta(
-  e: Pick<Equipment, 'kind' | 'role' | 'networkId' | 'height'>,
+  e: Pick<
+    Equipment,
+    'kind' | 'role' | 'networkId' | 'height' | 'deviceType' | 'deviceText'
+  >,
   info: {
     rows?: number
     count?: number
@@ -85,34 +88,51 @@ export function faceMeta(
     /** The location as pieces; pages render the parts with PlacePath instead and leave it out. */
     location?: readonly TextPiece[]
     networks: readonly Network[]
+    /** All the device's network IDs (a router's or firewall's are several); else its own. */
+    networkIds?: readonly string[]
   },
 ): TextPiece[] {
   const showing = info.side ? `showing ${info.side}` : undefined
-  const parts =
+  // The type leads: Switch, Router, Server… An Other device's text is a name piece.
+  const type = typeLabel(e)
+  const typeName = typeIsName(e)
+  const rest =
     e.kind === 'hdf'
       ? [
-          'HDF',
           `${info.rows ?? 0} rows × A–D`,
           `${(info.rows ?? 0) * 24} positions`,
           `${e.height}U`,
           showing,
         ]
       : e.kind === 'panel'
-        ? ['Panel', `${info.count ?? 0} positions`, `${e.height}U`, showing]
+        ? [`${info.count ?? 0} positions`, `${e.height}U`, showing]
         : [
-            'Switch',
             `${info.count ?? 0} ports`,
             `${e.height}U`,
-            ROLE[e.role] ?? e.role,
+            // Only a switch has a role on its face line; a router or server is its type.
+            !e.deviceType || e.deviceType === 'switch'
+              ? (ROLE[e.role] ?? e.role)
+              : undefined,
           ]
-  const network =
+  const networkNames =
     e.kind === 'hdf' || e.kind === 'panel'
-      ? undefined
-      : info.networks.find((n) => n.id === e.networkId)?.name
-  const head = parts.filter(Boolean).join(' · ')
-  const pieces: TextPiece[] = network
-    ? [{ text: `${head} · ` }, { name: network }]
-    : [{ text: head }]
+      ? []
+      : (info.networkIds ?? (e.networkId ? [e.networkId] : []))
+          .map((id) => info.networks.find((n) => n.id === id)?.name)
+          .filter((n): n is string => n !== undefined)
+  const tail = rest.filter(Boolean).join(' · ')
+  const pieces: TextPiece[] = typeName
+    ? [{ name: type }, { text: ` · ${tail}` }]
+    : [{ text: `${type} · ${tail}` }]
+  networkNames.forEach((name, i) => {
+    if (i > 0) pieces.push({ text: ', ' })
+    else {
+      const last = pieces[pieces.length - 1]
+      if ('text' in last) last.text += ' · '
+      else pieces.push({ text: ' · ' })
+    }
+    pieces.push({ name })
+  })
   if (info.location?.length) pieces.push({ text: ' · ' }, ...info.location)
   return pieces
 }

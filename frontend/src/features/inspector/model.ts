@@ -1,3 +1,4 @@
+import { networksOf } from '../../shared/networks'
 import type { TextPiece } from '../../shared/textPieces'
 import type { Equipment, Snapshot } from '../../shared/types'
 import type { NetworkHierarchy } from '../map/hierarchy'
@@ -18,6 +19,14 @@ export function inspectorHeader(
       equipment.kind === 'switch'
         ? s.networks.find((n) => n.id === equipment.networkId)?.name
         : undefined,
+    // Every network of the device (a router's or firewall's are several), own first.
+    networks:
+      equipment.kind === 'switch'
+        ? networksOf(index, equipment).flatMap((id) => {
+            const name = s.networks.find((n) => n.id === id)?.name
+            return name === undefined ? [] : [{ id, name }]
+          })
+        : [],
     proposed: !installedIDs.has(equipment.id),
     summary: `${summary.cabled} of ${summary.total} cabled`,
   }

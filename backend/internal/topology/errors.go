@@ -61,20 +61,20 @@ type NetworkInUseError struct {
 	Usage   NetworkUsage
 }
 
-func switchCount(n int) string {
+func deviceCount(n int) string {
 	if n == 1 {
-		return "1 switch"
+		return "1 device"
 	}
-	return fmt.Sprintf("%d switches", n)
+	return fmt.Sprintf("%d devices", n)
 }
 
 func (e *NetworkInUseError) Error() string {
 	var parts []string
 	if e.Usage.Installed > 0 {
-		parts = append(parts, switchCount(e.Usage.Installed))
+		parts = append(parts, deviceCount(e.Usage.Installed))
 	}
 	for _, d := range e.Usage.Drafts {
-		parts = append(parts, switchCount(d.Switches)+" in the draft "+d.Name)
+		parts = append(parts, deviceCount(d.Switches)+" in the draft "+d.Name)
 	}
 	return e.Network.Name + " is used by " + strings.Join(parts, " and by ")
 }

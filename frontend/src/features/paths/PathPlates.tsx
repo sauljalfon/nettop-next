@@ -6,7 +6,6 @@ import {
   useState,
   type CSSProperties,
 } from 'react'
-import { kindLabel } from '../../shared/equipment'
 import Name from '../../shared/ui/Name'
 import { OPENER } from '../planning/useInlineDialog'
 import CableCard from './CableCard'
@@ -227,7 +226,9 @@ export function PathStepCell({ env, i }: { env: PathEnv; i: number }) {
             {p.destination === 'aggregation' ? 'AGG' : 'BB'}
           </span>
         ) : (
-          <span className="kind">{kindLabel({ kind: p.equipmentKind })}</span>
+          <span className="kind">
+            <span dir="auto">{p.equipmentType}</span>
+          </span>
         )}
       </span>
       <span className="pn-jacks">

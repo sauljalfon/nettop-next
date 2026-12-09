@@ -1,3 +1,4 @@
+import { networksOf } from '../../shared/networks'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Snapshot } from '../../shared/types'
 import Pieces from '../../shared/ui/Pieces'
@@ -198,6 +199,7 @@ export default function EquipmentPage({
           : undefined,
     side,
     networks: snapshot.networks,
+    networkIds: networksOf(index, equipment),
   })
   const faceCells = faceCellsOf(face)
   const free = faceCells.filter((c) => cellLook(c).fill === 'free').length

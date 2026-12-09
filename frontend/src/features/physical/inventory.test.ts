@@ -160,3 +160,32 @@ describe('RI-09 a rack item is counted, but is neither active nor passive', () =
     expect(rack.occupiedUnits).toBe(before.occupiedUnits + 2)
   })
 })
+
+describe('AD-03 a router counts in each of its networks', () => {
+  it('adds the router to every network of its rack, node and site', () => {
+    const withRouter = {
+      ...s,
+      equipment: [
+        ...s.equipment,
+        {
+          id: 'RTR-01',
+          name: 'RTR-01',
+          kind: 'switch' as const,
+          deviceType: 'router' as const,
+          role: 'backbone' as const,
+          networkId: 'B',
+          rackId: 'rack-core-01',
+          unit: 30,
+          height: 1,
+        },
+      ],
+      equipmentNetworks: [{ equipmentId: 'RTR-01', networkId: 'A' }],
+    }
+    const after = buildInventory(withRouter, indexSnapshot(withRouter))
+    const before = inv.racks.get('rack-core-01')!
+    const rack = after.racks.get('rack-core-01')!
+    expect(rack.active.get('A')).toBe((before.active.get('A') ?? 0) + 1)
+    expect(rack.active.get('B')).toBe((before.active.get('B') ?? 0) + 1)
+    expect(rack.equipment).toBe(before.equipment + 1)
+  })
+})

@@ -256,7 +256,7 @@ func TestNetworkUsageAndRemoveHandlersWithoutADatabase(t *testing.T) {
 		Error string                `json:"error"`
 		Usage topology.NetworkUsage `json:"usage"`
 	}](t, w)
-	if got.Error != "Network B is used by 12 switches and by 2 switches in the draft Expansion" || got.Usage.Installed != 12 || len(got.Usage.Drafts) != 1 || got.Usage.Drafts[0].PlanID != "p1" {
+	if got.Error != "Network B is used by 12 devices and by 2 devices in the draft Expansion" || got.Usage.Installed != 12 || len(got.Usage.Drafts) != 1 || got.Usage.Drafts[0].PlanID != "p1" {
 		t.Fatalf("%+v", got)
 	}
 	f.err = fmt.Errorf("%w: net-x", topology.ErrNetworkNotFound)

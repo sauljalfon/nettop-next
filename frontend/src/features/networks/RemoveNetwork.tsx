@@ -99,7 +99,7 @@ export default function RemoveNetwork({
             <Pieces pieces={usagePieces(usage)} />.
           </p>
           <p className="network-hint">
-            Remove those switches in a plan, or remove them from the drafts,
+            Remove those devices in a plan, or remove them from the drafts,
             first.
           </p>
           <button className="btn" onClick={onClose}>

@@ -8,7 +8,12 @@ import {
   Table2,
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { hasPorts, isPassiveEquipment } from '../../shared/equipment'
+import {
+  hasPorts,
+  isPassiveEquipment,
+  typeIsName,
+  typeLabel,
+} from '../../shared/equipment'
 import { rackItemPieces } from '../../shared/rackItems'
 import Pieces from '../../shared/ui/Pieces'
 import type { Equipment, Snapshot } from '../../shared/types'
@@ -113,13 +118,20 @@ export default function Inspector({
           <span className="equipment-icon" aria-hidden="true">
             <Icon />
           </span>
-          <Chip kind="role">{cardRoleLabel(equipment)}</Chip>
-          {header.network && equipment.networkId && (
+          <Chip kind="role">
+            {typeIsName(equipment) ? (
+              <Name text={typeLabel(equipment)} />
+            ) : (
+              cardRoleLabel(equipment)
+            )}
+          </Chip>
+          {header.networks.map((n) => (
             <NetworkBadge
-              name={header.network}
-              color={colorOf(colors, equipment.networkId)}
+              key={n.id}
+              name={n.name}
+              color={colorOf(colors, n.id)}
             />
-          )}
+          ))}
           <Chip kind={header.proposed ? 'proposed' : 'state'}>
             {header.proposed ? 'Proposed' : 'Installed'}
           </Chip>

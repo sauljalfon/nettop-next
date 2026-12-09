@@ -40,7 +40,6 @@ const col = (
 export const COLUMNS: Record<InventoryList, readonly Column[]> = {
   equipment: [
     col('name', 'Name', 190, 'name', { first: true }),
-    col('kind', 'Kind', 90),
     col('type', 'Type', 130, 'pieces'),
     col('role', 'Role', 110),
     col('net', 'Network', 130, 'network'),
@@ -114,7 +113,6 @@ export const PILLS: Choices = {
     ['site', 'Site'],
     ['node', 'Node'],
     ['net', 'Network'],
-    ['kind', 'Kind'],
     ['type', 'Type'],
     ['role', 'Role'],
     ['status', 'Status'],
@@ -154,7 +152,7 @@ export const GROUPS: Choices = {
     ['site', 'Site'],
     ['node', 'Node'],
     ['net', 'Network'],
-    ['kind', 'Kind'],
+    ['type', 'Type'],
     ['role', 'Role'],
     ['status', 'Status'],
   ],

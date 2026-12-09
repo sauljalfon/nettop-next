@@ -1,3 +1,4 @@
+import { typeLabel } from '../../shared/equipment'
 import type { Equipment } from '../../shared/types'
 import { facetLabel } from '../map/facets'
 import type { SnapshotIndex } from '../map/snapshotIndex'
@@ -14,6 +15,8 @@ export type PathPlate = {
   equipmentId: string
   name: string
   equipmentKind: Equipment['kind']
+  /** typeLabel: Router, Server, Lancast…; for an Other device, what it is (user text). */
+  equipmentType: string
   role: Equipment['role']
   rackId?: string
   /** Site, node and rack names, as index.locationParts gives them. */
@@ -63,6 +66,7 @@ function plateOf(
     equipmentId,
     name: e?.name ?? equipmentId,
     equipmentKind: e?.kind ?? 'switch',
+    equipmentType: e ? typeLabel(e) : 'Switch',
     role: e?.role ?? 'none',
     ...(e?.rackId ? { rackId: e.rackId } : {}),
     place: index.locationParts.get(equipmentId) ?? [],

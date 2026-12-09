@@ -49,11 +49,7 @@ interface Props {
 
 const iconOf = (list: InventoryList, row: InventoryRow): TypeIconKind =>
   row.icon ??
-  (list === 'ports'
-    ? 'port'
-    : list === 'cables'
-      ? 'cable'
-      : ((row.values.kind ?? '').toLowerCase() as TypeIconKind))
+  (list === 'ports' ? 'port' : list === 'cables' ? 'cable' : 'switch')
 
 /**
  * The table, windowed: only the rows in view (and a margin) are drawn, between

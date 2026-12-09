@@ -1,9 +1,10 @@
 import type { Endpoint, Equipment, Snapshot } from '../../shared/types'
-import { hasPorts, kindLabel } from '../../shared/equipment'
+import { hasPorts, typeIsName, typeLabel } from '../../shared/equipment'
 import { rackItemPieces, rackItemTypeLabel } from '../../shared/rackItems'
 import { comparePorts } from '../../shared/ports'
 import type { TextPiece } from '../../shared/textPieces'
-import { endpointNetwork } from '../map/circuitNetwork'
+import { cableNetwork, endpointNetwork } from '../map/circuitNetwork'
+import { networksOf } from '../../shared/networks'
 import type { SnapshotIndex } from '../map/snapshotIndex'
 import type { TypeIconKind } from './icons'
 import { buildProblems } from './problems'
@@ -34,8 +35,10 @@ export interface InventoryRow {
   raw: Record<string, string>
   /** Endpoint columns only. */
   pieces: Record<string, EndpointPieces | undefined>
-  /** List-valued fields (Missing, Fits): `values` holds them joined with ", ". */
+  /** List-valued fields (Missing, Fits, Network): `values` holds them joined with ", ". */
   lists?: Record<string, string[]>
+  /** The text of each value of a list whose values are IDs (Network), in the same order. */
+  listTexts?: Record<string, string[]>
   /** Columns of text with names inside (Where, Detail): the pieces, never one joined string. */
   parts?: Record<string, TextPiece[]>
   /** Racks only. */
@@ -137,25 +140,39 @@ export function buildRows(
     const u = use.get(e.id) ?? { used: 0, total: 0 }
     const missing = missingOf(e)
     const rack = index.racks.get(e.rackId)?.name ?? ''
-    const net = e.role === 'passive' ? '' : (e.networkId ?? '')
+    // A router or firewall is listed under each of its networks; the first is its own.
+    const nets = e.role === 'passive' ? [] : networksOf(index, e)
+    const net = nets[0] ?? ''
     const ported = hasPorts(e)
     // A rack item's type: "Other" for the pill, its text as a name piece beside it.
     const type = e.kind === 'rack_item' && e.itemType
+    // An Other device is named by what it is: user text, kept as a name piece.
+    const typeParts = type
+      ? rackItemPieces(e)
+      : typeIsName(e)
+        ? [{ text: 'Other device · ' }, { name: typeLabel(e) }]
+        : undefined
     return {
       key: e.id,
       equipmentId: e.id,
       proposed: planned && !installedIDs.has(e.id),
       i,
+      // The icon is the kind's (switch, panel, HDF, rack item), whatever the type says.
+      icon: e.kind,
       values: {
         name: e.name,
-        kind: kindLabel(e),
-        type: type ? rackItemTypeLabel(type) : '',
+        type: type
+          ? rackItemTypeLabel(type)
+          : e.deviceType === 'other'
+            ? 'Other device'
+            : typeLabel(e),
         role: ported ? cap(e.role) : '',
-        net: netText(net),
+        net: nets.map(netText).join(', '),
         site,
         node,
         rack,
-        unit: String(e.unit),
+        // A half device says which half; the number alone sorts (raw).
+        unit: e.half ? `${e.unit} ${e.half}` : String(e.unit),
         used: ported ? String(u.used) : '',
         free: ported ? String(u.total - u.used) : '',
         manufacturer: e.manufacturer ?? '',
@@ -165,10 +182,11 @@ export function buildRows(
         status: cap(e.status),
         missing: missing.join(', '),
       },
-      raw: { net, status: e.status ?? '' },
+      raw: { net, status: e.status ?? '', unit: String(e.unit) },
       pieces: {},
-      lists: { missing },
-      ...(type && { parts: { type: rackItemPieces(e) } }),
+      lists: { missing, net: nets },
+      listTexts: { net: nets.map(netText) },
+      ...(typeParts && { parts: { type: typeParts } }),
     }
   })
 
@@ -226,7 +244,8 @@ export function buildRows(
   const cables = index.cables.map((l, i): InventoryRow => {
     const a = endpoints.get(l.a)
     const b = endpoints.get(l.b)
-    const net = endpointNetwork(index, l.a) ?? endpointNetwork(index, l.b) ?? ''
+    // The same rule as Physical and the cable card: a shared network, else the first.
+    const net = cableNetwork(index, l.a, l.b).network ?? ''
     const pa = piecesOf(a)
     const pb = piecesOf(b)
     return {

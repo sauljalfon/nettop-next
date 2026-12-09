@@ -235,6 +235,29 @@ describe('INV-09 problems', () => {
     expect(rows[0].endpointId).toBeUndefined()
   })
 
+  it('words the serial problem from the type: Router, Other device with its text as a name', () => {
+    const s = clean()
+    s.equipment = s.equipment.map((e) =>
+      e.id === 'AGG-15'
+        ? { ...e, serialNumber: '', deviceType: 'router' as const }
+        : e.id === 'AGG-12'
+          ? {
+              ...e,
+              serialNumber: '',
+              deviceType: 'other' as const,
+              deviceText: 'Camera',
+            }
+          : e,
+    )
+    const rows = problemsOf(s)
+    const by = (id: string) => rows.find((r) => r.key === `serial:${id}`)!
+    expect(by('AGG-15').values.problem).toBe('Router has no serial number')
+    expect(by('AGG-12').values.problem).toBe(
+      'Other device has no serial number',
+    )
+    expect(by('AGG-12').parts!.detail[0]).toEqual({ name: 'Camera' })
+  })
+
   it('numbers the rows in the order of the rules, with keys that do not depend on position', () => {
     const s = clean()
     s.links = [

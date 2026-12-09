@@ -67,14 +67,14 @@ export default function PrintSheet({
   })
   const columns =
     kind === 'rack'
-      ? ['Unit', 'Name', 'Kind', 'Role', 'Network']
+      ? ['Unit', 'Name', 'Type', 'Role', 'Network']
       : ['Position', 'Side', 'Cable', 'Far end', 'Far location']
   const rows =
     kind === 'rack'
       ? rackSheetRows(inv, rackId, snapshot.networks).map((r) => [
           r.unit,
           r.name,
-          r.kind,
+          r.type,
           r.role,
           r.network,
         ])

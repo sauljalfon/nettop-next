@@ -3,6 +3,7 @@ import {
   VIEWS_KEY,
   createSavedViews,
   resolveView,
+  withoutKind,
   type SavedView,
 } from './savedViews'
 
@@ -206,5 +207,67 @@ describe('opening a view', () => {
     const v = view('Net', { filters: { net: ['net-b', 'gone'] } })
     const { view: r } = resolveView(v, valuesOf, ['net-a', 'net-b'])
     expect(r.filters).toEqual({ net: ['net-b'] })
+  })
+})
+
+describe('AD-03 a saved view with a Kind filter', () => {
+  const MESSAGE = "A saved view's Kind filter was dropped: use Type"
+  const valuesOf = (key: string) =>
+    key === 'type' ? ['Switch', 'Router'] : undefined
+
+  it('opens without the Kind pill and says so for the status line', () => {
+    const r = resolveView(
+      view('Old', {
+        list: 'equipment',
+        filters: { kind: ['Switch'], site: [] },
+        sort: { key: 'name', dir: 1 },
+        hidden: [],
+      }),
+      valuesOf,
+    )
+    expect(r.view.filters.kind).toBeUndefined()
+    expect(r.notice).toBe(MESSAGE)
+    expect(r.dropped.join(' ')).not.toMatch(/kind/i)
+  })
+
+  it('opens without a hidden Kind column and says so', () => {
+    const r = resolveView(
+      view('Old', { list: 'equipment', hidden: ['kind', 'role'] }),
+      valuesOf,
+    )
+    expect(r.view.hidden).toEqual(['role'])
+    expect(r.notice).toBe(MESSAGE)
+  })
+
+  it('says nothing for a view without Kind', () => {
+    const r = resolveView(
+      view('New', { list: 'equipment', filters: { type: ['Router'] } }),
+      valuesOf,
+    )
+    expect(r.notice).toBeUndefined()
+  })
+})
+
+describe('AD-03 the cleaned view is written back, so the notice shows once', () => {
+  it('a view with Kind opens with a notice once, then clean from storage', () => {
+    const storage = new MemoryStorage()
+    storage.setItem(
+      VIEWS_KEY,
+      JSON.stringify([
+        view('Old', {
+          list: 'equipment',
+          filters: { kind: ['Switch'], site: ['x'] },
+          hidden: ['kind', 'role'],
+        }),
+      ]),
+    )
+    const first = createSavedViews(() => storage as unknown as Storage)
+    const opened = resolveView(first.list()[0], () => ['x'])
+    expect(opened.notice).toBeDefined()
+    first.save(withoutKind(first.list()[0]))
+    const again = createSavedViews(() => storage as unknown as Storage)
+    expect(again.list()[0].filters).toEqual({ site: ['x'] })
+    expect(again.list()[0].hidden).toEqual(['role'])
+    expect(resolveView(again.list()[0], () => ['x']).notice).toBeUndefined()
   })
 })

@@ -1,3 +1,4 @@
+import { networksOf } from '../../shared/networks'
 import type { Equipment, Snapshot } from '../../shared/types'
 import type { SnapshotIndex } from '../map/snapshotIndex'
 import { hasPorts } from '../../shared/equipment'
@@ -43,6 +44,7 @@ export default function EquipmentFaceStatic({
                         : undefined,
                   side,
                   networks: snapshot.networks,
+                  networkIds: networksOf(index, equipment),
                 })}
               />
             }
