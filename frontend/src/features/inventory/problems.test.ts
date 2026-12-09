@@ -124,6 +124,29 @@ describe('INV-09 problems', () => {
     expect(keysOf(s)).toEqual(['networks:X02'])
   })
 
+  it('does not flag a cable to a router that is on the other end’s network too, but still flags a third one', () => {
+    const s = clean()
+    s.equipment = s.equipment.map((e) =>
+      e.id === 'BB-01' ? { ...e, deviceType: 'router' as const } : e,
+    )
+    s.equipmentNetworks = [{ equipmentId: 'BB-01', networkId: 'B' }]
+    s.networks = [
+      ...s.networks,
+      { id: 'C', name: 'Network C', color: '#aa5500' },
+    ]
+    s.links = [
+      ...s.links,
+      { id: 'X03', kind: 'cable', a: 'EDGE-22:p6', b: 'BB-01:p6' }, // B ↔ router of A and B
+      { id: 'X04', kind: 'cable', a: 'AGG-03:p6', b: 'BB-01:p7' }, // A ↔ router of A and B
+    ]
+    expect(keysOf(s)).toEqual([])
+    s.equipment = s.equipment.map((e) =>
+      e.id === 'EDGE-22' ? { ...e, networkId: 'C' } : e,
+    )
+    expect(keysOf(s)).toContain('networks:X03')
+    expect(keysOf(s)).not.toContain('networks:X04')
+  })
+
   it('does not flag a cable with an unnetworked end or the same network', () => {
     const s = clean()
     s.links = [

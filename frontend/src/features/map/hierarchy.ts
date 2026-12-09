@@ -1,3 +1,4 @@
+import { networksOf } from '../../shared/networks'
 import { equipmentWalks, type WalkStep } from './walks'
 import type { SnapshotIndex } from './snapshotIndex'
 
@@ -218,7 +219,10 @@ function buildNetwork(
       if (isTier(far.id) && own(far.id)) {
         uplinks.push(circuitOf(w))
         reachedByAccess.add(far.id)
-      } else if (far.networkId !== undefined && far.networkId !== networkId)
+      } else if (
+        far.networkId !== undefined &&
+        !networksOf(index, far).includes(networkId)
+      )
         otherNetwork.push(circuitOf(w))
       else if (far.role === 'access' && own(far.id)) {
         chain.get(id)!.add(far.id)

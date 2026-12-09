@@ -1,4 +1,4 @@
-import { endpointNetwork } from '../map/circuitNetwork'
+import { cableNetwork } from '../map/circuitNetwork'
 import type { SnapshotIndex } from '../map/snapshotIndex'
 
 /** One end of a cable: the equipment and the port, kept apart so each is drawn as a name. */
@@ -37,8 +37,7 @@ export function cableCardModel(
       port: p?.label ?? endpointId,
     }
   }
-  const networkId =
-    endpointNetwork(index, link.a) ?? endpointNetwork(index, link.b)
+  const networkId = cableNetwork(index, link.a, link.b).network
   const label = link.label?.trim()
   return {
     title: label ? label : link.id,

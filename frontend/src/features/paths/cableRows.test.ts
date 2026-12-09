@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { cableCardModel } from './cableRows'
+import { hierarchyFixture } from '../map/hierarchyFixture'
+import { indexSnapshot } from '../map/snapshotIndex'
 import { indexOf } from './testSnapshots'
 
 describe('D52 the cable card rows', () => {
@@ -14,6 +16,20 @@ describe('D52 the cable card rows', () => {
     expect(m.ends[0]).toMatchObject({ equipmentName: 'EDGE-17' })
     expect(m.ends[1]).toMatchObject({ equipmentName: 'PANEL-A' })
     expect(m.ends[0].port).toBeTruthy()
+  })
+
+  it('reads Network B on a cable between a router of A and B and a B switch, whichever end is A', () => {
+    const f = hierarchyFixture()
+      .site('s', 'S')
+      .node('n', 's')
+      .sw('RTR', 'backbone', 'A', 'n')
+      .router('RTR', ['A', 'B'])
+      .sw('B1', 'access', 'B', 'n')
+    const [fromRouter] = f.run('RTR', 'B1')
+    const [fromSwitch] = f.run('B1', 'RTR')
+    const index = indexSnapshot(f.snapshot())
+    expect(cableCardModel(index, fromRouter)?.network?.id).toBe('B')
+    expect(cableCardModel(index, fromSwitch)?.network?.id).toBe('B')
   })
 
   it('shows the label as the title when there is one, with status and notes', () => {

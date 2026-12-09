@@ -1,6 +1,6 @@
 import { piecesText, type TextPiece } from '../../shared/textPieces'
 import type { Snapshot } from '../../shared/types'
-import { endpointNetwork } from '../map/circuitNetwork'
+import { cableNetwork, endpointNetwork } from '../map/circuitNetwork'
 import { buildHierarchies } from '../map/hierarchy'
 import type { SnapshotIndex } from '../map/snapshotIndex'
 import type { InventoryRow } from './rows'
@@ -60,9 +60,9 @@ export function buildProblems(
     ]
   }
   for (const l of index.cables) {
-    const a = endpointNetwork(index, l.a)
-    const b = endpointNetwork(index, l.b)
-    if (!a || !b || a === b) continue
+    if (!cableNetwork(index, l.a, l.b).mixed) continue
+    const a = endpointNetwork(index, l.a)!
+    const b = endpointNetwork(index, l.b)!
     add(
       `networks:${l.id}`,
       index.owner.get(l.a) ?? '',

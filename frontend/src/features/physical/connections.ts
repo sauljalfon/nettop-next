@@ -1,4 +1,4 @@
-import { endpointNetwork } from '../map/circuitNetwork'
+import { cableNetwork } from '../map/circuitNetwork'
 import type { SnapshotIndex } from '../map/snapshotIndex'
 import type { RouteMarks } from './inventory'
 import type { NodeGraph } from './layout'
@@ -64,9 +64,7 @@ export function nodeConnections(
         pair = { nodeIds, linkIds: [], perNetwork: new Map(), onRoute: false }
         pairs.set(key, pair)
       }
-      const na = endpointNetwork(index, cable.a)
-      const nb = endpointNetwork(index, cable.b)
-      const network = na && nb && na !== nb ? '' : (na ?? nb ?? '')
+      const network = cableNetwork(index, cable.a, cable.b).network ?? ''
       pair.linkIds.push(cable.id)
       pair.perNetwork.set(network, (pair.perNetwork.get(network) ?? 0) + 1)
       if (marks?.links.has(cable.id)) pair.onRoute = true

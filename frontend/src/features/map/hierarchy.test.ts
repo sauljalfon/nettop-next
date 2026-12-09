@@ -698,6 +698,21 @@ describe('HI-04 marks', () => {
     expect(s.mark).toBeUndefined()
   })
 
+  it('gives no other-network mark to a switch of a network the router it reaches is also on', () => {
+    const f = base()
+      .sw('RTR', 'backbone', 'A')
+      .router('RTR', ['A', 'B'])
+      .sw('B-ACC', 'access', 'B', 'n1')
+      .sw('C-ACC', 'access', 'C', 'n1')
+    f.run('B-ACC', 'RTR')
+    f.run('C-ACC', 'RTR')
+    const h = hierarchies(f.snapshot())
+    expect(h.get('B')!.switches.get('B-ACC')!.otherNetwork).toEqual([])
+    expect(h.get('B')!.switches.get('B-ACC')!.mark).not.toBe('other-network')
+    // A network the router is not on still marks it.
+    expect(h.get('C')!.switches.get('C-ACC')!.mark).toBe('other-network')
+  })
+
   it('gives each switch one mark, the first that holds', () => {
     // No uplink and an other-network walk: "other network", not "no uplink".
     const f = base()

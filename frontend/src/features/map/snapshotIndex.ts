@@ -1,3 +1,4 @@
+import { networkLookup, type NetworkLookup } from '../../shared/networks'
 import type { Equipment, Link, Snapshot } from '../../shared/types'
 import { endpointLookup, type EndpointLookup } from './facets'
 import { cabledSummaries, locationLabels, locationPartsAll } from './location'
@@ -47,6 +48,8 @@ export interface SnapshotIndex {
   sites: ReadonlyMap<string, { id: string; name: string }>
   /** Network names by ID. */
   networkNames: ReadonlyMap<string, string>
+  /** Every active device's networks (`networksOf` reads it), once per snapshot. */
+  networksByEquipment: NetworkLookup
 }
 
 export function indexSnapshot(s: Snapshot): SnapshotIndex {
@@ -113,6 +116,7 @@ export function indexSnapshot(s: Snapshot): SnapshotIndex {
     nodes,
     sites,
     networkNames: new Map(s.networks.map((n) => [n.id, n.name])),
+    networksByEquipment: networkLookup(s),
     circuits,
     badges: passiveNetworks(s, circuits),
     summaries: cabledSummaries(s),

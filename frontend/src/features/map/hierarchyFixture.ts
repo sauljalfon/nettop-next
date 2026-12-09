@@ -16,6 +16,7 @@ export function hierarchyFixture() {
   const endpoints: Endpoint[] = []
   const links: Link[] = []
   const networks = new Set<string>()
+  const extras: Snapshot['equipmentNetworks'] = []
   const used = new Map<string, number>()
   const next = (id: string) => {
     const n = (used.get(id) ?? 0) + 1
@@ -52,6 +53,16 @@ export function hierarchyFixture() {
         unit: 1,
         height: 1,
       })
+      return b
+    },
+    /** A router or firewall of `net` also being on `extra` (make it with `sw(..., 'backbone', net)`). */
+    router(id: string, extra: string[]) {
+      const e = equipment.find((x) => x.id === id)
+      if (e) e.deviceType = 'router'
+      for (const n of extra) {
+        networks.add(n)
+        extras.push({ equipmentId: id, networkId: n })
+      }
       return b
     },
     panel(id: string, node?: string) {
@@ -131,7 +142,7 @@ export function hierarchyFixture() {
     snapshot(): Snapshot {
       return {
         context: 'installed',
-        equipmentNetworks: [],
+        equipmentNetworks: [...extras],
         revision: '1',
         site: '',
         room: '',

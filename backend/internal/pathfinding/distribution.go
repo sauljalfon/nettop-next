@@ -17,8 +17,10 @@ import (
 // including AGG to BB.
 //
 // A destination is an endpoint of an aggregation or backbone device other than
-// the starting device. In the source network it is a route; on another network
-// it is a mismatch, reported separately and never as a route.
+// the starting device. In the source network it is a route (a router or firewall
+// of several networks is in it when any of them is, and the route then names the
+// source network); on another network it is a mismatch, reported separately and
+// never as a route.
 //
 // The source network of an active start is its device's network. A passive
 // start (panel or HDF port) takes it from the access device found on the same
@@ -67,14 +69,22 @@ func traceDistribution(result Result, s topology.Snapshot, ports map[string]topo
 	}
 	sort.Strings(starts)
 
+	// Every device's networks, once per search (NetworksOf scans all equipment).
+	networks := networkSets(s)
+	var activeNetworks []string // the active start's networks, its own first
+	if !passive {
+		activeNetworks = topology.NetworksOf(s, source.ID)
+	}
 	var routes, mismatches []Route
 	counts := map[string]int{}
 	withRoutes := 0 // ports that produced at least one route, whatever their outcome
 	for _, start := range starts {
 		circuit := reachable(start, adj)
 		sourceNetwork, resolved := source.NetworkID, true
+		sourceNetworks := activeNetworks
 		if passive {
 			sourceNetwork, resolved = circuitNetwork(circuit, ports, devices)
+			sourceNetworks = []string{sourceNetwork}
 		}
 		found, mismatched, cabled := 0, 0, false
 		for _, end := range circuit {
@@ -88,7 +98,20 @@ func traceDistribution(result Result, s topology.Snapshot, ports map[string]topo
 				DestinationEquipmentID: destination.ID, DestinationRole: destination.Role,
 				DestinationNetworkID: destination.NetworkID, SourceNetworkID: sourceNetwork,
 			}
-			if !resolved || destination.NetworkID == sourceNetwork {
+			// A router or firewall of several networks counts every one of them,
+			// at either end: a route when the two share a network, named by the
+			// first shared one in the start's order.
+			inSource := false
+			if resolved {
+				for _, n := range sourceNetworks {
+					if networks[destination.ID][n] {
+						route.SourceNetworkID, route.DestinationNetworkID = n, n
+						inSource = true
+						break
+					}
+				}
+			}
+			if !resolved || inSource {
 				routes = append(routes, route)
 				found++
 			} else {
@@ -152,6 +175,24 @@ func traceDistribution(result Result, s topology.Snapshot, ports map[string]topo
 	}
 	result.Reason = distributionReason(result, counts, withRoutes, len(starts))
 	return result, nil
+}
+
+// networkSets maps each equipment to the set of its networks, as
+// topology.NetworksOf defines them (NetworkID, then a router's or firewall's
+// extras), built in one pass over the snapshot.
+func networkSets(s topology.Snapshot) map[string]map[string]bool {
+	sets := make(map[string]map[string]bool, len(s.Equipment))
+	for _, e := range s.Equipment {
+		if e.NetworkID != "" {
+			sets[e.ID] = map[string]bool{e.NetworkID: true}
+		}
+	}
+	for _, x := range s.EquipmentNetworks {
+		if set := sets[x.EquipmentID]; set != nil {
+			set[x.NetworkID] = true
+		}
+	}
+	return sets
 }
 
 type reached struct {
