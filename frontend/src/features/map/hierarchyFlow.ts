@@ -1,6 +1,8 @@
 import type { Edge, Node } from '@xyflow/react'
+import { networksOf } from '../../shared/networks'
 import type { RouteMarks } from '../physical/inventory'
 import type { HierarchyGroup, NetworkHierarchy } from './hierarchy'
+import { deviceTag } from './cardRole'
 import { MARK_TEXT } from './hierarchyDetails'
 import type { Lit, Selection } from './hierarchySelection'
 import type { HierarchyLayout } from './hierarchyLayout'
@@ -27,6 +29,8 @@ export interface HierarchyTierData extends Record<string, unknown> {
   kind: 'top'
   name: string
   role: string
+  /** A router's or firewall's tag: "Router · +1 network"; absent for any other top. */
+  tag?: string
   /** The place, as plain names for `Name`. */
   siteName: string
   nodeName: string
@@ -272,6 +276,7 @@ export function projectHierarchy(args: {
         kind: 'top',
         name: e?.name ?? '',
         role: e?.role ?? '',
+        tag: e && deviceTag(e, networksOf(index, e).length),
         ...placeOf(id),
         color,
         proposed: h.proposed.has(id),

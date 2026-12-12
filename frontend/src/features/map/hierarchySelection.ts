@@ -111,11 +111,16 @@ export function dependents(
     )
 }
 
-/** What a selection lights: the selected thing, its way up and what depends on it. */
+/**
+ * What a selection lights: the selected thing, its way up and what depends on it.
+ * `preferNetworkId` (the network shown) is looked in first, so a router that tops
+ * two trees keeps the one on screen; elsewhere it falls back to the first network.
+ */
 export function litBy(
   hierarchies: Hierarchies,
   index: SnapshotIndex,
   selection: Selection,
+  preferNetworkId?: string,
 ): Lit {
   if (selection.kind === 'card') {
     const h = hierarchies.get(selection.networkId)
@@ -131,7 +136,11 @@ export function litBy(
   }
 
   const { id } = selection
-  for (const h of hierarchies.values()) {
+  const preferred = hierarchies.get(preferNetworkId ?? '')
+  const order = preferred
+    ? [preferred, ...[...hierarchies.values()].filter((x) => x !== preferred)]
+    : [...hierarchies.values()]
+  for (const h of order) {
     if (h.switches.has(id)) {
       const l = start(h)
       const deps = dependentsIn(h, id)

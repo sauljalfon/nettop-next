@@ -1,3 +1,4 @@
+import { isEndDevice, isOnTree } from '../../shared/equipment'
 import { networksOf } from '../../shared/networks'
 import { equipmentWalks, type WalkStep } from './walks'
 import type { SnapshotIndex } from './snapshotIndex'
@@ -141,20 +142,23 @@ export function buildHierarchies(
   const byName = (a: string, b: string) =>
     nameOf(a).localeCompare(nameOf(b)) || a.localeCompare(b)
 
+  // A switch, router or firewall is a member of each of its networks; a server
+  // or other device is never a member.
   const networks = new Map<string, string[]>()
   for (const e of index.equipment.values()) {
-    if (e.kind !== 'switch' || !e.networkId) continue
-    const list = networks.get(e.networkId)
-    if (list) list.push(e.id)
-    else networks.set(e.networkId, [e.id])
+    if (!isOnTree(e)) continue
+    for (const n of networksOf(index, e)) {
+      const list = networks.get(n)
+      if (list) list.push(e.id)
+      else networks.set(n, [e.id])
+    }
   }
 
   // The access switches of each node, by network: what a card's quiet line counts.
   const accessAt = new Map<string, Map<string, number>>()
   for (const e of index.equipment.values()) {
     const nodeId = index.places.get(e.id)?.nodeId
-    if (e.kind !== 'switch' || e.role !== 'access' || !e.networkId || !nodeId)
-      continue
+    if (!isOnTree(e) || e.role !== 'access' || !e.networkId || !nodeId) continue
     const counts = accessAt.get(nodeId) ?? new Map<string, number>()
     counts.set(e.networkId, (counts.get(e.networkId) ?? 0) + 1)
     accessAt.set(nodeId, counts)
@@ -183,7 +187,9 @@ function buildNetwork(
   const aggs = members.filter((id) => role(id) === 'aggregation').sort(byName)
   const isTier = (id: string) =>
     role(id) === 'aggregation' || role(id) === 'backbone'
-  const own = (id: string) => index.equipment.get(id)?.networkId === networkId
+  // A member of this network's tree: a router or firewall by any of its networks.
+  const memberSet = new Set(members)
+  const own = (id: string) => memberSet.has(id)
 
   // The walks of every switch of the network, once.
   const walksOf = new Map(
@@ -215,7 +221,8 @@ function buildNetwork(
     for (const w of walksOf.get(id)!) {
       if (w.farId === undefined || w.farId === id) continue
       const far = index.equipment.get(w.farId)
-      if (!far) continue
+      // A server or other device is no peer and no other network.
+      if (!far || isEndDevice(far)) continue
       if (isTier(far.id) && own(far.id)) {
         uplinks.push(circuitOf(w))
         reachedByAccess.add(far.id)

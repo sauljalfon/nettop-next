@@ -98,3 +98,47 @@ test('AD-03 the Inventory shows the Type column, and RTR-01 is listed under the 
     table.getByRole('row', { name: /(^|\s)SRV-01(\s|$)/ }),
   ).toHaveCount(0)
 })
+
+test('AD-04 the tree of Network B shows RTR-01 tagged Router, and Building A says 1 server under EDGE-17', async ({
+  page,
+  request,
+}) => {
+  const id = await newPlan(request, unique('Active'))
+  const added = await addActiveDevices(request, id)
+  await page.goto(`/?plan=${id}`)
+  await fitted(page)
+  const root = page.locator('[data-view="hierarchy"]')
+  await expect(root).toHaveAttribute('data-fitted', 'true')
+
+  // Network B: RTR-01 is the top, tagged by its type (it is also on Network A).
+  await page
+    .getByRole('combobox', { name: 'Show network' })
+    .selectOption({ label: 'Network B' })
+  await expect(root).toHaveAttribute('data-network', 'net-b')
+  const rtr = page.locator(`[data-card-key="${added.router}"]`)
+  await expect(rtr).toBeVisible()
+  await expect(rtr).toContainText('RTR-01')
+  await expect(rtr).toContainText('Router · +1 network')
+  await expect(rtr).not.toContainText('BB')
+  // Choosing it keeps Network B's tree (it is in A's tree too), and its
+  // Details read it as the top of Network B.
+  await rtr.click()
+  await expect(root).toHaveAttribute('data-network', 'net-b')
+  await expect(page.getByTestId('hierarchy-drawer')).toContainText(
+    'Top of Network B',
+  )
+
+  // Network A: the node that holds Rack A03. SRV-01 is an end device, so it is
+  // counted under EDGE-17 and is no box and no peer.
+  await page
+    .getByRole('combobox', { name: 'Show network' })
+    .selectOption({ label: 'Network A' })
+  await expect(root).toHaveAttribute('data-network', 'net-a')
+  await page.locator('[data-card-key$="|node-building-a"]').click()
+  const drawer = page.getByTestId('hierarchy-drawer')
+  const behind = drawer.locator('[data-end-devices="edge-17"]')
+  await expect(behind).toContainText('1 server')
+  await expect(behind).not.toContainText('other device')
+  await expect(behind.getByRole('button', { name: 'SRV-01' })).toBeVisible()
+  await expect(page.locator(`[data-card-key="${added.srv01}"]`)).toHaveCount(0)
+})

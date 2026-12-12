@@ -1,4 +1,11 @@
-import { Fragment, useContext, useMemo, useState, type ReactNode } from 'react'
+import {
+  Fragment,
+  useContext,
+  useMemo,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react'
 import { createPortal } from 'react-dom'
 import { useDetailsTab } from '../frame/useDetailsTab'
 import { DockDetailsSlot } from '../frame/DockView'
@@ -11,6 +18,8 @@ import type { HierarchyNodeCard, NetworkHierarchy } from './hierarchy'
 import {
   cables,
   cardByKey,
+  endDeviceLine,
+  hierarchyOf,
   MARK_TEXT,
   markHeading,
   nodeRows,
@@ -20,6 +29,7 @@ import {
   type SwitchRow,
   type WayStep,
 } from './hierarchyDetails'
+import { drawerChip, drawerChipIsName } from './cardRole'
 import { dependents, type Selection } from './hierarchySelection'
 import type { WalkStep } from './walks'
 import type { SnapshotIndex } from './snapshotIndex'
@@ -131,6 +141,42 @@ function SwitchDetail({
   )
 }
 
+/** The servers and other devices cabled behind a switch: a count, then their names as links. */
+function EndDevices({
+  index,
+  switchId,
+  indent,
+  actions,
+}: {
+  index: SnapshotIndex
+  switchId: string
+  indent?: CSSProperties
+  actions: DrawerActions
+}) {
+  const line = useMemo(() => endDeviceLine(index, switchId), [index, switchId])
+  if (!line) return null
+  return (
+    <div className="hd-end-devices" data-end-devices={switchId} style={indent}>
+      <span className="hd-note">{line.text}</span>
+      {line.ids.map((id) => (
+        <button
+          key={id}
+          type="button"
+          className="hd-chip"
+          data-end-device={id}
+          onClick={() => actions.onInspect(id)}
+        >
+          <Name text={index.equipment.get(id)?.name ?? id} />
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** A deep chained row's indent (the first two depths come from the CSS); its end devices follow it. */
+const rowIndent = (depth: number) =>
+  depth > 1 ? { paddingInlineStart: 12 + depth * 12 } : undefined
+
 function SwitchRows({
   rows,
   index,
@@ -157,11 +203,7 @@ function SwitchRows({
             type="button"
             data-switch-id={r.id}
             aria-expanded={open === r.id}
-            style={
-              r.depth > 1
-                ? { paddingInlineStart: 12 + r.depth * 12 }
-                : undefined
-            }
+            style={rowIndent(r.depth)}
             onClick={() => onToggle(r.id)}
           >
             <span className="hd-name">
@@ -187,6 +229,12 @@ function SwitchRows({
             </span>
             {r.mark && <span className="hd-mark">{MARK_TEXT[r.mark]}</span>}
           </button>
+          <EndDevices
+            index={index}
+            switchId={r.id}
+            indent={rowIndent(r.depth)}
+            actions={actions}
+          />
           {open === r.id && (
             <SwitchDetail index={index} switchId={r.id} actions={actions} />
           )}
@@ -200,12 +248,15 @@ function Head({
   dot,
   title,
   chip,
+  chipIsName,
   proposed,
   children,
 }: {
   dot: string
   title: ReactNode
   chip: string
+  /** The chip is text the user typed: draw it as a name. */
+  chipIsName?: boolean
   /** The plan adds it. */
   proposed?: boolean
   children: ReactNode
@@ -215,7 +266,7 @@ function Head({
       <div className="hd-top">
         <i className="dot" style={{ background: dot }} aria-hidden="true" />
         <h2 tabIndex={-1}>{title}</h2>
-        <Chip kind="role">{chip}</Chip>
+        <Chip kind="role">{chipIsName ? <Name text={chip} /> : chip}</Chip>
         {proposed && <Chip kind="proposed">Proposed</Chip>}
       </div>
       <p className="hd-place">{children}</p>
@@ -295,17 +346,6 @@ function NodeBody({
       </div>
     </>
   )
-}
-
-const ROLE_CHIP: Record<string, string> = {
-  access: 'Switch',
-  aggregation: 'AGG',
-  backbone: 'BB',
-}
-const KIND_CHIP: Record<string, string> = {
-  panel: 'Panel',
-  hdf: 'HDF',
-  server: 'Server',
 }
 
 /** The one sentence under the name: what the equipment is to its network. */
@@ -486,10 +526,12 @@ function EquipmentBody({
   networkName,
   isProposed,
   actions,
+  preferNetworkId,
 }: {
   hierarchies: ReadonlyMap<string, NetworkHierarchy>
   index: SnapshotIndex
   id: string
+  preferNetworkId?: string
   isProposed: (id: string) => boolean
   colorOf: (networkId: string) => string
   networkName: (id: string) => string
@@ -497,9 +539,7 @@ function EquipmentBody({
 }) {
   const e = index.equipment.get(id)
   const place = index.places.get(id)
-  const h = [...hierarchies.values()].find(
-    (x) => x.switches.has(id) || x.aggIds.includes(id) || x.topIds.includes(id),
-  )
+  const h = hierarchyOf(hierarchies, id, preferNetworkId)
   const rows = useMemo(
     () => wayUp(hierarchies, index, id),
     [hierarchies, index, id],
@@ -518,12 +558,8 @@ function EquipmentBody({
       <Head
         dot={colorOf(h?.networkId ?? e?.networkId ?? '')}
         title={<Name text={e?.name ?? id} />}
-        chip={
-          (e?.role && ROLE_CHIP[e.role]) ||
-          KIND_CHIP[e?.kind ?? ''] ||
-          e?.kind ||
-          'Equipment'
-        }
+        chip={e ? drawerChip(e) : 'Equipment'}
+        chipIsName={!!e && drawerChipIsName(e)}
         proposed={isProposed(id)}
       >
         <PlacePath
@@ -666,10 +702,13 @@ export default function HierarchyDrawer({
   networkName,
   isProposed,
   actions,
+  preferNetworkId,
 }: {
   hierarchies: ReadonlyMap<string, NetworkHierarchy>
   index: SnapshotIndex
   selection: Selection
+  /** The network shown: a device on two trees is read on this one. */
+  preferNetworkId?: string
   isProposed: (id: string) => boolean
   colorOf: (networkId: string) => string
   networkName: (id: string) => string
@@ -711,6 +750,7 @@ export default function HierarchyDrawer({
           hierarchies={hierarchies}
           index={index}
           id={selection.id}
+          preferNetworkId={preferNetworkId}
           isProposed={isProposed}
           colorOf={colorOf}
           networkName={networkName}

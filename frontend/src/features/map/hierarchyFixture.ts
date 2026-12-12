@@ -65,6 +65,12 @@ export function hierarchyFixture() {
       }
       return b
     },
+    /** Gives a device its type: `server` or `other` (an end device), `router`, `firewall`. */
+    type(id: string, deviceType: NonNullable<Equipment['deviceType']>) {
+      const e = equipment.find((x) => x.id === id)
+      if (e) e.deviceType = deviceType
+      return b
+    },
     panel(id: string, node?: string) {
       equipment.push({
         id,

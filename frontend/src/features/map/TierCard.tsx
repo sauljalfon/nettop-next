@@ -54,7 +54,11 @@ export default memo(function TierCard({ data }: NodeProps<HierarchyTierNode>) {
         <strong className="hcard-name">
           <Name variant="chip" text={data.name} />
         </strong>
-        {ROLE[data.role] && <Chip kind="role">{ROLE[data.role]}</Chip>}
+        {data.tag ? (
+          <Chip kind="role">{data.tag}</Chip>
+        ) : (
+          ROLE[data.role] && <Chip kind="role">{ROLE[data.role]}</Chip>
+        )}
       </button>
     </>
   )

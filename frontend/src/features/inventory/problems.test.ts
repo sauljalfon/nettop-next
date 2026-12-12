@@ -139,7 +139,9 @@ describe('INV-09 problems', () => {
       { id: 'X03', kind: 'cable', a: 'EDGE-22:p6', b: 'BB-01:p6' }, // B ↔ router of A and B
       { id: 'X04', kind: 'cable', a: 'AGG-03:p6', b: 'BB-01:p7' }, // A ↔ router of A and B
     ]
-    expect(keysOf(s)).toEqual([])
+    // No cable problem. The router is now a BB of Network B too, and Network B's
+    // AGG-12 has no cable to it: that is the one problem left.
+    expect(keysOf(s)).toEqual(['uplink:AGG-12'])
     s.equipment = s.equipment.map((e) =>
       e.id === 'EDGE-22' ? { ...e, networkId: 'C' } : e,
     )

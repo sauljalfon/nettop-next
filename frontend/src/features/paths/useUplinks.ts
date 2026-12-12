@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { trace } from '../../shared/api'
+import { isEndDevice } from '../../shared/equipment'
 import type { Equipment, Snapshot } from '../../shared/types'
 import type { SnapshotIndex } from '../map/snapshotIndex'
 import { uplinkLines, type Uplinks } from './uplinks'
@@ -14,6 +15,10 @@ export interface UplinksState {
   retry: () => void
 }
 
+/** Only an access switch has uplinks to look for; a server or other device never does. */
+export const uplinksEnabled = (e: Equipment | undefined) =>
+  e?.kind === 'switch' && e.role === 'access' && !isEndDevice(e)
+
 /**
  * Find AGG / BB from every port of one access switch, for the uplinks summary.
  * Its own query: it never touches the map's selected trace. The revision is in
@@ -25,7 +30,7 @@ export function useUplinks(
   equipment: Equipment | undefined,
   planId?: string,
 ): UplinksState {
-  const enabled = equipment?.kind === 'switch' && equipment.role === 'access'
+  const enabled = uplinksEnabled(equipment)
   const equipmentId = equipment?.id ?? ''
   const query = useQuery({
     queryKey: [

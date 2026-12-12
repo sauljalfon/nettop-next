@@ -260,8 +260,9 @@ function Canvas({
   // lights is computed once per selection (and per snapshot), never per render.
   const selection = useSyncExternalStore(session.subscribe, session.selection)
   const lit = useMemo(
-    () => (selection ? litBy(hierarchies, index, selection) : undefined),
-    [hierarchies, index, selection],
+    () =>
+      selection ? litBy(hierarchies, index, selection, networkId) : undefined,
+    [hierarchies, index, selection, networkId],
   )
   // A selection whose thing a refetch removed is cleared; the viewport and the open cards stay.
   const gone =
@@ -555,6 +556,7 @@ function Canvas({
           hierarchies={hierarchies}
           index={index}
           selection={selection}
+          preferNetworkId={networkId}
           colorOf={(id) => colorOf(colors, id)}
           isProposed={(id) =>
             snapshot.context === 'planned' &&

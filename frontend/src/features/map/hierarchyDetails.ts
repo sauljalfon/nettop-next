@@ -1,3 +1,5 @@
+import { isEndDevice } from '../../shared/equipment'
+import { endDevices } from './endDevices'
 import { equipmentWalks, type WalkStep } from './walks'
 import type {
   HierarchyNodeCard,
@@ -106,6 +108,53 @@ export function nodeRows(
   return rows
 }
 
+/**
+ * The tree an equipment belongs to: the preferred (shown) network's when it is
+ * a member there, else the first network's that holds it.
+ */
+export function hierarchyOf(
+  hierarchies: ReadonlyMap<string, NetworkHierarchy>,
+  id: string,
+  preferNetworkId?: string,
+): NetworkHierarchy | undefined {
+  const holds = (x: NetworkHierarchy) =>
+    x.switches.has(id) || x.aggIds.includes(id) || x.topIds.includes(id)
+  const preferred = hierarchies.get(preferNetworkId ?? '')
+  if (preferred && holds(preferred)) return preferred
+  return [...hierarchies.values()].find(holds)
+}
+
+const count = (n: number, one: string, many: string) =>
+  `${n} ${n === 1 ? one : many}`
+
+/**
+ * What is cabled behind a switch (or AGG, router, firewall): "2 servers, 1 other
+ * device" and their IDs, servers first, each by name. Undefined when nothing is.
+ */
+export function endDeviceLine(
+  index: SnapshotIndex,
+  switchId: string,
+): { text: string; ids: string[] } | undefined {
+  const order = byName(index)
+  const ids = [
+    ...new Set(
+      (endDevices(index).behind.get(switchId) ?? []).map((l) => l.deviceId),
+    ),
+  ]
+  if (ids.length === 0) return undefined
+  const servers = ids
+    .filter((id) => index.equipment.get(id)?.deviceType === 'server')
+    .sort(order)
+  const others = ids.filter((id) => !servers.includes(id)).sort(order)
+  const parts = [
+    ...(servers.length ? [count(servers.length, 'server', 'servers')] : []),
+    ...(others.length
+      ? [count(others.length, 'other device', 'other devices')]
+      : []),
+  ]
+  return { text: parts.join(', '), ids: [...servers, ...others] }
+}
+
 export interface SwitchWalk {
   /** The endpoint it starts from, on the switch. */
   start: string
@@ -124,7 +173,9 @@ export function switchWalks(
   const order = byName(index)
   return equipmentWalks(index, switchId)
     .flatMap((w) =>
-      w.farId !== undefined && w.farId !== switchId
+      w.farId !== undefined &&
+      w.farId !== switchId &&
+      !isEndDevice(index.equipment.get(w.farId) ?? { kind: 'panel' })
         ? [
             {
               start: w.start,
