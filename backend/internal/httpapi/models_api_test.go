@@ -75,8 +75,8 @@ func TestSwitchModelErrorStatuses(t *testing.T) {
 		msg    string
 	}{
 		{fmt.Errorf("%w: C9300-48P: port group 2: Names must contain {n} once", topology.ErrInvalidInput), 422, ""},
-		{fmt.Errorf("%w: a switch model with this name already exists (ignoring case)", topology.ErrDuplicateName), 409, ""},
-		{fmt.Errorf("%w: model-x", topology.ErrModelNotFound), 404, "Switch model not found"},
+		{fmt.Errorf("%w: a device model with this name already exists (ignoring case)", topology.ErrDuplicateName), 409, ""},
+		{fmt.Errorf("%w: model-x", topology.ErrModelNotFound), 404, "Device model not found"},
 		{fmt.Errorf("connection reset"), 500, ""},
 	} {
 		f.err = c.err
@@ -86,5 +86,20 @@ func TestSwitchModelErrorStatuses(t *testing.T) {
 				t.Fatalf("%s: %q", r[0], errorOf(t, w))
 			}
 		}
+	}
+}
+
+func TestSwitchModelRoutesCarryTheDeviceType(t *testing.T) {
+	f := &modelsFake{}
+	call := newCaller(t, New(f, "dev"))
+	body := `{"name":"ISR 4331","manufacturer":"Cisco","height":1,"deviceType":"router","portGroups":[{"count":4,"names":"Gi0/{n}","start":1}]}`
+	created := decodeBody[planning.SwitchModel](t, call("POST", "/api/switch-models", body, 201))
+	if f.got.DeviceType != "router" || created.DeviceType != "router" {
+		t.Fatalf("passed %+v, created %+v", f.got, created)
+	}
+	other := `{"name":"WLC","height":1,"deviceType":"other","deviceText":"Wireless controller","portGroups":[{"count":2,"names":"P{n}"}]}`
+	call("PUT", "/api/switch-models/model-x", other, 200)
+	if f.got.DeviceType != "other" || f.got.DeviceText != "Wireless controller" {
+		t.Fatalf("passed %+v", f.got)
 	}
 }

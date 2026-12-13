@@ -45,6 +45,48 @@ const items = [
   { equipment: sw('c', 'EDGE-33'), ports: ports('c', 24, true) },
 ]
 
+describe('a model of another type', () => {
+  it('skips a device whose type the model does not have, and says so', () => {
+    const server: Equipment = { ...sw('s1', 'SRV-01'), deviceType: 'server' }
+    const srvModel: SwitchModel = { ...c9300, id: 'm2', deviceType: 'server' }
+    const o = overview([{ equipment: server, ports: ports('s1', 52) }], {
+      ...c9300,
+      deviceType: 'router',
+    })
+    expect(o.applicable).toHaveLength(0)
+    expect(piecesText(o.skipped[0].pieces)).toBe(
+      'SRV-01: it is a Server; this is a Router model',
+    )
+    expect(
+      overview([{ equipment: server, ports: ports('s1', 52) }], srvModel)
+        .applicable,
+    ).toHaveLength(1)
+    expect(
+      modelNote([{ equipment: server, ports: ports('s1', 52) }], {
+        ...c9300,
+        deviceType: 'router',
+      }),
+    ).toBe('(a Router model)')
+  })
+  it('says an Other device, not a Other device', () => {
+    const other: Equipment = { ...sw('o1', 'WLC-01'), deviceType: 'other' }
+    const o = overview([{ equipment: other, ports: ports('o1', 52) }], {
+      ...c9300,
+      deviceType: 'router',
+    })
+    expect(piecesText(o.skipped[0].pieces)).toBe(
+      'WLC-01: it is an Other device; this is a Router model',
+    )
+    expect(
+      modelNote([{ equipment: sw('r', 'R'), ports: ports('r', 52) }], {
+        ...c9300,
+        deviceType: 'other',
+        deviceText: 'x',
+      }),
+    ).toBe('(an Other device model)')
+  })
+})
+
 describe('overview', () => {
   it('sets the switches that fit and lists the others as skipped with why', () => {
     const o = overview(items, c9300)
@@ -117,7 +159,7 @@ describe('overview', () => {
 
 describe('modelNote (the option text after a model)', () => {
   it('says why a model is off for one switch, and nothing when it fits', () => {
-    expect(modelNote([items[2]], c9300)).toBe('(this switch has 24)')
+    expect(modelNote([items[2]], c9300)).toBe('(this device has 24)')
     expect(modelNote([items[0]], c9300)).toBeUndefined()
     const grouped = {
       equipment: sw('g', 'G'),
@@ -135,7 +177,7 @@ describe('modelNote (the option text after a model)', () => {
 
   it('for many switches is off only when none fits', () => {
     expect(modelNote([items[2], items[2]], c9300)).toBe(
-      '(no selected switch fits)',
+      '(no selected device fits)',
     )
     expect(modelNote(items, c9300)).toBeUndefined()
   })

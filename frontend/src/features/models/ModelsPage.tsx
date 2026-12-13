@@ -7,7 +7,12 @@ import { EditError } from '../planning/ConfirmShell'
 import DiscardConfirm from '../planning/DiscardConfirm'
 import { OPENER } from '../planning/useInlineDialog'
 import { useAsyncAction } from '../planning/useAsyncAction'
-import { modelPortCount, renameTargets } from './model'
+import {
+  MODEL_TYPE_LABEL,
+  modelPortCount,
+  modelType,
+  renameTargets,
+} from './model'
 import ModelEditor from './ModelEditor'
 import { useSwitchModels } from './useSwitchModels'
 import './models.css'
@@ -35,7 +40,7 @@ const plural = (n: number, word: string) =>
   `${n} ${word}${n === 1 ? '' : word.endsWith('ch') ? 'es' : 's'}`
 
 /**
- * The Switch models page (D51): the library's models beside the editor of the
+ * The Device models page (D51): the library's models beside the editor of the
  * chosen one. A full page like the Trace page, with ← Back. Models are shared
  * library data: they are not part of any plan and never change a switch that
  * was added from them, except by the rename offer (Installed only).
@@ -84,8 +89,8 @@ export default function ModelsPage({
           opener: 'models:back',
           onClick: () => guard('models:back', onBack),
         }}
-        crumbs={[{ pieces: [{ text: 'Switch models' }] }]}
-        title="Switch models"
+        crumbs={[{ pieces: [{ text: 'Device models' }] }]}
+        title="Device models"
         meta={inPlan && 'Models are shared; they are not part of the plan'}
       />
       <div className="mp-body">
@@ -111,7 +116,14 @@ export default function ModelsPage({
                   </b>
                   <span>
                     {m.manufacturer ? <Name text={m.manufacturer} /> : '—'} ·{' '}
-                    {m.height}U · {modelPortCount(m)} ports
+                    {m.height}U · {modelPortCount(m)} ports ·{' '}
+                    {MODEL_TYPE_LABEL[modelType(m)]}
+                    {modelType(m) === 'other' && m.deviceText && (
+                      <>
+                        {' · '}
+                        <Name text={m.deviceText} />
+                      </>
+                    )}
                   </span>
                 </button>
               ))
@@ -131,15 +143,15 @@ export default function ModelsPage({
             </p>
           )}
           <p className="muted mp-hint">
-            A switch copies its model&apos;s ports when it is added. Editing or
-            deleting a model never changes switches already added.
+            A device copies its model&apos;s ports when it is added. Editing or
+            deleting a model never changes devices already added.
           </p>
         </div>
         <div className="mp-main">
           {offer && (
             <div className="rename-offer" data-testid="rename-offer">
               <p>
-                {plural(used, 'switch')} {used === 1 ? 'says' : 'say'}{' '}
+                {plural(used, 'device')} {used === 1 ? 'says' : 'say'}{' '}
                 <Name text={offer.oldName} />.{' '}
                 {inPlan
                   ? 'Update them from Installed.'
@@ -164,7 +176,7 @@ export default function ModelsPage({
                           )
                           await onFixed([
                             {
-                              text: `Updated the Model detail of ${plural(offer.ids.length, 'switch')}.`,
+                              text: `Updated the Model detail of ${plural(offer.ids.length, 'device')}.`,
                             },
                           ])
                           return true

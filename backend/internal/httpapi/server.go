@@ -169,7 +169,7 @@ func repositoryError(w http.ResponseWriter, err error) {
 	case errors.Is(err, topology.ErrNetworkNotFound):
 		problem(w, 404, "Network not found")
 	case errors.Is(err, topology.ErrModelNotFound):
-		problem(w, 404, "Switch model not found")
+		problem(w, 404, "Device model not found")
 	case errors.Is(err, fixes.ErrNotFound):
 		var many *fixes.ManyError
 		if errors.As(err, &many) {
@@ -215,6 +215,8 @@ func decodeSwitchModel(w http.ResponseWriter, r *http.Request) (planning.SwitchM
 		Manufacturer string                    `json:"manufacturer"`
 		Height       int                       `json:"height"`
 		PortGroups   []planning.PortGroupInput `json:"portGroups"`
+		DeviceType   string                    `json:"deviceType"`
+		DeviceText   string                    `json:"deviceText"`
 	}
 	if !decodeUpTo(w, r, &input, 65536) {
 		return planning.SwitchModel{}, false
@@ -225,7 +227,7 @@ func decodeSwitchModel(w http.ResponseWriter, r *http.Request) (planning.SwitchM
 			return planning.SwitchModel{}, false
 		}
 	}
-	return planning.SwitchModel{Name: input.Name, Manufacturer: input.Manufacturer, Height: input.Height, PortGroups: input.PortGroups}, true
+	return planning.SwitchModel{Name: input.Name, Manufacturer: input.Manufacturer, Height: input.Height, PortGroups: input.PortGroups, DeviceType: input.DeviceType, DeviceText: input.DeviceText}, true
 }
 
 func snapshot(w http.ResponseWriter, r *http.Request, repo Repository) (topology.Snapshot, bool) {

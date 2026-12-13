@@ -14,8 +14,10 @@ export interface BoxRequest {
   rackId: string
   /** The highest unit of the first device; absent when dropped on a rack: the first that fits. */
   unit?: number
-  /** The half the box was opened from (a click on a free half); the Half width button is Task 7's. */
+  /** The half the box was opened from (a click on a free half): Half width starts on and fixed there. */
   half?: 'left' | 'right'
+  /** Opened with no entry picked: the box lets the user choose what to add. */
+  choose?: boolean
 }
 
 interface State {
@@ -45,6 +47,24 @@ export const addSession = {
   },
   openBox(request: Omit<BoxRequest, 'token'>) {
     set({ box: { ...request, token: nextToken++ } })
+  },
+  /**
+   * The box at a unit (or a free half of it) with nothing chosen yet: it starts
+   * from the picked entry when there is one, else from a Lancast, and shows a
+   * choice of what to add.
+   */
+  openAt(rackId: string, unit: number, half?: 'left' | 'right') {
+    set({
+      ...state,
+      box: {
+        item: state.picked ?? { type: 'lancast' },
+        rackId,
+        unit,
+        ...(half ? { half } : {}),
+        ...(state.picked ? {} : { choose: true }),
+        token: nextToken++,
+      },
+    })
   },
   closeBox() {
     if (state.box) set({ ...state, box: undefined })

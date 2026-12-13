@@ -168,7 +168,7 @@ test('D51-03 Set model from the Inventory: two switches selected, the one with a
   const bar = page.getByRole('toolbar', { name: 'Commands' })
   await bar.getByRole('button', { name: 'Set model…' }).click()
   const box = dialog(page)
-  await expect(box).toContainText('Set model of 2 switches')
+  await expect(box).toContainText('Set model of 2 devices')
   await box.getByLabel('Model').selectOption(model.id)
   const skipped = box.getByTestId('set-model-skipped')
   await expect(skipped).toContainText(b)
@@ -247,7 +247,7 @@ test('D51-01 renaming a model offers to update the switches that say its old nam
   await form.getByRole('button', { name: 'Save model' }).click()
   const offer = root.getByTestId('rename-offer')
   await expect(offer).toContainText(
-    `2 switches say ${old}. Update their Model detail too?`,
+    `2 devices say ${old}. Update their Model detail too?`,
   )
   const sent: Request[] = []
   page.on('request', (r) => isFixes(r) && sent.push(r))
@@ -292,7 +292,7 @@ test('D51-01 renaming a model offers to update the switches that say its old nam
     .getByRole('button', { name: 'Save model' })
     .click()
   const planOffer = page.getByTestId('rename-offer')
-  await expect(planOffer).toContainText('3 switches say')
+  await expect(planOffer).toContainText('3 devices say')
   await expect(planOffer).toContainText('Update them from Installed')
   await expect(planOffer.getByRole('button', { name: 'Update' })).toHaveCount(0)
 })

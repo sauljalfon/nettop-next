@@ -10,7 +10,7 @@ import type { SwitchModel, SwitchModelInput } from '../../shared/types'
 export const MODELS_KEY = ['switch-models'] as const
 
 /**
- * The library's switch models (D51), by name. Models are never topology: a
+ * The library's device models (D51), by name. Models are never topology: a
  * save or a delete refetches only this list, never a snapshot or a draft.
  */
 export function useSwitchModels() {

@@ -11,23 +11,27 @@ import type {
   SwitchModel,
 } from '../../shared/types'
 import {
-  addSwitchCommands,
+  addDeviceCommands,
+  modelType,
   seriesNames,
   stackUnits,
   suggestName,
 } from '../models/model'
 import { HDF_MAX_ROWS, parseHdfForm } from './containers'
 
-/** What a library entry adds (D51): a switch of a model, a patch panel, an HDF or a rack item. */
+/** What a library entry adds (D51): a device of a model, a patch panel, a Lancast, an HDF or a rack item. */
 export type NewItem =
   | { type: 'model'; modelId: string }
   | { type: 'panel' }
+  | { type: 'lancast' }
   | { type: 'hdf' }
   | { type: 'rack_item'; itemType: RackItemType }
 
 export type SwitchRole = 'access' | 'aggregation' | 'backbone'
 
 export const MAX_HOW_MANY = 12
+/** A Lancast chassis has 1–16 converters. */
+export const LANCAST_MAX_CONVERTERS = 16
 export const PANEL_POSITIONS = [3, 6, 12, 24] as const
 export const PANEL_MAX_POSITIONS = 48
 /** The HDF the box starts with when none was added this session. */
@@ -72,6 +76,73 @@ export function whereText(
   return tops.length === 1 && height === 1
     ? unitText({ unit: first })
     : `${unitText({ unit: first })} down to ${unitText({ unit: last })}`
+}
+
+export type Side = 'left' | 'right'
+
+/** Which parts of a unit are taken: a whole-width device, or one of the halves. */
+export interface UnitHalves {
+  whole: boolean
+  left: boolean
+  right: boolean
+}
+
+/** What takes the unit `unit` of this rack. */
+export function unitHalves(
+  equipment: readonly Equipment[],
+  rackId: string,
+  unit: number,
+): UnitHalves {
+  const taken: UnitHalves = { whole: false, left: false, right: false }
+  for (const e of equipment) {
+    if (e.rackId !== rackId || unit < e.unit || unit >= e.unit + e.height)
+      continue
+    if (e.half) taken[e.half] = true
+    else taken.whole = true
+  }
+  return taken
+}
+
+/**
+ * Half width as the box starts: `on` and `fixed` when it was opened from a
+ * free half; else off but `canTurnOn` while a half is free, with the side the
+ * first free half (Left when both are).
+ */
+export function halfChoice(
+  halves: UnitHalves,
+  opened?: Side,
+): { on: boolean; side: Side; fixed: boolean; canTurnOn: boolean } {
+  const side: Side = opened ?? (halves.left && !halves.right ? 'right' : 'left')
+  return {
+    on: !!opened,
+    side,
+    fixed: !!opened,
+    canTurnOn: !halves.whole && !(halves.left && halves.right),
+  }
+}
+
+/** The most devices one box adds: 12 on whole units, 2 on the halves of one unit, 1 from a free half. */
+export const maxHowMany = (halved: boolean, fixed: boolean): number =>
+  halved ? (fixed ? 1 : 2) : MAX_HOW_MANY
+
+/** Where `count` devices on halves of the unit `top` go, or the refusal in words. */
+export function halfFit(
+  halves: UnitHalves,
+  top: number,
+  side: Side,
+  count: number,
+): { lowest: number[]; halves: Side[] } | { error: string } {
+  const unit = unitText({ unit: top })
+  if (!(count === 1 || count === 2))
+    return { error: 'How many: 1 or 2 on halves of one unit.' }
+  if (count === 2) {
+    if (halves.whole || halves.left || halves.right)
+      return { error: `${unit} needs both halves free for 2 devices.` }
+    return { lowest: [top, top], halves: ['left', 'right'] }
+  }
+  if (halves.whole || halves[side])
+    return { error: `${unit} has no free ${side} half.` }
+  return { lowest: [top], halves: [side] }
 }
 
 /** The units the new equipment will take, from each device's lowest unit. */
@@ -160,7 +231,11 @@ export function startName(
       names((e) => e.kind === 'switch' && e.role === (ctx.role ?? 'access')),
     )
   if (item.type === 'panel')
-    return suggestName(names((e) => e.kind === 'panel'))
+    return suggestName(
+      names((e) => e.kind === 'panel' && e.deviceType !== 'lancast'),
+    )
+  if (item.type === 'lancast')
+    return suggestName(names((e) => e.deviceType === 'lancast'))
   if (item.type === 'hdf') return suggestName(names((e) => e.kind === 'hdf'))
   const taken = new Set(ctx.equipment.map((e) => e.name.toLowerCase()))
   return suggestedRackItemName(
@@ -187,6 +262,13 @@ export interface BoxValues {
   height: string
   /** An Other rack item: what it is. */
   itemText: string
+  /** Half width: the device takes one half of the unit (a 1U device that is not an HDF). */
+  half: boolean
+  side: Side
+  /** A router's or firewall's networks, ticked (the others use `networkId`). */
+  networkIds: readonly string[]
+  /** An Other device: what it is. */
+  deviceText: string
 }
 
 const whole = (t: string) => (/^\d+$/.test(t.trim()) ? Number(t.trim()) : NaN)
@@ -198,14 +280,20 @@ export function boxHeight(
   v: Pick<BoxValues, 'height'>,
 ): number {
   if (item.type === 'model') return model?.height ?? 1
-  if (item.type === 'panel') return 1
+  if (item.type === 'panel' || item.type === 'lancast') return 1
   const h = whole(v.height)
   return h >= 1 ? h : 1
 }
 
-/** The number of devices: only a switch and a panel have How many. */
+/** The number of devices: only a device, a panel and a Lancast have How many. */
 export const howMany = (item: NewItem, count: string): number =>
-  item.type === 'model' || item.type === 'panel' ? whole(count) : 1
+  item.type === 'model' || item.type === 'panel' || item.type === 'lancast'
+    ? whole(count)
+    : 1
+
+/** Whether Half width is offered: a 1U item that is not an HDF. */
+export const canHalf = (item: NewItem, height: number): boolean =>
+  item.type !== 'hdf' && height === 1
 
 export interface BoxBuild {
   commands: BatchCommand[]
@@ -223,6 +311,8 @@ export function buildBox(input: {
   rack: Pick<Rack, 'id' | 'units'>
   top: number
   occupied: ReadonlySet<number>
+  /** What takes the first device's unit; absent: free unless `occupied` has it. */
+  halves?: UnitHalves
   /** Every equipment name, lower-cased. */
   taken: ReadonlySet<string>
   values: BoxValues
@@ -233,10 +323,25 @@ export function buildBox(input: {
   if (!name) return { error: 'Give it a name.' }
   if ([...name].length > 100)
     return { error: 'The name can be 100 characters at most.' }
-  if (item.type === 'model' && !v.networkId)
+  const type = item.type === 'model' && model ? modelType(model) : undefined
+  if (type === 'router' || type === 'firewall') {
+    if (v.networkIds.length === 0)
+      return { error: 'Tick at least one network.' }
+  } else if (item.type === 'model' && !v.networkId)
     return { error: 'Choose its network.' }
+  const deviceText = v.deviceText.trim()
+  if (
+    type === 'other' &&
+    ([...deviceText].length < 1 || [...deviceText].length > 100)
+  )
+    return {
+      error:
+        'Say what it is: an Other device needs a short text (1–100 characters).',
+    }
   const count = howMany(item, v.count)
-  if (item.type === 'model' || item.type === 'panel')
+  const counted =
+    item.type === 'model' || item.type === 'panel' || item.type === 'lancast'
+  if (counted)
     if (!(count >= 1 && count <= MAX_HOW_MANY))
       return { error: `How many: 1 to ${MAX_HOW_MANY}.` }
   const positions = whole(v.positions)
@@ -245,19 +350,33 @@ export function buildBox(input: {
     !(positions >= 1 && positions <= PANEL_MAX_POSITIONS)
   )
     return { error: `Positions must be between 1 and ${PANEL_MAX_POSITIONS}.` }
+  if (
+    item.type === 'lancast' &&
+    !(positions >= 1 && positions <= LANCAST_MAX_CONVERTERS)
+  )
+    return {
+      error: `Converters must be between 1 and ${LANCAST_MAX_CONVERTERS}.`,
+    }
   const height = boxHeight(item, model, v)
   if (item.type === 'hdf' || item.type === 'rack_item')
     if (!(whole(v.height) >= 1 && whole(v.height) <= 100))
       return { error: 'Height must be a whole number of units, 1 to 100.' }
-  const fit = boxFit(
-    occupied,
-    rack,
-    top,
-    height,
-    count,
-    item.type === 'model' || item.type === 'panel',
-  )
+  const halved = v.half && canHalf(item, height)
+  const fit = halved
+    ? halfFit(
+        input.halves ?? {
+          whole: occupied.has(top),
+          left: false,
+          right: false,
+        },
+        top,
+        v.side,
+        count,
+      )
+    : boxFit(occupied, rack, top, height, count, counted)
   if ('error' in fit) return fit
+  const halves: Side[] | undefined =
+    'halves' in fit ? (fit as { halves: Side[] }).halves : undefined
   const names = seriesNames(name, count)
   const clash = names.find((n) => input.taken.has(n.toLowerCase()))
   if (clash) return { error: `${clash} is already taken.` }
@@ -265,15 +384,18 @@ export function buildBox(input: {
   if (item.type === 'model')
     return {
       names,
-      commands: addSwitchCommands(
-        model!,
-        { rackId: rack.id, units: fit.lowest },
+      commands: addDeviceCommands(model!, {
+        place: { rackId: rack.id, units: fit.lowest, halves },
         names,
-        v.role,
-        v.networkId,
-      ) as BatchCommand[],
+        role: v.role,
+        networkIds:
+          type === 'router' || type === 'firewall'
+            ? v.networkIds
+            : [v.networkId],
+        deviceText,
+      }) as BatchCommand[],
     }
-  if (item.type === 'panel')
+  if (item.type === 'panel' || item.type === 'lancast')
     return {
       names,
       commands: names.map((n, i) => ({
@@ -281,9 +403,11 @@ export function buildBox(input: {
         equipment: {
           name: n,
           kind: 'panel' as const,
+          ...(item.type === 'lancast' && { deviceType: 'lancast' as const }),
           role: 'passive' as const,
           rackId: rack.id,
           unit: fit.lowest[i],
+          ...(halves && { half: halves[i] }),
           height: 1,
           portCount: positions,
         },
@@ -320,6 +444,7 @@ export function buildBox(input: {
           role: 'none' as const,
           rackId: rack.id,
           unit: fit.lowest[0],
+          ...(halves && { half: halves[0] }),
           height,
           details: {
             itemType: item.itemType,

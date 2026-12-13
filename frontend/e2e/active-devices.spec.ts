@@ -7,6 +7,8 @@ import {
   openRackInPhysical,
   traceRoutes,
 } from './helpers'
+import { addBox, boxAdd, libraryEntry, openLibrary } from './add-box'
+import { createModel, modelInput } from './models-api'
 import { command, getPlan, newPlan, unique } from './plan-api'
 
 test('AD-01 the active devices added through the API open in a draft and Rack A03 lists them', async ({
@@ -155,6 +157,7 @@ test('AD-05 Rack A03 shows SRV-01 and WLC-01 side by side, RTR-01 with a two-col
   await openRackInPhysical(page, 'Main Campus', 'Building A', 'Rack A03')
 
   // U5 is one unit with two devices, each with its name and its half.
+
   const unit5 = page.getByTestId('rack-slot-rack-a03-5')
   await expect(unit5).toHaveAttribute('data-shared', 'true')
   const left = unit5.locator(`.rack-block[data-equipment-id="${added.srv01}"]`)
@@ -194,4 +197,127 @@ test('AD-05 Rack A03 shows SRV-01 and WLC-01 side by side, RTR-01 with a two-col
     'data-meta',
     'Rear · fiber · 1 converter',
   )
+})
+
+test('AD-06 add a router in Networks A and B and a server on a free half through the add box; both are in Changes and in the rack', async ({
+  page,
+  request,
+}) => {
+  const isr = await createModel(request, {
+    ...modelInput(unique('ISR')),
+    deviceType: 'router',
+  })
+  const r250 = await createModel(request, {
+    ...modelInput(unique('R250'), 'Dell'),
+    deviceType: 'server',
+  })
+  const id = await newPlan(request, unique('Add devices'))
+  await page.goto(`/?plan=${id}`)
+  await fitted(page)
+  await openRackInPhysical(page, 'Main Campus', 'Building A', 'Rack A03')
+
+  // The router: pick the model, click a free unit, tick both networks.
+  await openLibrary(page)
+  await expect(libraryEntry(page, isr.name)).toContainText('Router')
+  await libraryEntry(page, isr.name).click()
+  await page.getByTestId('rack-slot-rack-a03-6').click()
+  const box = addBox(page)
+  await expect(box).toBeVisible()
+  const networks = box.getByRole('group', {
+    name: 'Networks (at least one, all equal)',
+  })
+  await networks.getByLabel('Network A').uncheck()
+  await boxAdd(page).click()
+  await expect(box.getByRole('alert')).toContainText(
+    'Tick at least one network.',
+  )
+  await networks.getByLabel('Network A').check()
+  await networks.getByLabel('Network B').check()
+  await box.getByLabel('Name').fill('RTR-02')
+  await boxAdd(page).click()
+  await expect(box).toHaveCount(0)
+
+  // A server on the left half of U5 with Half width, then one on the free right half.
+  await openLibrary(page)
+  await libraryEntry(page, r250.name).click()
+  await page.getByTestId('rack-slot-rack-a03-5').click()
+  await expect(box).toBeVisible()
+  await box.getByRole('button', { name: 'Half width' }).click()
+  await expect(box.getByRole('button', { name: 'Left' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await box.getByLabel('Name').fill('SRV-10')
+  await boxAdd(page).click()
+  await expect(box).toHaveCount(0)
+
+  await page.getByTestId('rack-half-rack-a03-5-right').click()
+  await expect(box).toBeVisible()
+  await expect(box.getByRole('button', { name: 'Half width' })).toBeDisabled()
+  await expect(box.getByTestId('add-box-half-hint')).toContainText(
+    'This unit has one free half, so the device takes it.',
+  )
+  // The pick was used by the first box, so this one asks what to add.
+  await box.getByLabel('What to add').selectOption(`model:${r250.id}`)
+  await box.getByLabel('Name').fill('SRV-11')
+  await boxAdd(page).click()
+  await expect(box).toHaveCount(0)
+
+  // Nothing picked: a Lancast on the left of U4 first, then let the pick go.
+  await openLibrary(page)
+  await libraryEntry(page, 'Lancast').click()
+  await page.getByTestId('rack-slot-rack-a03-4').click()
+  await box.getByRole('button', { name: 'Half width' }).click()
+  await box.getByLabel('Name').fill('LC-10')
+  await boxAdd(page).click()
+  await expect(box).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('pick-note')).toHaveCount(0)
+
+  // A click on the free right half now lets the box ask what to add.
+  await page.getByTestId('rack-half-rack-a03-4-right').click()
+  await expect(box).toBeVisible()
+  await box.getByLabel('What to add').selectOption(`model:${r250.id}`)
+  await box.getByLabel('Name').fill('SRV-12')
+  await boxAdd(page).click()
+  await expect(box).toHaveCount(0)
+
+  const plan = await getPlan(request, id)
+  const by = (name: string) =>
+    plan.equipment.find((e: { name: string }) => e.name === name)
+  expect(by('RTR-02')).toMatchObject({ deviceType: 'router', unit: 6 })
+  expect(plan.equipmentNetworks).toEqual([
+    { equipmentId: by('RTR-02').id, networkId: 'net-b' },
+  ])
+  expect(by('SRV-10')).toMatchObject({
+    deviceType: 'server',
+    unit: 5,
+    half: 'left',
+  })
+  expect(by('SRV-11')).toMatchObject({
+    deviceType: 'server',
+    unit: 5,
+    half: 'right',
+  })
+  expect(by('SRV-12')).toMatchObject({
+    deviceType: 'server',
+    unit: 4,
+    half: 'right',
+  })
+  expect(by('LC-10')).toMatchObject({ unit: 4, half: 'left' })
+
+  const unit5 = page.getByTestId('rack-slot-rack-a03-5')
+  await expect(unit5).toHaveAttribute('data-shared', 'true')
+  await expect(unit5.locator('.rack-block')).toHaveCount(2)
+  await expect(page.locator('.rack-block', { hasText: 'RTR-02' })).toBeVisible()
+
+  await page.getByRole('button', { name: /^Changes/ }).click()
+  const lines = page.getByTestId('change-line')
+  await expect(lines.filter({ hasText: 'RTR-02' })).toHaveCount(1)
+  await expect(lines.filter({ hasText: 'SRV-10' })).toHaveCount(1)
+  await expect(lines.filter({ hasText: 'SRV-11' })).toHaveCount(1)
+  await expect(lines.filter({ hasText: 'SRV-12' })).toHaveCount(1)
+  await expect(
+    page.getByTestId('rack-slot-rack-a03-4').locator('.rack-block'),
+  ).toHaveCount(2)
 })

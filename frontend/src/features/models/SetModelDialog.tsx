@@ -7,7 +7,12 @@ import Pieces from '../../shared/ui/Pieces'
 import { EditError } from '../planning/ConfirmShell'
 import { useAsyncAction } from '../planning/useAsyncAction'
 import { useInlineDialog } from '../planning/useInlineDialog'
-import { modelPortCount, NO_POSITIONS_NOTE, type Line } from './model'
+import {
+  modelPortCount,
+  modelsFor,
+  NO_POSITIONS_NOTE,
+  type Line,
+} from './model'
 import {
   MAX_FIXES,
   modelNote,
@@ -40,7 +45,7 @@ interface Props {
   onClose: () => void
   /** After the fixes: refetch and toast. */
   onFixed: (message: readonly TextPiece[]) => Promise<void>
-  /** The Switch models page, when no model fits or the one wanted is missing. */
+  /** The Device models page, when no model fits or the one wanted is missing. */
   onManageModels: () => void
 }
 
@@ -89,7 +94,15 @@ export default function SetModelDialog({
       ports: byEquipment.get(e.id) ?? [],
     }))
   }, [equipment, endpoints])
-  const model = models?.find((m) => m.id === modelId)
+  // Only the models of the devices' own types are offered (a server's list has the Server models).
+  const listed = useMemo(
+    () =>
+      models?.filter((m) =>
+        equipment.some((e) => modelsFor([m], e).length > 0),
+      ),
+    [models, equipment],
+  )
+  const model = listed?.find((m) => m.id === modelId)
   const result = useMemo(
     () => (model ? overview(items, model) : undefined),
     [items, model],
@@ -101,11 +114,11 @@ export default function SetModelDialog({
   const refusal = !result
     ? undefined
     : result.applicable.length === 0
-      ? 'No selected switch fits this model.'
+      ? 'No selected device fits this model.'
       : result.tooMany
-        ? `That is ${result.fixes.length} changes and one request holds ${MAX_FIXES}. Select fewer switches.`
+        ? `That is ${result.fixes.length} changes and one request holds ${MAX_FIXES}. Select fewer devices.`
         : nothing
-          ? 'Nothing to change: these switches already match the model.'
+          ? 'Nothing to change: these devices already match the model.'
           : undefined
 
   const apply = () =>
@@ -118,7 +131,7 @@ export default function SetModelDialog({
           { text: 'Set model ' },
           { name: model.name },
           {
-            text: ` on ${plural(result.applicable.length, 'switch')}.`,
+            text: ` on ${plural(result.applicable.length, 'device')}.`,
           },
         ])
         return true
@@ -141,31 +154,31 @@ export default function SetModelDialog({
               Set model of <Name text={equipment[0].name} />
             </>
           ) : (
-            `Set model of ${items.length} switches`
+            `Set model of ${items.length} devices`
           )}
         </h2>
         <p className="muted">
           Fills what is empty from the model.{' '}
           {one
             ? `Only models with the same number of ports (${items[0].ports.length}) can be chosen.`
-            : 'A model is applied to the switches it fits; the others are listed and left as they are.'}
+            : 'A model is applied to the devices it fits; the others are listed and left as they are.'}
         </p>
         <div className="set-model-pick">
           <label className="field">
             <span className="label">Model</span>
             <select
               value={modelId}
-              disabled={!!models && models.length === 0}
+              disabled={!!listed && listed.length === 0}
               onChange={(e) => setModelId(e.target.value)}
             >
               <option value="" disabled>
                 {loading
                   ? 'Loading the models…'
-                  : models && models.length > 0
+                  : listed && listed.length > 0
                     ? 'Choose a model…'
                     : 'No models yet'}
               </option>
-              {models?.map((m) => {
+              {listed?.map((m) => {
                 const why = modelNote(switches, m)
                 return (
                   <option key={m.id} value={m.id} disabled={!!why}>
@@ -207,7 +220,7 @@ export default function SetModelDialog({
               <div className="changes" data-testid="set-model-changes">
                 {!one && result.applicable.length > 1 && (
                   <p className="sec faint">
-                    {plural(result.applicable.length, 'switch')} will be set.
+                    {plural(result.applicable.length, 'device')} will be set.
                     Lines are shown for <Name text={result.firstName} />; the
                     others are set the same way.
                   </p>
@@ -254,7 +267,7 @@ export default function SetModelDialog({
                 {result.noPositions && `${NO_POSITIONS_NOTE}. `}
                 Ports, their positions and cables, the network, role, height and
                 place never change. Each change is written to the History of the
-                switch it changes.
+                device it changes.
               </p>
             )}
           </>

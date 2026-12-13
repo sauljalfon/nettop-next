@@ -2,6 +2,7 @@ package planning
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -23,6 +24,11 @@ type SwitchModel struct {
 	Manufacturer string           `json:"manufacturer"`
 	Height       int              `json:"height"`
 	PortGroups   []PortGroupInput `json:"portGroups"`
+	// DeviceType is what the model creates: switch (the default), router,
+	// firewall, server or other. A Lancast has no models.
+	DeviceType string `json:"deviceType"`
+	// DeviceText says what an Other device is (1–100 characters; only for it).
+	DeviceText string `json:"deviceText,omitempty"`
 }
 
 // modelError is a refusal written for people: its text is the whole message and
@@ -40,11 +46,25 @@ func (e modelError) Is(target error) bool { return target == topology.ErrInvalid
 func ValidateSwitchModel(m *SwitchModel) error {
 	m.Name = strings.TrimSpace(m.Name)
 	m.Manufacturer = strings.TrimSpace(m.Manufacturer)
+	m.DeviceText = strings.TrimSpace(m.DeviceText)
+	if m.DeviceType == "" {
+		m.DeviceType = "switch"
+	}
 	if n := utf8.RuneCountInString(m.Name); n < 1 || n > MaxModelNameLength {
 		return modelError(fmt.Sprintf("model name must contain 1–%d characters", MaxModelNameLength))
 	}
 	if utf8.RuneCountInString(m.Manufacturer) > MaxModelManufacturerLength {
 		return modelError(fmt.Sprintf("manufacturer must contain 0–%d characters", MaxModelManufacturerLength))
+	}
+	if !slices.Contains(topology.ActiveDeviceTypes, m.DeviceType) {
+		return modelError(fmt.Sprintf("%s: a model is a switch, router, firewall, server or other device, not %q", m.Name, m.DeviceType))
+	}
+	if m.DeviceType == "other" {
+		if n := utf8.RuneCountInString(m.DeviceText); n < 1 || n > topology.MaxDeviceText {
+			return modelError(fmt.Sprintf("%s: say what it is (1–%d characters)", m.Name, topology.MaxDeviceText))
+		}
+	} else if m.DeviceText != "" {
+		return modelError(fmt.Sprintf("%s: what it is is only for an Other device", m.Name))
 	}
 	if m.Height < 1 || m.Height > MaxModelHeight {
 		return modelError(fmt.Sprintf("%s: height must be 1–%d U", m.Name, MaxModelHeight))

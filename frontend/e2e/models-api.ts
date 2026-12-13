@@ -24,7 +24,10 @@ export const modelInput = (name: string, manufacturer = 'Cisco') => ({
 
 export async function createModel(
   request: APIRequestContext,
-  input: ReturnType<typeof modelInput>,
+  input: ReturnType<typeof modelInput> & {
+    deviceType?: string
+    deviceText?: string
+  },
 ) {
   const response = await request.post('/api/switch-models', { data: input })
   expect(response.status(), await response.text()).toBe(201)
@@ -105,7 +108,7 @@ export const changeLog = async (
     note?: string
   }[]
 
-/** The Switch models page from a plan: the Add tab's Manage models… link. */
+/** The Device models page from a plan: the Add tab's Manage models… link. */
 export async function openModelsFromPlan(page: Page, planId: string) {
   await page.goto(`/?plan=${planId}`)
   await page

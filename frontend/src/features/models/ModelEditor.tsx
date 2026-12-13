@@ -11,7 +11,14 @@ import { ConfirmShell, EditError } from '../planning/ConfirmShell'
 import { emptyRow, type GroupRow } from '../planning/portGroups'
 import { useAsyncAction } from '../planning/useAsyncAction'
 import { OPENER } from '../planning/useInlineDialog'
-import { modelFromRows, modelRows } from './model'
+import {
+  MODEL_TYPE_LABEL,
+  MODEL_TYPES,
+  modelFromRows,
+  modelRows,
+  modelType,
+  type ModelType,
+} from './model'
 import ModelPreview from './ModelPreview'
 
 /** What a new model starts as (the demo's): 24 copper ports of one group. */
@@ -64,6 +71,10 @@ export default function ModelEditor({
   const [name, setName] = useState(model?.name ?? '')
   const [maker, setMaker] = useState(model?.manufacturer ?? '')
   const [height, setHeight] = useState(String(model?.height ?? 1))
+  const [type, setType] = useState<ModelType>(
+    model ? modelType(model) : 'switch',
+  )
+  const [what, setWhat] = useState(model?.deviceText ?? '')
   const [rows, setRows] = useState<GroupRow[]>(
     model ? modelRows(model) : NEW_ROWS,
   )
@@ -80,10 +91,12 @@ export default function ModelEditor({
       m?.name ?? '',
       m?.manufacturer ?? '',
       String(m?.height ?? 1),
+      m ? modelType(m) : 'switch',
+      m?.deviceText ?? '',
       m ? modelRows(m) : NEW_ROWS,
     ])
   const [baseline, setBaseline] = useState(() => initial(model))
-  const now = JSON.stringify([name, maker, height, rows])
+  const now = JSON.stringify([name, maker, height, type, what, rows])
   const dirtyName = now === baseline ? undefined : (model?.name ?? name)
   useEffect(() => {
     onDirty(dirtyName === undefined ? undefined : { name: dirtyName })
@@ -95,7 +108,7 @@ export default function ModelEditor({
 
   const submit = async () => {
     if (inFlight.current) return
-    const made = modelFromRows(name, maker, height, rows)
+    const made = modelFromRows(name, maker, height, rows, type, what)
     if ('error' in made) return setError([{ text: made.error }])
     setError([])
     inFlight.current = true
@@ -172,6 +185,39 @@ export default function ModelEditor({
         </Field>
       </div>
 
+      <div className="model-basic model-type">
+        <Field label="Type">
+          {(id) => (
+            <select
+              id={id}
+              value={type}
+              onChange={(e) => setType(e.target.value as ModelType)}
+            >
+              {MODEL_TYPES.map((t) => (
+                <option key={t} value={t}>
+                  {MODEL_TYPE_LABEL[t]}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+        {type === 'other' && (
+          <Field label="What it is">
+            {(id) => (
+              <input
+                id={id}
+                type="text"
+                value={what}
+                maxLength={100}
+                autoComplete="off"
+                placeholder="e.g. Wireless controller"
+                onChange={(e) => setWhat(e.target.value)}
+              />
+            )}
+          </Field>
+        )}
+      </div>
+
       <h3 className="model-h">Ports, in order</h3>
       <div className="model-groups">
         <table>
@@ -219,7 +265,7 @@ export default function ModelEditor({
                 </td>
                 <td>
                   <select
-                    aria-label="Type"
+                    aria-label="Port type"
                     value={r.portType}
                     onChange={(e) =>
                       setRow(i, {

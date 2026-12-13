@@ -1,4 +1,4 @@
-/* The Switch models page and the Set model dialog (D51). Tokens only (D33). */
+/* The Device models page and the Set model dialog (D51). Tokens only (D33). */
 .models-page {
   position: absolute;
   inset: 0;
@@ -85,6 +85,9 @@
   display: grid;
   grid-template-columns: 2fr 1.4fr 90px;
   gap: var(--s-3);
+}
+.model-type {
+  grid-template-columns: 1fr 2fr;
 }
 .model-h {
   display: flex;

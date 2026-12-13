@@ -4,6 +4,9 @@ import {
   boxFit,
   buildBox,
   firstFit,
+  halfChoice,
+  maxHowMany,
+  unitHalves,
   startHeight,
   occupiedUnits,
   startName,
@@ -50,6 +53,10 @@ const values: BoxValues = {
   rows: '12',
   height: '4',
   itemText: '',
+  half: false,
+  side: 'left',
+  networkIds: ['net-a'],
+  deviceText: '',
 }
 const rack = { id: 'r1', units: 24 }
 
@@ -266,5 +273,306 @@ describe('buildBox', () => {
         details: { itemType: 'other', itemText: 'KVM switch' },
       },
     })
+  })
+})
+
+describe('halves in the box', () => {
+  const free = { whole: false, left: false, right: false }
+  const base = {
+    item: { type: 'model', modelId: 'model-1' } as const,
+    model,
+    rack,
+    top: 5,
+    occupied: new Set<number>(),
+    taken: new Set<string>(),
+  }
+  const built = (over: object, v: Partial<BoxValues> = {}) => {
+    const b = buildBox({
+      ...base,
+      ...over,
+      values: { ...values, ...v },
+    } as Parameters<typeof buildBox>[0])
+    if ('error' in b) throw new Error(b.error)
+    return b
+  }
+  const eqs = (b: ReturnType<typeof built>) =>
+    b.commands.map(
+      (c) => (c as unknown as { equipment: Record<string, unknown> }).equipment,
+    )
+
+  it('unitHalves says which halves of a unit are taken', () => {
+    const list = [
+      eq('a', 'A', 5, { half: 'right' }),
+      eq('b', 'B', 6),
+      eq('c', 'C', 8, { height: 2 }),
+    ]
+    expect(unitHalves(list, 'r1', 5)).toEqual({
+      whole: false,
+      left: false,
+      right: true,
+    })
+    expect(unitHalves(list, 'r1', 6)).toEqual({
+      whole: true,
+      left: false,
+      right: false,
+    })
+    expect(unitHalves(list, 'r1', 9)).toEqual({
+      whole: true,
+      left: false,
+      right: false,
+    })
+    expect(unitHalves(list, 'r1', 4)).toEqual(free)
+  })
+
+  it('with both halves free, Half width starts on the left and can be turned on', () => {
+    expect(halfChoice(free)).toEqual({
+      on: false,
+      side: 'left',
+      fixed: false,
+      canTurnOn: true,
+    })
+  })
+  it('from a free right half, Half width is on and fixed on the right', () => {
+    expect(
+      halfChoice({ whole: false, left: true, right: false }, 'right'),
+    ).toEqual({
+      on: true,
+      side: 'right',
+      fixed: true,
+      canTurnOn: true,
+    })
+  })
+  it('a unit with one free half takes the free one', () => {
+    expect(
+      halfChoice({ whole: false, left: true, right: false }),
+    ).toMatchObject({ side: 'right' })
+  })
+
+  it('Half width on with both halves free is the left half by default', () => {
+    const b = built({ halves: free }, { half: true, side: 'left' })
+    expect(eqs(b)).toHaveLength(1)
+    expect(eqs(b)[0]).toMatchObject({ unit: 5, half: 'left' })
+  })
+  it('opened from a free right half it adds on the right', () => {
+    const b = built(
+      { halves: { whole: false, left: true, right: false } },
+      { half: true, side: 'right' },
+    )
+    expect(eqs(b)[0]).toMatchObject({ unit: 5, half: 'right' })
+  })
+  it('How many 2 with Half width fills the left and the right half of one unit', () => {
+    const b = built({ halves: free }, { half: true, side: 'left', count: '2' })
+    expect(eqs(b).map((e) => [e.unit, e.half, e.name])).toEqual([
+      [5, 'left', 'EDGE-33'],
+      [5, 'right', 'EDGE-34'],
+    ])
+  })
+  it('refuses a half that is taken and two on a unit that has one taken', () => {
+    const one = { whole: false, left: true, right: false }
+    const err = (v: Partial<BoxValues>) =>
+      (
+        buildBox({
+          ...base,
+          halves: one,
+          values: { ...values, half: true, ...v },
+        }) as {
+          error: string
+        }
+      ).error
+    expect(err({ side: 'left' })).toBe('U5 has no free left half.')
+    expect(err({ side: 'right', count: '2' })).toBe(
+      'U5 needs both halves free for 2 devices.',
+    )
+    expect(err({ side: 'right', count: '3' })).toBe(
+      'How many: 1 or 2 on halves of one unit.',
+    )
+  })
+  it('a whole device is refused on a unit with a half taken', () => {
+    const err = (
+      buildBox({ ...base, occupied: new Set([5]), values }) as { error: string }
+    ).error
+    expect(err).toContain('Not enough free units below U5')
+  })
+})
+
+describe('typed devices in the box', () => {
+  const typed = (deviceType: SwitchModel['deviceType'], over: object = {}) => ({
+    item: { type: 'model', modelId: 'model-1' } as const,
+    model: { ...model, deviceType },
+    rack,
+    top: 10,
+    occupied: new Set<number>(),
+    taken: new Set<string>(),
+    values,
+    ...over,
+  })
+  const first = (b: ReturnType<typeof buildBox>) => {
+    if ('error' in b) throw new Error(b.error)
+    return (b.commands[0] as unknown as { equipment: Record<string, unknown> })
+      .equipment
+  }
+  it('a router with no network ticked is refused in these words', () => {
+    const b = buildBox(
+      typed('router', { values: { ...values, networkIds: [], networkId: '' } }),
+    )
+    expect(b).toEqual({ error: 'Tick at least one network.' })
+  })
+  it('a router with two ticks sends both networks', () => {
+    const e = first(
+      buildBox(
+        typed('router', {
+          values: { ...values, networkIds: ['net-a', 'net-b'] },
+        }),
+      ),
+    )
+    expect(e).toMatchObject({
+      deviceType: 'router',
+      role: 'backbone',
+      networkIds: ['net-a', 'net-b'],
+    })
+  })
+  it('a firewall needs a tick too', () => {
+    expect(
+      buildBox(typed('firewall', { values: { ...values, networkIds: [] } })),
+    ).toEqual({ error: 'Tick at least one network.' })
+  })
+  it('a server is on the one network chosen', () => {
+    expect(first(buildBox(typed('server')))).toMatchObject({
+      deviceType: 'server',
+      role: 'access',
+      networkId: 'net-a',
+    })
+    expect(
+      buildBox(typed('server', { values: { ...values, networkId: '' } })),
+    ).toEqual({
+      error: 'Choose its network.',
+    })
+  })
+  it('an Other device sends what it is, and is refused without it', () => {
+    expect(
+      first(
+        buildBox(
+          typed('other', {
+            values: { ...values, deviceText: ' Wireless controller ' },
+          }),
+        ),
+      ),
+    ).toMatchObject({ deviceType: 'other', deviceText: 'Wireless controller' })
+    expect(buildBox(typed('other'))).toEqual({
+      error:
+        'Say what it is: an Other device needs a short text (1–100 characters).',
+    })
+  })
+  it('a Lancast is a passive panel of converters, one to sixteen', () => {
+    const lc = {
+      ...typed('switch'),
+      item: { type: 'lancast' } as const,
+      model: undefined,
+    }
+    const e = first(buildBox({ ...lc, values: { ...values, positions: '4' } }))
+    expect(e).toMatchObject({
+      kind: 'panel',
+      deviceType: 'lancast',
+      role: 'passive',
+      portCount: 4,
+    })
+    expect(buildBox({ ...lc, values: { ...values, positions: '17' } })).toEqual(
+      {
+        error: 'Converters must be between 1 and 16.',
+      },
+    )
+  })
+})
+
+describe('halves on every kind of item', () => {
+  const free = { whole: false, left: false, right: false }
+  const eqs = (b: ReturnType<typeof buildBox>) => {
+    if ('error' in b) throw new Error(b.error)
+    return b.commands.map(
+      (c) => (c as unknown as { equipment: Record<string, unknown> }).equipment,
+    )
+  }
+  const base = {
+    rack,
+    top: 5,
+    occupied: new Set<number>(),
+    taken: new Set<string>(),
+    halves: free,
+  }
+  it('a 1U rack item with Half width on the right sends half right', () => {
+    const b = buildBox({
+      ...base,
+      item: { type: 'rack_item', itemType: 'ups' },
+      values: {
+        ...values,
+        name: 'UPS-9',
+        height: '1',
+        half: true,
+        side: 'right',
+      },
+    })
+    expect(eqs(b)[0]).toMatchObject({
+      kind: 'rack_item',
+      unit: 5,
+      half: 'right',
+    })
+  })
+  it('a rack item taller than 1U never has a half', () => {
+    const b = buildBox({
+      ...base,
+      item: { type: 'rack_item', itemType: 'ups' },
+      values: {
+        ...values,
+        name: 'UPS-9',
+        height: '2',
+        half: true,
+        side: 'right',
+      },
+    })
+    expect(eqs(b)[0]).not.toHaveProperty('half')
+  })
+  it('a panel and a Lancast carry their halves, and two of them take both', () => {
+    for (const item of [{ type: 'panel' }, { type: 'lancast' }] as const) {
+      const one = eqs(
+        buildBox({
+          ...base,
+          item,
+          values: {
+            ...values,
+            name: 'X-1',
+            half: true,
+            side: 'right',
+            positions: '4',
+          },
+        }),
+      )
+      expect(one[0]).toMatchObject({ unit: 5, half: 'right' })
+      const two = eqs(
+        buildBox({
+          ...base,
+          item,
+          values: {
+            ...values,
+            name: 'X-1',
+            half: true,
+            count: '2',
+            positions: '4',
+          },
+        }),
+      )
+      expect(two.map((e) => [e.unit, e.half])).toEqual([
+        [5, 'left'],
+        [5, 'right'],
+      ])
+    }
+  })
+})
+
+describe('how many on halves', () => {
+  it('is 12 on whole units, 2 with Half width, and 1 when the half is fixed', () => {
+    expect(maxHowMany(false, false)).toBe(12)
+    expect(maxHowMany(true, false)).toBe(2)
+    expect(maxHowMany(true, true)).toBe(1)
+    expect(maxHowMany(false, true)).toBe(12)
   })
 })

@@ -7,7 +7,7 @@ export const DRAG_TYPE = 'application/x-nettop-item'
 export type Drop =
   { type: 'move'; equipmentId: string } | { type: 'create'; item: NewItem }
 
-/** The payload a library entry drags: `new:model:<id>`, `new:panel`, `new:hdf` or `new:rack_item:<type>`. */
+/** The payload a library entry drags: `new:model:<id>`, `new:panel`, `new:lancast`, `new:hdf` or `new:rack_item:<type>`. */
 export function dragPayload(item: NewItem): string {
   switch (item.type) {
     case 'model':
@@ -27,6 +27,8 @@ export function parseDrop(payload: string): Drop | undefined {
   }
   if (payload === 'new:panel')
     return { type: 'create', item: { type: 'panel' } }
+  if (payload === 'new:lancast')
+    return { type: 'create', item: { type: 'lancast' } }
   if (payload === 'new:hdf') return { type: 'create', item: { type: 'hdf' } }
   if (payload.startsWith('new:model:')) {
     const modelId = payload.slice('new:model:'.length)

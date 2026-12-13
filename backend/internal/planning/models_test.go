@@ -45,7 +45,7 @@ func TestValidateSwitchModelRefusesWithAddEquipmentMessages(t *testing.T) {
 				m.PortGroups = append(m.PortGroups, planning.PortGroupInput{Count: 1, Names: "P{n}"})
 			}
 		}, "C9300-48P: 1–8 port groups, not 9"},
-		{"97 ports", func(m *planning.SwitchModel) { m.PortGroups = []planning.PortGroupInput{{Count: 97, Names: "P{n}"}} }, "C9300-48P: a switch has 1–96 ports, not 97"},
+		{"97 ports", func(m *planning.SwitchModel) { m.PortGroups = []planning.PortGroupInput{{Count: 97, Names: "P{n}"}} }, "C9300-48P: a device has 1–96 ports, not 97"},
 		{"no {n}", func(m *planning.SwitchModel) { m.PortGroups[1].Names = "Te1/1/" }, "C9300-48P: port group 2: Names must contain {n} once"},
 		{"labels", func(m *planning.SwitchModel) {
 			m.PortGroups = []planning.PortGroupInput{{Labels: []string{"A", "B"}}}

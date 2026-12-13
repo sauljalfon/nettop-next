@@ -13,6 +13,7 @@ import { stripeBackground, stripeOf, stripeText } from '../map/networkColors'
 import { blockDetail, compactUnitPx, labelEvery, unitLabel } from './cabinet'
 import { DRAG_TYPE, dropInto, type DropHandlers } from './drops'
 import { unitOpener } from '../planning/AddBox'
+import { addSession } from '../planning/addSession'
 import type { NewItem } from '../planning/boxModel'
 import {
   compactRack,
@@ -407,15 +408,26 @@ export default function RackElevation({
                     return cell ? (
                       block(cell, half)
                     ) : (
-                      // Drawn as free but not a target yet: the add box on a half comes with Half width.
-                      <div
+                      // A free half is a place to add: it opens the box on that half (Half width on and fixed).
+                      <button
                         key={half}
+                        type="button"
                         className="rack-half-free"
                         data-testid={`rack-half-${rackId}-${row.unit}-${half}`}
                         data-half={half}
+                        data-half-free="true"
+                        data-pick-target={canEdit && !!picked}
+                        aria-label={`Add on the free ${half} half of ${unitText({ unit: row.unit })}`}
+                        disabled={!canEdit}
+                        {...(canEdit && {
+                          [OPENER]: unitOpener(rackId, row.unit, half),
+                        })}
+                        onClick={() => {
+                          if (canEdit) addSession.openAt(rackId, row.unit, half)
+                        }}
                       >
                         {!compact && unitPx >= 18 && 'Available'}
-                      </div>
+                      </button>
                     )
                   })}
                 </div>

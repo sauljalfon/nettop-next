@@ -2,7 +2,9 @@
 import type { TextPiece } from '../../shared/textPieces'
 import type { Endpoint, Equipment, SwitchModel } from '../../shared/types'
 import {
+  MODEL_TYPE_LABEL,
   modelPortCount,
+  modelType,
   setModelPlan,
   type FixInput,
   type Line,
@@ -41,6 +43,10 @@ export interface Overview {
   tooMany: boolean
 }
 
+/** "a Server", "an Other device". */
+const article = (label: string) =>
+  `${/^[AEIOU]/.test(label) ? 'an' : 'a'} ${label}`
+
 const ORDER: Section['section'][] = ['details', 'names', 'fields', 'groups']
 
 /** The model's effect on each switch: those it fits, those skipped (with why), and the fixes. */
@@ -59,6 +65,19 @@ export function overview(
       skipped.push({
         equipment,
         pieces: [{ name: equipment.name }, { text: ' is not a switch.' }],
+      })
+      continue
+    }
+    const own = equipment.deviceType ?? 'switch'
+    if (own !== modelType(model)) {
+      skipped.push({
+        equipment,
+        pieces: [
+          { name: equipment.name },
+          {
+            text: `: it is ${article(MODEL_TYPE_LABEL[own as keyof typeof MODEL_TYPE_LABEL] ?? own)}; this is ${article(MODEL_TYPE_LABEL[modelType(model)])} model`,
+          },
+        ],
       })
       continue
     }
@@ -112,17 +131,23 @@ export function modelNote(
   items: readonly SwitchPorts[],
   model: SwitchModel,
 ): string | undefined {
-  const switches = items.filter((i) => i.equipment.kind === 'switch')
+  const switches = items.filter(
+    (i) =>
+      i.equipment.kind === 'switch' &&
+      (i.equipment.deviceType ?? 'switch') === modelType(model),
+  )
+  if (switches.length === 0)
+    return `(${article(MODEL_TYPE_LABEL[modelType(model)])} model)`
   const results = switches.map((i) => setModelPlan(i.equipment, i.ports, model))
   if (results.some((r) => !('error' in r))) return undefined
   if (switches.length === 1) {
     const r = results[0]
     if ('error' in r)
       return r.error === 'ports'
-        ? `(this switch has ${switches[0].ports.length})`
+        ? `(this device has ${switches[0].ports.length})`
         : `(${r.why})`
   }
-  return '(no selected switch fits)'
+  return '(no selected device fits)'
 }
 
 export { modelPortCount }

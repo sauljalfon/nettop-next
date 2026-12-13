@@ -544,7 +544,7 @@ test('D52-04 every page has one heading: crumb above, title, actions on the righ
 
   const plan = await newPlan(request, unique('D52 head'))
   await openModelsFromPlan(page, plan)
-  await check('models', 'Switch models', 'Switch models')
+  await check('models', 'Device models', 'Device models')
 
   expect(new Set(seen.map((s) => s.size)), JSON.stringify(seen)).toHaveProperty(
     'size',

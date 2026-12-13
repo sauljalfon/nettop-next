@@ -6,7 +6,7 @@ import { newPlan, unique } from './plan-api'
 const editor = (page: import('@playwright/test').Page) =>
   page.getByRole('form', { name: 'Model editor' })
 
-test('D51-01 the Switch models page: make a model with two groups, see its faceplate, refuse a name that differs only in case, delete it', async ({
+test('D51-01 the Device models page: make a model with two groups, see its faceplate, refuse a name that differs only in case, delete it', async ({
   page,
   request,
 }) => {
@@ -18,7 +18,7 @@ test('D51-01 the Switch models page: make a model with two groups, see its facep
     'Models are shared; they are not part of the plan',
   )
   await expect(root).toContainText(
-    "A switch copies its model's ports when it is added. Editing or deleting a model never changes switches already added.",
+    "A device copies its model's ports when it is added. Editing or deleting a model never changes devices already added.",
   )
   await expect(
     root.getByTestId('model-item').filter({ hasText: other.name }),
@@ -38,7 +38,7 @@ test('D51-01 the Switch models page: make a model with two groups, see its facep
   await expect(rows).toHaveCount(2)
   await rows.nth(1).getByLabel('Count').fill('4')
   await rows.nth(1).getByLabel('Names').fill('Te1/1/{n}')
-  await rows.nth(1).getByLabel('Type').selectOption('fiber')
+  await rows.nth(1).getByLabel('Port type').selectOption('fiber')
   await rows.nth(1).getByLabel('Connector').fill('SFP+')
   await rows.nth(1).getByLabel('Speed').fill('10G')
   await expect(form.getByTestId('model-total')).toContainText(

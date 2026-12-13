@@ -22,3 +22,24 @@ describe('a box opened from a free half', () => {
     expect(addSession.get().box?.half).toBeUndefined()
   })
 })
+
+describe('openAt', () => {
+  it('opens the box at a unit with no item picked, asking the box to let the user pick', () => {
+    addSession.openAt('rack-a03', 7, 'right')
+    expect(addSession.get().box).toMatchObject({
+      rackId: 'rack-a03',
+      unit: 7,
+      half: 'right',
+      choose: true,
+    })
+  })
+  it('starts from the picked entry when there is one', () => {
+    addSession.pick({ type: 'panel' })
+    addSession.openAt('rack-a03', 7)
+    expect(addSession.get().box).toMatchObject({
+      item: { type: 'panel' },
+      unit: 7,
+    })
+    expect(addSession.get().box?.half).toBeUndefined()
+  })
+})

@@ -18,6 +18,10 @@ describe('PHY-06 what a drop carries', () => {
       type: 'create',
       item: { type: 'panel' },
     })
+    expect(parseDrop('new:lancast')).toEqual({
+      type: 'create',
+      item: { type: 'lancast' },
+    })
     expect(parseDrop('new:hdf')).toEqual({
       type: 'create',
       item: { type: 'hdf' },

@@ -331,6 +331,21 @@ The design and its steps are in [history/plans/2026-11-01-rack-items.md](history
 | RI-14 | Browser, Installed: the UPS opens in the inspector and on its page with "No ports", no Duplicate in a plan; the Inventory's Type pill; the cable manager's type fixed to Other "Fan tray" and History lists it | `rack-items`; `rack-items.recording` (the fix) |
 | RI-15 | Browser: a rack item is not on the tree, a Find AGG / BB start or a patching far end | `rack-items` |
 
+## Active devices, 2b part 1 (2026-12-13)
+
+D59; [plan](plans/2026-12-08-active-devices.md). The specs add their own devices to a draft through the API (`addActiveDevices` in `e2e/helpers.ts`); the acceptance fixture is unchanged.
+
+| ID | Proves | Where |
+| --- | --- | --- |
+| AD-00 | Validate and migration 013 (types and roles, a router's extra networks, halves and slots, old rows and plans read as switch or panel); the add command's rules and messages ("Tick at least one network.", "U7 of Rack A03 has SRV-01 and WLC-01"); a stored pre-2b plan opens, checks, rebases and records; extra networks through apply, delete, Diff and Record; network usage counts a router's extra network, in drafts too; a route to and from a router of several networks; device models with a Type | Go `topology`, `planning`, `persistence`, `pathfinding`, `httpapi` |
+| AD-00f | `typeLabel`, `unitText`, `stripeOf`, `networksOf`, `cableNetwork`, `endDevices`, the tree's membership and selection of a router in two trees, the Inventory's Type and Network, saved views without Kind, shared elevation rows and free halves, the Lancast's side words, move placements keeping the half, the add box's halves, ticks and Lancast, Set model by type | Vitest |
+| AD-01 | Browser: the helper's draft opens and Rack A03 lists RTR-01 | `active-devices` |
+| AD-02 | Browser: Find AGG / BB from a Network B switch cabled to RTR-01 (A and B) lists it as a route, 0 mismatches | `active-devices` |
+| AD-03 | Browser: the Inventory's Type column; RTR-01 under the Network B filter, SRV-01 not; "5 left" | `active-devices` |
+| AD-04 | Browser: Network B's tree shows RTR-01 tagged Router and choosing it keeps Network B; Building A's Details say 1 server under EDGE-17 | `active-devices` |
+| AD-05 | Browser: Rack A03 shows SRV-01 and WLC-01 side by side; RTR-01's stripe has two colours; LC-01's face reads Front · copper and Rear · fiber | `active-devices` |
+| AD-06 | Browser: in a plan, a router from a model in Networks A and B through the add box, then a server on a free half; both in Changes and in the rack | `active-devices` |
+
 ## M5–M7 — Editing, persistence, scale, and governance
 
 - Valid rack assignment is required to save equipment (the empty-canvas preview was retired with the device map, D35).

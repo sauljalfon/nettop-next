@@ -18,8 +18,9 @@ Physical ownership and connectivity are separate. A sub-main node is not a paren
 
 ### Networks and roles
 
-- Every **active device belongs to exactly one network** (locked 5). Membership is independent of site, node and rack.
+- Every **active device belongs to exactly one network** (locked 5), except a **router or firewall**, which belongs to one or more, all equal (D59: `networkId` is the first in the networks' order, the rest are `equipmentNetworks`). Membership is independent of site, node and rack.
 - Panels, HDF chassis and subpanels are **passive** and can carry several networks; a circuit's network comes from the active endpoints on it. Unknown circuits stay unclassified; conflicting endpoints are reported as mismatches.
+- Active equipment has a **device type** (D59): `switch`, `router`, `firewall`, `server` or `other` (with its "what it is" text) on kind `switch`; a panel is `panel` or `lancast` (a media converter, passive: front copper, rear fiber, one position per converter). The role follows the type: a router or firewall is `backbone`, a server or other device `access`; a server or other device is never on the tree and is counted under the switch it reaches.
 - Roles are explicit data: `access`, `aggregation`, `backbone` (BB) for switches, `passive` for panels and HDFs, `none` for rack items. Never inferred from names. BB is a valid destination and is never relabeled AGG.
 - A **rack item** (UPS, PDU, shelf, cable manager, Other with a short text; D42) is neither active nor passive: it has no network and no endpoints, subpanels or links, so traversal, Find AGG / BB, the tree and Problems never see it. Its type is a detail.
 - Networks are created and renamed, never deleted (D27).
@@ -35,7 +36,7 @@ Site
       HDF → subpanels (rows × A–D) → positions 1–6 → front/rear endpoints
 ```
 
-A node needs a site, a rack a node, equipment a rack. Equipment has a starting unit and a height and never exceeds its rack or overlaps other equipment. Rack height is independent of HDF row count.
+A node needs a site, a rack a node, equipment a rack. Equipment has a starting unit and a height and never exceeds its rack or overlaps other equipment. A 1U device other than an HDF can be **half width** (`left` or `right`, D59): a unit holds one full-width device or one per half (occupancy is kept per unit and slot). Rack height is independent of HDF row count.
 
 ### HDF and endpoint identity
 
@@ -64,7 +65,7 @@ Follow cables and passive same-position bridges; return ordered, explained hops.
 1. Start independently from one exact port, or from every port of one switch. A panel or HDF port can be a start; its source network is that of the access device on the same circuit (never the panel or a name), otherwise it is unresolved.
 2. Traverse cables and passive bridges (BFS, each endpoint once, so loops end).
 3. Stop each branch at the first active endpoint. AGG and BB endpoints (other than the starting device) are destinations; any other active endpoint ends the branch. Never continue from an AGG into a BB uplink.
-4. Return **every** reachable destination route with its actual role; a reached AGG never hides a BB from another start. Destinations on another network are **mismatches**, returned separately, never routes.
+4. Return **every** reachable destination route with its actual role; a reached AGG never hides a BB from another start. Destinations on another network are **mismatches**, returned separately, never routes. A router or firewall counts every network it has (D59): a destination is a route when it shares the source's network (the route names that network), and a router as the start reaches a BB of any of its networks.
 5. Order deterministically: AGG before BB, then start, then destination. Report each start's outcome (`reached`, `mismatch`, `no_destination`, `disconnected`, `unresolved_network`).
 6. Bound results explicitly (1,000 routes plus mismatches) and say when results were dropped; a limit is never reported as unreachable.
 

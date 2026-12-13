@@ -4,12 +4,14 @@
 // (pictures land in e2e-shots/, copied back to frontend/e2e-shots/, untracked).
 import { expect, test } from './fixtures'
 import {
+  addActiveDevices,
   findAggBb,
   fitted,
   leaveTrace,
   openEquipmentPage,
   openNodeRacks,
   openPanel,
+  openRackInPhysical,
 } from './helpers'
 import { openModelsFromPlan } from './models-api'
 import { addRoom, addSwitch, newPlan } from './plan-api'
@@ -121,4 +123,12 @@ for (const theme of ['light', 'dark'] as const)
       await page.waitForTimeout(400)
       await page.screenshot({ path: `${dir}/${theme}-${w}-14-find.png` })
       await page.keyboard.press('Escape')
+
+      // 2b: Rack A03 with devices on halves of a unit, a Lancast, a router with two networks.
+      const halves = await newPlan(request, 'Halves')
+      await addActiveDevices(request, halves)
+      await page.goto(`/?plan=${halves}`)
+      await fitted(page)
+      await openRackInPhysical(page, 'Main Campus', 'Building A', 'Rack A03')
+      await shot('15-rack-halves')
     })

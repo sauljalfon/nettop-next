@@ -771,11 +771,21 @@ button.mini-block {
   align-items: center;
   min-width: 0;
   padding: 0 10px;
+  font: inherit;
   font-size: var(--t-xs);
   color: var(--steel-6);
   background: transparent;
   border: 1px dashed var(--steel-3);
   border-radius: var(--r-hw);
+  text-align: start;
+}
+.rack-half-free:not(:disabled) {
+  cursor: pointer;
+}
+.rack-half-free:not(:disabled):hover,
+.rack-half-free:not(:disabled):focus-visible {
+  border-color: var(--focus);
+  color: var(--text);
 }
 .rack-half-free[data-half='left'] {
   grid-column: 1;

@@ -6,7 +6,7 @@ import { MANAGE_NETWORKS } from '../networks/model'
 export type MapView =
   'conceptual' | 'physical' | 'inventory' | 'trace' | 'models'
 
-/** The full pages that replace the views while open (D46 Trace, D51 Switch models): none of the three views is pressed. */
+/** The full pages that replace the views while open (D46 Trace, D51 Device models): none of the three views is pressed. */
 export type PageView = 'trace' | 'models'
 export const isPage = (view: MapView): view is PageView =>
   view === 'trace' || view === 'models'

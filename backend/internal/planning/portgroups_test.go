@@ -132,7 +132,7 @@ func TestPG02PortGroupRefusalsAreInNames(t *testing.T) {
 		"no {n}":          {grouped("SW-NEW", planning.PortGroupInput{Count: 2, Names: "Gi1/0/1"}), "SW-NEW: port group 1: Names must contain {n} once"},
 		"two {n}":         {grouped("SW-NEW", planning.PortGroupInput{Count: 2, Names: "Gi{n}/{n}"}), "SW-NEW: port group 1: Names must contain {n} once"},
 		"count of zero":   {grouped("SW-NEW", planning.PortGroupInput{Count: 0, Names: "Gi{n}"}), "SW-NEW: port group 1: Count must be at least 1"},
-		"too many ports":  {grouped("SW-NEW", planning.PortGroupInput{Count: 90, Names: "A{n}"}, planning.PortGroupInput{Count: 7, Names: "B{n}"}), "SW-NEW: a switch has 1–96 ports, not 97"},
+		"too many ports":  {grouped("SW-NEW", planning.PortGroupInput{Count: 90, Names: "A{n}"}, planning.PortGroupInput{Count: 7, Names: "B{n}"}), "SW-NEW: a device has 1–96 ports, not 97"},
 		"too many groups": {grouped("SW-NEW", many...), "SW-NEW: 1–8 port groups, not 9"},
 		"no groups at all": {func() planning.Command {
 			c := grouped("SW-NEW")

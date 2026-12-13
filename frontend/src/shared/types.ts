@@ -367,6 +367,10 @@ export interface SwitchModelInput {
   name: string
   manufacturer: string
   height: number
+  /** What the model creates; omitted is a switch. A Lancast has no models. */
+  deviceType?: 'switch' | 'router' | 'firewall' | 'server' | 'other'
+  /** What an Other device is (required for it, 1–100 characters). */
+  deviceText?: string
   portGroups: ModelPortGroup[]
 }
 export interface SwitchModel extends SwitchModelInput {

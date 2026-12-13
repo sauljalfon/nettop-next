@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { RACK_ITEM_TYPES, rackItemTypeLabel } from '../../shared/rackItems'
 import type { SwitchModel } from '../../shared/types'
 import Name from '../../shared/ui/Name'
-import { modelPortCount } from '../models/model'
+import { MODEL_TYPE_LABEL, modelPortCount, modelType } from '../models/model'
 import { useSwitchModels } from '../models/useSwitchModels'
 import { DRAG_TYPE, dragPayload } from '../physical/drops'
 import LocationPicker from '../patching/LocationPicker'
@@ -29,9 +29,9 @@ function Icon({
   )
 }
 
-/** The model's groups as a short line: "1U · 48 + 4 ports". */
+/** The model's type and groups as a short line: "Switch · 1U · 48 + 4 ports". */
 const modelLine = (m: SwitchModel) =>
-  `${m.height}U · ${m.portGroups.map((g) => g.count ?? 0).join(' + ')} ports (${modelPortCount(m)})`
+  `${modelType(m) === 'other' && m.deviceText ? m.deviceText : MODEL_TYPE_LABEL[modelType(m)]} · ${m.height}U · ${m.portGroups.map((g) => g.count ?? 0).join(' + ')} ports (${modelPortCount(m)})`
 
 /**
  * The equipment library (D51), the dock's Add tab: switches by model, the
@@ -55,7 +55,7 @@ export default function LibraryItems({
   rackShown?: string
   /** Shows that rack in Physical. */
   onOpenRack: (rackId: string) => void
-  /** Opens the Switch models page (D51); true starts on a new model. */
+  /** Opens the Device models page (D51); true starts on a new model. */
   onOpenModels: (startNew?: boolean) => void
 }) {
   const { models, loading, error } = useSwitchModels()
@@ -112,6 +112,8 @@ export default function LibraryItems({
     />
   ) : picked.type === 'panel' ? (
     'Patch panel'
+  ) : picked.type === 'lancast' ? (
+    'Lancast'
   ) : picked.type === 'hdf' ? (
     'HDF'
   ) : (
@@ -164,10 +166,10 @@ export default function LibraryItems({
         </div>
       )}
       <div className="lib-list">
-        <section className="lib-group" aria-label="Switches">
+        <section className="lib-group" aria-label="Device models">
           <div className="lib-group-head">
-            <h3>Switches</h3>
-            <span className="faint">by model</span>
+            <h3>Device models</h3>
+            <span className="faint">each says its type</span>
             <button
               type="button"
               className="link-button"
@@ -187,7 +189,7 @@ export default function LibraryItems({
           )}
           {models && models.length === 0 && !loading && (
             <div className="lib-empty">
-              No switch models yet.{' '}
+              No device models yet.{' '}
               <button
                 type="button"
                 className="link-button"
@@ -216,6 +218,12 @@ export default function LibraryItems({
             'Patch panel',
             '1U · 3, 6, 12, 24 or any count',
             <Icon kind="panel" bays={6} />,
+          )}
+          {entry(
+            { type: 'lancast' },
+            'Lancast',
+            'media converter, 1U or half a unit',
+            <Icon kind="panel" bays={2} />,
           )}
           {entry(
             { type: 'hdf' },

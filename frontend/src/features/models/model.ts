@@ -1,9 +1,10 @@
-// Switch models (D51): pure logic of the models page, the add box and Set model.
+// Device models (D51, 2b): pure logic of the models page, the add box and Set model.
 import { comparePorts } from '../../shared/ports'
 import type { TextPiece } from '../../shared/textPieces'
 import type {
   DirectFixItem,
   Endpoint,
+  DeviceType,
   Equipment,
   ModelPortGroup,
   PortDetails,
@@ -31,12 +32,47 @@ export const modelRows = (m: SwitchModel): GroupRow[] =>
     speed: g.details?.speed ?? '',
   }))
 
+export type ModelType = NonNullable<SwitchModel['deviceType']>
+
+/** The types a model can create, in the order the editor lists them. A Lancast has no models. */
+export const MODEL_TYPES: readonly ModelType[] = [
+  'switch',
+  'router',
+  'firewall',
+  'server',
+  'other',
+]
+
+/** What a type is called on screen; an active Other is always "Other device". */
+export const MODEL_TYPE_LABEL: Record<ModelType, string> = {
+  switch: 'Switch',
+  router: 'Router',
+  firewall: 'Firewall',
+  server: 'Server',
+  other: 'Other device',
+}
+
+/** A model with no type is a switch. */
+export const modelType = (m: Pick<SwitchModel, 'deviceType'>): ModelType =>
+  m.deviceType ?? 'switch'
+
+/** The models Set model offers for this equipment: those of its own type only. */
+export const modelsFor = (
+  models: readonly SwitchModel[],
+  e: Pick<Equipment, 'deviceType'>,
+): SwitchModel[] => {
+  const type: DeviceType = e.deviceType ?? 'switch'
+  return models.filter((m) => modelType(m) === type)
+}
+
 /** The model to save from the editor's fields, or what is wrong in words. */
 export function modelFromRows(
   name: string,
   manufacturer: string,
   height: number | string,
   rows: readonly GroupRow[],
+  type: ModelType = 'switch',
+  deviceText = '',
 ): { input: SwitchModelInput } | { error: string } {
   const n = name.trim()
   if (!n) return { error: 'Give the model a name.' }
@@ -50,6 +86,9 @@ export function modelFromRows(
   const h = typeof height === 'number' ? height : Number(height.trim() || NaN)
   if (!Number.isInteger(h) || h < 1 || h > 10)
     return { error: 'Height is 1–10 rack units.' }
+  const what = deviceText.trim()
+  if (type === 'other' && ([...what].length < 1 || [...what].length > 100))
+    return { error: 'Say what it is (1–100 characters).' }
   const groups = checkGroups(rows)
   if ('error' in groups) return groups
   return {
@@ -57,6 +96,8 @@ export function modelFromRows(
       name: n,
       manufacturer: maker,
       height: h,
+      deviceType: type,
+      ...(type === 'other' && { deviceText: what }),
       portGroups: groups.groups,
     },
   }
@@ -75,23 +116,49 @@ export const modelLabels = (m: SwitchModel): string[] =>
 
 // ------------------------------------------------------------------ adding
 
-/** One add_equipment per name, each with the model's ports, height and details. */
-export function addSwitchCommands(
+/** The role a type has by itself; a switch's comes from the box. */
+const TYPE_ROLE: Partial<Record<ModelType, 'access' | 'backbone'>> = {
+  router: 'backbone',
+  firewall: 'backbone',
+  server: 'access',
+  other: 'access',
+}
+
+/**
+ * One add_equipment per name, each with the model's ports, height, details and
+ * type. A router or firewall sends every ticked network, any other type one; an
+ * Other device says what it is; `halves` gives each device its half of a unit.
+ */
+export function addDeviceCommands(
   m: SwitchModel,
-  place: { rackId: string; units: number[] },
-  names: string[],
-  role: 'access' | 'aggregation' | 'backbone',
-  networkId: string,
+  v: {
+    place: {
+      rackId: string
+      units: number[]
+      halves?: readonly ('left' | 'right')[]
+    }
+    names: string[]
+    role: 'access' | 'aggregation' | 'backbone'
+    networkIds: readonly string[]
+    deviceText?: string
+  },
 ): EditCommand[] {
-  return names.map((name, i) => ({
+  const type = modelType(m)
+  const role = TYPE_ROLE[type] ?? v.role
+  const several = type === 'router' || type === 'firewall'
+  return v.names.map((name, i) => ({
     type: 'add_equipment' as const,
     equipment: {
       name,
       kind: 'switch' as const,
+      deviceType: type,
+      ...(type === 'other' && { deviceText: (v.deviceText ?? '').trim() }),
       role,
-      networkId,
-      rackId: place.rackId,
-      unit: place.units[i],
+      networkId: v.networkIds[0],
+      ...(several && { networkIds: [...v.networkIds] }),
+      rackId: v.place.rackId,
+      unit: v.place.units[i],
+      ...(v.place.halves?.[i] && { half: v.place.halves[i] }),
       height: m.height,
       portGroups: m.portGroups.map((g) => ({
         ...g,

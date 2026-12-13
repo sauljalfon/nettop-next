@@ -464,7 +464,7 @@ it('M5d client: history can ask for an equipment with its ports', async () => {
   )
 })
 
-it('D51 client: lists, creates, updates and deletes switch models', async () => {
+it('D51 client: lists, creates, updates and deletes device models', async () => {
   const fetchMock = vi.fn().mockResolvedValue({
     ok: true,
     status: 200,

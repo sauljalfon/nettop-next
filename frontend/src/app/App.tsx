@@ -151,10 +151,10 @@ export default function App() {
     const first = fromSearch(location.search).view
     return first === 'map' ? 'conceptual' : first
   })
-  // The view a full page (Trace, Switch models) was opened from: ← Back returns to it, still mounted.
+  // The view a full page (Trace, Device models) was opened from: ← Back returns to it, still mounted.
   const [pageBack, setPageBack] =
     useState<Exclude<MapView, PageView>>('conceptual')
-  // The Switch models page starts on a new model (the library's + New model…).
+  // The Device models page starts on a new model (the library's + New model…).
   const [modelsNew, setModelsNew] = useState(false)
   // The dock as it was when the page opened: ← Back puts it back (the page itself has no dock).
   const dockBefore = useRef<DockState | null>(null)
@@ -170,7 +170,7 @@ export default function App() {
     },
     [view],
   )
-  // The Switch models page (D51): a full page like the Trace page, from the Add tab or Set model….
+  // The Device models page (D51): a full page like the Trace page, from the Add tab or Set model….
   const openModelsPage = useCallback(
     (startNew = false) => {
       if (!isPage(view)) {
@@ -540,7 +540,7 @@ export default function App() {
             view === 'trace'
               ? 'Trace'
               : view === 'models'
-                ? 'Switch models'
+                ? 'Device models'
                 : view === 'physical'
                   ? 'Physical'
                   : view === 'inventory'
@@ -715,11 +715,11 @@ interface WorkspaceProps {
   onViewChange: (view: MapView) => void
   /** Opens the Trace page (the dock's Open full page, a jack's path, a Way up chip); `dockBefore` is the dock ← Back returns to. */
   onOpenPage: (dockBefore?: DockState) => void
-  /** ← Back on the Trace page or the Switch models page. */
+  /** ← Back on the Trace page or the Device models page. */
   onBack: () => void
-  /** Opens the Switch models page (D51); true starts on a new model. */
+  /** Opens the Device models page (D51); true starts on a new model. */
   onOpenModels: (startNew?: boolean) => void
-  /** The Switch models page starts on a new model. */
+  /** The Device models page starts on a new model. */
   modelsNew: boolean
   networkId?: string
 }
@@ -750,7 +750,7 @@ function Workspace({
   networkId,
 }: WorkspaceProps) {
   const dock = useDock()
-  // On a full page (Trace, Switch models) the view underneath is the one it came from.
+  // On a full page (Trace, Device models) the view underneath is the one it came from.
   const onTracePage = viewState === 'trace'
   const onModelsPage = viewState === 'models'
   const onPage = onTracePage || onModelsPage

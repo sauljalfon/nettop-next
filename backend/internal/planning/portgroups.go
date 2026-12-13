@@ -48,7 +48,7 @@ func portGroupPorts(name string, groups []PortGroupInput) ([]portSpec, error) {
 		total += min(max(group.Count, len(group.Labels)), 1<<20)
 	}
 	if total > MaxSwitchPorts {
-		return nil, invalidf("%s: a switch has 1–%d ports, not %d", name, MaxSwitchPorts, total)
+		return nil, invalidf("%s: a device has 1–%d ports, not %d", name, MaxSwitchPorts, total)
 	}
 	var ports []portSpec
 	used := map[string]bool{}

@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest'
 import type { Endpoint, Equipment, SwitchModel } from '../../shared/types'
 import { piecesText } from '../../shared/textPieces'
 import {
-  addSwitchCommands,
+  addDeviceCommands,
   defaultNetwork,
   modelFromRows,
   modelLabels,
   modelPortCount,
   modelRows,
+  modelsFor,
+  modelType,
   renameTargets,
   seriesNames,
   setModelPlan,
@@ -101,9 +103,28 @@ describe('model rows', () => {
         name: 'C9300-48P',
         manufacturer: 'Cisco',
         height: 1,
+        deviceType: 'switch',
         portGroups: c9300.portGroups,
       },
     })
+  })
+
+  it('carries the type, and what an Other device is', () => {
+    const rows = modelRows(c9300)
+    expect(modelFromRows('ISR', '', 1, rows, 'router')).toMatchObject({
+      input: { deviceType: 'router' },
+    })
+    expect(
+      modelFromRows('WLC', '', 1, rows, 'other', ' Wireless controller '),
+    ).toMatchObject({
+      input: { deviceType: 'other', deviceText: 'Wireless controller' },
+    })
+    expect(modelFromRows('WLC', '', 1, rows, 'other', ' ')).toEqual({
+      error: 'Say what it is (1–100 characters).',
+    })
+    expect(modelFromRows('R', '', 1, rows, 'router', 'x')).not.toHaveProperty(
+      'input.deviceText',
+    )
   })
 
   it('says in words what is wrong', () => {
@@ -131,21 +152,27 @@ describe('model rows', () => {
   })
 })
 
-describe('addSwitchCommands', () => {
-  it('is one add_equipment per name with the ports, height and details of the model', () => {
-    const cmds = addSwitchCommands(
-      c9300,
-      { rackId: 'rack-a03', units: [10, 9] },
-      ['EDGE-33', 'EDGE-34'],
-      'access',
-      'net-a',
-    )
+describe('addDeviceCommands', () => {
+  const place = { rackId: 'rack-a03', units: [10, 9] }
+  const cmd = (m: SwitchModel, over: object = {}) =>
+    addDeviceCommands(m, {
+      place,
+      names: ['EDGE-33', 'EDGE-34'],
+      role: 'access',
+      networkIds: ['net-a'],
+      ...over,
+    })
+  const eqOf = (c: unknown) =>
+    (c as { equipment: Record<string, unknown> }).equipment
+  it('a switch is one add_equipment per name with the ports, height and details of the model', () => {
+    const cmds = cmd(c9300)
     expect(cmds).toHaveLength(2)
     expect(cmds[1]).toEqual({
       type: 'add_equipment',
       equipment: {
         name: 'EDGE-34',
         kind: 'switch',
+        deviceType: 'switch',
         role: 'access',
         networkId: 'net-a',
         rackId: 'rack-a03',
@@ -155,6 +182,89 @@ describe('addSwitchCommands', () => {
         details: { manufacturer: 'Cisco', model: 'C9300-48P' },
       },
     })
+  })
+  it('a switch takes its role from the box', () => {
+    expect(eqOf(cmd(c9300, { role: 'aggregation' })[0]).role).toBe(
+      'aggregation',
+    )
+  })
+  it('a router sends every network and is a backbone device whatever the box says', () => {
+    const e = eqOf(
+      cmd(
+        { ...c9300, deviceType: 'router' },
+        { role: 'access', networkIds: ['net-a', 'net-b'] },
+      )[0],
+    )
+    expect(e).toMatchObject({
+      deviceType: 'router',
+      role: 'backbone',
+      networkId: 'net-a',
+      networkIds: ['net-a', 'net-b'],
+    })
+  })
+  it('a firewall is a backbone device too', () => {
+    expect(eqOf(cmd({ ...c9300, deviceType: 'firewall' })[0])).toMatchObject({
+      deviceType: 'firewall',
+      role: 'backbone',
+    })
+  })
+  it('a server is an access device on one network and has no text', () => {
+    const e = eqOf(
+      cmd({ ...c9300, deviceType: 'server' }, { role: 'backbone' })[0],
+    )
+    expect(e).toMatchObject({
+      deviceType: 'server',
+      role: 'access',
+      networkId: 'net-a',
+    })
+    expect(e).not.toHaveProperty('deviceText')
+    expect(e).not.toHaveProperty('networkIds')
+  })
+  it('an other device sends what it is', () => {
+    const e = eqOf(
+      cmd(
+        { ...c9300, deviceType: 'other' },
+        { deviceText: ' Wireless controller ' },
+      )[0],
+    )
+    expect(e).toMatchObject({
+      deviceType: 'other',
+      deviceText: 'Wireless controller',
+      role: 'access',
+    })
+  })
+  it('the halves go one to a device', () => {
+    const cmds = cmd(c9300, {
+      place: { rackId: 'rack-a03', units: [5, 5], halves: ['left', 'right'] },
+    })
+    expect(cmds.map((c) => eqOf(c).half)).toEqual(['left', 'right'])
+  })
+})
+
+describe('modelsFor', () => {
+  const srv: SwitchModel = {
+    ...c9300,
+    id: 'm-srv',
+    name: 'R250',
+    deviceType: 'server',
+  }
+  const rtr: SwitchModel = {
+    ...c9300,
+    id: 'm-rtr',
+    name: 'ISR',
+    deviceType: 'router',
+  }
+  const list = [c9300, srv, rtr]
+  it("lists only the models of the equipment's own type", () => {
+    const sw: Equipment = { ...edge, deviceType: 'server' }
+    expect(modelsFor(list, sw).map((m) => m.id)).toEqual(['m-srv'])
+    expect(modelsFor(list, edge).map((m) => m.id)).toEqual(['model-1'])
+    expect(
+      modelsFor(list, { ...edge, deviceType: 'router' }).map((m) => m.id),
+    ).toEqual(['m-rtr'])
+  })
+  it('a model with no type is a switch', () => {
+    expect(modelType(c9300)).toBe('switch')
   })
 })
 

@@ -10,12 +10,27 @@ import type { Plan, Snapshot } from '../../shared/types'
 import Chip from '../../shared/ui/Chip'
 import Field from '../../shared/ui/Field'
 import Name from '../../shared/ui/Name'
-import { defaultNetwork, modelPortCount, seriesNames } from '../models/model'
+import { optionText } from '../../shared/textPieces'
+import {
+  defaultNetwork,
+  MODEL_TYPE_LABEL,
+  modelPortCount,
+  modelType,
+  seriesNames,
+} from '../models/model'
 import { useSwitchModels } from '../models/useSwitchModels'
 import {
   boxFit,
   boxHeight,
   buildBox,
+  canHalf,
+  halfChoice,
+  halfFit,
+  LANCAST_MAX_CONVERTERS,
+  maxHowMany,
+  unitHalves,
+  type NewItem,
+  type Side,
   DEFAULT_HDF,
   firstFit,
   howMany,
@@ -45,8 +60,11 @@ const ROLES: { role: SwitchRole; label: string }[] = [
 ]
 
 /** The `data-opener` mark of a free unit: focus goes back to it when the box closes. */
-export const unitOpener = (rackId: string, unit: number) =>
-  `unit-slot:${rackId}:${unit}`
+export const unitOpener = (
+  rackId: string,
+  unit: number,
+  half?: 'left' | 'right',
+) => `unit-slot:${rackId}:${unit}${half ? `:${half}` : ''}`
 
 /** Where the unit is on the screen, followed through scrolling and resizing; the rack itself when the unit is out of the drawing. */
 function useAnchor(rackId: string, unit: number | undefined) {
@@ -101,7 +119,9 @@ export default function AddBox({
   /** The units the new equipment will take, for the rack to mark. */
   onPreview: (units: ReadonlySet<number> | undefined) => void
 }) {
-  const { item, rackId } = request
+  const { rackId } = request
+  // Opened with nothing picked, the box lets the user choose what to add.
+  const [item, setItem] = useState<NewItem>(request.item)
   const rack = snapshot.racks.find((r) => r.id === rackId)
   const models = useSwitchModels()
   const model =
@@ -142,7 +162,7 @@ export default function AddBox({
     count: '1',
     role: 'access',
     networkId: start.net.id ?? '',
-    positions: String(start.lastPanel ?? 24),
+    positions: item.type === 'lancast' ? '1' : String(start.lastPanel ?? 24),
     rows: String(start.hdf.rows),
     height:
       item.type === 'hdf'
@@ -155,17 +175,24 @@ export default function AddBox({
           ? String(defaultRackItemHeight(item.itemType))
           : '1',
     itemText: '',
+    half: !!request.half,
+    side: request.half ?? 'left',
+    networkIds: start.net.id ? [start.net.id] : [],
+    deviceText: '',
   }))
   const [edited, setEdited] = useState({
     name: false,
     height: false,
     network: false,
+    text: false,
   })
   const [otherPositions, setOtherPositions] = useState(
     start.lastPanel !== undefined &&
       !(PANEL_POSITIONS as readonly number[]).includes(start.lastPanel),
   )
-  const many = item.type === 'model' || item.type === 'panel'
+  const many =
+    item.type === 'model' || item.type === 'panel' || item.type === 'lancast'
+  const type = model ? modelType(model) : 'switch'
   const height = boxHeight(item, model, values)
   const count = howMany(item, values.count)
   // Where the first device's top is: the unit it was opened at, else the first run that fits.
@@ -174,9 +201,18 @@ export default function AddBox({
       ? (request.unit ?? firstFit(occupied, rack.units, height) ?? undefined)
       : undefined,
   )
+  const halves = useMemo(
+    () => unitHalves(snapshot.equipment, rackId, top ?? 0),
+    [snapshot.equipment, rackId, top],
+  )
+  const halfOffered = canHalf(item, height)
+  const halved = values.half && halfOffered
+  const fixedHalf = !!request.half
   const fit =
     rack && top !== undefined
-      ? boxFit(occupied, rack, top, height, count, many)
+      ? halved
+        ? halfFit(halves, top, values.side, count)
+        : boxFit(occupied, rack, top, height, count, many)
       : { error: 'There is no free run of units in this rack.' }
   const lowest = 'lowest' in fit ? fit.lowest : []
   const lowestUnit = lowest.length ? lowest[0] : (top ?? 1)
@@ -184,7 +220,7 @@ export default function AddBox({
     equipment: snapshot.equipment,
     racks: snapshot.racks,
     rackId,
-    role: values.role,
+    role: type === 'switch' ? values.role : 'access',
     nodeName: node?.name,
     rackName: rack?.name,
     unit: lowestUnit,
@@ -192,6 +228,7 @@ export default function AddBox({
     itemText: values.itemText,
   })
   const name = edited.name ? values.name : suggested
+  const deviceText = edited.text ? values.deviceText : (model?.deviceText ?? '')
   // Network A "like the other switches in this rack": until the user chooses another.
   const networkId = values.networkId
   const set = (patch: Partial<BoxValues>) => {
@@ -199,6 +236,7 @@ export default function AddBox({
     if ('name' in patch) setEdited((e) => ({ ...e, name: true }))
     if ('height' in patch) setEdited((e) => ({ ...e, height: true }))
     if ('networkId' in patch) setEdited((e) => ({ ...e, network: true }))
+    if ('deviceText' in patch) setEdited((e) => ({ ...e, text: true }))
     action.clear()
   }
   // While it does not fit, the header still says where it was opened.
@@ -211,10 +249,18 @@ export default function AddBox({
     // The units, not the array identity.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lowest.join(','), height])
+  const turnHalfOn = () => {
+    const choice = halfChoice(halves)
+    set({
+      half: true,
+      side: choice.side,
+      count: String(Math.min(Math.max(count || 1, 1), 2)),
+    })
+  }
 
   const dialog = useInlineDialog<HTMLFormElement>(
     onClose,
-    unitOpener(rackId, request.unit ?? top ?? 0),
+    unitOpener(rackId, request.unit ?? top ?? 0, request.half),
   )
   const rect = useAnchor(rackId, request.unit ?? top)
   const floor = usePageLeft()
@@ -247,7 +293,8 @@ export default function AddBox({
           top,
           occupied,
           taken: new Set(snapshot.equipment.map((e) => e.name.toLowerCase())),
-          values: { ...values, name },
+          values: { ...values, name, deviceText },
+          halves,
         })
         if ('error' in built) throw new Error(built.error)
         const saved = await run({
@@ -268,9 +315,11 @@ export default function AddBox({
 
   const title =
     item.type === 'model' ? (
-      <Name text={model?.name ?? 'switch'} className="name-cut" />
+      <Name text={model?.name ?? 'device'} className="name-cut" />
     ) : item.type === 'panel' ? (
       'Patch panel'
+    ) : item.type === 'lancast' ? (
+      'Lancast'
     ) : item.type === 'hdf' ? (
       'HDF'
     ) : (
@@ -282,7 +331,7 @@ export default function AddBox({
       : []
   const noNetworks = snapshot.networks.length === 0
   const networkWhy =
-    !edited.network && start.net.why === 'rack'
+    type === 'switch' && !edited.network && start.net.why === 'rack'
       ? 'like the other switches in this rack'
       : !edited.network && start.net.why === 'header'
         ? 'the network shown in the header'
@@ -331,6 +380,54 @@ export default function AddBox({
           Proposed
         </Chip>
       </div>
+      {request.choose && (
+        <Field label="What to add">
+          {(id) => (
+            <select
+              id={id}
+              value={
+                item.type === 'model'
+                  ? `model:${item.modelId}`
+                  : item.type === 'lancast'
+                    ? 'lancast'
+                    : 'panel'
+              }
+              onChange={(e) => {
+                const v = e.target.value
+                const next: NewItem = v.startsWith('model:')
+                  ? { type: 'model', modelId: v.slice(6) }
+                  : v === 'panel'
+                    ? { type: 'panel' }
+                    : { type: 'lancast' }
+                setItem(next)
+                set({
+                  positions:
+                    next.type === 'lancast'
+                      ? '1'
+                      : String(start.lastPanel ?? 24),
+                })
+              }}
+            >
+              <optgroup label="Device models">
+                {(models.models ?? [])
+                  .filter((m) => m.height === 1)
+                  .map((m) => (
+                    <option key={m.id} value={`model:${m.id}`}>
+                      {optionText([
+                        { name: m.name },
+                        { text: ` (${MODEL_TYPE_LABEL[modelType(m)]})` },
+                      ])}
+                    </option>
+                  ))}
+              </optgroup>
+              <optgroup label="Passive">
+                <option value="lancast">Lancast</option>
+                <option value="panel">Patch panel</option>
+              </optgroup>
+            </select>
+          )}
+        </Field>
+      )}
       <Field label="Name">
         {(id) => (
           <input
@@ -352,25 +449,67 @@ export default function AddBox({
           />
         )}
       </Field>
-      {item.type === 'model' && (
+      {item.type === 'model' && type === 'other' && (
+        <Field label="What it is">
+          {(id) => (
+            <input
+              id={id}
+              type="text"
+              value={deviceText}
+              autoComplete="off"
+              maxLength={100}
+              placeholder="e.g. Wireless controller"
+              onChange={(e) => set({ deviceText: e.target.value })}
+            />
+          )}
+        </Field>
+      )}
+      {item.type === 'model' && (type === 'router' || type === 'firewall') && (
+        <fieldset className="field add-box-networks">
+          <legend className="label">Networks (at least one, all equal)</legend>
+          {noNetworks && <span className="muted">No networks yet</span>}
+          {snapshot.networks.map((n) => (
+            <label key={n.id} className="add-box-tick">
+              <input
+                type="checkbox"
+                checked={values.networkIds.includes(n.id)}
+                onChange={(e) =>
+                  set({
+                    networkIds: e.target.checked
+                      ? [...values.networkIds, n.id]
+                      : values.networkIds.filter((x) => x !== n.id),
+                  })
+                }
+              />
+              <Name text={n.name} />
+            </label>
+          ))}
+          <span className="hint">
+            On the tree of each, at the top (BB column).
+          </span>
+        </fieldset>
+      )}
+      {item.type === 'model' && !(type === 'router' || type === 'firewall') && (
         <div className="field-grid">
-          <div className="field">
-            <span className="label" id="add-box-role">
-              Role
-            </span>
-            <div className="seg" role="group" aria-labelledby="add-box-role">
-              {ROLES.map((r) => (
-                <button
-                  key={r.role}
-                  type="button"
-                  aria-pressed={values.role === r.role}
-                  onClick={() => set({ role: r.role })}
-                >
-                  {r.label}
-                </button>
-              ))}
+          {type === 'switch' && (
+            <div className="field">
+              <span className="label" id="add-box-role">
+                Role
+              </span>
+              <div className="seg" role="group" aria-labelledby="add-box-role">
+                {ROLES.map((r) => (
+                  <button
+                    key={r.role}
+                    type="button"
+                    aria-pressed={values.role === r.role}
+                    onClick={() => set({ role: r.role })}
+                  >
+                    {r.label}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
           <Field label="Network">
             {(id) => (
               <select
@@ -406,7 +545,7 @@ export default function AddBox({
       )}
       {item.type === 'model' && noNetworks && (
         <p className="hint" data-testid="no-networks-hint">
-          A switch belongs to a network.{' '}
+          A device belongs to a network.{' '}
           <button
             type="button"
             className="link-button"
@@ -539,13 +678,74 @@ export default function AddBox({
           </Field>
         </>
       )}
+      {item.type === 'lancast' && (
+        <Field label="Converters" hint={`1–${LANCAST_MAX_CONVERTERS}`}>
+          {(id) => (
+            <input
+              id={id}
+              type="number"
+              min={1}
+              max={LANCAST_MAX_CONVERTERS}
+              className="count-input"
+              value={values.positions}
+              onChange={(e) => set({ positions: e.target.value })}
+            />
+          )}
+        </Field>
+      )}
+      {halfOffered && (
+        <div className="field add-box-half" data-testid="add-box-half">
+          <span className="label" id="add-box-half-label">
+            Width
+          </span>
+          <span className="add-box-half-row">
+            <button
+              type="button"
+              className="btn half-toggle"
+              aria-pressed={halved}
+              aria-label="Half width"
+              disabled={fixedHalf || (!halved && !halfChoice(halves).canTurnOn)}
+              onClick={() => (halved ? set({ half: false }) : turnHalfOn())}
+            >
+              <span className="half-ico" aria-hidden>
+                <i />
+                <i />
+              </span>
+              Half width
+            </button>
+            {halved && !fixedHalf && !halves.left && !halves.right && (
+              <span className="seg" role="group" aria-label="Which half">
+                {(['left', 'right'] as Side[]).map((side) => (
+                  <button
+                    key={side}
+                    type="button"
+                    aria-pressed={values.side === side}
+                    onClick={() => set({ side })}
+                  >
+                    {side === 'left' ? 'Left' : 'Right'}
+                  </button>
+                ))}
+              </span>
+            )}
+          </span>
+          <span className="hint" data-testid="add-box-half-hint">
+            {halved && fixedHalf
+              ? 'This unit has one free half, so the device takes it.'
+              : halved
+                ? 'Half width: 1U, and the other half stays free for one more device.'
+                : 'Full width. Click Half width to share the unit with one other device.'}
+          </span>
+        </div>
+      )}
       {many && (
         <Field
           label="How many"
           hint={
-            count > 1
-              ? `stacked down from ${unitText({ unit: top ?? 0 })}`
-              : undefined
+            halved && count > 1
+              ? `the two halves of ${unitText({ unit: top ?? 0 })}, left first`
+              : count > 1
+                ? `stacked down from ${unitText({ unit: top ?? 0 })}`
+                : undefined
           }
         >
           {(id) => (
@@ -571,7 +771,9 @@ export default function AddBox({
                 type="button"
                 className="btn"
                 aria-label="One more"
-                disabled={!(count >= 1 && count < MAX_HOW_MANY)}
+                disabled={
+                  !(count >= 1 && count < maxHowMany(halved, fixedHalf))
+                }
                 onClick={() => set({ count: String(count + 1) })}
               >
                 +
