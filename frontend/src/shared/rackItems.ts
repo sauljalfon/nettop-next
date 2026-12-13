@@ -1,3 +1,4 @@
+import { unitText } from './equipment'
 import type { Equipment, RackItemType } from './types'
 import type { TextPiece } from './textPieces'
 
@@ -56,10 +57,10 @@ export function suggestedRackItemName(
 ): string {
   const what =
     (input.type === 'other' && input.text?.trim()) || LABEL[input.type]
-  const full = `${what} ${input.nodeName} ${input.rackName} U${input.unit}`
+  const full = `${what} ${input.nodeName} ${input.rackName} ${unitText({ unit: input.unit })}`
   const base =
     [...full].length > MAX_NAME
-      ? `${what} ${input.rackName} U${input.unit}`
+      ? `${what} ${input.rackName} ${unitText({ unit: input.unit })}`
       : full
   if (!taken(base)) return base
   for (let n = 2; ; n++) if (!taken(`${base} ${n}`)) return `${base} ${n}`

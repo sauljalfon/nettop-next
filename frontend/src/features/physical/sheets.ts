@@ -1,5 +1,5 @@
 import { piecesText } from '../../shared/textPieces'
-import { typeLabel } from '../../shared/equipment'
+import { sideLabel, typeLabel, unitText } from '../../shared/equipment'
 import { rackItemPieces } from '../../shared/rackItems'
 import { facetLabel } from '../map/facets'
 import type { Network } from '../../shared/types'
@@ -28,8 +28,7 @@ export function rackSheetRows(
     .map((id) => inv.equipment.get(id)!)
     .sort((a, b) => b.unit - a.unit)
     .map((e) => ({
-      unit:
-        e.height > 1 ? `U${e.unit}–U${e.unit + e.height - 1}` : `U${e.unit}`,
+      unit: unitText(e),
       name: e.name,
       // A rack item reads as its type ("UPS", "Other · KVM switch") and has no role.
       type:
@@ -56,6 +55,7 @@ export function equipmentSheetRows(
   index: SnapshotIndex,
   equipmentId: string,
 ): EquipmentSheetRow[] {
+  const equipment = index.equipment.get(equipmentId)
   const keyed = (index.lookup.byEquipment.get(equipmentId) ?? []).flatMap(
     (p) => {
       const cable = index.cableByEndpoint.get(p.id)
@@ -63,14 +63,17 @@ export function equipmentSheetRows(
       const far = index.lookup.endpoints.get(cable.farEndpointId)
       const row: EquipmentSheetRow = {
         label: facetLabel(index.lookup, p),
-        side: p.side ?? '',
+        side:
+          p.side && equipment?.deviceType === 'lancast'
+            ? sideLabel(equipment, p.side)
+            : (p.side ?? ''),
         cableId: cable.linkId,
         farEnd: readableEndpoint(index, cable.farEndpointId),
         farLocation: index.locations.get(far?.equipmentId ?? '') ?? '',
       }
       // An HDF reads like its face: the highest row first (from the subpanel, never the label).
       const hdfRow = index.lookup.subpanels.get(p.subpanelId ?? '')?.row ?? 0
-      return [{ row, hdfRow }]
+      return [{ row, hdfRow, side: p.side ?? '' }]
     },
   )
   const order = { front: 0, rear: 1, '': 2 } as const
@@ -79,8 +82,8 @@ export function equipmentSheetRows(
       (a, b) =>
         b.hdfRow - a.hdfRow ||
         a.row.label.localeCompare(b.row.label, undefined, { numeric: true }) ||
-        order[a.row.side as keyof typeof order] -
-          order[b.row.side as keyof typeof order],
+        order[a.side as keyof typeof order] -
+          order[b.side as keyof typeof order],
     )
     .map((k) => k.row)
 }

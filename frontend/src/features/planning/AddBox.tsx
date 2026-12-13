@@ -1,3 +1,4 @@
+import { unitText } from '../../shared/equipment'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -202,7 +203,8 @@ export default function AddBox({
   }
   // While it does not fit, the header still says where it was opened.
   const placed =
-    whereText(lowest, height) ?? (top !== undefined ? `U${top}` : undefined)
+    whereText(lowest, height) ??
+    (top !== undefined ? unitText({ unit: top }) : undefined)
   useEffect(() => {
     onPreview(lowest.length ? new Set(takenUnits(lowest, height)) : undefined)
     return () => onPreview(undefined)
@@ -540,7 +542,11 @@ export default function AddBox({
       {many && (
         <Field
           label="How many"
-          hint={count > 1 ? `stacked down from U${top}` : undefined}
+          hint={
+            count > 1
+              ? `stacked down from ${unitText({ unit: top ?? 0 })}`
+              : undefined
+          }
         >
           {(id) => (
             <span className="add-box-stepper">

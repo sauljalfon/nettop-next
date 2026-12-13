@@ -1,6 +1,6 @@
 import type { TextPiece } from '../../shared/textPieces'
-import type { Equipment, Plan, Snapshot } from '../../shared/types'
-import { typeIsName, typeLabel } from '../../shared/equipment'
+import type { Equipment, Placement, Plan, Snapshot } from '../../shared/types'
+import { typeIsName, typeLabel, unitText } from '../../shared/equipment'
 import { plural } from '../physical/text'
 import { FIELD_LABELS } from '../details/model'
 import { rackItemPieces } from '../../shared/rackItems'
@@ -59,8 +59,8 @@ function parts(...list: Part[]): { text: string; pieces: TextPiece[] } {
   }
 }
 
-const unitRange = (unit: number, height: number) =>
-  height > 1 ? `U${unit}–${unit + height - 1}` : `U${unit}`
+const unitRange = (unit: number, height: number, half?: 'left' | 'right') =>
+  unitText({ unit, height, half }, 'short')
 
 /**
  * The grouped summary of a plan, in the order Check applies its changes. Names
@@ -151,7 +151,10 @@ export function planSummary(plan: Plan, installed: Snapshot): ChangeLine[] {
       0,
       ...plan.subpanels.filter((s) => s.equipmentId === e.id).map((s) => s.row),
     )
-    const place = [rackName(e.rackId), ` ${unitRange(e.unit, e.height)}`]
+    const place = [
+      rackName(e.rackId),
+      ` ${unitRange(e.unit, e.height, e.half)}`,
+    ]
     // A rack item reads its type first, then its name (decision 6), never its role and kind.
     const line =
       e.kind === 'rack_item'
@@ -193,7 +196,7 @@ export function planSummary(plan: Plan, installed: Snapshot): ChangeLine[] {
       go: added ? { kind: 'equipment', equipmentId: r.id } : undefined,
     })
   }
-  const placements = [
+  const placements: Placement[] = [
     ...(plan.placements ?? []),
     ...(plan.updates ?? []).map((u) => ({
       equipmentId: u.id,
@@ -204,7 +207,12 @@ export function planSummary(plan: Plan, installed: Snapshot): ChangeLine[] {
   for (const pl of placements) {
     const was = wasEquipment.get(pl.equipmentId)
     const name = equipment.get(pl.equipmentId)?.name ?? labels[pl.equipmentId]
-    const to: Part[] = [rackName(pl.rackId), ` U${pl.unit}`]
+    // From and to read alike, in the added line's form; a move keeps the device's height.
+    const height = (was ?? equipment.get(pl.equipmentId))?.height ?? 1
+    const to: Part[] = [
+      rackName(pl.rackId),
+      ` ${unitRange(pl.unit, height, pl.half)}`,
+    ]
     // A recorded plan has already moved it, so there is no "from" to show.
     const text =
       plan.status === 'recorded' && name
@@ -214,7 +222,7 @@ export function planSummary(plan: Plan, installed: Snapshot): ChangeLine[] {
               nm(was.name),
               ' · ',
               rackName(was.rackId),
-              ` U${was.unit} → `,
+              ` ${unitRange(was.unit, was.height, was.half)} → `,
               ...to,
             )
           : name

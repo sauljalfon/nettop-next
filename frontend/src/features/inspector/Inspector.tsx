@@ -13,6 +13,7 @@ import {
   isPassiveEquipment,
   typeIsName,
   typeLabel,
+  unitText,
 } from '../../shared/equipment'
 import { rackItemPieces } from '../../shared/rackItems'
 import Pieces from '../../shared/ui/Pieces'
@@ -175,7 +176,8 @@ export default function Inspector({
                   >
                     <Name text={location.rack.name} />
                   </button>
-                  <span aria-hidden> · </span>U{equipment.unit}
+                  <span aria-hidden> · </span>
+                  {unitText(equipment)}
                 </span>
               )}
             </p>

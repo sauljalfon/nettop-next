@@ -3,6 +3,7 @@ import {
   addActiveDevices,
   findAggBb,
   fitted,
+  openEquipmentPage,
   openRackInPhysical,
   traceRoutes,
 } from './helpers'
@@ -141,4 +142,56 @@ test('AD-04 the tree of Network B shows RTR-01 tagged Router, and Building A say
   await expect(behind).not.toContainText('other device')
   await expect(behind.getByRole('button', { name: 'SRV-01' })).toBeVisible()
   await expect(page.locator(`[data-card-key="${added.srv01}"]`)).toHaveCount(0)
+})
+
+test('AD-05 Rack A03 shows SRV-01 and WLC-01 side by side, RTR-01 with a two-colour stripe, and LC-01 with its two sides', async ({
+  page,
+  request,
+}) => {
+  const id = await newPlan(request, unique('Active'))
+  const added = await addActiveDevices(request, id)
+  await page.goto(`/?plan=${id}`)
+  await fitted(page)
+  await openRackInPhysical(page, 'Main Campus', 'Building A', 'Rack A03')
+
+  // U5 is one unit with two devices, each with its name and its half.
+  const unit5 = page.getByTestId('rack-slot-rack-a03-5')
+  await expect(unit5).toHaveAttribute('data-shared', 'true')
+  const left = unit5.locator(`.rack-block[data-equipment-id="${added.srv01}"]`)
+  const right = unit5.locator(`.rack-block[data-equipment-id="${added.wlc01}"]`)
+  await expect(left).toContainText('SRV-01')
+  await expect(left).toHaveAttribute('data-half', 'left')
+  await expect(right).toContainText('WLC-01')
+  await expect(right).toHaveAttribute('data-half', 'right')
+  const l = (await left.boundingBox())!
+  const r = (await right.boundingBox())!
+  expect(l.x + l.width).toBeLessThanOrEqual(r.x + 1)
+  expect(Math.abs(l.y - r.y)).toBeLessThan(2)
+
+  // RTR-01 is on Networks A and B: a stripe of two colours; FW-01 has one.
+  await expect(
+    page.locator(`.rack-block[data-equipment-id="${added.router}"]`),
+  ).toHaveAttribute('data-stripe-colors', '2')
+  await expect(
+    page.locator(`.rack-block[data-equipment-id="${added.firewall}"]`),
+  ).toHaveAttribute('data-stripe-colors', '1')
+
+  // LC-01 (a Lancast) names its sides by their medium.
+  await openEquipmentPage(page, 'LC-01')
+  const plate = page.locator('.faceplate[data-kind="panel"]')
+  await expect(plate.locator('.plate-meta')).toHaveAttribute(
+    'data-meta',
+    'Front · copper · 1 converter',
+  )
+  const sides = page
+    .getByTestId('equipment-bar')
+    .getByRole('group', { name: 'Side' })
+  await expect(
+    sides.getByRole('button', { name: 'Front · copper' }),
+  ).toHaveAttribute('aria-pressed', 'true')
+  await sides.getByRole('button', { name: 'Rear · fiber' }).click()
+  await expect(plate.locator('.plate-meta')).toHaveAttribute(
+    'data-meta',
+    'Rear · fiber · 1 converter',
+  )
 })

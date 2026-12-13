@@ -21,6 +21,7 @@ export default function EquipmentBar({
   onOpen,
   proposed,
   side,
+  sideNames,
   onSide,
   numberingIds,
   onOpenInventory,
@@ -38,6 +39,8 @@ export default function EquipmentBar({
   proposed: boolean
   /** Set for a panel or HDF: Front/Rear. */
   side?: 'front' | 'rear'
+  /** What the two sides are called ("Front · copper" for a Lancast); absent: Front, Rear. */
+  sideNames?: Record<'front' | 'rear', string>
   onSide: (side: 'front' | 'rear') => void
   /** An HDF: Pairs | Pigtails. */
   numberingIds?: readonly string[]
@@ -98,7 +101,7 @@ export default function EquipmentBar({
                   className={side === s ? 'active' : ''}
                   onClick={() => onSide(s)}
                 >
-                  {s === 'front' ? 'Front' : 'Rear'}
+                  {sideNames?.[s] ?? (s === 'front' ? 'Front' : 'Rear')}
                 </button>
               ))}
             </div>

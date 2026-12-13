@@ -122,3 +122,52 @@ export function withGroupedSwitch(
     endpoints: [...s.endpoints, ...endpoints],
   }
 }
+
+/**
+ * Adds a Lancast LC-01 (one converter: 1 front, 1 rear, bridged) with its front
+ * cabled to a new port `EDGE-17:pLC` and its rear to `PANEL-A:LC` (a new jack).
+ */
+export function withLancast(s: Snapshot): Snapshot {
+  const rackId = s.equipment.find((e) => e.id === 'EDGE-17')!.rackId
+  return {
+    ...s,
+    equipment: [
+      ...s.equipment,
+      {
+        id: 'LC-01',
+        name: 'LC-01',
+        kind: 'panel',
+        role: 'passive',
+        deviceType: 'lancast',
+        rackId,
+        unit: 7,
+        height: 1,
+      },
+    ],
+    endpoints: [
+      ...s.endpoints,
+      { id: 'EDGE-17:pLC', equipmentId: 'EDGE-17', label: 'LC' },
+      { id: 'PANEL-A:LC', equipmentId: 'PANEL-A', label: 'LC' },
+      {
+        id: 'LC-01:1:f',
+        equipmentId: 'LC-01',
+        label: '1 front',
+        position: 1,
+        side: 'front',
+      },
+      {
+        id: 'LC-01:1:r',
+        equipmentId: 'LC-01',
+        label: '1 rear',
+        position: 1,
+        side: 'rear',
+      },
+    ],
+    links: [
+      ...s.links,
+      { id: 'LC-bridge', kind: 'internal', a: 'LC-01:1:f', b: 'LC-01:1:r' },
+      { id: 'LC-c1', kind: 'cable', a: 'EDGE-17:pLC', b: 'LC-01:1:f' },
+      { id: 'LC-c2', kind: 'cable', a: 'LC-01:1:r', b: 'PANEL-A:LC' },
+    ],
+  }
+}

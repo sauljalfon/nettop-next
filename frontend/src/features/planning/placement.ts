@@ -1,4 +1,4 @@
-import type { Snapshot } from '../../shared/types'
+import type { Placement, Snapshot } from '../../shared/types'
 
 /**
  * The lowest unit of a rack where the equipment fits (its height, inside the rack, off every
@@ -25,4 +25,25 @@ export function lowestFreeUnit(
       ),
   )
   return first ?? rack.units + 1
+}
+
+/**
+ * The `move_equipment` placement of every move flow (a drag, ⋯ Move to another rack…): the
+ * unit asked for, else the rack's lowest free one, and the device's current half, so a
+ * half device keeps its side (a move without `half` would put it on the whole unit).
+ */
+export function movePlacement(
+  snapshot: Pick<Snapshot, 'equipment' | 'racks'>,
+  equipmentId: string,
+  rackId: string,
+  unit?: number,
+): Placement | undefined {
+  const item = snapshot.equipment.find((e) => e.id === equipmentId)
+  if (!item || !snapshot.racks.some((r) => r.id === rackId)) return undefined
+  return {
+    equipmentId,
+    rackId,
+    unit: unit ?? lowestFreeUnit(snapshot, rackId, equipmentId),
+    ...(item.half ? { half: item.half } : {}),
+  }
 }

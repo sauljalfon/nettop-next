@@ -28,6 +28,7 @@ import {
 } from '../shared/api'
 import type {
   Context,
+  Placement,
   Plan,
   PlanCommand,
   Snapshot,
@@ -88,7 +89,7 @@ import LibraryItems from '../features/planning/LibraryItems'
 import { addSession } from '../features/planning/addSession'
 import type { NewItem } from '../features/planning/boxModel'
 import { locationTree } from '../features/patching/patching'
-import { lowestFreeUnit } from '../features/planning/placement'
+import { movePlacement } from '../features/planning/placement'
 import { filterTree } from '../features/explore/tree'
 import { endpointLabel } from '../features/pathfinding/projection'
 import HistoryTab from '../features/details/HistoryTab'
@@ -130,6 +131,7 @@ import { useRefreshMark } from '../features/frame/useRefreshMark'
 import Pieces from '../shared/ui/Pieces'
 import type { TextPiece } from '../shared/textPieces'
 import Name from '../shared/ui/Name'
+import { unitText } from '../shared/equipment'
 
 const ROUTE_NOT_HERE =
   'The selected route is not in this context; showing the first.'
@@ -789,11 +791,7 @@ function Workspace({
     traceMutation.reset()
   }, [traceMutation.reset])
   const placement = useMutation({
-    mutationFn: (input: {
-      equipmentId: string
-      rackId: string
-      unit: number
-    }) =>
+    mutationFn: (input: Placement) =>
       sendPlanCommand(plan!.id, {
         type: 'move_equipment',
         expectedRevision: plan!.revision,
@@ -1007,9 +1005,9 @@ function Workspace({
   // plan only; a drop on a rack without a unit opens the rack with the box at the first unit
   // that fits.
   const requestEquipment = useCallback(
-    (item: NewItem, rackId: string, unit?: number) => {
+    (item: NewItem, rackId: string, unit?: number, half?: 'left' | 'right') => {
       if (!canEdit) return
-      addSession.openBox({ item, rackId, unit })
+      addSession.openBox({ item, rackId, unit, ...(half ? { half } : {}) })
       showPlace({ rackId })
       dockSession.open('add')
     },
@@ -1018,14 +1016,9 @@ function Workspace({
   const move = useCallback(
     (id: string, rackID: string, unit?: number) => {
       if (!plan) return
-      const item = snapshot.equipment.find((e) => e.id === id),
-        rack = snapshot.racks.find((r) => r.id === rackID)
-      if (!item || !rack) return
-      placement.mutate({
-        equipmentId: id,
-        rackId: rackID,
-        unit: unit ?? lowestFreeUnit(snapshot, rackID, id),
-      })
+      // Says where it lands: the unit, and the device's current half.
+      const next = movePlacement(snapshot, id, rackID, unit)
+      if (next) placement.mutate(next)
     },
     [plan, snapshot],
   )
@@ -1620,7 +1613,7 @@ const ExplorerTree = memo(
                       >
                         <span className="dot" />
                         <Name text={e.name} />
-                        <small>U{e.unit}</small>
+                        <small>{unitText(e)}</small>
                       </button>
                     ))}
                   </section>

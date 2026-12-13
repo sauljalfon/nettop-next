@@ -1,3 +1,4 @@
+import { unitText } from '../../shared/equipment'
 import { Copy } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import type { Snapshot } from '../../shared/types'
@@ -271,7 +272,7 @@ function DuplicateBox({
             />
             {' · '}
             <Name text={rackName} />
-            {l.unit ? ` U${l.unit}` : ''}
+            {l.unit ? ` ${unitText({ unit: l.unit })}` : ''}
             {isSwitch && (
               <>
                 {' · '}

@@ -1,3 +1,4 @@
+import { unitText } from '../../shared/equipment'
 import { comparePorts, hasSide } from '../../shared/ports'
 import { piecesText, type TextPiece } from '../../shared/textPieces'
 import type {
@@ -317,7 +318,7 @@ const withProblem = <T extends object>(
 
 /** "U8  EDGE-17 → EDGE-18": a Copy rack layout line, names apart. */
 export const copyLineText = (line: CopyLine): TextPiece[] => [
-  { text: `U${line.unit}  ` },
+  { text: `${unitText({ unit: line.unit ?? 0 })}  ` },
   { name: line.sourceName ?? '' },
   { text: ' → ' },
   { name: line.name },
@@ -421,7 +422,7 @@ export function copyLayout(
       : [
           { name: target.name },
           {
-            text: ` has units 1–${target.units}; ${unitsWord(item.height)} from U${item.unit} ${item.height === 1 ? 'does' : 'do'} not fit`,
+            text: ` has units 1–${target.units}; ${unitsWord(item.height)} from ${unitText({ unit: item.unit })} ${item.height === 1 ? 'does' : 'do'} not fit`,
           },
         ]
     return {

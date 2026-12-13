@@ -1,22 +1,39 @@
 import type { Inventory, RouteMarks } from './inventory'
 
+/** One equipment as a rack draws it: where it sits and how it is marked. */
+export interface EquipmentCell {
+  equipmentId: string
+  /** Lowest unit (the equipment's own `unit`). */
+  unit: number
+  height: number
+  /** Highest unit, `unit + height - 1`. */
+  topUnit: number
+  onRoute: boolean
+  selected: boolean
+  /** In a plan and not installed. */
+  proposed: boolean
+  /** An active device of a network other than the selected one: shown, quieter. */
+  muted: boolean
+}
+
 export type ElevationRow =
   | { kind: 'free'; unit: number }
+  | ({ kind: 'equipment' } & EquipmentCell)
   | {
-      kind: 'equipment'
-      equipmentId: string
-      /** Lowest unit (the equipment's own `unit`). */
+      /** A unit with a half-width device: its two halves; a missing side is a free half. */
+      kind: 'shared'
       unit: number
-      height: number
-      /** Highest unit, `unit + height - 1`. */
-      topUnit: number
-      onRoute: boolean
-      selected: boolean
-      /** In a plan and not installed. */
-      proposed: boolean
-      /** An active device of a network other than the selected one: shown, quieter. */
-      muted: boolean
+      left?: EquipmentCell
+      right?: EquipmentCell
     }
+
+/** Every equipment a row draws: one, or the halves of a shared unit. */
+export const rowCells = (row: ElevationRow): EquipmentCell[] =>
+  row.kind === 'equipment'
+    ? [row]
+    : row.kind === 'shared'
+      ? [row.left, row.right].filter((c): c is EquipmentCell => !!c)
+      : []
 
 export interface ElevationOptions {
   marks?: RouteMarks
@@ -50,37 +67,65 @@ export function rackElevation(
     .sort((a, b) => b.unit - a.unit)
 
   const at = new Map<number, (typeof placed)[number]>()
+  const halves = new Map<
+    number,
+    { left?: (typeof placed)[number]; right?: (typeof placed)[number] }
+  >()
+  // Full-width equipment first; a half goes only on a unit no full device covers.
   for (const e of placed) {
+    if (e.half && e.height === 1) continue
     let clear = true
     for (let u = e.unit; u < e.unit + e.height; u++)
       if (at.has(u)) clear = false
     if (!clear) continue
     for (let u = e.unit; u < e.unit + e.height; u++) at.set(u, e)
   }
+  for (const e of placed) {
+    if (!e.half || e.height !== 1 || at.has(e.unit)) continue
+    const pair = halves.get(e.unit) ?? {}
+    if (pair[e.half]) continue
+    pair[e.half] = e
+    halves.set(e.unit, pair)
+  }
+
+  const networksOfDevice = (e: (typeof placed)[number]) =>
+    inv.networks.get(e.id) ?? (e.networkId ? [e.networkId] : [])
+  const cell = (e: (typeof placed)[number]): EquipmentCell => ({
+    equipmentId: e.id,
+    unit: e.unit,
+    height: e.height,
+    topUnit: e.unit + e.height - 1,
+    onRoute: options.marks?.equipment.has(e.id) ?? false,
+    selected: options.selectedEquipmentId === e.id,
+    proposed: !!options.installedIds && !options.installedIds.has(e.id),
+    // A router or firewall is muted only when none of its networks is the chosen one.
+    muted:
+      !!options.networkId &&
+      e.role !== 'passive' &&
+      e.networkId !== undefined &&
+      !networksOfDevice(e).includes(options.networkId),
+  })
 
   const rows: ElevationRow[] = []
   for (let u = rack.units; u >= 1;) {
+    const pair = halves.get(u)
+    if (pair) {
+      rows.push({
+        kind: 'shared',
+        unit: u,
+        ...(pair.left ? { left: cell(pair.left) } : {}),
+        ...(pair.right ? { right: cell(pair.right) } : {}),
+      })
+      u--
+      continue
+    }
     const e = at.get(u)
     if (!e) {
       rows.push({ kind: 'free', unit: u })
       u--
       continue
     }
-    rows.push({
-      kind: 'equipment',
-      equipmentId: e.id,
-      unit: e.unit,
-      height: e.height,
-      topUnit: e.unit + e.height - 1,
-      onRoute: options.marks?.equipment.has(e.id) ?? false,
-      selected: options.selectedEquipmentId === e.id,
-      proposed: !!options.installedIds && !options.installedIds.has(e.id),
-      muted:
-        !!options.networkId &&
-        e.role !== 'passive' &&
-        e.networkId !== undefined &&
-        e.networkId !== options.networkId,
-    })
+    rows.push({ kind: 'equipment', ...cell(e) })
     u = e.unit - 1
   }
   return rows
@@ -97,7 +142,7 @@ export function rackNeighbours(
   equipmentId: string,
 ): { previous?: string; next?: string } {
   const ids = rackElevation(inv, rackId).flatMap((r) =>
-    r.kind === 'equipment' ? [r.equipmentId] : [],
+    rowCells(r).map((c) => c.equipmentId),
   )
   const at = ids.indexOf(equipmentId)
   if (at < 0) return {}

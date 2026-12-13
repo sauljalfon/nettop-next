@@ -6,6 +6,7 @@ import {
   useState,
   type CSSProperties,
 } from 'react'
+import { sideWord } from '../../shared/equipment'
 import Name from '../../shared/ui/Name'
 import { OPENER } from '../planning/useInlineDialog'
 import CableCard from './CableCard'
@@ -38,18 +39,20 @@ export function jackName(
   const p = index.lookup.endpoints.get(jack.endpointId)
   if (!p || !jack.side) return jack.label
   const numbering = numberingOf(plate.equipmentId)
+  // A Lancast's sides read "front · copper" and "rear · fiber".
+  const side = sideWord(index.equipment.get(plate.equipmentId) ?? {}, jack.side)
   if (plate.equipmentKind === 'hdf' && p.position !== undefined) {
     const sub = index.lookup.subpanels.get(p.subpanelId ?? '')
     if (sub)
-      return `${hdfJackName(`${sub.row}${sub.column}`, p.position, numbering)} ${jack.side}`
+      return `${hdfJackName(`${sub.row}${sub.column}`, p.position, numbering)} ${side}`
   }
   if (
     plate.equipmentKind === 'panel' &&
     p.position !== undefined &&
     numbering === 'pigtails'
   )
-    return `${panelJackName(p.position, numbering)} ${jack.side}`
-  return `${jack.label} ${jack.side}`
+    return `${panelJackName(p.position, numbering)} ${side}`
+  return `${jack.label} ${side}`
 }
 
 /** What one cell needs to be drawn: the whole line (neighbours colour a jack and band a rack). */

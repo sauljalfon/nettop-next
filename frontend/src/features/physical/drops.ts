@@ -47,7 +47,13 @@ export function parseDrop(payload: string): Drop | undefined {
 
 export interface DropHandlers {
   onMoveEquipment?: (equipmentId: string, rackId: string, unit?: number) => void
-  onCreateEquipment?: (item: NewItem, rackId: string, unit?: number) => void
+  onCreateEquipment?: (
+    item: NewItem,
+    rackId: string,
+    unit?: number,
+    /** A click on a free half of a shared unit. */
+    half?: 'left' | 'right',
+  ) => void
 }
 
 /**

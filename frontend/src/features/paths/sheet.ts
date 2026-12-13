@@ -1,3 +1,4 @@
+import { sideWord } from '../../shared/equipment'
 import type { TextPiece } from '../../shared/textPieces'
 import type { Equipment, Network } from '../../shared/types'
 import type { SnapshotIndex } from '../map/snapshotIndex'
@@ -160,7 +161,7 @@ export function buildSheet(
     const place = sub
       ? `${sub.row}${sub.column}/${p.position}`
       : `${p.position}`
-    return `${p.side} ${place}`
+    return `${sideWord(equipmentOf(id) ?? {}, p.side)} ${place}`
   }
   const spotOf = (id: string): Spot => ({
     equipmentId: endpoint(id)?.equipmentId ?? '',

@@ -1,4 +1,4 @@
-import { hasPorts } from '../../shared/equipment'
+import { hasPorts, sideLabel } from '../../shared/equipment'
 import { hasSide } from '../../shared/ports'
 import type { Endpoint, Equipment, Snapshot } from '../../shared/types'
 import type { SnapshotIndex } from '../map/snapshotIndex'
@@ -349,9 +349,16 @@ export function jackLabel(
   if (e.position === undefined) return e.label
   // A standard panel has no block: its fibers and its side, in the stored label's form ("9,10 · Front").
   if (index.equipment.get(e.equipmentId)?.kind === 'panel' && hasSide(e))
-    return `${panelJackName(e.position, n)} · ${e.side === 'front' ? 'Front' : 'Rear'}`
+    return `${panelJackName(e.position, n)} · ${sideText(index, e.equipmentId, e.side ?? 'front')}`
   const sub = index.lookup.subpanels.get(e.subpanelId ?? '')
   if (!sub) return e.label
   const name = hdfJackName(`${sub.row}${sub.column}`, e.position, n)
   return hasSide(e) ? `${name} ${e.side}` : name
 }
+
+/** A side as patching names it: "Front", "Rear"; a Lancast's "Front · copper", "Rear · fiber". */
+export const sideText = (
+  index: SnapshotIndex,
+  equipmentId: string,
+  side: Side,
+): string => sideLabel(index.equipment.get(equipmentId) ?? {}, side)

@@ -14,6 +14,8 @@ export interface BoxRequest {
   rackId: string
   /** The highest unit of the first device; absent when dropped on a rack: the first that fits. */
   unit?: number
+  /** The half the box was opened from (a click on a free half); the Half width button is Task 7's. */
+  half?: 'left' | 'right'
 }
 
 interface State {

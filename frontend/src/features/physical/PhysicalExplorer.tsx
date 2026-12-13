@@ -27,7 +27,7 @@ import DeleteEquipment from '../planning/DeleteEquipment'
 import DuplicateEquipment from '../planning/DuplicateEquipment'
 import PlacementEditor from '../planning/PlacementEditor'
 import { locationTree } from '../patching/patching'
-import { hasPorts } from '../../shared/equipment'
+import { hasPorts, sideLabel } from '../../shared/equipment'
 import { faceMarks, pageFace } from './equipmentModel'
 import PrintSheet from './PrintSheet'
 import { currentStep, routeName, trailSteps } from './trail'
@@ -401,6 +401,10 @@ export default function PhysicalExplorer({
                   ? (location.side ?? 'front')
                   : undefined
               }
+              sideNames={{
+                front: sideLabel(equipment, 'front'),
+                rear: sideLabel(equipment, 'rear'),
+              }}
               onSide={setSide}
               numberingIds={
                 face?.kind === 'hdf' || face?.kind === 'panel'

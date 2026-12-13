@@ -1,3 +1,4 @@
+import { sideWord } from '../../shared/equipment'
 import { piecesText, type TextPiece } from '../../shared/textPieces'
 import type { SnapshotIndex } from '../map/snapshotIndex'
 
@@ -8,14 +9,19 @@ export function readableEndpointPieces(
 ): TextPiece[] {
   const p = index.lookup.endpoints.get(endpointId)
   if (!p) return [{ text: endpointId }]
-  const name = index.equipment.get(p.equipmentId)?.name ?? p.equipmentId
+  const e = index.equipment.get(p.equipmentId)
+  const name = e?.name ?? p.equipmentId
   if (p.position === undefined || !p.side)
     return [{ name }, { text: ' · ' }, { name: p.label }]
   const sub = index.lookup.subpanels.get(p.subpanelId ?? '')
   const place = sub
     ? `${sub.row}${sub.column}/${p.position}`
     : String(p.position)
-  return [{ name }, { text: ' · ' }, { name: `${place} ${p.side}` }]
+  return [
+    { name },
+    { text: ' · ' },
+    { name: `${place} ${sideWord(e ?? {}, p.side)}` },
+  ]
 }
 
 /**

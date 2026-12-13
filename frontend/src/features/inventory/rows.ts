@@ -1,5 +1,11 @@
 import type { Endpoint, Equipment, Snapshot } from '../../shared/types'
-import { hasPorts, typeIsName, typeLabel } from '../../shared/equipment'
+import {
+  hasPorts,
+  sideLabel,
+  typeIsName,
+  typeLabel,
+  unitNumberText,
+} from '../../shared/equipment'
 import { rackItemPieces, rackItemTypeLabel } from '../../shared/rackItems'
 import { comparePorts } from '../../shared/ports'
 import type { TextPiece } from '../../shared/textPieces'
@@ -172,7 +178,7 @@ export function buildRows(
         node,
         rack,
         // A half device says which half; the number alone sorts (raw).
-        unit: e.half ? `${e.unit} ${e.half}` : String(e.unit),
+        unit: unitNumberText(e),
         used: ported ? String(u.used) : '',
         free: ported ? String(u.total - u.used) : '',
         manufacturer: e.manufacturer ?? '',
@@ -224,7 +230,10 @@ export function buildRows(
       values: {
         port: p.label,
         equipment: nameOf(p.equipmentId),
-        side: cap(p.side),
+        side:
+          p.side && index.equipment.get(p.equipmentId)?.deviceType === 'lancast'
+            ? sideLabel({ deviceType: 'lancast' }, p.side)
+            : cap(p.side),
         net: netText(net),
         type: cap(p.portType),
         connector: p.connector ?? '',

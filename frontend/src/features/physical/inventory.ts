@@ -19,9 +19,14 @@ export interface NodeInventory extends Counts {
 }
 export interface RackInventory extends Counts {
   units: number
-  /** Units covered by equipment inside the rack; out-of-range units are not counted. */
+  /** Units covered by equipment inside the rack, a half as 0.5; out-of-range units are not counted. */
   occupiedUnits: number
 }
+
+/** The units no equipment covers; a free half counts as 0.5 (so 11.5 for 12 units with one half used). */
+export const freeUnits = (
+  rack: Pick<RackInventory, 'units' | 'occupiedUnits'>,
+) => rack.units - rack.occupiedUnits
 
 export interface Inventory {
   sites: ReadonlyMap<string, SiteInventory>
@@ -31,6 +36,8 @@ export interface Inventory {
   racksByNode: ReadonlyMap<string, string[]>
   equipmentByRack: ReadonlyMap<string, string[]>
   equipment: ReadonlyMap<string, Equipment>
+  /** Every active device's networks (a router's or firewall's are several), once per snapshot. */
+  networks: ReadonlyMap<string, readonly string[]>
 }
 
 const counts = (): Counts => ({ equipment: 0, passive: 0, active: new Map() })
@@ -88,7 +95,7 @@ export function buildInventory(s: Snapshot, index: SnapshotIndex): Inventory {
     count(rack, e, nets)
     const lo = Math.max(e.unit, 1)
     const hi = Math.min(e.unit + e.height - 1, rack.units)
-    rack.occupiedUnits += Math.max(hi - lo + 1, 0)
+    rack.occupiedUnits += e.half ? 0.5 : Math.max(hi - lo + 1, 0)
     const place = index.places.get(e.id)
     const node = nodes.get(place?.nodeId ?? '')
     if (node) count(node, e, nets)
@@ -103,6 +110,7 @@ export function buildInventory(s: Snapshot, index: SnapshotIndex): Inventory {
     racksByNode,
     equipmentByRack,
     equipment: index.equipment,
+    networks: index.networksByEquipment,
   }
 }
 

@@ -25,3 +25,32 @@ export function numberOn(hex: string): '#ffffff' | '#1c2b3a' {
     ? NUMBER_WHITE
     : NUMBER_INK
 }
+
+/** A device's network stripe: up to three colours split evenly, or how many networks when there are more. */
+export type Stripe = { colors: string[] } | { many: number }
+
+export const STRIPE_MAX = 3
+
+export function stripeOf(
+  colors: ReadonlyMap<string, string>,
+  networks: readonly string[],
+): Stripe {
+  if (networks.length > STRIPE_MAX) return { many: networks.length }
+  return { colors: networks.map((n) => colorOf(colors, n)) }
+}
+
+/** The stripe's CSS background: one colour, hard stops for several, the passive grey for many or none. */
+export function stripeBackground(stripe: Stripe): string {
+  if ('many' in stripe || stripe.colors.length === 0) return 'var(--steel-5)'
+  const { colors } = stripe
+  if (colors.length === 1) return colors[0]
+  const at = (i: number) =>
+    i === 0 ? '0' : `${+((i * 100) / colors.length).toFixed(2)}%`
+  return `linear-gradient(to bottom, ${colors
+    .map((c, i) => `${c} ${at(i)} ${at(i + 1)}`)
+    .join(', ')})`
+}
+
+/** The words for a stripe that is only a count: "4 networks". */
+export const stripeText = (stripe: Stripe): string | undefined =>
+  'many' in stripe ? `${stripe.many} networks` : undefined

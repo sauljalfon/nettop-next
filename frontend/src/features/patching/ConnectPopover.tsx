@@ -8,7 +8,7 @@ import {
 import { createPortal } from 'react-dom'
 import type { SnapshotIndex } from '../map/snapshotIndex'
 import { MAX_RANGE } from '../planning/range'
-import type { FarTarget } from './patching'
+import { sideText, type FarTarget } from './patching'
 import { patchingSession } from './patchingSession'
 import './patching.css'
 import { usePageLeft } from '../../shared/pageLeft'
@@ -100,7 +100,7 @@ export default function ConnectPopover({
   const name = (t: FarTarget): TextPiece[] => [
     { name: index.equipment.get(t.equipmentId)?.name ?? t.equipmentId },
     ...(t.side
-      ? [{ text: ` · ${t.side === 'front' ? 'Front' : 'Rear'}` }]
+      ? [{ text: ` · ${sideText(index, t.equipmentId, t.side)}` }]
       : []),
   ]
 

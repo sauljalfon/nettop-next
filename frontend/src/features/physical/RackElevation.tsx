@@ -7,12 +7,20 @@ import {
   type DragEvent,
 } from 'react'
 import type { Snapshot } from '../../shared/types'
-import { colorOf } from '../map/networkColors'
+import { networksOf } from '../../shared/networks'
+import { unitText } from '../../shared/equipment'
+import { stripeBackground, stripeOf, stripeText } from '../map/networkColors'
 import { blockDetail, compactUnitPx, labelEvery, unitLabel } from './cabinet'
 import { DRAG_TYPE, dropInto, type DropHandlers } from './drops'
 import { unitOpener } from '../planning/AddBox'
 import type { NewItem } from '../planning/boxModel'
-import { compactRack, type ElevationRow, type RackRow } from './elevation'
+import {
+  compactRack,
+  rowCells,
+  type ElevationRow,
+  type EquipmentCell,
+  type RackRow,
+} from './elevation'
 import { scrollerOf } from './useFaceFit'
 import { OPENER } from '../planning/useInlineDialog'
 import { elevationSubtitlePieces } from './explorerModel'
@@ -132,9 +140,7 @@ export default function RackElevation({
     }
   }, [compact, keepBelow, total])
   // The chosen unit stays in view inside a cabinet that scrolls (never the page).
-  const selected = rows.find((r) => r.kind === 'equipment' && r.selected)
-  const selectedId =
-    selected?.kind === 'equipment' ? selected.equipmentId : undefined
+  const selectedId = rows.flatMap(rowCells).find((c) => c.selected)?.equipmentId
   const boxMax = Math.max(COMPACT_MIN_BOX_PX, room + COMPACT_FRAME_PX)
   useLayoutEffect(() => {
     const cab = cabinetBox.current
@@ -195,13 +201,98 @@ export default function RackElevation({
       ? cursor
       : row.kind === 'equipment'
         ? rack.units - row.topUnit + 1
-        : row.kind === 'free'
+        : row.kind === 'free' || row.kind === 'shared'
           ? rack.units - row.unit + 1
           : cursor
     cursor += span(row)
     return { row, start }
   })
   const gridRows = compact ? total : rack.units
+  // One equipment as a faceplate: the whole width, or (a half) one side of a shared unit.
+  const block = (cell: EquipmentCell, half?: 'left' | 'right') => {
+    const e = equipment.get(cell.equipmentId)!
+    const blockPx = cell.height * unitPx + (cell.height - 1) * gap
+    // A half is narrow: its name only.
+    const detail = half
+      ? blockPx >= 12
+        ? 'name'
+        : 'none'
+      : compact
+        ? blockPx >= 12
+          ? 'name'
+          : 'none'
+        : blockDetail(blockPx)
+    const pieces = elevationSubtitlePieces(e, snapshot.networks)
+    const subtitle = piecesText(pieces)
+    const ports = facts.endpoints.get(e.id) ?? 0
+    const stripe =
+      e.role !== 'passive' && e.networkId
+        ? stripeOf(colors, networksOf(snapshot, e))
+        : undefined
+    const many = stripe && stripeText(stripe)
+    return (
+      <button
+        key={e.id}
+        type="button"
+        className="rack-block"
+        data-equipment-id={e.id}
+        data-kind={e.kind}
+        data-unit={cell.unit}
+        data-height={cell.height}
+        data-half={half}
+        data-selected={cell.selected}
+        data-on-route={cell.onRoute}
+        data-muted={cell.muted}
+        data-proposed={cell.proposed}
+        data-stripe-colors={
+          stripe && 'colors' in stripe ? stripe.colors.length : 0
+        }
+        data-stripe-many={many}
+        draggable={canEdit}
+        title={`${e.name} · ${subtitle}${many ? ` · ${many}` : ''}${cell.proposed ? ' · Proposed' : ''}`}
+        style={{
+          ['--stripe' as string]: stripe
+            ? stripeBackground(stripe)
+            : NO_NETWORK_EDGE,
+        }}
+        onDragStart={(event) => {
+          event.dataTransfer.setData(DRAG_TYPE, `equipment:${e.id}`)
+          event.dataTransfer.effectAllowed = 'copyMove'
+        }}
+        onClick={() => onPick?.(e.id)}
+        onDoubleClick={() => onOpen?.(e.id)}
+      >
+        {detail !== 'none' && (
+          <span className="block-text">
+            <span className="rack-block-name">
+              <span className="tape" title={e.name}>
+                <Name variant="chip" text={e.name} />
+              </span>
+              {cell.proposed && detail === 'full' && (
+                <Chip kind="proposed" className="proposed-tag">
+                  Proposed
+                </Chip>
+              )}
+            </span>
+            {detail === 'full' && (
+              <small>
+                <Pieces pieces={pieces} />
+                {many && ` · ${many}`}
+              </small>
+            )}
+          </span>
+        )}
+        {!half && (
+          <Plate
+            kind={e.kind}
+            itemType={e.itemType}
+            count={e.kind === 'hdf' ? 0 : ports}
+            rows={facts.hdfRows.get(e.id) ?? 0}
+          />
+        )}
+      </button>
+    )
+  }
   const figure = (
     <section className="rack-figure">
       {printing && (
@@ -294,16 +385,42 @@ export default function RackElevation({
                 </div>
               </Fragment>
             )
-          const e = equipment.get(row.equipmentId)!
-          const blockPx = row.height * unitPx + (row.height - 1) * gap
-          const detail = compact
-            ? blockPx >= 12
-              ? 'name'
-              : 'none'
-            : blockDetail(blockPx)
-          const pieces = elevationSubtitlePieces(e, snapshot.networks)
-          const subtitle = piecesText(pieces)
-          const ports = facts.endpoints.get(e.id) ?? 0
+          if (row.kind === 'shared')
+            return (
+              <Fragment key={`shared-${row.unit}`}>
+                {compact && (
+                  <span
+                    className="unit-label"
+                    style={{ gridColumn: 1, gridRow: start }}
+                  >
+                    {row.unit}
+                  </span>
+                )}
+                <div
+                  className="rack-slot occupied shared"
+                  data-testid={`rack-slot-${rackId}-${row.unit}`}
+                  data-shared="true"
+                  style={{ gridColumn: 2, gridRow: start }}
+                >
+                  {(['left', 'right'] as const).map((half) => {
+                    const cell = row[half]
+                    return cell ? (
+                      block(cell, half)
+                    ) : (
+                      // Drawn as free but not a target yet: the add box on a half comes with Half width.
+                      <div
+                        key={half}
+                        className="rack-half-free"
+                        data-testid={`rack-half-${rackId}-${row.unit}-${half}`}
+                        data-half={half}
+                      >
+                        {!compact && unitPx >= 18 && 'Available'}
+                      </div>
+                    )
+                  })}
+                </div>
+              </Fragment>
+            )
           return (
             <Fragment key={row.equipmentId}>
               {compact && (
@@ -325,58 +442,7 @@ export default function RackElevation({
                   gridRow: `${start} / span ${row.height}`,
                 }}
               >
-                <button
-                  type="button"
-                  className="rack-block"
-                  data-equipment-id={e.id}
-                  data-kind={e.kind}
-                  data-unit={row.unit}
-                  data-height={row.height}
-                  data-selected={row.selected}
-                  data-on-route={row.onRoute}
-                  data-muted={row.muted}
-                  data-proposed={row.proposed}
-                  draggable={canEdit}
-                  title={`${e.name} · ${subtitle}${row.proposed ? ' · Proposed' : ''}`}
-                  style={{
-                    ['--stripe' as string]:
-                      e.role !== 'passive' && e.networkId
-                        ? colorOf(colors, e.networkId)
-                        : NO_NETWORK_EDGE,
-                  }}
-                  onDragStart={(event) => {
-                    event.dataTransfer.setData(DRAG_TYPE, `equipment:${e.id}`)
-                    event.dataTransfer.effectAllowed = 'copyMove'
-                  }}
-                  onClick={() => onPick?.(e.id)}
-                  onDoubleClick={() => onOpen?.(e.id)}
-                >
-                  {detail !== 'none' && (
-                    <span className="block-text">
-                      <span className="rack-block-name">
-                        <span className="tape" title={e.name}>
-                          <Name variant="chip" text={e.name} />
-                        </span>
-                        {row.proposed && detail === 'full' && (
-                          <Chip kind="proposed" className="proposed-tag">
-                            Proposed
-                          </Chip>
-                        )}
-                      </span>
-                      {detail === 'full' && (
-                        <small>
-                          <Pieces pieces={pieces} />
-                        </small>
-                      )}
-                    </span>
-                  )}
-                  <Plate
-                    kind={e.kind}
-                    itemType={e.itemType}
-                    count={e.kind === 'hdf' ? 0 : ports}
-                    rows={facts.hdfRows.get(e.id) ?? 0}
-                  />
-                </button>
+                {block(row)}
               </div>
             </Fragment>
           )

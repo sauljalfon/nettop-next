@@ -1,3 +1,4 @@
+import { unitText } from '../../shared/equipment'
 import type { TextPiece } from '../../shared/textPieces'
 import type { Endpoint, Snapshot } from '../../shared/types'
 import type { SnapshotIndex } from '../map/snapshotIndex'
@@ -40,7 +41,7 @@ export function deleteSummary(
     const place: TextPiece[] = []
     if (node) place.push({ name: node.name }, { text: ' › ' })
     if (rack) place.push({ name: rack.name })
-    place.push({ text: ` · U${equipment.unit}` })
+    place.push({ text: ` · ${unitText(equipment)}` })
     items.push({
       id,
       name: equipment.name,

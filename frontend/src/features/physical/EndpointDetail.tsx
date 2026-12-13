@@ -73,7 +73,7 @@ export default function EndpointDetail({
           </h3>
           <p className="detail-sub">
             <Name text={model.equipmentName} />
-            {model.side && ` · ${model.side}`}
+            {model.side && ` · ${model.sideName ?? model.side}`}
           </p>
         </div>
         <div className="detail-icons">
@@ -149,7 +149,7 @@ function ChainBox({
 }) {
   const label =
     item.action === 'switch'
-      ? `Switch to ${item.side}: ${item.title}`
+      ? `Switch to ${item.sideName ?? item.side}: ${item.title}`
       : item.role === 'far'
         ? `Go to peer: ${item.title}`
         : `Go to ${item.title}`

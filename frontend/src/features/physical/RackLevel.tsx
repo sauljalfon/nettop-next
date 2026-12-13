@@ -1,3 +1,4 @@
+import { unitText } from '../../shared/equipment'
 import { networksOf } from '../../shared/networks'
 import {
   useEffect,
@@ -17,7 +18,7 @@ import AddBox from '../planning/AddBox'
 import { addSession, useAddSession } from '../planning/addSession'
 import type { PlanEdit } from '../planning/editing'
 import type { DropHandlers } from './drops'
-import type { ElevationRow } from './elevation'
+import type { ElevationRow, EquipmentCell } from './elevation'
 import {
   connectionChain,
   detailModel,
@@ -104,11 +105,22 @@ export default function RackLevel({
   const chosenId = chosenUnit(view, rows)
   const marked = useMemo(
     () =>
-      rows.map((r) =>
-        r.kind === 'equipment'
-          ? { ...r, selected: r.equipmentId === chosenId }
-          : r,
-      ),
+      rows.map((r): ElevationRow => {
+        if (r.kind === 'equipment')
+          return { ...r, selected: r.equipmentId === chosenId }
+        if (r.kind === 'shared') {
+          const pick = (c?: EquipmentCell) =>
+            c ? { ...c, selected: c.equipmentId === chosenId } : undefined
+          const left = pick(r.left)
+          const right = pick(r.right)
+          return {
+            ...r,
+            ...(left ? { left } : {}),
+            ...(right ? { right } : {}),
+          }
+        }
+        return r
+      }),
     [rows, chosenId],
   )
   const equipment = chosenId ? index.equipment.get(chosenId) : undefined
@@ -308,8 +320,8 @@ export default function RackLevel({
                   <Name text={equipment.name} />
                 </h2>
                 <span className="meta">
-                  {meta ? <Pieces pieces={meta} /> : 'No ports'} · U
-                  {equipment.unit}
+                  {meta ? <Pieces pieces={meta} /> : 'No ports'} ·{' '}
+                  {unitText(equipment)}
                 </span>
                 <button
                   type="button"

@@ -21,11 +21,11 @@ describe('F04 a 3U HDF is one object spanning U4-U6', () => {
 
   it('lists units from the top down, 12 units in all', () => {
     const units = rows.flatMap((r) =>
-      r.kind === 'free' ? [r.unit] : [r.unit + r.height - 1],
+      r.kind === 'equipment' ? [r.unit + r.height - 1] : [r.unit],
     )
     expect(units[0]).toBe(12)
     expect(
-      rows.reduce((n, r) => n + (r.kind === 'free' ? 1 : r.height), 0),
+      rows.reduce((n, r) => n + (r.kind === 'equipment' ? r.height : 1), 0),
     ).toBe(12)
   })
 
@@ -86,7 +86,7 @@ describe('F04 a 3U HDF is one object spanning U4-U6', () => {
       'rack-sm01',
     )
     expect(
-      rows2.reduce((n, r) => n + (r.kind === 'free' ? 1 : r.height), 0),
+      rows2.reduce((n, r) => n + (r.kind === 'equipment' ? r.height : 1), 0),
     ).toBe(12)
   })
 })
@@ -107,7 +107,7 @@ describe('PHY-07 proposed equipment is marked at rack level', () => {
 
   it('marks nothing without an installed set', () => {
     const rows = rackElevation(inv, 'rack-core-02')
-    expect(rows.every((r) => r.kind === 'free' || !r.proposed)).toBe(true)
+    expect(rows.every((r) => r.kind !== 'equipment' || !r.proposed)).toBe(true)
   })
 })
 

@@ -10,8 +10,9 @@ import { piecesText, type TextPiece } from '../../shared/textPieces'
 import { defaultNodeLayout, type NodeGraph, type Position } from './layout'
 import { equipmentSubtitle } from './equipmentModel'
 import { resolveLocation, type PhysicalLocation } from './location'
-import { rackElevation } from './elevation'
-import type { Inventory, RouteMarks } from './inventory'
+import { unitText } from '../../shared/equipment'
+import { rackElevation, rowCells } from './elevation'
+import { freeUnits, type Inventory, type RouteMarks } from './inventory'
 import type { Equipment } from '../../shared/types'
 
 /** A network and how many active devices it has here; networks keep the snapshot's order. */
@@ -199,6 +200,10 @@ export interface RackBlock {
   height: number
   /** The device's network; absent for passive equipment. */
   networkId?: string
+  /** Every network of the device (a router's or firewall's are several); empty for passive equipment. */
+  networkIds: string[]
+  /** The side of a half-width device. */
+  half?: 'left' | 'right'
   onRoute: boolean
   /** An active device of a network other than the selected one: shown, but quieter. */
   muted: boolean
@@ -210,6 +215,8 @@ export interface RackPreview {
   name: string
   units: number
   usedUnits: number
+  /** The units no equipment covers; a free half counts as 0.5. */
+  freeUnits: number
   equipmentCount: number
   proposedCount: number
   onRoute: boolean
@@ -231,30 +238,33 @@ export function rackPreviews(
   return (inv.racksByNode.get(nodeId) ?? []).map((rackId) => {
     const rack = inv.racks.get(rackId)!
     const blocks = rackElevation(inv, rackId, options).flatMap(
-      (row): RackBlock[] => {
-        if (row.kind !== 'equipment') return []
-        const e = inv.equipment.get(row.equipmentId)!
-        const networkId = e.role === 'passive' ? undefined : e.networkId
-        return [
-          {
+      (row): RackBlock[] =>
+        rowCells(row).map((cell) => {
+          const e = inv.equipment.get(cell.equipmentId)!
+          const networkId = e.role === 'passive' ? undefined : e.networkId
+          return {
             equipmentId: e.id,
             name: e.name,
             kind: e.kind,
-            unit: row.unit,
-            height: row.height,
+            unit: cell.unit,
+            height: cell.height,
             networkId,
-            onRoute: row.onRoute,
-            muted: row.muted,
-            proposed: row.proposed,
-          },
-        ]
-      },
+            networkIds: networkId
+              ? [...(inv.networks.get(e.id) ?? [networkId])]
+              : [],
+            ...(e.half ? { half: e.half } : {}),
+            onRoute: cell.onRoute,
+            muted: cell.muted,
+            proposed: cell.proposed,
+          }
+        }),
     )
     return {
       rackId,
       name: names.get(rackId) ?? rackId,
       units: rack.units,
       usedUnits: rack.occupiedUnits,
+      freeUnits: freeUnits(rack),
       equipmentCount: rack.equipment,
       proposedCount: blocks.filter((b) => b.proposed).length,
       onRoute: options.marks?.racks.has(rackId) ?? false,
@@ -345,7 +355,7 @@ export function elevationSubtitle(
 /** The same line with the network name as its own piece, for <bdi>. */
 export function elevationSubtitlePieces(
   e: Pick<Equipment, 'role' | 'networkId' | 'unit' | 'height'> &
-    Partial<Pick<Equipment, 'kind' | 'itemType' | 'itemText'>>,
+    Partial<Pick<Equipment, 'kind' | 'itemType' | 'itemText' | 'half'>>,
   networks: readonly Network[],
 ): TextPiece[] {
   if (e.kind === 'rack_item') return equipmentSubtitle(e)
@@ -353,9 +363,8 @@ export function elevationSubtitlePieces(
     e.role === 'passive'
       ? undefined
       : networks.find((n) => n.id === e.networkId)?.name
-  const top = e.unit + e.height - 1
   const role = ROLE_LABEL[e.role] ?? e.role
-  const units = `${e.height}U at U${e.unit}${e.height > 1 ? `–U${top}` : ''}`
+  const units = `${e.half ? '½' : e.height}U at ${unitText(e)}`
   return network
     ? [{ text: `${role} · ` }, { name: network }, { text: ` · ${units}` }]
     : [{ text: `${role} · ${units}` }]

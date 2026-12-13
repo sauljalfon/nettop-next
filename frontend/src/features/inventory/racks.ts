@@ -14,25 +14,38 @@ export function buildRackRows(
   snapshot: Snapshot,
   index: SnapshotIndex,
 ): InventoryRow[] {
-  const covered = new Map<string, { taken: Set<number>; count: number }>()
+  const covered = new Map<
+    string,
+    { taken: Set<number>; weight: Map<number, number>; count: number }
+  >()
   for (const e of snapshot.equipment) {
     let rack = covered.get(e.rackId)
-    if (!rack) covered.set(e.rackId, (rack = { taken: new Set(), count: 0 }))
+    if (!rack)
+      covered.set(
+        e.rackId,
+        (rack = { taken: new Set(), weight: new Map(), count: 0 }),
+      )
     rack.count++
-    for (let u = e.unit; u < e.unit + Math.max(1, e.height); u++)
+    for (let u = e.unit; u < e.unit + Math.max(1, e.height); u++) {
       rack.taken.add(u)
+      // A half is half a unit; two halves of one unit are one.
+      rack.weight.set(
+        u,
+        Math.min(1, (rack.weight.get(u) ?? 0) + (e.half ? 0.5 : 1)),
+      )
+    }
   }
   return snapshot.racks.map((r, i): InventoryRow => {
     const entry = covered.get(r.id)
     const taken = entry?.taken ?? new Set<number>()
-    let used = 0
+    let weighted = 0
     let best = 0
     let bestFrom = 0
     let run = 0
     let from = 0
     for (let u = 1; u <= r.units; u++) {
       if (taken.has(u)) {
-        used++
+        weighted += entry?.weight.get(u) ?? 1
         run = 0
         continue
       }
@@ -57,8 +70,8 @@ export function buildRackRows(
         site: index.sites.get(node?.siteId ?? '')?.name ?? '',
         node: node?.name ?? '',
         units: String(r.units),
-        used: String(used),
-        free: String(r.units - used),
+        used: String(weighted),
+        free: String(r.units - weighted),
         gap: best ? `U${bestFrom}–U${bestFrom + best - 1} (${best}U)` : 'Full',
         count: String(entry?.count ?? 0),
         fits: fits.join(', '),

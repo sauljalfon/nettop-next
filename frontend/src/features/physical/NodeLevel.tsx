@@ -4,7 +4,8 @@ import ContainerFoot from '../planning/ContainerFoot'
 import { installedHint } from '../planning/containers'
 import type { PlanEdit } from '../planning/editing'
 import '../planning/editing.css'
-import { colorOf } from '../map/networkColors'
+import { unitText } from '../../shared/equipment'
+import { stripeBackground, stripeOf } from '../map/networkColors'
 import { DRAG_TYPE, dropInto, type DropHandlers } from './drops'
 import { previewUnitPx } from './cabinet'
 import type { RackPreview } from './explorerModel'
@@ -98,7 +99,7 @@ export default function NodeLevel({
               )}
               <small>
                 {rack.equipmentCount} equipment · {rack.usedUnits} of{' '}
-                {rack.units}U used
+                {rack.units}U used · {rack.freeUnits} free
                 {rack.proposedCount > 0 && ` · ${rack.proposedCount} proposed`}
               </small>
             </header>
@@ -116,6 +117,7 @@ export default function NodeLevel({
                   data-equipment-id={b.equipmentId}
                   data-kind={b.kind}
                   data-height={b.height}
+                  data-half={b.half}
                   data-muted={b.muted}
                   data-on-route={b.onRoute}
                   data-proposed={b.proposed}
@@ -131,17 +133,18 @@ export default function NodeLevel({
                     event.stopPropagation()
                     onOpenEquipment(b.equipmentId)
                   }}
-                  title={`${b.name} · ${b.height}U · U${b.unit}${b.proposed ? ' · Proposed' : ''}`}
+                  title={`${b.name} · ${b.half ? '½' : b.height}U · ${unitText(b)}${b.proposed ? ' · Proposed' : ''}`}
                   style={{
                     bottom: 4 + (b.unit - 1) * previewUnitPx(rack.units),
                     height: b.height * previewUnitPx(rack.units) - 1,
                     // Too small to read: the tooltip has the name.
                     fontSize: previewUnitPx(rack.units) < 9 ? 0 : undefined,
-                    borderLeftColor: b.networkId
-                      ? colorOf(colors, b.networkId)
-                      : 'var(--steel-5)',
+                    ['--stripe' as string]: stripeBackground(
+                      stripeOf(colors, b.networkIds),
+                    ),
                   }}
                 >
+                  <i className="mini-stripe" aria-hidden="true" />
                   <Name variant="chip" text={b.name} />
                 </button>
               ))}

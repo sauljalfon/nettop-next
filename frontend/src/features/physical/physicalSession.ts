@@ -1,3 +1,4 @@
+import type { ElevationRow } from './elevation'
 import { historyReducer, initialHistory, type PhysicalHistory } from './history'
 import { sameLocation, type PhysicalLocation } from './location'
 import type { Viewport } from '../map/mapSession'
@@ -73,11 +74,23 @@ const NO_VIEW: RackView = {}
  */
 export function chosenUnit(
   view: RackView,
-  rows: readonly { kind: string; [key: string]: unknown }[],
+  rows:
+    | readonly { kind: string; [key: string]: unknown }[]
+    | readonly ElevationRow[],
 ): string | undefined {
-  const ids = rows.flatMap((r) =>
-    r.kind === 'equipment' && 'equipmentId' in r ? [String(r.equipmentId)] : [],
-  )
+  // An equipment row, or either half of a shared unit.
+  type Cell = { equipmentId?: unknown }
+  const ids = rows.flatMap((r) => {
+    if (r.kind === 'equipment' && 'equipmentId' in r)
+      return [String((r as Cell).equipmentId)]
+    if (r.kind === 'shared') {
+      const pair = r as { left?: Cell; right?: Cell }
+      return [pair.left, pair.right].flatMap((c) =>
+        c ? [String(c.equipmentId)] : [],
+      )
+    }
+    return []
+  })
   return view.equipmentId && ids.includes(view.equipmentId)
     ? view.equipmentId
     : undefined

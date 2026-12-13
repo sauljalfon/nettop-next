@@ -1,3 +1,4 @@
+import { unitText } from '../../shared/equipment'
 import {
   defaultRackItemHeight,
   suggestedRackItemName,
@@ -69,8 +70,8 @@ export function whereText(
   const first = tops[0] + height - 1
   const last = tops[tops.length - 1]
   return tops.length === 1 && height === 1
-    ? `U${first}`
-    : `U${first} down to U${last}`
+    ? unitText({ unit: first })
+    : `${unitText({ unit: first })} down to ${unitText({ unit: last })}`
 }
 
 /** The units the new equipment will take, from each device's lowest unit. */
@@ -96,7 +97,7 @@ export function boxFit(
     return { error: 'How many: 1 or more.' }
   const lowest = stackUnits(occupied, rack.units, top, height, count)
   if (lowest) return { lowest }
-  const room = `Not enough free units below U${top}`
+  const room = `Not enough free units below ${unitText({ unit: top })}`
   if (!many)
     return {
       error: `${room} for ${height}U. Choose a lower height or a higher unit.`,

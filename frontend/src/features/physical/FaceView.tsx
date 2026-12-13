@@ -9,6 +9,7 @@ import {
   type MouseEvent,
   type ReactNode,
 } from 'react'
+import { sideLabel } from '../../shared/equipment'
 import type { Equipment, Network } from '../../shared/types'
 import { colorOf, numberOn } from '../map/networkColors'
 import {
@@ -421,7 +422,7 @@ export default function FaceView({
                     className={side === s ? 'active' : ''}
                     onClick={() => onSide(s)}
                   >
-                    {s === 'front' ? 'Front' : 'Rear'}
+                    {sideLabel(equipment, s)}
                   </button>
                 ))}
               </div>
@@ -497,7 +498,11 @@ export default function FaceView({
           <div className="faceplate" data-kind="panel" {...fitProps}>
             <PlateHead
               name={equipment.name}
-              meta={`${face.face.positions.length} positions`}
+              meta={
+                equipment.deviceType === 'lancast'
+                  ? `${sideLabel(equipment, face.face.side)} · ${face.face.positions.length} ${face.face.positions.length === 1 ? 'converter' : 'converters'}`
+                  : `${face.face.positions.length} positions`
+              }
             />
             <div className="plate-strip">
               {chunks(face.face.positions).map((row) =>

@@ -1,4 +1,4 @@
-import { typeIsName, typeLabel } from '../../shared/equipment'
+import { typeIsName, typeLabel, unitText } from '../../shared/equipment'
 import { rackItemPieces } from '../../shared/rackItems'
 import { piecesText, type TextPiece } from '../../shared/textPieces'
 import type { Endpoint, Plan, Snapshot } from '../../shared/types'
@@ -48,7 +48,13 @@ const text = (t: string): TextPiece => ({ text: t })
 /** Site › node › rack (· U) of what exists in this snapshot; the parts that are known. */
 function placePieces(
   index: SnapshotIndex,
-  parts: { rackId?: string; nodeId?: string; siteId?: string; unit?: number },
+  parts: {
+    rackId?: string
+    nodeId?: string
+    siteId?: string
+    unit?: number
+    half?: 'left' | 'right'
+  },
 ): { pieces: TextPiece[]; node: string } {
   const rack = index.racks.get(parts.rackId ?? '')
   const node = index.nodes.get(rack?.nodeId ?? parts.nodeId ?? '')
@@ -61,7 +67,8 @@ function placePieces(
     if (i > 0) pieces.push(text(' › '))
     pieces.push(name(n))
   })
-  if (rack && parts.unit !== undefined) pieces.push(text(` · U${parts.unit}`))
+  if (rack && parts.unit !== undefined)
+    pieces.push(text(` · ${unitText({ unit: parts.unit, half: parts.half })}`))
   return { pieces, node: node?.name ?? '' }
 }
 
@@ -122,6 +129,7 @@ export function buildWorkList(
       const p = placePieces(index, {
         rackId: equipment.rackId,
         unit: equipment.unit,
+        half: equipment.half,
       })
       where = p.pieces
       node = p.node
@@ -164,13 +172,13 @@ export function buildWorkList(
           const toRack = proposedIndex.racks.get(equipment.rackId)
           detail =
             was.rackId === equipment.rackId || !wasRack || !toRack
-              ? [text(`From U${was.unit} to U${equipment.unit}`)]
+              ? [text(`From ${unitText(was)} to ${unitText(equipment)}`)]
               : [
                   text('From '),
                   name(wasRack.name),
-                  text(` U${was.unit} to `),
+                  text(` ${unitText(was)} to `),
                   name(toRack.name),
-                  text(` U${equipment.unit}`),
+                  text(` ${unitText(equipment)}`),
                 ]
         }
         break

@@ -394,21 +394,38 @@ button.mini-block {
   text-align: start;
   cursor: pointer;
 }
+/* hardware geometry */
+/* A mini rack block scales with the rack; its stripe is 4px. */
 .mini-block {
   position: absolute;
   right: 4px;
   left: 4px;
   display: flex;
   align-items: center;
-  padding: 0 var(--s-2);
+  padding: 0 var(--s-2) 0 calc(var(--s-2) + 4px);
   overflow: hidden;
   /* Too small to read: the name is the tooltip. */
   font-size: 0;
   color: var(--steel-8);
   background: var(--steel-3);
-  border-left: 4px solid var(--steel-5);
   border-radius: var(--r-hw);
 }
+.mini-block .mini-stripe {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 4px;
+  background: var(--stripe, var(--steel-5));
+}
+/* A half-width device takes one side of its unit. */
+.mini-block[data-half='left'] {
+  right: 50%;
+}
+.mini-block[data-half='right'] {
+  left: 50%;
+}
+/* end hardware geometry */
 .mini-block.on-route {
   outline: 2px solid var(--route);
 }
@@ -729,6 +746,42 @@ button.mini-block {
   color: var(--steel-6);
   border: 1px dashed var(--steel-3);
   border-radius: var(--r-hw);
+}
+/* end hardware geometry */
+/* a unit shared by two half-width devices: each takes one side, a free side is a dashed half */
+/* hardware geometry */
+.rack-slot.shared {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  min-width: 0;
+}
+.rack-slot.shared > .rack-block {
+  min-width: 0;
+  padding: 0 4px 0 12px;
+}
+.rack-slot.shared > [data-half='left'] {
+  grid-column: 1;
+}
+.rack-slot.shared > [data-half='right'] {
+  grid-column: 2;
+}
+.rack-half-free {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0 10px;
+  font-size: var(--t-xs);
+  color: var(--steel-6);
+  background: transparent;
+  border: 1px dashed var(--steel-3);
+  border-radius: var(--r-hw);
+}
+.rack-half-free[data-half='left'] {
+  grid-column: 1;
+}
+.rack-half-free[data-half='right'] {
+  grid-column: 2;
 }
 /* end hardware geometry */
 /* a unit row */

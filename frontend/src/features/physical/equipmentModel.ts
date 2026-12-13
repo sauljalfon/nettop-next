@@ -1,4 +1,9 @@
-import { hasPorts, typeIsName, typeLabel } from '../../shared/equipment'
+import {
+  hasPorts,
+  sideWord,
+  typeIsName,
+  typeLabel,
+} from '../../shared/equipment'
 import { hasSide } from '../../shared/ports'
 import { rackItemPieces } from '../../shared/rackItems'
 import type { TextPiece } from '../../shared/textPieces'
@@ -146,6 +151,8 @@ export interface DetailModel {
   /** "3C / 5", "1" or "Port 1": the large label. */
   label: string
   side?: 'front' | 'rear'
+  /** The side as a sentence reads it: "front", or a Lancast's "front · copper". */
+  sideName?: string
   networkName?: string
   networkId?: string
   /** Secondary text for an HDF position only, never its identity. */
@@ -164,6 +171,8 @@ export interface DetailModel {
   internal?: {
     endpointId: string
     side: 'front' | 'rear'
+    /** The side as a sentence reads it. */
+    sideName: string
     /** "Switch to front" */
     action: string
     /** The cable on the other side of this position, when it has one. */
@@ -186,6 +195,7 @@ export function detailModel(
     const name = index.equipment.get(q?.equipmentId ?? '')?.name ?? ''
     return `${name} · ${q?.label ?? id}`
   }
+  const owner = index.equipment.get(d.equipmentId)
   const peer = d.internal && endpointDetail(index, d.internal.endpointId)
   return {
     endpointId,
@@ -194,6 +204,7 @@ export function detailModel(
     title: `${d.equipmentName} ${p.label}`,
     label: facetLabel(index.lookup, p),
     side: d.side,
+    sideName: d.side && sideWord(owner ?? {}, d.side),
     networkName: networks.find((n) => n.id === d.networkId)?.name,
     networkId: d.networkId,
     fiberPair:
@@ -212,7 +223,8 @@ export function detailModel(
     internal: d.internal && {
       endpointId: d.internal.endpointId,
       side: d.internal.side,
-      action: `Switch to ${d.internal.side}`,
+      sideName: sideWord(owner ?? {}, d.internal.side),
+      action: `Switch to ${sideWord(owner ?? {}, d.internal.side)}`,
       linkId: peer?.external?.linkId,
       farTitle: peer?.external && titleOf(peer.external.farEndpointId),
     },
@@ -353,6 +365,7 @@ export type ChainItem =
       endpointId?: string
       /** The side an "other" box switches to. */
       side?: 'front' | 'rear'
+      sideName?: string
       /** What a click does: go to that endpoint (pushes history) or switch to the other side (replaces). */
       action?: 'go' | 'switch'
       onRoute: boolean
@@ -385,7 +398,9 @@ export function connectionChain(
   const place = (id: string) => {
     const q = index.lookup.endpoints.get(id)!
     const label = facetLabel(index.lookup, q)
-    return !hasSide(q) ? label : `${label} ${q.side ?? ''}`.trim()
+    return !hasSide(q)
+      ? label
+      : `${label} ${q.side ? sideWord(index.equipment.get(q.equipmentId) ?? {}, q.side) : ''}`.trim()
   }
   const farBox = (
     role: 'far' | 'otherFar',
@@ -444,6 +459,7 @@ export function connectionChain(
       title: place(otherId),
       endpointId: otherId,
       side: detail.internal.side,
+      sideName: detail.internal.sideName,
       action: 'switch',
       onRoute: on(otherId),
     },

@@ -52,3 +52,36 @@ export const isEndDevice = (e: Pick<Equipment, 'kind' | 'deviceType'>) =>
 /** A switch, a router or a firewall: what the tree is built from. */
 export const isOnTree = (e: Pick<Equipment, 'kind' | 'deviceType'>) =>
   e.kind === 'switch' && !isEndDevice(e)
+
+type Placed = Pick<Equipment, 'unit'> &
+  Partial<Pick<Equipment, 'height' | 'half'>>
+
+/** The unit number as the Inventory's U column reads it: "7", "7 left", "7 right". */
+export const unitNumberText = (e: Placed) =>
+  e.half ? `${e.unit} ${e.half}` : String(e.unit)
+
+/**
+ * Where an equipment sits in its rack: "U7", "U7 left", "U7 right", and for a
+ * tall device its range ("U7–U9"; `short`: "U7–9", as the Changes lines read).
+ * The one place a unit is written.
+ */
+export function unitText(e: Placed, range: 'long' | 'short' = 'long'): string {
+  if (e.half) return `U${unitNumberText(e)}`
+  const height = e.height ?? 1
+  if (height <= 1) return `U${e.unit}`
+  const top = e.unit + height - 1
+  return range === 'short' ? `U${e.unit}–${top}` : `U${e.unit}–U${top}`
+}
+
+type Sided = Partial<Pick<Equipment, 'deviceType'>>
+
+/** A panel's side as a button or label reads it: "Front", "Rear"; a Lancast's "Front · copper", "Rear · fiber". */
+export function sideLabel(e: Sided, side: 'front' | 'rear'): string {
+  if (e.deviceType === 'lancast')
+    return side === 'front' ? 'Front · copper' : 'Rear · fiber'
+  return side === 'front' ? 'Front' : 'Rear'
+}
+
+/** The same inside a sentence: "front", "rear", "front · copper". */
+export const sideWord = (e: Sided, side: 'front' | 'rear') =>
+  sideLabel(e, side).toLowerCase()

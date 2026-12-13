@@ -35,6 +35,7 @@ import {
   nextFree,
   pairMarks,
   pairsWaitingText,
+  sideText,
   type FarTarget,
   type Side,
 } from './patching'
@@ -385,6 +386,7 @@ export default function PatchingScreen({
 
   const sideSwitch = (
     face: { kind: string },
+    equipmentId: string,
     side: Side | undefined,
     onSide: (s: Side) => void,
   ) =>
@@ -397,7 +399,7 @@ export default function PatchingScreen({
             aria-pressed={side === s}
             onClick={() => onSide(s)}
           >
-            {s === 'front' ? 'Front' : 'Rear'}
+            {sideText(index, equipmentId, s)}
           </button>
         ))}
       </div>
@@ -460,7 +462,7 @@ export default function PatchingScreen({
                 parts={index.locationParts.get(nearEquipment.id) ?? []}
               />
             </span>
-            {sideSwitch(nearFace, nearSide, (s) => {
+            {sideSwitch(nearFace, nearEquipmentId, nearSide, (s) => {
               setNearSide(s)
               setNearSel(nextFree(snapshot, nearEquipmentId, s, taken))
               setFarStart(undefined)
@@ -529,7 +531,7 @@ export default function PatchingScreen({
             </button>
             {farFace &&
               farEquipment &&
-              sideSwitch(farFace, far?.side, (s) =>
+              sideSwitch(farFace, farEquipment.id, far?.side, (s) =>
                 chooseFar(farEquipment.id, s),
               )}
           </div>
