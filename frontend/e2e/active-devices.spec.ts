@@ -342,8 +342,8 @@ test('AD-07 a server’s way up names its switch; Show on map selects that switc
   await selectEquipment(page, 'SRV-01')
   await expect(page.locator('.dock-head h2')).toHaveText('SRV-01')
   await expect(
-    page.locator('[data-card-switch="edge-17"]'),
-  ).not.toHaveAttribute('data-selected', 'true')
+    page.locator('[data-card-switch="edge-17"][data-selected="true"]'),
+  ).toHaveCount(0)
   const way = page.getByTestId('inspector-way-up')
   await expect(way).toContainText(/Connected to EDGE-17 port \d+/)
   await expect(way).toContainText("then EDGE-17's way up: ")
