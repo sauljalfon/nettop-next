@@ -318,7 +318,8 @@ func writePlanObjects(ctx context.Context, tx pgx.Tx, planID string, d planning.
 }
 
 // RecordedPlansChanging lists the recorded plans that added, moved or removed
-// the object, newest first (History). Drafts never appear.
+// the object, or changed its networks (a router or firewall, set_networks),
+// newest first (History). Drafts never appear.
 func (s *Store) RecordedPlansChanging(ctx context.Context, objectID string) ([]planning.Plan, error) {
 	tx, err := s.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
 	if err != nil {

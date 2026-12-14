@@ -201,6 +201,31 @@ func TestSetNetworksCheckNamesAChangeWhoseRouterIsGone(t *testing.T) {
 	}
 }
 
+// A network the change ticks was removed after the draft was made: Check keys
+// the change by the router and names the network, and remove_change makes the
+// draft good again.
+func TestSetNetworksCheckNamesAChangeWhoseTickedNetworkIsGone(t *testing.T) {
+	base := networksBase()
+	p := mustNetworks(t, base, v2Plan(), setNetworks("1", "rtr-01", "net-a", "net-c"))
+	gone := networksBase()
+	gone.Networks = gone.Networks[:2] // Network C removed
+	conflicts := planning.Check(gone, p)
+	if len(conflicts) != 1 || conflicts[0].Change != "set_networks:rtr-01" {
+		t.Fatalf("conflicts = %+v", conflicts)
+	}
+	// In names, from the plan's labels: the network is gone from the snapshot.
+	if conflicts[0].Reason != "Network C no longer exists" {
+		t.Fatalf("reason %q, want the missing network by name", conflicts[0].Reason)
+	}
+	q, _, err := planning.ExecuteRemoveChange(gone, p, removeChangeCommand("2", "set_networks:rtr-01"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(q.NetworkChanges) != 0 || len(planning.Check(gone, q)) != 0 {
+		t.Fatalf("after remove_change: %+v, %+v", q.NetworkChanges, planning.Check(gone, q))
+	}
+}
+
 func TestSetNetworksRemoveChangeAndDeletingTheRouterDropTheEntry(t *testing.T) {
 	base := networksBase()
 	p := mustNetworks(t, base, v2Plan(), setNetworks("1", "rtr-01", "net-a", "net-c"))

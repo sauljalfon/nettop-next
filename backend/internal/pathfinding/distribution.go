@@ -30,9 +30,11 @@ import (
 // an empty sourceNetworkId, and the start outcome is unresolved_network.
 //
 // A server or other device (an end device) stops at the first active device: a
-// port of one that reaches no destination but another device's active port has
-// the outcome reached_device, naming that port (the first in reachable order).
-// It adds or removes no route or mismatch, and a switch start never gets it.
+// port of one that reaches no destination but an active port of a switch,
+// router or firewall (a device on the tree, never another server or other
+// device) has the outcome reached_device, naming that port (the first in
+// reachable order). It adds or removes no route or mismatch, and a switch start
+// never gets it.
 //
 // Results are ordered by destination role (aggregation first), start endpoint,
 // then destination endpoint, and capped at MaxRoutes.
@@ -74,7 +76,7 @@ func traceDistribution(result Result, s topology.Snapshot, ports map[string]topo
 	}
 	sort.Strings(starts)
 	// A server or other device start may end at reached_device.
-	endDevice := !passive && (source.DeviceType == "server" || source.DeviceType == "other")
+	endDevice := !passive && isEndDevice(source)
 
 	// Every device's networks, once per search (NetworksOf scans all equipment).
 	networks := networkSets(s)
@@ -98,7 +100,9 @@ func traceDistribution(result Result, s topology.Snapshot, ports map[string]topo
 		for _, end := range circuit {
 			cabled = cabled || slices.ContainsFunc(end.hops, func(h Hop) bool { return h.Kind == "cable" })
 			destination := devices[ports[end.id].EquipmentID]
-			if endDevice && firstActive == "" && destination.Kind == "switch" && destination.ID != source.ID {
+			// Only a device on the tree (a switch, router or firewall) is one;
+			// another server or other device never is (the frontend's isOnTree).
+			if endDevice && firstActive == "" && destination.Kind == "switch" && !isEndDevice(destination) && destination.ID != source.ID {
 				firstActive = end.id
 			}
 			if destination.ID == source.ID || (destination.Role != "aggregation" && destination.Role != "backbone") {
@@ -306,4 +310,9 @@ func distributionReason(r Result, counts map[string]int, withRoutes, searched in
 		reason += fmt.Sprintf(" Mismatches were truncated at %d.", MaxRoutes)
 	}
 	return reason
+}
+
+// isEndDevice is a server or other device: active, but never on the tree.
+func isEndDevice(e topology.Equipment) bool {
+	return e.Kind == "switch" && (e.DeviceType == "server" || e.DeviceType == "other")
 }

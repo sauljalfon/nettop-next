@@ -241,6 +241,8 @@ export type ReachedLine = {
   switchId: string
   switchName: string
   pieces: TextPiece[]
+  /** False when the index does not hold the device (its trace cannot be opened). */
+  known: boolean
 }
 
 /**
@@ -257,13 +259,16 @@ export function reachedLines(
   for (const s of result.starts) {
     if (s.outcome !== 'reached_device' || !s.reached) continue
     const switchId = index.owner.get(s.reached) ?? ''
-    if (seen.has(switchId)) continue
-    seen.add(switchId)
-    const switchName = index.equipment.get(switchId)?.name ?? switchId
+    const key = switchId || s.reached // an endpoint the index lacks stands alone
+    if (seen.has(key)) continue
+    seen.add(key)
+    const device = index.equipment.get(switchId)
+    const switchName = device?.name ?? (switchId || s.reached)
     const p = index.lookup.endpoints.get(s.reached)
     lines.push({
       switchId,
       switchName,
+      known: !!device,
       pieces: [
         { text: 'Reaches ' },
         { name: switchName },

@@ -112,4 +112,11 @@ describe('mapTarget', () => {
   it('is none for a server on no tree', () => {
     expect(mapTarget(index, 'SRV-09')).toEqual({ none: 'SRV-09' })
   })
+  it('is none for a server cabled only to another server (as Find AGG / BB says)', () => {
+    const f = build().sw('SRV2', 'access', 'A', 'n1').type('SRV2', 'server')
+    f.run('SRV', 'SRV2')
+    const ix = indexSnapshot(f.snapshot())
+    expect(firstActive(ix, 'SRV')).toBeUndefined()
+    expect(mapTarget(ix, 'SRV')).toEqual({ none: 'SRV' })
+  })
 })

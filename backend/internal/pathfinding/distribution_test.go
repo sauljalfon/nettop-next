@@ -570,6 +570,29 @@ func TestServerPortReachesTheFirstActiveDevice(t *testing.T) {
 	}
 }
 
+// A server cabled straight to another server (or an Other device) reaches no
+// device on the tree: like the screens, the other server is never its first
+// active device, so the port ends as any dead end does.
+func TestServerCabledToAnotherServerReachesNoDevice(t *testing.T) {
+	b := newBuilder().sw("srv-01", "access", "a", 2).sw("srv-02", "access", "a", 1).sw("wlc-01", "access", "a", 1).
+		cable("srv-01:p1", "srv-02:p1").cable("srv-01:p2", "wlc-01:p1")
+	asType(b, "srv-01", "server", "")
+	asType(b, "srv-02", "server", "")
+	asType(b, "wlc-01", "other", "Wireless controller")
+	r := distribution(t, b.s, pathfinding.Request{Device: "srv-01"})
+	if len(r.Starts) != 2 || r.Status != "unreachable" {
+		t.Fatalf("starts %+v status %s", r.Starts, r.Status)
+	}
+	for _, s := range r.Starts {
+		if s.Outcome != pathfinding.OutcomeNoDestination || s.Reached != "" {
+			t.Fatalf("%s = %+v, want no_destination naming nothing", s.Endpoint, s)
+		}
+	}
+	if want := "No AGG or BB destination in the source network was reached: 2 port(s) end at a non-destination endpoint."; r.Reason != want {
+		t.Fatalf("reason = %q, want %q", r.Reason, want)
+	}
+}
+
 func TestServerCabledStraightToAnAGGIsAnOrdinaryRoute(t *testing.T) {
 	b := newBuilder().sw("srv-03", "access", "a", 2).sw("agg-03", "aggregation", "a", 1).sw("edge-17", "access", "a", 6).
 		cable("srv-03:p1", "agg-03:p1").cable("srv-03:p2", "edge-17:p5")

@@ -468,6 +468,22 @@ describe('2b a server’s search stops at the first active device', () => {
     )
   })
 
+  it('marks a line whose device the index does not hold (no trace to open)', () => {
+    const lines = reachedLines(
+      index,
+      server([
+        {
+          endpoint: 'SRV-02:p1',
+          outcome: 'reached_device',
+          reached: 'GONE:p1',
+        },
+      ]),
+    )
+    expect(lines).toHaveLength(1)
+    expect(lines[0].known).toBe(false)
+    expect(reachedLines(index, r).every((l) => l.known)).toBe(true)
+  })
+
   it('has no line for a switch’s search', () => {
     expect(reachedLines(index, edge17Result())).toEqual([])
   })

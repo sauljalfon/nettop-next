@@ -293,14 +293,14 @@ export default function TracePage(props: Props) {
           // A server's search: where each port stops, in place of the reason.
           reached.map((r) => (
             <div
-              key={r.switchId}
+              key={r.switchId || r.switchName}
               className="tp-reached"
               data-testid="trace-reached"
             >
               <p className="sub">
                 <Pieces pieces={r.pieces} />
               </p>
-              {props.onTraceDevice && (
+              {props.onTraceDevice && r.known && (
                 <button
                   type="button"
                   className="btn"
