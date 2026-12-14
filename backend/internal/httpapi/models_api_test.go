@@ -40,7 +40,7 @@ const modelBody = `{"name":"C9300-48P","manufacturer":"Cisco","height":1,"portGr
 
 func TestSwitchModelRoutes(t *testing.T) {
 	f := &modelsFake{}
-	call := newCaller(t, New(f, "dev"))
+	call := newCaller(t, newTestServer(f, "dev"))
 	if w := call("GET", "/api/switch-models", "", 200); strings.TrimSpace(w.Body.String()) != "[]" {
 		t.Fatalf("an empty list is []: %s", w.Body.String())
 	}
@@ -64,7 +64,7 @@ func TestSwitchModelRoutes(t *testing.T) {
 
 func TestSwitchModelErrorStatuses(t *testing.T) {
 	f := &modelsFake{}
-	call := newCaller(t, New(f, "dev"))
+	call := newCaller(t, newTestServer(f, "dev"))
 	call("POST", "/api/switch-models", `{"name":"x","height":1,"portGroups":[],"extra":1}`, 400)
 	call("PUT", "/api/switch-models/m", `{bad`, 400)
 	call("POST", "/api/switch-models", `{"name":"x","height":1,"portGroups":[{"labels":["A"]}]}`, 400)
@@ -91,7 +91,7 @@ func TestSwitchModelErrorStatuses(t *testing.T) {
 
 func TestSwitchModelRoutesCarryTheDeviceType(t *testing.T) {
 	f := &modelsFake{}
-	call := newCaller(t, New(f, "dev"))
+	call := newCaller(t, newTestServer(f, "dev"))
 	body := `{"name":"ISR 4331","manufacturer":"Cisco","height":1,"deviceType":"router","portGroups":[{"count":4,"names":"Gi0/{n}","start":1}]}`
 	created := decodeBody[planning.SwitchModel](t, call("POST", "/api/switch-models", body, 201))
 	if f.got.DeviceType != "router" || created.DeviceType != "router" {

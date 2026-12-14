@@ -22,7 +22,7 @@ func deletePlan(t *testing.T, err error) (*httptest.ResponseRecorder, *deleteRep
 	t.Helper()
 	repo := &deleteRepo{err: err}
 	rec := httptest.NewRecorder()
-	New(repo, "test").ServeHTTP(rec, httptest.NewRequest(http.MethodDelete, "/api/plans/p1", nil))
+	newTestServer(repo, "test").ServeHTTP(rec, httptest.NewRequest(http.MethodDelete, "/api/plans/p1", nil))
 	return rec, repo
 }
 

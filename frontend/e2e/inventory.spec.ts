@@ -1,4 +1,4 @@
-import { expect, test, type Page } from './fixtures'
+import { APP_HEADERS, expect, test, type Page } from './fixtures'
 import { readFileSync } from 'node:fs'
 import {
   fitted,
@@ -186,7 +186,10 @@ test('INV-01 a Hebrew name stays one isolated name', async ({ page }) => {
     await (await page.request.get('/api/topology?context=installed')).json()
   ).racks.find((r: { id: string }) => r.id === rack).name as string
   const fix = (n: string) =>
-    page.request.patch(`/api/installed/racks/${rack}`, { data: { name: n } })
+    page.request.patch(`/api/installed/racks/${rack}`, {
+      headers: APP_HEADERS,
+      data: { name: n },
+    })
   expect((await fix(name)).ok()).toBe(true)
   try {
     await openInventory(page)

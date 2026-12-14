@@ -12,7 +12,7 @@ import (
 // is 422 in words, and a name on another command is refused like details are.
 func TestRenameEquipmentContractOverHTTP(t *testing.T) {
 	repo := &memoryRepo{plan: planning.Plan{ID: "p", BaseRevision: "acceptance-1", Revision: "1"}}
-	call := newCaller(t, New(repo, "dev"))
+	call := newCaller(t, newTestServer(repo, "dev"))
 	path := "/api/plans/p/commands"
 	call("POST", path, `{"type":"add_equipment","expectedRevision":"1","equipment":{"name":"EDGE-30","kind":"switch","role":"access","networkId":"net-a","rackId":"rack-a03","unit":3,"height":1,"portCount":2}}`, 200)
 	id := repo.plan.Equipment[0].ID

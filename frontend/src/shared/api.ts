@@ -37,8 +37,22 @@ export class APIError extends Error {
   }
 }
 
+/**
+ * Every call to the API carries `X-Net-Top: 1`: the server refuses a change
+ * without it (403 csrf), since a cross-site form cannot send it.
+ */
+function apiFetch(path: string, init?: RequestInit) {
+  return fetch(`/api${path}`, {
+    ...init,
+    headers: {
+      ...(init?.headers as Record<string, string> | undefined),
+      'X-Net-Top': '1',
+    },
+  })
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`/api${path}`, init)
+  const response = await apiFetch(path, init)
   if (!response.ok) {
     const body = await response.json().catch(() => null)
     throw new APIError(
@@ -182,8 +196,8 @@ export const saveNodePosition = (
     json('PUT', position),
   )
 export const resetSiteLayout = async (siteID: string) => {
-  const response = await fetch(
-    `/api/sites/${encodeURIComponent(siteID)}/layout`,
+  const response = await apiFetch(
+    `/sites/${encodeURIComponent(siteID)}/layout`,
     { method: 'DELETE' },
   )
   if (!response.ok) {
@@ -197,7 +211,7 @@ export const resetSiteLayout = async (siteID: string) => {
 
 /** Deletes a draft (204); a recorded plan answers 409, an unknown one 404. */
 export async function deletePlan(id: string): Promise<void> {
-  const response = await fetch(`/api/plans/${encodeURIComponent(id)}`, {
+  const response = await apiFetch(`/plans/${encodeURIComponent(id)}`, {
     method: 'DELETE',
   })
   if (!response.ok) {
@@ -215,7 +229,7 @@ export const networkUsage = (id: string) =>
 
 /** Removes an unused network (204); in use answers 409 with `error.usage`. */
 export async function deleteNetwork(id: string): Promise<void> {
-  const response = await fetch(`/api/networks/${encodeURIComponent(id)}`, {
+  const response = await apiFetch(`/networks/${encodeURIComponent(id)}`, {
     method: 'DELETE',
   })
   if (!response.ok) {
@@ -250,7 +264,7 @@ export const updateSwitchModel = (id: string, input: SwitchModelInput) =>
     json('PUT', input),
   )
 export async function deleteSwitchModel(id: string): Promise<void> {
-  const response = await fetch(`/api/switch-models/${encodeURIComponent(id)}`, {
+  const response = await apiFetch(`/switch-models/${encodeURIComponent(id)}`, {
     method: 'DELETE',
   })
   if (!response.ok) {

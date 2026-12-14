@@ -1,9 +1,10 @@
 openapi: 3.1.0
-security: []
+security:
+  - session: []
 info:
   title: Net-Top Next API
   version: 0.6.0
-  description: Current prototype contract for PostgreSQL-backed installed topology, saved drafts, and physical tracing (point-to-point and Find AGG / BB). Network membership, the backbone role, and stored HDF subpanel structure are readable in snapshots. HDFs are created in drafts with the atomic add_hdf command; see docs/architecture.md and docs/status.md. Networks can be created and renamed, and Physical site-screen node positions are saved and shared; both are presentation or reference data and never change a topology revision. The only way installed topology changes is recording a draft (POST /plans/{id}/record). Names and detail fields of installed objects can be corrected directly (PATCH /installed/{kind}/{id}, or up to 500 at once with POST /installed/fixes); each changed field is written to the change log, and the topology revision does not change.
+  description: Current prototype contract for PostgreSQL-backed installed topology, saved drafts, and physical tracing (point-to-point and Find AGG / BB). Network membership, the backbone role, and stored HDF subpanel structure are readable in snapshots. HDFs are created in drafts with the atomic add_hdf command; see docs/architecture.md and docs/status.md. Networks can be created and renamed, and Physical site-screen node positions are saved and shared; both are presentation or reference data and never change a topology revision. The only way installed topology changes is recording a draft (POST /plans/{id}/record). Names and detail fields of installed objects can be corrected directly (PATCH /installed/{kind}/{id}, or up to 500 at once with POST /installed/fixes); each changed field is written to the change log, and the topology revision does not change. Every operation except GET /health and POST /session (sign-in) needs a signed-in session and the role it names (Viewer, Planner, Editor, Admin; see securitySchemes.session); Admins manage users and read the audit trail.
 servers:
   - url: http://127.0.0.1:8080/api
 paths:
@@ -11,6 +12,7 @@ paths:
     get:
       operationId: health
       summary: Check API and database health
+      security: []
       responses:
         '200':
           description: Process health, storage mode and the environment the API was started with (APP_ENV)
@@ -26,6 +28,9 @@ paths:
                     type: string
                     enum: [dev, test, prod]
                     description: The header shows DEV or TEST for these and nothing for prod.
+                  tls:
+                    type: string
+                    description: 'How the deployment serves HTTPS when the API is told (TLS_NOTE), e.g. "self-signed" on the test server; missing otherwise.'
         '503': {$ref: '#/components/responses/Error'}
   /topology:
     get:
@@ -44,6 +49,8 @@ paths:
         '404': {$ref: '#/components/responses/Error'}
         '409': {$ref: '#/components/responses/Error'}
         '500': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
   /traces:
     post:
       operationId: trace
@@ -61,6 +68,7 @@ paths:
 
         Malformed JSON, unknown fields, and extra JSON values return 400. Invalid requests for a mode return 422 with a stable message: unknown or non-switch device, unknown endpoint, both or neither of `device`/`start`, `end` given to `distribution`, or an unsupported mode. The `aggregation` mode no longer exists and returns 422.
       parameters:
+        - $ref: '#/components/parameters/NetTop'
         - $ref: '#/components/parameters/Context'
         - $ref: '#/components/parameters/PlanID'
         - in: query
@@ -103,6 +111,8 @@ paths:
         '404': {$ref: '#/components/responses/Error'}
         '409': {$ref: '#/components/responses/Error'}
         '500': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
   /plans:
     get:
       operationId: listPlans
@@ -122,9 +132,13 @@ paths:
                 type: array
                 items: {$ref: '#/components/schemas/Plan'}
         '500': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
     post:
       operationId: createPlan
       summary: Create an empty draft against an installed revision
+      parameters:
+        - $ref: '#/components/parameters/NetTop'
       requestBody:
         required: true
         content:
@@ -146,6 +160,8 @@ paths:
         '409': {$ref: '#/components/responses/Error'}
         '422': {$ref: '#/components/responses/Error'}
         '500': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
   /plans/{id}:
     parameters:
       - $ref: '#/components/parameters/PlanPathID'
@@ -160,16 +176,22 @@ paths:
               schema: {$ref: '#/components/schemas/Plan'}
         '404': {$ref: '#/components/responses/Error'}
         '500': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
     delete:
       operationId: deletePlan
       summary: Delete a draft
       description: Removes a draft, current or stale, with everything it holds (its changes, labels and recorded-object rows) in one transaction. Installed topology, its revision and other drafts do not change. A recorded plan is history and is refused with 409.
+      parameters:
+        - $ref: '#/components/parameters/NetTop'
       responses:
         '204':
           description: The draft is deleted
         '404': {$ref: '#/components/responses/Error'}
         '409': {$ref: '#/components/responses/Error'}
         '500': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
   /plans/{id}/commands:
     parameters:
       - $ref: '#/components/parameters/PlanPathID'
@@ -177,6 +199,8 @@ paths:
       operationId: applyPlanCommand
       summary: Validate and atomically save a draft command
       description: Locks the draft, checks both draft and base revisions, validates the complete overlay, and saves additions atomically. Failed commands leave the draft revision unchanged. This does not change installed infrastructure. The body may be up to 1 MB so that a batch of 500 commands fits (other endpoints take 16 KB).
+      parameters:
+        - $ref: '#/components/parameters/NetTop'
       requestBody:
         required: true
         content:
@@ -197,6 +221,8 @@ paths:
         '409': {$ref: '#/components/responses/Error'}
         '422': {$ref: '#/components/responses/Error'}
         '500': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
   /plans/{id}/record:
     parameters:
       - $ref: '#/components/parameters/PlanPathID'
@@ -204,6 +230,8 @@ paths:
       operationId: recordPlan
       summary: Record a draft as installed
       description: In one transaction, locks the installed topology and then the draft, requires a draft (not recorded) whose revision equals expectedRevision and whose base is the current installed revision, applies the overlay, and writes the difference (by ID) to the installed tables. The installed revision changes once, to a new opaque value. The plan becomes read-only with its time and note kept as the record. Any failure leaves installed and the draft unchanged. A recorded plan refuses commands, record and rebase with 409.
+      parameters:
+        - $ref: '#/components/parameters/NetTop'
       requestBody:
         required: true
         content:
@@ -232,6 +260,8 @@ paths:
         '409': {$ref: '#/components/responses/Error'}
         '422': {$ref: '#/components/responses/Error'}
         '500': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
   /plans/{id}/check:
     parameters:
       - $ref: '#/components/parameters/PlanPathID'
@@ -239,6 +269,8 @@ paths:
       operationId: checkPlan
       summary: Check a draft against the current installed topology (read-only)
       description: Takes no body and changes nothing. Returns whether the draft's base is stale and every change that cannot apply to the current installed topology, as Update draft and record would find them. Used by the review step before the note is written.
+      parameters:
+        - $ref: '#/components/parameters/NetTop'
       responses:
         '200':
           description: The check result
@@ -255,6 +287,8 @@ paths:
         '404': {$ref: '#/components/responses/Error'}
         '409': {$ref: '#/components/responses/Error'}
         '500': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
   /plans/{id}/rebase:
     parameters:
       - $ref: '#/components/parameters/PlanPathID'
@@ -262,6 +296,8 @@ paths:
       operationId: rebasePlan
       summary: Update draft to the current installed topology
       description: Locks the installed topology (shared) and the draft, then re-checks every change of the draft against the current installed topology. With no conflicts the draft's base becomes the current installed revision and its revision increases by one; a draft that is already current is returned unchanged. Otherwise 409 lists every conflicting change and nothing changes.
+      parameters:
+        - $ref: '#/components/parameters/NetTop'
       requestBody:
         required: true
         content:
@@ -293,6 +329,8 @@ paths:
                     type: array
                     items: {$ref: '#/components/schemas/PlanConflict'}
         '500': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
   /sites/{siteId}/layout:
     parameters:
       - $ref: '#/components/parameters/SitePathID'
@@ -308,14 +346,20 @@ paths:
               schema: {$ref: '#/components/schemas/SiteLayout'}
         '404': {$ref: '#/components/responses/Error'}
         '500': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
     delete:
       operationId: resetSiteLayout
       summary: Remove the saved node positions of a site
       description: Removes only this site's positions. Succeeds when there are none.
+      parameters:
+        - $ref: '#/components/parameters/NetTop'
       responses:
         '204': {description: Positions removed}
         '404': {$ref: '#/components/responses/Error'}
         '500': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
   /sites/{siteId}/layout/nodes/{nodeId}:
     parameters:
       - $ref: '#/components/parameters/SitePathID'
@@ -327,6 +371,8 @@ paths:
       operationId: saveNodePosition
       summary: Save one node's position
       description: Upserts the position. Concurrency is last write wins per node, with no revision check; two people moving different nodes never conflict, and the same node ends where it was last dropped. Saving a position never changes a topology revision or a plan.
+      parameters:
+        - $ref: '#/components/parameters/NetTop'
       requestBody:
         required: true
         content:
@@ -348,6 +394,8 @@ paths:
         '404': {$ref: '#/components/responses/Error'}
         '422': {$ref: '#/components/responses/Error'}
         '500': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
   /switch-models:
     get:
       operationId: listSwitchModels
@@ -362,10 +410,14 @@ paths:
                 type: array
                 items: {$ref: '#/components/schemas/SwitchModel'}
         '500': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
     post:
       operationId: createSwitchModel
       summary: Create a device model
       description: 'The server generates the ID (`model-…`). 1–8 port groups, 1–96 ports in all, checked by the same code and messages as `add_equipment`''s port groups, prefixed by the model name (e.g. `C9300-48P: port group 2: Names must contain {n} once`). A group never has `labels` (400). A duplicate name ignoring case and spaces at the ends is 409.'
+      parameters:
+        - $ref: '#/components/parameters/NetTop'
       requestBody:
         required: true
         content:
@@ -381,6 +433,8 @@ paths:
         '409': {$ref: '#/components/responses/Error'}
         '422': {$ref: '#/components/responses/Error'}
         '500': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
   /switch-models/{id}:
     parameters:
       - in: path
@@ -391,6 +445,8 @@ paths:
       operationId: updateSwitchModel
       summary: Replace a device model
       description: Replaces the name, manufacturer, height and port groups. Switches already added never change.
+      parameters:
+        - $ref: '#/components/parameters/NetTop'
       requestBody:
         required: true
         content:
@@ -407,19 +463,27 @@ paths:
         '409': {$ref: '#/components/responses/Error'}
         '422': {$ref: '#/components/responses/Error'}
         '500': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
     delete:
       operationId: deleteSwitchModel
       summary: Delete a device model
       description: Switches added from it keep their ports.
+      parameters:
+        - $ref: '#/components/parameters/NetTop'
       responses:
         '204': {description: Deleted}
         '404': {$ref: '#/components/responses/Error'}
         '500': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
   /networks:
     post:
       operationId: createNetwork
       summary: Create a network
       description: Networks are reference data, not physical topology. The server generates a permanent ID and the network takes the next place in the creation order (snapshots list networks in that order). Creating a network never changes a topology revision, so it never makes a draft stale.
+      parameters:
+        - $ref: '#/components/parameters/NetTop'
       requestBody:
         required: true
         content:
@@ -435,6 +499,8 @@ paths:
         '409': {$ref: '#/components/responses/Error'}
         '422': {$ref: '#/components/responses/Error'}
         '500': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
   /networks/{id}:
     parameters:
       - in: path
@@ -445,6 +511,8 @@ paths:
       operationId: updateNetwork
       summary: Rename a network or change its colour
       description: Changes the display name, the colour, or both (at least one is required; an empty body is 422). The ID, device membership, circuits, drafts, and creation order are unchanged, and no topology revision changes.
+      parameters:
+        - $ref: '#/components/parameters/NetTop'
       requestBody:
         required: true
         content:
@@ -461,10 +529,14 @@ paths:
         '409': {$ref: '#/components/responses/Error'}
         '422': {$ref: '#/components/responses/Error'}
         '500': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
     delete:
       operationId: deleteNetwork
       summary: Remove a network nothing uses
       description: Removes the network only when no installed equipment is on it and no plan that is not recorded (a draft, stale ones included) adds an active device on it (by any of a router's or firewall's networks) or puts an installed router or firewall on it with set_networks; placements and recorded plans never count. The topology revision and every draft are unchanged. When something uses it the answer is 409 with the readable message and the usage.
+      parameters:
+        - $ref: '#/components/parameters/NetTop'
       responses:
         '204': {description: Removed}
         '404': {$ref: '#/components/responses/Error'}
@@ -479,6 +551,8 @@ paths:
                   error: {type: string, example: 'Network B is used by 12 devices and by 2 devices in the draft Expansion'}
                   usage: {$ref: '#/components/schemas/NetworkUsage'}
         '500': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
   /networks/{id}/usage:
     parameters:
       - in: path
@@ -497,6 +571,8 @@ paths:
               schema: {$ref: '#/components/schemas/NetworkUsage'}
         '404': {$ref: '#/components/responses/Error'}
         '500': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
   /installed/{kind}/{id}:
     parameters:
       - in: path
@@ -511,6 +587,8 @@ paths:
       operationId: fixInstalled
       summary: Correct an installed object's name or details (a direct fix)
       description: "Changes only names and detail fields, never topology: a field such as rackId, unit, networkId or role is 422 (use a plan); an unknown field is 400. Fixable: equipment name and details; a switch port's label (only ports with a position; panel and HDF positions are named by their place) and port details; a cable's label, status and notes (a cable has no name; an internal bridge has no details); site and node name, location and description; rack name, location, rack type and description. `portGroup` (1–8) regroups a switch port that has a position (the change-log field is `portGroup`); on anything else (a panel or HDF position, a port without a position, a cable, equipment, a container) or outside 1–8 it is 422. Names follow the plan commands' rules (1–100 characters, a port label 1–64; equipment unique in Installed, nodes within their site, racks within their node, port labels on their switch, all ignoring case: 409). One change-log row is written per changed field, in one transaction; the topology revision does not change, so drafts stay current. Same values answer an empty list."
+      parameters:
+        - $ref: '#/components/parameters/NetTop'
       requestBody:
         required: true
         content:
@@ -533,11 +611,15 @@ paths:
         '409': {$ref: '#/components/responses/Error'}
         '422': {$ref: '#/components/responses/Error'}
         '500': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
   /installed/fixes:
     post:
       operationId: fixInstalledMany
       summary: Correct the details of many installed objects in one request (direct fixes)
       description: "Applies 1–500 fixes in order, each to the result of the one before (two fixes of one object are allowed), in one transaction: nothing is written when any fix is refused, and the topology revision does not change. A fix is the kind (as in the URL of the single fix), the object's id, its `details` and, for an endpoint, a `portGroup`, with the same rules as the single fix. A switch port's `name` may be changed here (a port with a position; unique within its switch on the final names, so two ports can swap); any other object's name is 422 (changed one at a time). A refusal names the fix by its position and its object: `fix 3 (ACC-F1-02): …`. One change-log row is written per changed field, all with the request's note; a fix that changes nothing writes none. 422 for no fixes or more than 500, a topology field, a name on anything but a switch port, an invalid value or a note over 500 characters; 404 for an unknown kind or object; 400 for unknown fields or malformed JSON."
+      parameters:
+        - $ref: '#/components/parameters/NetTop'
       requestBody:
         required: true
         content:
@@ -560,6 +642,8 @@ paths:
         '409': {$ref: '#/components/responses/Error'}
         '422': {$ref: '#/components/responses/Error'}
         '500': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
   /change-log:
     get:
       operationId: getChangeLog
@@ -588,8 +672,263 @@ paths:
                 items: {$ref: '#/components/schemas/ChangeLogEntry'}
         '400': {$ref: '#/components/responses/Error'}
         '500': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+  /session:
+    post:
+      operationId: signIn
+      summary: Sign in
+      description: |
+        Checks the lockout (5 wrong passwords for one username within 15 minutes refuse it for 15 minutes from the last, known username or not), then the password, then that the account is active, and opens a session. The token travels only in the `Set-Cookie` session cookie (HttpOnly, SameSite=Strict, Path=/, no Domain, no Max-Age; `__Host-nettop_session` and Secure when APP_ENV is test or prod, `nettop_session` in dev). A session already in this browser ends. "This account is deactivated" is answered only after the right password.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/NetTop'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [username, password]
+              properties:
+                username: {type: string}
+                password: {type: string}
+      responses:
+        '200':
+          description: Signed in; the session, with when the user signed in before
+          headers:
+            Set-Cookie: {description: The session cookie., schema: {type: string}}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Session'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
+    get:
+      operationId: getSession
+      summary: Read the signed-in session
+      description: 'Who is signed in, their settings and what their role can do. Allowed while a new password is required. Send `X-Net-Top-Background: 1` on a timer-driven check so it does not keep the session alive.'
+      responses:
+        '200':
+          description: The session (no previousSignInAt)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Session'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: signOut
+      summary: Sign out
+      parameters:
+        - $ref: '#/components/parameters/NetTop'
+      responses:
+        '204':
+          description: The session ended; the cookie is expired.
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
+  /session/password:
+    put:
+      operationId: changeOwnPassword
+      summary: Change one's own password
+      description: 'The current password may be omitted only while a new one is required (after a reset or at the first sign-in). A current password sent goes through the sign-in lockout: a wrong one counts as a failed sign-in (422 `password_wrong`), and while the user is locked the answer is 429 `locked` with `Retry-After`. Every other session of the user ends; this one stays. Allowed while a new password is required.'
+      parameters:
+        - $ref: '#/components/parameters/NetTop'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [password]
+              properties:
+                current: {type: string}
+                password: {type: string, description: 'At least 12 characters and at most 72 bytes in UTF-8.'}
+      responses:
+        '204':
+          description: Changed
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
+  /session/settings:
+    put:
+      operationId: saveSettings
+      summary: Save one's own settings
+      description: The fields sent are merged into the account's settings; the others are kept. Not audited.
+      parameters:
+        - $ref: '#/components/parameters/NetTop'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AccountSettings'}
+      responses:
+        '200':
+          description: The account's settings after the merge
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AccountSettings'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
+  /users:
+    get:
+      operationId: listUsers
+      summary: List the users (Admins only)
+      responses:
+        '200':
+          description: Every account, by display name
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/User'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
+    post:
+      operationId: createUser
+      summary: Add a user (Admins only)
+      description: The user must choose their own password at the first sign-in. Audited.
+      parameters:
+        - $ref: '#/components/parameters/NetTop'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [username, displayName, role, password]
+              properties:
+                username: {type: string, description: '3–64 characters a–z, digits, dots, dashes and underscores; stored lower-case; never changes.'}
+                displayName: {type: string, maxLength: 100}
+                role: {$ref: '#/components/schemas/Role'}
+                password: {type: string}
+      responses:
+        '201':
+          description: The new user
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/User'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
+  /users/{id}:
+    parameters:
+      - $ref: '#/components/parameters/UserPathID'
+    patch:
+      operationId: updateUser
+      summary: Rename a user, change their role, deactivate or reactivate them (Admins only)
+      description: There is always at least one active Admin (409 last_admin), and no Admin deactivates themselves (409 self_deactivate). A deactivation ends the user's sessions at once; a role change applies at their next request. One audit entry per changed field.
+      parameters:
+        - $ref: '#/components/parameters/NetTop'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                displayName: {type: string, maxLength: 100}
+                role: {$ref: '#/components/schemas/Role'}
+                active: {type: boolean}
+      responses:
+        '200':
+          description: The user after the change
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/User'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
+  /users/{id}/password:
+    parameters:
+      - $ref: '#/components/parameters/UserPathID'
+    post:
+      operationId: resetPassword
+      summary: Reset a user's password (Admins only)
+      description: The user must choose a new password at the next sign-in; their sessions end and a sign-in lockout is lifted. Audited.
+      parameters:
+        - $ref: '#/components/parameters/NetTop'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [password]
+              properties:
+                password: {type: string}
+      responses:
+        '204':
+          description: Reset
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
+  /audit:
+    get:
+      operationId: readAudit
+      summary: Read the audit trail (Admins only)
+      description: Every change, newest first. Viewing is not recorded.
+      parameters:
+        - {in: query, name: who, description: An actor's user ID., schema: {type: string}}
+        - {in: query, name: kind, schema: {type: string, enum: [fix, approval, record, network, model, user]}}
+        - {in: query, name: since, schema: {type: string, format: date-time}}
+        - {in: query, name: q, description: 'Text in the object label or the details, ignoring case.', schema: {type: string}}
+        - {in: query, name: before, description: 'An entry id: the page starts below it (the previous page''s next).', schema: {type: integer, minimum: 1}}
+        - {in: query, name: limit, schema: {type: integer, minimum: 1, maximum: 500, default: 100}}
+      responses:
+        '200':
+          description: One page of entries
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AuditPage'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
 components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: __Host-nettop_session
+      description: 'The session cookie set by POST /session (named nettop_session, without Secure, when APP_ENV is dev and on the browser-test server). A session ends after 12 hours without activity, at sign-out, or when an Admin resets the password or deactivates the account. A request with `X-Net-Top-Background: 1` does not count as activity. Every POST, PUT, PATCH and DELETE also needs the X-Net-Top header (403 csrf without it, or with an Origin of another site). The role is read on every request: 401 signed_out or session_expired without a session, 403 password_change_required while a new password is required, 403 role when the role is below what the operation needs.'
   parameters:
+    NetTop:
+      in: header
+      name: X-Net-Top
+      required: true
+      description: Marks a request from Net-Top itself; a cross-site form cannot send it (403 csrf without it).
+      schema: {type: string, enum: ['1']}
+    UserPathID:
+      in: path
+      name: id
+      required: true
+      schema: {type: string}
     SitePathID:
       in: path
       name: siteId
@@ -611,14 +950,26 @@ components:
       schema: {type: string}
   responses:
     Error:
-      description: 400 malformed request or unknown field; 404 missing plan, site, or network, or unknown installed object or kind; 409 stale revision or duplicate network or object name; 422 invalid domain operation, node of another site, bad coordinates, bad network name, or a topology field in a direct fix; 500 persistence failure; 503 unhealthy database.
+      description: 400 malformed request or unknown field; 401 signed out or session expired (code), or a wrong sign-in; 403 csrf, a deactivated account, a new password required, or a role below what the operation needs (code); 429 sign-in locked; 404 missing plan, site, or network, or unknown installed object or kind; 409 stale revision or duplicate network or object name; 422 invalid domain operation, node of another site, bad coordinates, bad network name, or a topology field in a direct fix; 500 persistence failure; 503 unhealthy database.
       content:
         application/json:
           schema:
             type: object
             required: [error]
             properties:
-              error: {type: string}
+              error: {type: string, description: The English sentence.}
+              code:
+                type: string
+                description: 'A stable code for a refusal the screens word themselves (M7: 401 signed_out, session_expired, bad_credentials; 403 deactivated, csrf, password_change_required, role; 429 locked; 409 last_admin, self_deactivate, username_taken; 422 password_short, password_long, password_wrong, password_same, username_invalid, name_required, name_long).'
+                enum: [signed_out, session_expired, bad_credentials, deactivated, locked, csrf, password_change_required, role, last_admin, self_deactivate, username_taken, password_short, password_long, password_wrong, password_same, username_invalid, name_required, name_long]
+              fields:
+                type: object
+                description: 'The names and numbers the sentence names: role {need, group}, username_taken {username}, password_short {count}.'
+                properties:
+                  need: {type: string, enum: [planner, editor, admin]}
+                  group: {type: string, enum: [users, audit, networks, models]}
+                  username: {type: string}
+                  count: {type: integer}
   schemas:
     DirectFix:
       type: object
@@ -1414,3 +1765,80 @@ components:
         truncated:
           type: boolean
           description: True only when routes or mismatches were dropped at the 1,000-result limit.
+    Role:
+      type: string
+      enum: [viewer, planner, editor, admin]
+      description: Each role has everything of the one before it.
+    Ability:
+      type: string
+      enum: [plan, fix, record, admin]
+      description: 'plan: drafts and the site screen''s positions; fix: direct fixes; record: record plans as installed; admin: users, the audit trail, networks and device models.'
+    AccountSettings:
+      type: object
+      additionalProperties: false
+      description: The account's own settings; a missing field keeps the app's default.
+      properties:
+        theme: {type: string, enum: [light, dark, auto]}
+        language: {type: string, enum: [en, he]}
+        numbering: {type: string, enum: [pairs, pigtails]}
+    SessionUser:
+      type: object
+      required: [id, username, displayName, role, mustChangePassword]
+      properties:
+        id: {type: string}
+        username: {type: string}
+        displayName: {type: string}
+        role: {$ref: '#/components/schemas/Role'}
+        mustChangePassword: {type: boolean, description: 'Until a new password is chosen, only the session routes answer; the others are 403 password_change_required.'}
+    Session:
+      type: object
+      required: [user, settings, can]
+      properties:
+        user: {$ref: '#/components/schemas/SessionUser'}
+        settings: {$ref: '#/components/schemas/AccountSettings'}
+        can:
+          type: array
+          items: {$ref: '#/components/schemas/Ability'}
+        previousSignInAt: {type: string, format: date-time, description: "Only in the sign-in's answer, and only when the user signed in before."}
+    User:
+      type: object
+      required: [id, username, displayName, role, active, createdAt]
+      properties:
+        id: {type: string}
+        username: {type: string}
+        displayName: {type: string}
+        role: {$ref: '#/components/schemas/Role'}
+        active: {type: boolean}
+        lastSignInAt: {type: string, format: date-time}
+        createdAt: {type: string, format: date-time}
+    AuditRow:
+      type: object
+      required: [id, at, actor, kind, action, objectKind, objectId, objectLabel, details]
+      properties:
+        id: {type: integer}
+        at: {type: string, format: date-time}
+        actor:
+          description: Who made the change; null is the server command (cmd/db).
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [id, displayName]
+              properties:
+                id: {type: string}
+                displayName: {type: string}
+        kind: {type: string, enum: [fix, approval, record, network, model, user]}
+        action: {type: string, description: 'What was done within the kind, e.g. user: create, role, rename, reset_password, deactivate, reactivate, change_password, create_admin.'}
+        objectKind: {type: string}
+        objectId: {type: string}
+        objectLabel: {type: string, description: The object's name when the change was made.}
+        details: {type: object, description: 'The change, with names as they were then (e.g. {from, to}).'}
+    AuditPage:
+      type: object
+      required: [entries, matching, total]
+      properties:
+        entries:
+          type: array
+          items: {$ref: '#/components/schemas/AuditRow'}
+        next: {type: integer, description: The before cursor of the next page; missing on the last.}
+        matching: {type: integer, description: Entries matching the filters.}
+        total: {type: integer, description: Entries in all.}

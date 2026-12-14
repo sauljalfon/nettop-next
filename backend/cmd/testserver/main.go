@@ -18,6 +18,7 @@ import (
 	"nettop.local/backend/internal/acceptance"
 	"nettop.local/backend/internal/dotenv"
 	"nettop.local/backend/internal/httpapi"
+	"nettop.local/backend/internal/identity"
 	"nettop.local/backend/internal/persistence"
 	"nettop.local/backend/internal/planning"
 	"nettop.local/backend/internal/scalefixture"
@@ -88,7 +89,15 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	server := &http.Server{Addr: *addr, Handler: httpapi.New(store, "dev"), ReadHeaderTimeout: 5 * time.Second}
+	if err = addUsers(setup, store); err != nil {
+		return err
+	}
+	// They chose their passwords already: no "Choose a new password" first.
+	if _, err = admin.Exec(setup, "UPDATE "+schema+".users SET must_change_password=false"); err != nil {
+		return err
+	}
+	// Plain HTTP on 127.0.0.1: the cookie cannot be Secure.
+	server := &http.Server{Addr: *addr, Handler: httpapi.New(store, store, "dev", httpapi.Options{SecureCookie: false}), ReadHeaderTimeout: 5 * time.Second}
 	finished := make(chan error, 1)
 	go func() { finished <- server.ListenAndServe() }()
 	select {
@@ -99,6 +108,31 @@ func run() error {
 		defer done()
 		return server.Shutdown(shutdown)
 	}
+}
+
+// testPassword is the one fictional password of the browser tests' users. It
+// lives only here, never in cmd/api.
+const testPassword = "net-top e2e password"
+
+// addUsers creates one user per role in the lane's schema (admin.e2e,
+// editor.e2e, planner.e2e, viewer.e2e). The Expansion draft stays ownerless.
+func addUsers(ctx context.Context, store *persistence.Store) error {
+	admin, err := store.CreateAdmin(ctx, "admin.e2e", "Ada Admin", testPassword)
+	if err != nil {
+		return err
+	}
+	as := identity.WithActor(ctx, identity.Actor{ID: admin.ID, Username: admin.Username, DisplayName: admin.DisplayName, Role: admin.Role})
+	for _, u := range []persistence.NewUser{
+		{Username: "editor.e2e", DisplayName: "Eden Editor", Role: identity.Editor},
+		{Username: "planner.e2e", DisplayName: "Pat Planner", Role: identity.Planner},
+		{Username: "viewer.e2e", DisplayName: "Val Viewer", Role: identity.Viewer},
+	} {
+		u.Password = testPassword
+		if _, err := store.CreateUser(as, u); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // expansion is the browser-test draft on the acceptance fixture: a new access

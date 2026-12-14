@@ -14,7 +14,7 @@ import (
 // an invalid value and an installed target are 422, in names; nothing changes.
 func TestFD02DetailsContractOverHTTP(t *testing.T) {
 	repo := &memoryRepo{plan: planning.Plan{ID: "p", BaseRevision: "acceptance-1", Revision: "1"}}
-	call := newCaller(t, New(repo, "dev"))
+	call := newCaller(t, newTestServer(repo, "dev"))
 	path := "/api/plans/p/commands"
 	add := `{"type":"add_equipment","expectedRevision":"1","equipment":{"name":"EDGE-30","kind":"switch","role":"access","networkId":"net-a","rackId":"rack-a03","unit":3,"height":1,"portCount":2,"details":%s}}`
 	for _, c := range []struct {
@@ -68,7 +68,7 @@ func TestFD02DetailsContractOverHTTP(t *testing.T) {
 // FD-03 over HTTP: marking ports faulty or disabled changes no trace.
 func TestFD03TraceIgnoresPortState(t *testing.T) {
 	trace := func(repo *memoryRepo) string {
-		call := newCaller(t, New(repo, "dev"))
+		call := newCaller(t, newTestServer(repo, "dev"))
 		a := call("POST", "/api/traces?context=installed", `{"mode":"distribution","device":"edge-17"}`, 200).Body.String()
 		b := call("POST", "/api/traces?context=installed", `{"mode":"point_to_point","start":"edge-17:p1","end":"agg-03:p1"}`, 200).Body.String()
 		return a + b

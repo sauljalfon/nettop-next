@@ -1,4 +1,5 @@
 import { expect, type APIRequestContext } from '@playwright/test'
+import { APP_HEADERS } from './fixtures'
 
 /** Draft setup straight through the API, on whatever installed revision the server has now. */
 export async function installedRevision(request: APIRequestContext) {
@@ -8,6 +9,7 @@ export async function installedRevision(request: APIRequestContext) {
 
 export async function newPlan(request: APIRequestContext, name: string) {
   const response = await request.post('/api/plans', {
+    headers: APP_HEADERS,
     data: { name, expectedBaseRevision: await installedRevision(request) },
   })
   expect(response.status()).toBe(201)
@@ -25,6 +27,7 @@ export async function command(
 ) {
   const plan = await getPlan(request, planId)
   const response = await request.post(`/api/plans/${planId}/commands`, {
+    headers: APP_HEADERS,
     data: { ...body, expectedRevision: plan.revision },
   })
   expect(response.status(), await response.text()).toBe(200)
@@ -40,6 +43,7 @@ export async function record(
 ) {
   const plan = await getPlan(request, planId)
   const response = await request.post(`/api/plans/${planId}/record`, {
+    headers: APP_HEADERS,
     data: { expectedRevision: plan.revision, note, recordedBy },
   })
   expect(response.status(), await response.text()).toBe(200)
@@ -164,10 +168,12 @@ export async function staleDraft(request: APIRequestContext) {
 /** A draft with HDF-BIG (32 rows) in Rack SM01. */
 export async function planWith32RowHdf(request: APIRequestContext) {
   const created = await request.post('/api/plans', {
+    headers: APP_HEADERS,
     data: { name: 'Big HDF', expectedBaseRevision: 'acceptance-1' },
   })
   const id = (await created.json()).id as string
   const added = await request.post(`/api/plans/${id}/commands`, {
+    headers: APP_HEADERS,
     data: {
       type: 'add_hdf',
       expectedRevision: '1',

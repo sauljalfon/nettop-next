@@ -1,4 +1,5 @@
 import { expect, type APIRequestContext, type Page } from '@playwright/test'
+import { APP_HEADERS } from './fixtures'
 import { command } from './plan-api'
 
 /** C9300-style model: 48 copper RJ45 1G + 4 fiber SFP+ 10G (52 ports, two groups). */
@@ -29,7 +30,10 @@ export async function createModel(
     deviceText?: string
   },
 ) {
-  const response = await request.post('/api/switch-models', { data: input })
+  const response = await request.post('/api/switch-models', {
+    headers: APP_HEADERS,
+    data: input,
+  })
   expect(response.status(), await response.text()).toBe(201)
   return (await response.json()) as { id: string; name: string }
 }
@@ -67,6 +71,7 @@ export async function fixes(
   note?: string,
 ) {
   const response = await request.post('/api/installed/fixes', {
+    headers: APP_HEADERS,
     data: { fixes: list, ...(note ? { note } : {}) },
   })
   expect(response.status(), await response.text()).toBe(200)

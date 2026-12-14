@@ -238,7 +238,7 @@ func (f *layoutFake) DeleteNetwork(_ context.Context, id string) error {
 
 func TestNetworkUsageAndRemoveHandlersWithoutADatabase(t *testing.T) {
 	f := &layoutFake{usage: topology.NetworkUsage{Installed: 12, Drafts: []topology.DraftUse{{PlanID: "p1", Name: "Expansion", Switches: 2}}}}
-	call := newCaller(t, New(f, "dev"))
+	call := newCaller(t, newTestServer(f, "dev"))
 	w := call("GET", "/api/networks/net-b/usage", "", 200)
 	if f.nodeID != "net-b" || w.Body.String() != `{"installed":12,"drafts":[{"planId":"p1","name":"Expansion","switches":2}]}`+"\n" {
 		t.Fatalf("%q %q", f.nodeID, w.Body.String())
@@ -266,7 +266,7 @@ func TestNetworkUsageAndRemoveHandlersWithoutADatabase(t *testing.T) {
 
 func TestLayoutAndNetworkHandlersMapRepositoryErrorsWithoutADatabase(t *testing.T) {
 	f := &layoutFake{}
-	call := newCaller(t, New(f, "dev"))
+	call := newCaller(t, newTestServer(f, "dev"))
 	call("PUT", "/api/sites/s1/layout/nodes/n1", `{"x":1.5,"y":-2}`, 200)
 	if f.siteID != "s1" || f.nodeID != "n1" || f.x != 1.5 || f.y != -2 {
 		t.Fatalf("handler passed %+v", f)
@@ -297,5 +297,5 @@ func TestLayoutAndNetworkHandlersMapRepositoryErrorsWithoutADatabase(t *testing.
 		call("PUT", "/api/sites/s1/layout/nodes/n1", `{"x":1,"y":1}`, c.status)
 		call("POST", "/api/networks", `{"name":"N"}`, c.status)
 	}
-	var _ http.Handler = New(f, "dev")
+	var _ http.Handler = newTestServer(f, "dev")
 }

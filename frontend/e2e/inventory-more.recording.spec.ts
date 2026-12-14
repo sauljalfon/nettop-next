@@ -3,6 +3,7 @@
 // run in the "recording" project, after every other spec, and build on the
 // revision they find (see changes.recording.spec.ts).
 import {
+  APP_HEADERS,
   expect,
   test,
   type APIRequestContext,
@@ -171,6 +172,7 @@ test('INV-12 on Installed one request fixes every selected row, and each History
   } finally {
     for (const id of SWITCHES)
       await page.request.patch(`/api/installed/equipment/${id}`, {
+        headers: APP_HEADERS,
         data: {
           details: {
             model: originals.get(id)?.model ?? '',

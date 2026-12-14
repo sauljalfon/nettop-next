@@ -1100,10 +1100,12 @@ async function expectReadable(page: Page, where: string, selectors: string[]) {
 test('D52-16 with the system dark and no choice, a fresh page opens dark, already set at domcontentloaded', async ({
   browser,
   baseURL,
+  adminState,
 }) => {
   const context = await browser.newContext({
     colorScheme: 'dark',
     baseURL,
+    storageState: adminState,
     viewport: { width: 1536, height: 864 },
   })
   const page = await context.newPage()

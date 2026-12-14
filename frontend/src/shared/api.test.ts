@@ -560,3 +560,24 @@ it('C1 client: networkUsage and deleteNetwork use their URLs and methods, and a 
   expect(gone.status).toBe(404)
   expect(gone.usage).toBeUndefined()
 })
+
+it('sends X-Net-Top: 1 on every call, reads and deletes too (the API refuses a change without it)', async () => {
+  const fetchMock = vi.fn().mockResolvedValue({
+    ok: true,
+    status: 200,
+    json: async () => ({}),
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  await getHealth()
+  await createNetwork('C')
+  await deletePlan('p')
+  await deleteNetwork('n')
+  await deleteSwitchModel('m')
+  await resetSiteLayout('s')
+  expect(fetchMock).toHaveBeenCalledTimes(6)
+  for (const [, init] of fetchMock.mock.calls)
+    expect(init.headers['X-Net-Top']).toBe('1')
+  expect(fetchMock.mock.calls[1][1].headers['Content-Type']).toBe(
+    'application/json',
+  )
+})

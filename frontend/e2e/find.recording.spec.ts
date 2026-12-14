@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures'
+import { APP_HEADERS, expect, test } from './fixtures'
 import { fitted } from './helpers'
 import { staleDraft } from './plan-api'
 
@@ -6,6 +6,7 @@ test('FD-20 a cable label finds the cable and opens its card with that label', a
   page,
 }) => {
   const fix = await page.request.patch('/api/installed/links/cable-a03', {
+    headers: APP_HEADERS,
     data: { details: { label: 'Lobby uplink' } },
   })
   expect(fix.ok(), await fix.text()).toBe(true)

@@ -246,22 +246,29 @@ func snapshot(w http.ResponseWriter, r *http.Request, repo Repository) (topology
 }
 
 // New serves the API. `environment` (dev, test or prod) is reported by
-// GET /api/health so the UI can label a non-production deployment.
-func New(repo Repository, environment string) http.Handler {
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
+// GET /api/health so the UI can label a non-production deployment, and so is
+// options.TLS. Every route is registered through the route table (routes.go)
+// with what it needs; there is no way to turn the sign-in off.
+func New(repo Repository, accounts Accounts, environment string, options Options) http.Handler {
+	s := &server{mux: http.NewServeMux(), repo: repo, accounts: accounts, env: environment, options: options}
+	s.handle("GET /api/health", public, func(w http.ResponseWriter, r *http.Request) {
 		if err := repo.Ping(r.Context()); err != nil {
 			problem(w, 503, "Database unavailable")
 			return
 		}
-		respond(w, 200, map[string]string{"status": "ok", "storage": "postgresql", "environment": environment})
+		health := map[string]string{"status": "ok", "storage": "postgresql", "environment": environment}
+		if options.TLS != "" {
+			health["tls"] = options.TLS
+		}
+		respond(w, 200, health)
 	})
-	mux.HandleFunc("GET /api/topology", func(w http.ResponseWriter, r *http.Request) {
+	s.sessionRoutes()
+	s.handle("GET /api/topology", viewer, func(w http.ResponseWriter, r *http.Request) {
 		if s, ok := snapshot(w, r, repo); ok {
 			respond(w, 200, s)
 		}
 	})
-	mux.HandleFunc("POST /api/traces", func(w http.ResponseWriter, r *http.Request) {
+	s.handle("POST /api/traces", viewer, func(w http.ResponseWriter, r *http.Request) {
 		s, ok := snapshot(w, r, repo)
 		if !ok {
 			return
@@ -281,7 +288,7 @@ func New(repo Repository, environment string) http.Handler {
 		}
 		respond(w, 200, result)
 	})
-	mux.HandleFunc("GET /api/plans", func(w http.ResponseWriter, r *http.Request) {
+	s.handle("GET /api/plans", viewer, func(w http.ResponseWriter, r *http.Request) {
 		var plans []planning.Plan
 		var err error
 		if r.URL.Query().Has("objectId") {
@@ -300,7 +307,7 @@ func New(repo Repository, environment string) http.Handler {
 		}
 		respond(w, 200, plans)
 	})
-	mux.HandleFunc("GET /api/plans/{id}", func(w http.ResponseWriter, r *http.Request) {
+	s.handle("GET /api/plans/{id}", viewer, func(w http.ResponseWriter, r *http.Request) {
 		p, err := repo.Plan(r.Context(), r.PathValue("id"))
 		if err != nil {
 			repositoryError(w, err)
@@ -308,7 +315,7 @@ func New(repo Repository, environment string) http.Handler {
 		}
 		respond(w, 200, p)
 	})
-	mux.HandleFunc("DELETE /api/plans/{id}", func(w http.ResponseWriter, r *http.Request) {
+	s.handle("DELETE /api/plans/{id}", planner, func(w http.ResponseWriter, r *http.Request) {
 		if err := repo.DeletePlan(r.Context(), r.PathValue("id")); err != nil {
 			if errors.Is(err, planning.ErrRecorded) {
 				problem(w, 409, "A recorded plan is history and is never deleted")
@@ -320,7 +327,7 @@ func New(repo Repository, environment string) http.Handler {
 		w.Header().Set("Cache-Control", "no-store")
 		w.WriteHeader(204)
 	})
-	mux.HandleFunc("POST /api/plans", func(w http.ResponseWriter, r *http.Request) {
+	s.handle("POST /api/plans", planner, func(w http.ResponseWriter, r *http.Request) {
 		var input struct {
 			Name                 string `json:"name"`
 			ExpectedBaseRevision string `json:"expectedBaseRevision"`
@@ -335,7 +342,7 @@ func New(repo Repository, environment string) http.Handler {
 		}
 		respond(w, 201, p)
 	})
-	mux.HandleFunc("POST /api/plans/{id}/commands", func(w http.ResponseWriter, r *http.Request) {
+	s.handle("POST /api/plans/{id}/commands", planner, func(w http.ResponseWriter, r *http.Request) {
 		var command planning.Command
 		if !decodeUpTo(w, r, &command, maxCommandBody) {
 			return
@@ -365,7 +372,7 @@ func New(repo Repository, environment string) http.Handler {
 		}
 		respond(w, 200, p)
 	})
-	mux.HandleFunc("POST /api/plans/{id}/record", func(w http.ResponseWriter, r *http.Request) {
+	s.handle("POST /api/plans/{id}/record", editor, func(w http.ResponseWriter, r *http.Request) {
 		var input struct {
 			ExpectedRevision string `json:"expectedRevision"`
 			Note             string `json:"note"`
@@ -381,7 +388,7 @@ func New(repo Repository, environment string) http.Handler {
 		}
 		respond(w, 200, map[string]any{"plan": p, "installedRevision": revision})
 	})
-	mux.HandleFunc("POST /api/plans/{id}/check", func(w http.ResponseWriter, r *http.Request) {
+	s.handle("POST /api/plans/{id}/check", viewer, func(w http.ResponseWriter, r *http.Request) {
 		stale, conflicts, err := repo.CheckPlan(r.Context(), r.PathValue("id"))
 		if err != nil {
 			repositoryError(w, err)
@@ -389,7 +396,7 @@ func New(repo Repository, environment string) http.Handler {
 		}
 		respond(w, 200, map[string]any{"stale": stale, "conflicts": conflicts})
 	})
-	mux.HandleFunc("POST /api/plans/{id}/rebase", func(w http.ResponseWriter, r *http.Request) {
+	s.handle("POST /api/plans/{id}/rebase", planner, func(w http.ResponseWriter, r *http.Request) {
 		var input struct {
 			ExpectedRevision string `json:"expectedRevision"`
 		}
@@ -403,7 +410,7 @@ func New(repo Repository, environment string) http.Handler {
 		}
 		respond(w, 200, p)
 	})
-	mux.HandleFunc("GET /api/sites/{siteId}/layout", func(w http.ResponseWriter, r *http.Request) {
+	s.handle("GET /api/sites/{siteId}/layout", viewer, func(w http.ResponseWriter, r *http.Request) {
 		layout, err := repo.SiteLayout(r.Context(), r.PathValue("siteId"))
 		if err != nil {
 			repositoryError(w, err)
@@ -411,7 +418,7 @@ func New(repo Repository, environment string) http.Handler {
 		}
 		respond(w, 200, layout)
 	})
-	mux.HandleFunc("PUT /api/sites/{siteId}/layout/nodes/{nodeId}", func(w http.ResponseWriter, r *http.Request) {
+	s.handle("PUT /api/sites/{siteId}/layout/nodes/{nodeId}", planner, func(w http.ResponseWriter, r *http.Request) {
 		var input struct {
 			X *json.RawMessage `json:"x"`
 			Y *json.RawMessage `json:"y"`
@@ -432,14 +439,14 @@ func New(repo Repository, environment string) http.Handler {
 		}
 		respond(w, 200, topology.NodePosition{NodeID: nodeID, X: x, Y: y})
 	})
-	mux.HandleFunc("DELETE /api/sites/{siteId}/layout", func(w http.ResponseWriter, r *http.Request) {
+	s.handle("DELETE /api/sites/{siteId}/layout", planner, func(w http.ResponseWriter, r *http.Request) {
 		if err := repo.ResetSiteLayout(r.Context(), r.PathValue("siteId")); err != nil {
 			repositoryError(w, err)
 			return
 		}
 		w.WriteHeader(204)
 	})
-	mux.HandleFunc("POST /api/networks", func(w http.ResponseWriter, r *http.Request) {
+	s.handle("POST /api/networks", admin, func(w http.ResponseWriter, r *http.Request) {
 		var input struct {
 			Name  string `json:"name"`
 			Color string `json:"color"`
@@ -454,7 +461,7 @@ func New(repo Repository, environment string) http.Handler {
 		}
 		respond(w, 201, n)
 	})
-	mux.HandleFunc("PATCH /api/networks/{id}", func(w http.ResponseWriter, r *http.Request) {
+	s.handle("PATCH /api/networks/{id}", admin, func(w http.ResponseWriter, r *http.Request) {
 		var input struct {
 			Name  *string `json:"name"`
 			Color *string `json:"color"`
@@ -469,7 +476,7 @@ func New(repo Repository, environment string) http.Handler {
 		}
 		respond(w, 200, n)
 	})
-	mux.HandleFunc("GET /api/networks/{id}/usage", func(w http.ResponseWriter, r *http.Request) {
+	s.handle("GET /api/networks/{id}/usage", viewer, func(w http.ResponseWriter, r *http.Request) {
 		usage, err := repo.NetworkUsage(r.Context(), r.PathValue("id"))
 		if err != nil {
 			repositoryError(w, err)
@@ -477,14 +484,14 @@ func New(repo Repository, environment string) http.Handler {
 		}
 		respond(w, 200, usage)
 	})
-	mux.HandleFunc("DELETE /api/networks/{id}", func(w http.ResponseWriter, r *http.Request) {
+	s.handle("DELETE /api/networks/{id}", admin, func(w http.ResponseWriter, r *http.Request) {
 		if err := repo.DeleteNetwork(r.Context(), r.PathValue("id")); err != nil {
 			repositoryError(w, err)
 			return
 		}
 		w.WriteHeader(204)
 	})
-	mux.HandleFunc("GET /api/switch-models", func(w http.ResponseWriter, r *http.Request) {
+	s.handle("GET /api/switch-models", viewer, func(w http.ResponseWriter, r *http.Request) {
 		list, err := repo.SwitchModels(r.Context())
 		if err != nil {
 			repositoryError(w, err)
@@ -495,7 +502,7 @@ func New(repo Repository, environment string) http.Handler {
 		}
 		respond(w, 200, list)
 	})
-	mux.HandleFunc("POST /api/switch-models", func(w http.ResponseWriter, r *http.Request) {
+	s.handle("POST /api/switch-models", admin, func(w http.ResponseWriter, r *http.Request) {
 		m, ok := decodeSwitchModel(w, r)
 		if !ok {
 			return
@@ -507,7 +514,7 @@ func New(repo Repository, environment string) http.Handler {
 		}
 		respond(w, 201, created)
 	})
-	mux.HandleFunc("PUT /api/switch-models/{id}", func(w http.ResponseWriter, r *http.Request) {
+	s.handle("PUT /api/switch-models/{id}", admin, func(w http.ResponseWriter, r *http.Request) {
 		m, ok := decodeSwitchModel(w, r)
 		if !ok {
 			return
@@ -519,7 +526,7 @@ func New(repo Repository, environment string) http.Handler {
 		}
 		respond(w, 200, updated)
 	})
-	mux.HandleFunc("DELETE /api/switch-models/{id}", func(w http.ResponseWriter, r *http.Request) {
+	s.handle("DELETE /api/switch-models/{id}", admin, func(w http.ResponseWriter, r *http.Request) {
 		if err := repo.DeleteSwitchModel(r.Context(), r.PathValue("id")); err != nil {
 			repositoryError(w, err)
 			return
@@ -527,7 +534,7 @@ func New(repo Repository, environment string) http.Handler {
 		w.WriteHeader(204)
 	})
 	// Direct fixes: names and details of installed objects, never topology.
-	mux.HandleFunc("PATCH /api/installed/{kind}/{id}", func(w http.ResponseWriter, r *http.Request) {
+	s.handle("PATCH /api/installed/{kind}/{id}", planner, func(w http.ResponseWriter, r *http.Request) {
 		kind, ok := fixKinds[r.PathValue("kind")]
 		if !ok {
 			problem(w, 404, "Not found: "+r.PathValue("kind"))
@@ -554,7 +561,7 @@ func New(repo Repository, environment string) http.Handler {
 		respond(w, 200, map[string]any{"changes": entries})
 	})
 	// Many direct fixes in one request, all or nothing.
-	mux.HandleFunc("POST /api/installed/fixes", func(w http.ResponseWriter, r *http.Request) {
+	s.handle("POST /api/installed/fixes", planner, func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
 			Note  *string                      `json:"note"`
 			Fixes []map[string]json.RawMessage `json:"fixes"`
@@ -610,7 +617,7 @@ func New(repo Repository, environment string) http.Handler {
 		}
 		respond(w, 200, map[string]any{"changes": entries})
 	})
-	mux.HandleFunc("GET /api/change-log", func(w http.ResponseWriter, r *http.Request) {
+	s.handle("GET /api/change-log", viewer, func(w http.ResponseWriter, r *http.Request) {
 		kind, id := r.URL.Query().Get("entityKind"), r.URL.Query().Get("entityId")
 		if kind == "" || id == "" {
 			problem(w, 400, "entityKind and entityId are required")
@@ -636,7 +643,9 @@ func New(repo Repository, environment string) http.Handler {
 		}
 		respond(w, 200, entries)
 	})
-	return mux
+	s.usersRoutes()
+	s.auditRoutes()
+	return s
 }
 
 // coordinate reads a JSON number only: a missing value, null, a string, or a

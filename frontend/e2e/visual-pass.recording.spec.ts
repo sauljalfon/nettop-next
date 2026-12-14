@@ -1,4 +1,10 @@
-import { expect, test, type APIRequestContext, type Page } from './fixtures'
+import {
+  apiAs,
+  expect,
+  test,
+  type APIRequestContext,
+  type Page,
+} from './fixtures'
 import { fitted, selectEquipment, openNodeRacks } from './helpers'
 import { addSwitch, freeUnit, newPlan, unique } from './plan-api'
 
@@ -27,13 +33,13 @@ async function rename(
   }
 }
 
-test.beforeAll(async ({ playwright, laneURL }) => {
-  const request = await playwright.request.newContext({ baseURL: laneURL })
+test.beforeAll(async ({ laneURL }) => {
+  const request = await apiAs('admin', laneURL)
   await rename(request, 'now')
   await request.dispose()
 })
-test.afterAll(async ({ playwright, laneURL }) => {
-  const request = await playwright.request.newContext({ baseURL: laneURL })
+test.afterAll(async ({ laneURL }) => {
+  const request = await apiAs('admin', laneURL)
   await rename(request, 'was')
   await request.dispose()
 })

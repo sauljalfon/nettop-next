@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from './fixtures'
+import { APP_HEADERS, expect, test, type Locator, type Page } from './fixtures'
 import { readFileSync } from 'node:fs'
 import { fitted } from './helpers'
 import { patching, nearJack } from './patching-helpers'
@@ -783,7 +783,10 @@ test('INV-15 labels for Selected and Listed cables, with a Hebrew name kept apar
     (e) => e.id === 'agg-03',
   )!.name
   const rename = (name: string) =>
-    page.request.patch('/api/installed/equipment/agg-03', { data: { name } })
+    page.request.patch('/api/installed/equipment/agg-03', {
+      headers: APP_HEADERS,
+      data: { name },
+    })
   const hebrew = 'מתג ליבה 3'
   expect((await rename(hebrew)).ok()).toBe(true)
   try {

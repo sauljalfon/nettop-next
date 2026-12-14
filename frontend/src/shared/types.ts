@@ -9,6 +9,76 @@ export interface Health {
   status: string
   storage: string
   environment: AppEnvironment
+  /** How the deployment serves HTTPS (e.g. "self-signed"); missing when not told. */
+  tls?: string
+}
+
+/** An account's role; each has everything of the one before it. */
+export type Role = 'viewer' | 'planner' | 'editor' | 'admin'
+
+/** What a role may do beyond reading (GET /api/session's `can`). */
+export type Ability = 'plan' | 'fix' | 'record' | 'admin'
+
+/** The account's own settings; a missing field keeps the app's default. */
+export interface AccountSettings {
+  theme?: 'light' | 'dark' | 'auto'
+  language?: 'en' | 'he'
+  numbering?: 'pairs' | 'pigtails'
+}
+
+/** Who is signed in. */
+export interface SessionUser {
+  id: string
+  username: string
+  displayName: string
+  role: Role
+  /** Until a new password is chosen only the session routes answer. */
+  mustChangePassword: boolean
+}
+
+/** GET /api/session, and the answer of POST /api/session (sign-in). */
+export interface Session {
+  user: SessionUser
+  settings: AccountSettings
+  can: Ability[]
+  /** Only in the sign-in's answer, when the user signed in before. */
+  previousSignInAt?: string
+}
+
+/** GET /api/users (Admins only). */
+export interface User {
+  id: string
+  username: string
+  displayName: string
+  role: Role
+  active: boolean
+  lastSignInAt?: string
+  createdAt: string
+}
+
+export type AuditKind =
+  'fix' | 'approval' | 'record' | 'network' | 'model' | 'user'
+
+/** One audit entry; `actor` null is the server command (cmd/db). */
+export interface AuditRow {
+  id: number
+  at: string
+  actor: { id: string; displayName: string } | null
+  kind: AuditKind
+  action: string
+  objectKind: string
+  objectId: string
+  objectLabel: string
+  details: Record<string, unknown>
+}
+
+/** GET /api/audit: one page, newest first. */
+export interface AuditPage {
+  entries: AuditRow[]
+  /** The `before` cursor of the next page; missing on the last. */
+  next?: number
+  matching: number
+  total: number
 }
 
 export interface Placement {
