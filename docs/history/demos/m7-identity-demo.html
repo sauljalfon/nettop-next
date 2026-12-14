@@ -1,0 +1,993 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M7, identity and governance: demo</title>
+<style>
+/* The app's tokens (frontend/src/shared/theme.css, D55), copied so the demo looks like the app.
+   No outside resources: Saira Semi Condensed is used when installed, otherwise the fallbacks. */
+:root, [data-theme='light'] {
+  --g1:#ebecee;--g2:#e7e8ea;--g3:#e4e5e7;--g4:#dcdee1;--g5:#d5d8db;--g6:#cfd2d6;--g7:#9a9fa6;--g8:#868b92;--g9:#72777e;--g10:#5d6269;--g11:#41454b;--g12:#17191c;
+  --surface:#f3f3f4;--surface-selected:#dfe3e9;--ink-hover:#2a2e33;
+  --steel-0:#9aa0a7;--steel-1:#c9ccd1;--steel-2:#dadde1;--steel-3:#b9bdc3;--steel-4:#a7acb3;--steel-5:#8e949c;--steel-6:#50555c;--steel-7:#3a3e44;--steel-8:#25282c;
+  --tape:#f3f3f4;--tape-ink:#17191c;--socket:#686d73;--socket-ink:#f3f3f4;
+  --route:#16834a;--route-text:#137443;--route-soft:#dcefe3;--link-light:#4bf09a;--link-ring:#17191c;
+  --warn:#b8430c;--warn-edge:#b8430c;--warn-soft:#f8e1d4;--warn-text:#8f3209;
+  --danger:#b8312a;--danger-solid:#b8312a;--danger-soft:#f3dcda;
+  --proposed:#8f5600;--proposed-soft:#f9efd8;--on-proposed:#ffffff;--proposed-steel-bg:#f5e7cc;--plan-band:#f5e7cc;--plan-edge:#b07200;
+  --success:#127a43;--success-soft:#e3f2e8;--focus-ring:#1c5fc4;--select-on-steel:#17191c;--on-fill:#fff;
+  --shadow-2:0 4px 12px -2px #17191c29;--shadow-3:0 16px 40px -12px #17191c47;--scrim:#17191c66;
+  color-scheme:light;
+}
+[data-theme='dark'] {
+  --g1:#20242a;--g2:#23272d;--g3:#0f1114;--g4:#272c32;--g5:#292e34;--g6:#2b3036;--g7:#434a52;--g8:#535a63;--g9:#646c75;--g10:#828c95;--g11:#9aa5af;--g12:#dce3e8;
+  --surface:#181b1f;--surface-selected:#22324a;--ink-hover:#c4ccd2;
+  --steel-0:#040506;--steel-1:#08090b;--steel-2:#121417;--steel-3:#262b31;--steel-4:#343a41;--steel-5:#4d555d;--steel-6:#6f7a85;--steel-7:#8d9aa6;--steel-8:#b0bbc5;
+  --tape:#121417;--tape-ink:#dce3e8;--socket:#262b31;--socket-ink:#c3ccd6;
+  --route:#3ddc84;--route-text:#3ddc84;--route-soft:#10301f;--link-light:#3ddc84;--link-ring:#08090b;
+  --warn:#ff8a3d;--warn-edge:#ff8a3d;--warn-soft:#3a2012;--warn-text:#ffa968;
+  --danger:#ff5a4f;--danger-solid:#c43c34;--danger-soft:#3a1715;
+  --proposed:#f0b429;--proposed-soft:#352a10;--on-proposed:#1a1505;--proposed-steel-bg:#2a230f;--plan-band:#352a10;--plan-edge:#f0b429;
+  --success:#3ddc84;--success-soft:#10301f;--focus-ring:#4da3ff;--select-on-steel:#dce3e8;--on-fill:#fff;
+  --shadow-2:0 6px 16px -4px #000000a6;--shadow-3:0 18px 44px -12px #000000cc;--scrim:#000000a6;
+  color-scheme:dark;
+}
+:root, [data-theme] {
+  --surface-page:var(--g3);--surface-sunk:var(--g1);--surface-hover:var(--g2);
+  --border-subtle:var(--g4);--border:var(--g6);--border-strong:var(--g7);--border-field:var(--g9);
+  --text:var(--g12);--text-muted:var(--g11);--text-faint:var(--g10);--on-ink:var(--surface);
+  --sans:'Saira Semi Condensed','IBM Plex Sans Hebrew','Roboto Condensed','Arial Narrow','Segoe UI',Arial,sans-serif;
+  --mono:'IBM Plex Mono',Consolas,ui-monospace,Menlo,monospace;
+  --u:34px;
+}
+* { box-sizing:border-box; }
+html,body { height:100%; }
+body { margin:0; font:400 14px/1.45 var(--sans); letter-spacing:.01em; color:var(--text); background:var(--surface-page); display:flex; flex-direction:column; overflow:hidden; font-variant-numeric:tabular-nums; }
+button,input,select,textarea { font:inherit; color:inherit; }
+button { cursor:pointer; }
+h1,h2,h3,p { margin:0; }
+bdi { unicode-bidi:isolate; }
+.mono { font-family:var(--mono); }
+.muted { color:var(--text-muted); } .faint { color:var(--text-faint); }
+.sp { flex:1; }
+:focus-visible { outline:2px solid var(--focus-ring); outline-offset:2px; }
+svg.i { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+svg.i.sm { width:14px; height:14px; }
+
+/* The demo's own bars: not part of the app. */
+.demo-bar { position:relative; z-index:60; flex:none; display:flex; align-items:center; gap:6px; flex-wrap:wrap; padding:6px 12px; background:#1c2b3a; color:#e9eef3; font-size:12.5px; }
+.demo-bar b { font-weight:600; margin-right:4px; }
+.demo-bar button { border:1px solid #42566b; background:#243649; color:#e9eef3; border-radius:4px; padding:2px 8px; }
+.demo-bar button.on { background:#e9eef3; color:#1c2b3a; border-color:#e9eef3; }
+.demo-bar .grp { display:inline-flex; gap:3px; align-items:center; padding-left:8px; margin-left:4px; border-left:1px solid #42566b; }
+.demo-note { flex:none; padding:6px 14px; background:#e8f0f9; color:#1c2b3a; font-size:13px; border-bottom:1px solid #c6d6e8; }
+[data-theme='dark'] .demo-note { background:#17222e; color:#d4e0ec; border-color:#2b3c4f; }
+.demo-note a { color:inherit; }
+
+/* The frame */
+.top { flex:none; height:44px; display:flex; align-items:center; gap:12px; padding:0 12px; background:var(--surface); border-bottom:1px solid var(--border); position:relative; z-index:20; }
+.top.plan { background:var(--plan-band); border-bottom:2px solid var(--plan-edge); }
+.brand { font-weight:700; font-size:15px; letter-spacing:.02em; }
+.seg { display:inline-flex; border:1px solid var(--border); border-radius:6px; overflow:hidden; background:var(--surface-sunk); padding:2px; gap:2px; }
+.seg button { border:0; background:none; padding:3px 11px; color:var(--text-muted); border-radius:4px; }
+.seg button.on { background:var(--g12); color:var(--on-ink); font-weight:600; }
+.hbtn { height:30px; border:1px solid var(--border-field); border-radius:6px; background:var(--surface); padding:0 10px; display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
+.hbtn:hover { background:var(--surface-hover); }
+.find { width:300px; height:30px; border:1px solid var(--border); border-radius:6px; background:var(--surface-sunk); display:flex; align-items:center; gap:8px; padding:0 10px; color:var(--text-faint); font-size:13px; }
+.plan-btn { height:30px; border:1px solid var(--border-field); background:var(--surface); border-radius:6px; padding:0 10px; display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
+.top.plan .plan-btn { border-color:var(--plan-edge); color:var(--proposed); font-weight:600; }
+.count { display:inline-grid; place-items:center; min-width:18px; height:18px; padding:0 5px; border-radius:99px; background:var(--proposed); color:var(--on-proposed); font:600 11px/1 var(--sans); }
+.acct { height:34px; border:1px solid transparent; background:none; border-radius:6px; padding:0 8px; display:inline-flex; align-items:center; gap:8px; text-align:left; }
+.acct:hover, .acct.on { border-color:var(--border); background:var(--surface-hover); }
+.acct .who { display:grid; line-height:1.1; }
+.acct .who b { font-weight:600; font-size:13.5px; }
+.acct .who small { font-size:11.5px; color:var(--text-muted); }
+.avatar { width:26px; height:26px; border-radius:99px; background:var(--g12); color:var(--on-ink); display:grid; place-items:center; font:600 11.5px/1 var(--sans); flex:none; }
+.frame { flex:1; min-height:0; display:flex; }
+.rail { width:56px; flex:none; background:var(--surface); border-right:1px solid var(--border); display:flex; flex-direction:column; align-items:center; padding:8px 0; gap:4px; }
+.rail button { width:50px; border:0; background:none; border-radius:6px; padding:5px 0 4px; font-size:11px; color:var(--text-muted); display:grid; justify-items:center; gap:2px; position:relative; }
+.rail button:hover { background:var(--surface-hover); color:var(--text); }
+.rail button.on { color:var(--text); box-shadow:inset 2px 0 0 var(--g12); background:var(--surface-hover); font-weight:600; }
+.rail button.off { color:var(--text-faint); }
+.rail button.off svg { opacity:.5; }
+.rail .badge { position:absolute; top:1px; right:5px; font-size:10px; font-weight:600; }
+.rail .lockmark { position:absolute; top:2px; right:6px; color:var(--text-faint); }
+.dock { width:390px; flex:none; background:var(--surface); border-right:1px solid var(--border); display:flex; flex-direction:column; min-height:0; }
+.dock-head { display:flex; align-items:center; padding:12px 16px 8px; gap:8px; }
+.dock-head h2 { font:600 16px/22px var(--sans); }
+.x { border:0; background:none; font-size:18px; color:var(--text-muted); margin-left:auto; }
+.dock-body { padding:4px 16px 16px; overflow:auto; flex:1; display:grid; gap:12px; align-content:start; }
+.page { flex:1; min-width:0; min-height:0; overflow:auto; padding:14px 22px 24px; position:relative; }
+.status { flex:none; height:30px; display:flex; align-items:center; background:var(--surface); border-top:1px solid var(--border); font-size:12px; color:var(--text-muted); padding:0 12px; }
+.status.plan { border-top-color:var(--plan-edge); }
+.status > span { padding:0 12px; border-left:1px solid var(--border); white-space:nowrap; }
+.status > span:first-child { border-left:0; padding-left:0; }
+.status b { color:var(--text); font-weight:500; }
+.status .msg { color:var(--text); display:inline-flex; align-items:center; gap:6px; }
+.status .msg::before { content:''; width:8px; height:8px; border-radius:99px; background:var(--success); }
+.status .msg.warn::before { background:var(--warn); }
+.status .msg.plan::before { background:var(--proposed); }
+.status .wait { color:var(--proposed); font-weight:600; }
+
+/* Shared pieces */
+.btn { border:1px solid var(--border-field); background:var(--surface); border-radius:6px; padding:4px 11px; white-space:nowrap; display:inline-flex; align-items:center; gap:6px; height:32px; }
+.btn:hover { border-color:var(--border-strong); background:var(--surface-hover); }
+.btn.primary { background:var(--g12); color:var(--on-ink); border-color:var(--g12); font-weight:600; }
+.btn.primary:hover { background:var(--ink-hover); }
+.btn.danger { color:var(--danger); }
+.btn.danger-fill { background:var(--danger-solid); border-color:var(--danger-solid); color:var(--on-fill); font-weight:600; }
+.btn.sm { height:26px; padding:2px 8px; font-size:13px; }
+.btn:disabled { opacity:.45; cursor:default; }
+.btn:disabled:hover { background:var(--surface); border-color:var(--border-field); }
+.btn.primary:disabled:hover { background:var(--g12); }
+.link { border:0; background:none; padding:0; color:var(--text); text-decoration:underline; text-decoration-color:var(--border-strong); text-underline-offset:2px; font-weight:600; }
+.link:hover { text-decoration-color:var(--text); }
+.chip { display:inline-flex; align-items:center; gap:5px; border:1px solid var(--border); border-radius:99px; padding:1px 9px; font:500 12px/18px var(--sans); background:var(--surface); white-space:nowrap; }
+.chip.type { background:var(--g12); color:var(--on-ink); border-color:var(--g12); }
+.chip.prop { color:var(--proposed); border:1px dashed var(--proposed); background:var(--proposed-soft); }
+.dot { width:8px; height:8px; border-radius:99px; display:inline-block; flex:none; }
+.rows { display:grid; grid-template-columns:105px 1fr; gap:7px 10px; font-size:13.5px; padding-top:12px; border-top:1px solid var(--border-subtle); }
+.rows .k { color:var(--text-muted); }
+.actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.card { background:var(--surface); border:1px solid var(--border); border-radius:8px; }
+.crumbs { font-size:13px; color:var(--text-muted); margin-bottom:2px; display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+.crumbs .sep { color:var(--text-faint); }
+.pagehead { display:flex; align-items:flex-end; gap:14px; flex-wrap:wrap; margin-bottom:14px; }
+.pagehead .meta { font-size:13px; color:var(--text-muted); }
+h1.page-title { font:600 20px/28px var(--sans); }
+.hint { font-size:12.5px; color:var(--text-faint); }
+.err { font-size:12.5px; color:var(--danger); }
+.section-title { font:600 14px/20px var(--sans); }
+.why { display:flex; gap:8px; align-items:flex-start; font-size:12.5px; color:var(--text-muted); background:var(--surface-sunk); border:1px solid var(--border-subtle); border-radius:6px; padding:7px 10px; }
+.why svg { margin-top:1px; color:var(--text-faint); }
+.menu { position:absolute; z-index:30; background:var(--surface); border:1px solid var(--border); border-radius:8px; box-shadow:var(--shadow-2); padding:4px; min-width:220px; }
+.menu button { display:flex; align-items:center; gap:8px; width:100%; text-align:left; border:0; background:none; padding:7px 10px; border-radius:4px; }
+.menu button:hover:not(:disabled) { background:var(--surface-hover); }
+.menu button:disabled { color:var(--text-faint); cursor:default; }
+.menu button.on { font-weight:600; }
+.menu button .r { margin-left:auto; font-size:12px; color:var(--text-muted); font-weight:400; }
+.menu hr { border:0; border-top:1px solid var(--border-subtle); margin:4px 0; }
+.menu .mh { padding:8px 10px 6px; display:grid; gap:1px; }
+.menu .mh b { font-weight:600; }
+.menu .mh small { color:var(--text-muted); font-size:12px; }
+.menu .lbl { padding:6px 10px 2px; font-size:11.5px; color:var(--text-faint); text-transform:uppercase; letter-spacing:.06em; }
+.menu .sub { padding:0 10px 6px 10px; font-size:12px; color:var(--text-faint); }
+.f { display:grid; gap:4px; font:500 12.5px/16px var(--sans); color:var(--text-muted); }
+.f input, .f select, .f textarea { min-height:34px; border:1px solid var(--border-field); border-radius:6px; background:var(--surface); color:var(--text); padding:6px 8px; font:400 14px/1.35 var(--sans); }
+.f textarea { min-height:64px; resize:vertical; }
+.f input[readonly] { background:var(--surface-sunk); border-color:var(--border); color:var(--text); }
+.f .hint { font-weight:400; }
+.f.bad input { border-color:var(--danger); }
+.scrim { position:fixed; inset:0; background:var(--scrim); z-index:70; display:grid; place-items:center; }
+.dialog { width:470px; max-width:calc(100vw - 32px); background:var(--surface); border-radius:10px; box-shadow:var(--shadow-3); padding:18px; display:grid; gap:14px; }
+.dialog h3 { font:600 16px/22px var(--sans); }
+.dlg-foot { display:flex; gap:8px; justify-content:flex-end; }
+.radios { display:grid; gap:6px; }
+.radios label { display:grid; grid-template-columns:auto 1fr; column-gap:8px; align-items:baseline; border:1px solid var(--border); border-radius:6px; padding:7px 10px; font-size:14px; color:var(--text); cursor:pointer; }
+.radios label.on { border-color:var(--g12); box-shadow:inset 0 0 0 1px var(--g12); }
+.radios label small { grid-column:2; color:var(--text-muted); font-size:12.5px; }
+.radios label b { font-weight:600; }
+
+/* Banners in Changes */
+.banner { border-radius:6px; padding:9px 11px; font-size:13.5px; display:grid; gap:6px; }
+.banner.wait { border:1px dashed var(--proposed); background:var(--proposed-soft); }
+.banner.wait .t { color:var(--proposed); font-weight:600; }
+.banner.back { border:1px solid var(--warn-edge); background:var(--warn-soft); }
+.banner.back .t { color:var(--warn-text); font-weight:600; }
+.banner.ok { border:1px solid var(--route); background:var(--route-soft); }
+.banner .when { font-size:12.5px; color:var(--text-muted); }
+.quote { border-left:3px solid var(--border-strong); padding:2px 0 2px 9px; color:var(--text); font-size:13.5px; }
+.plan-name { font:600 15px/20px var(--sans); }
+.chg { list-style:none; margin:0; padding:0; display:grid; gap:6px; }
+.chg li { border:1px dashed var(--proposed); background:var(--proposed-soft); border-radius:6px; padding:7px 10px; font-size:13.5px; display:flex; gap:8px; align-items:baseline; }
+.chg li .what { flex:1; }
+.chg li .verb { color:var(--proposed); font-weight:600; margin-right:4px; }
+.notice { font-size:13px; background:var(--surface-sunk); border:1px solid var(--border-subtle); border-radius:6px; padding:8px 10px; display:grid; gap:2px; }
+.notice.good { border-color:var(--route); background:var(--route-soft); }
+.reqline { display:grid; grid-template-columns:96px 1fr; gap:4px 10px; font-size:13.5px; }
+.reqline .k { color:var(--text-muted); }
+
+/* Physical: the rack */
+.phys { display:flex; gap:22px; align-items:flex-start; }
+.rack { width:310px; flex:none; background:var(--steel-1); border:1px solid var(--steel-4); border-radius:4px; padding:6px 8px 6px 0; }
+.urow { display:flex; height:var(--u); align-items:stretch; }
+.unum { width:32px; flex:none; font:400 12px/var(--u) var(--mono); color:var(--steel-6); text-align:center; }
+.unum.five { color:var(--steel-8); font-weight:500; }
+.slot { flex:1; display:flex; padding:2px 0; min-width:0; }
+.blk { flex:1; min-width:0; display:flex; align-items:stretch; gap:8px; background:var(--steel-2); border:1px solid var(--steel-4); border-radius:2px; cursor:pointer; color:var(--steel-8); overflow:hidden; text-align:left; padding:0 8px 0 0; }
+.blk:hover { border-color:var(--steel-5); }
+.blk.sel { outline:2px solid var(--select-on-steel); outline-offset:0; }
+.blk .stripe { width:5px; flex:none; background:var(--steel-5); }
+.blk .txt { display:grid; align-content:center; min-width:0; }
+.blk .nm { font:600 12.5px/14px var(--sans); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.blk .ty { font:400 11px/13px var(--sans); color:var(--steel-6); white-space:nowrap; }
+.blk.item { background:transparent; color:var(--steel-7); }
+.blk.prop { border:1px dashed var(--proposed); background:var(--proposed-steel-bg); }
+.blk.free { border:1px dashed var(--steel-3); background:transparent; cursor:default; }
+.blk.free:hover { border-color:var(--steel-3); }
+.side { flex:1; min-width:0; display:grid; gap:14px; max-width:760px; }
+.facewrap { padding:16px; background:var(--surface-sunk); border:1px solid var(--border); border-radius:8px; display:grid; gap:12px; justify-items:start; }
+.facewrap h2 { font:600 18px/24px var(--sans); display:flex; gap:10px; align-items:baseline; }
+.facewrap h2 small { font:400 13px var(--sans); color:var(--text-muted); }
+.plate { background:var(--steel-1); border:1px solid var(--steel-4); border-radius:3px; padding:8px 10px; display:grid; gap:6px; }
+.plate .tape { background:var(--tape); color:var(--tape-ink); font:500 12px/16px var(--sans); padding:1px 8px; border-radius:2px; justify-self:start; }
+.jacks { display:grid; grid-auto-flow:column; grid-template-rows:repeat(2, 28px); gap:3px; }
+.jack { width:28px; height:28px; background:var(--socket); color:var(--socket-ink); border-radius:2px; display:grid; place-items:center; font:500 11px/1 var(--sans); position:relative; cursor:pointer; border:0; padding:0; }
+.jack.on::after { content:''; position:absolute; top:3px; right:3px; width:6px; height:6px; border-radius:99px; background:var(--link-light); box-shadow:0 0 0 1.5px var(--link-ring); }
+.jack.sel { outline:2px solid var(--select-on-steel); outline-offset:1px; }
+.pathbar { padding:12px 14px; display:grid; gap:8px; }
+.path { display:flex; align-items:center; flex-wrap:wrap; gap:6px; font-size:13px; }
+.hop { border:1px solid var(--border); background:var(--surface-sunk); border-radius:6px; padding:4px 8px; display:grid; gap:1px; }
+.hop b { font-weight:600; }
+.hop small { color:var(--text-muted); font-size:11.5px; }
+.hop.end { border-color:var(--route); background:var(--route-soft); }
+.arrow { color:var(--text-faint); }
+.lbl-cable { font:400 11px var(--mono); color:var(--text-faint); }
+.route-card { padding:12px 14px; display:grid; gap:10px; border-color:var(--route); }
+.route-card .r { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:13.5px; }
+.route-card .ok { color:var(--route-text); font-weight:600; }
+
+/* Tables (Users, Audit, Requested drafts) */
+table { border-collapse:collapse; width:100%; font-size:13.5px; }
+th { text-align:left; font:500 12.5px/16px var(--sans); color:var(--text-muted); padding:8px 10px; border-bottom:1px solid var(--border); background:var(--surface-sunk); white-space:nowrap; }
+td { padding:8px 10px; border-bottom:1px solid var(--border-subtle); vertical-align:middle; }
+td.nm { font-weight:600; }
+td.num, th.num { text-align:right; }
+tr.dim td { color:var(--text-faint); }
+tr.dim td.nm { color:var(--text-muted); }
+tbody tr:hover td { background:var(--surface-hover); }
+tbody tr:last-child td { border-bottom:0; }
+.tablecard { overflow:hidden; }
+.toolbar { display:flex; gap:8px; padding:10px; border-bottom:1px solid var(--border-subtle); flex-wrap:wrap; align-items:center; }
+.toolbar select, .toolbar input { height:30px; border:1px solid var(--border-field); border-radius:6px; background:var(--surface); padding:0 8px; font-size:13.5px; }
+.toolbar input { width:220px; }
+.toolbar label { font-size:12.5px; color:var(--text-muted); display:inline-flex; gap:6px; align-items:center; }
+td select { height:28px; border:1px solid var(--border-field); border-radius:6px; background:var(--surface); padding:0 6px; font-size:13.5px; }
+.state-on { display:inline-flex; gap:6px; align-items:center; }
+.state-on::before { content:''; width:8px; height:8px; border-radius:99px; background:var(--success); }
+.state-off { display:inline-flex; gap:6px; align-items:center; color:var(--text-faint); }
+.state-off::before { content:''; width:8px; height:8px; border-radius:99px; border:1.5px solid var(--text-faint); }
+.when { white-space:nowrap; color:var(--text-muted); }
+.kind { font-size:12px; color:var(--text-muted); white-space:nowrap; }
+.admin-also { padding:12px 14px; display:flex; gap:14px; align-items:center; flex-wrap:wrap; margin-top:14px; font-size:13.5px; }
+.layout2 { display:grid; grid-template-columns:1fr; gap:14px; max-width:1100px; }
+.empty { padding:24px; text-align:center; color:var(--text-muted); }
+
+/* History */
+.hist { list-style:none; margin:0; padding:0; display:grid; gap:0; }
+.hist li { padding:8px 0; border-bottom:1px solid var(--border-subtle); font-size:13.5px; display:grid; gap:2px; }
+.hist li:last-child { border-bottom:0; }
+.hist .by { font-size:12.5px; color:var(--text-muted); }
+.hist .by b { color:var(--text); font-weight:600; }
+.hist .new { outline:2px solid var(--focus-ring); outline-offset:-2px; border-radius:4px; padding-left:6px; padding-right:6px; }
+
+/* Settings */
+.settings { display:grid; gap:16px; }
+.settings-row { display:grid; gap:6px; }
+.settings-label { font:600 13.5px/18px var(--sans); }
+.settings-hint { font-size:12.5px; color:var(--text-faint); }
+.saved-note { display:flex; gap:8px; align-items:center; font-size:13px; color:var(--text-muted); padding-top:10px; border-top:1px solid var(--border-subtle); }
+.saved-note::before { content:''; width:8px; height:8px; border-radius:99px; background:var(--success); flex:none; }
+
+/* Sign in */
+.signin-wrap { flex:1; display:grid; place-items:center; background:var(--surface-page); overflow:auto; padding:24px; }
+.signin { width:380px; display:grid; gap:16px; }
+.signin .card { padding:22px 22px 20px; display:grid; gap:14px; }
+.signin .brand { font-size:22px; }
+.signin h1 { font:600 20px/28px var(--sans); }
+.signin .alert { border:1px solid var(--danger); background:var(--danger-soft); color:var(--text); border-radius:6px; padding:8px 10px; font-size:13.5px; }
+.signin .info { border:1px solid var(--border); background:var(--surface-sunk); border-radius:6px; padding:8px 10px; font-size:13.5px; }
+.signin .btn.primary { height:38px; justify-content:center; font-size:15px; }
+.cert { display:flex; gap:10px; font-size:12.5px; color:var(--text-muted); padding:10px 12px; border:1px dashed var(--border-strong); border-radius:8px; }
+.cert svg { color:var(--text-faint); margin-top:1px; }
+.page-only { padding:40px; max-width:620px; }
+</style>
+</head>
+<body>
+<div class="demo-bar" id="demoBar"></div>
+<div class="demo-note" id="demoNote"></div>
+<div id="app" style="flex:1;min-height:0;display:flex;flex-direction:column"></div>
+<div id="overlay"></div>
+
+<script>
+/* ---------- Data (the fictional acceptance names) ---------- */
+const NETS = { A: { name: 'Network A', color: '#2f6fd6' }, B: { name: 'Network B', color: '#8a4fc9' } };
+const ROLES = {
+  viewer: { label: 'Viewer', can: 'Sees everything and traces. Changes nothing.' },
+  planner: { label: 'Planner', can: 'Also makes drafts and fixes names and details, and requests approval.' },
+  editor: { label: 'Editor', can: 'Also records plans as installed: requested ones and their own.' },
+  admin: { label: 'Admin', can: 'Also manages users, networks and device models.' },
+};
+const ROLE_USER = { viewer: 'noa', planner: 'dana', editor: 'avi', admin: 'ruth' };
+const IC = {
+  add: '<path d="M10 4v12M4 10h12"/>',
+  explore: '<circle cx="9" cy="9" r="5"/><path d="M13 13l4 4"/>',
+  details: '<circle cx="10" cy="10" r="7"/><path d="M10 9v5M10 6.4v.2"/>',
+  changes: '<path d="M5 6h10M5 10h10M5 14h6"/>',
+  settings: '<circle cx="10" cy="10" r="2.6"/><path d="M10 2.8v2.1M10 15.1v2.1M2.8 10h2.1M15.1 10h2.1M4.9 4.9l1.5 1.5M13.6 13.6l1.5 1.5M4.9 15.1l1.5-1.5M13.6 6.4l1.5-1.5"/>',
+  lock: '<rect x="5" y="9" width="10" height="7.5" rx="1.2"/><path d="M7 9V7a3 3 0 0 1 6 0v2"/>',
+  search: '<circle cx="9" cy="9" r="5"/><path d="M13 13l4 4"/>',
+  shield: '<path d="M10 2.8l6 2.4v4.3c0 3.8-2.6 6.4-6 7.7-3.4-1.3-6-3.9-6-7.7V5.2z"/><path d="M10 7v4M10 13.2v.2"/>',
+  down: '<path d="M6 8l4 4 4-4"/>',
+};
+const icon = (k, cls = '') => `<svg class="i ${cls}" viewBox="0 0 20 20" aria-hidden="true">${IC[k]}</svg>`;
+const VIEWER_WHY = 'Viewers can look and trace; ask an Admin for Planner access.';
+
+let USERS, EQ, DRAFT, OTHER_DRAFT, AUDIT, HISTORY, REV;
+function freshData() {
+  USERS = [
+    { id: 'ruth', name: 'Ruth Katz', user: 'ruth.k', role: 'admin', last: 'Today 08:02', active: true },
+    { id: 'avi', name: 'Avi Mizrahi', user: 'avi.m', role: 'editor', last: 'Today 09:15', active: true },
+    { id: 'dana', name: 'Dana Cohen', user: 'dana.c', role: 'planner', last: 'Today 10:40', active: true },
+    { id: 'yossi', name: 'Yossi Ben-David', user: 'yossi.b', role: 'planner', last: 'Yesterday 16:03', active: true },
+    { id: 'noa', name: 'Noa Levi', user: 'noa.l', role: 'viewer', last: '12 Dec 14:20', active: true },
+    { id: 'eli', name: 'Eli Shapiro', user: 'eli.s', role: 'viewer', last: '2 Nov 09:11', active: false },
+  ];
+  EQ = [
+    { id: 'ups', name: 'UPS-A03', type: 'item', what: 'UPS', u: 1, h: 2 },
+    { id: 'panelC', name: 'PANEL-C', type: 'panel', u: 4, ports: 24, proposed: true },
+    { id: 'edge18', name: 'EDGE-18', type: 'switch', net: 'A', u: 5, ports: 24, proposed: true, model: 'Catalyst 9200-24' },
+    { id: 'edge17', name: 'EDGE-17', type: 'switch', net: 'A', u: 11, ports: 24, model: 'Catalyst 9200-24', serial: 'FOC2291J0QX' },
+    { id: 'panelA', name: 'PANEL-A', type: 'panel', u: 12, ports: 24 },
+    { id: 'cm', name: 'CM-A03', type: 'item', what: 'Cable manager', u: 13 },
+    { id: 'srv01', name: 'SRV-01', type: 'server', net: 'A', u: 14, h: 2, ports: 4, model: 'PowerEdge R250', serial: '7XK2Q93' },
+    { id: 'srv02', name: 'SRV-02', type: 'server', net: 'A', u: 16, ports: 2, model: 'PowerEdge R250', serial: '7XK2Q97' },
+    { id: 'panelB', name: 'PANEL-B', type: 'panel', u: 24, ports: 24 },
+  ];
+  DRAFT = {
+    name: 'Building A equipment', owner: 'dana', state: 'draft', note: '', requestedAt: '', back: null,
+    changes: [
+      { verb: 'Add', text: ['Switch ', { n: 'EDGE-18' }, ' at ', { n: 'Rack A03' }, ' U5'] },
+      { verb: 'Add', text: ['Patch panel ', { n: 'PANEL-C' }, ' at ', { n: 'Rack A03' }, ' U4'] },
+      { verb: 'Connect', text: [{ n: 'EDGE-18' }, ' port 1 to ', { n: 'PANEL-C' }, ' position 1'] },
+    ],
+  };
+  OTHER_DRAFT = { name: 'DR uplink', owner: 'yossi', state: 'requested', requestedAt: 'Yesterday 16:05', note: '', changes: [{ verb: 'Connect', text: [{ n: 'EDGE-22' }, ' port 24 to ', { n: 'PANEL-DR' }, ' position 1'] }] };
+  AUDIT = [
+    { when: 'Today 10:31', who: 'dana', kind: 'fix', what: ['Fixed the details of ', { obj: 'EDGE-17' }, ': Serial number FOC2291J0QX (was FOC1234A0BC)'] },
+    { when: 'Today 09:20', who: 'ruth', kind: 'user', what: ['Changed the role of ', { user: 'Yossi Ben-David' }, ': Viewer to Planner'] },
+    { when: 'Today 09:05', who: 'avi', kind: 'record', what: ['Recorded ', { plan: 'Rack A03 refresh' }, ' as installed, requested by ', { user: 'Yossi Ben-David' }, '. Revision r-212'] },
+    { when: 'Yesterday 17:40', who: 'ruth', kind: 'network', what: ['Recoloured ', { net: 'Network B' }] },
+    { when: 'Yesterday 16:05', who: 'yossi', kind: 'approval', what: ['Requested approval of ', { plan: 'DR uplink' }, ' (1 change)'] },
+    { when: 'Yesterday 14:12', who: 'ruth', kind: 'model', what: ['Added the device model ', { model: 'Catalyst 9200-24' }] },
+    { when: 'Yesterday 11:48', who: 'yossi', kind: 'approval', what: ['Requested approval of ', { plan: 'Rack A03 refresh' }, ' (4 changes)'] },
+    { when: '12 Dec 11:00', who: 'ruth', kind: 'user', what: ['Added ', { user: 'Noa Levi' }, ' as a Viewer'] },
+    { when: '10 Dec 13:02', who: 'yossi', kind: 'fix', what: ['Fixed the details of ', { obj: 'EDGE-17' }, ' port 3: Description "Printer, 2nd floor"'] },
+    { when: '2 Dec 09:00', who: 'ruth', kind: 'user', what: ['Deactivated ', { user: 'Eli Shapiro' }] },
+    { when: '1 Dec 08:00', who: null, kind: 'user', what: ['Created the first Admin, ', { user: 'Ruth Katz' }, ', with the server command'] },
+  ];
+  HISTORY = {
+    fixes: [
+      { text: 'Serial number: FOC2291J0QX (was FOC1234A0BC)', who: 'dana', when: 'Today 10:31' },
+      { text: 'Port 3 description: Printer, 2nd floor', who: 'yossi', when: '10 Dec 13:02' },
+      { text: 'Name: EDGE-17 (was EDGE17)', who: null, when: '3 Nov 15:20' },
+    ],
+    plans: [
+      { name: 'Rack A03 refresh', by: 'avi', req: 'yossi', when: 'Today 09:05' },
+      { name: 'Building A first install', typed: 'Rina', when: '14 Oct 10:00' },
+    ],
+  };
+  REV = 212;
+}
+
+const S = {};
+function freshState() {
+  Object.assign(S, {
+    step: 0, role: 'planner', signedIn: false, signin: { user: 'dana.c', pw: '', err: '', note: '' },
+    view: 'physical', plan: null, dock: null, menu: null, sel: null, jack: null, route: false,
+    dialog: null, msg: null, form: null, review: null, newHist: null,
+    audit: { who: '', kind: '', when: 'all', q: '' }, settings: { lang: 'en', numbering: 'pairs' },
+    prev: null,
+  });
+}
+
+const $ = (s) => document.querySelector(s);
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const name = (t) => `<bdi dir="auto">${esc(t)}</bdi>`;
+const bold = (t) => `<b><bdi dir="auto">${esc(t)}</bdi></b>`;
+const user = (id) => USERS.find((u) => u.id === id);
+const me = () => user(ROLE_USER[S.role]);
+const roleOf = () => S.role;
+const can = {
+  plan: () => S.role !== 'viewer',
+  fix: () => S.role !== 'viewer',
+  record: () => S.role === 'editor' || S.role === 'admin',
+  admin: () => S.role === 'admin',
+};
+const eq = (id) => EQ.find((e) => e.id === id);
+const initials = (n) => n.split(/\s+/).map((p) => p[0]).slice(0, 2).join('');
+const TYPE = { switch: 'Switch', server: 'Server', panel: 'Patch panel', item: 'Rack item' };
+const typeName = (e) => (e.type === 'item' ? e.what : TYPE[e.type]);
+const planOpen = () => S.plan === 'b' && DRAFT.state !== 'recorded';
+const isMine = () => DRAFT.owner === ROLE_USER[S.role];
+const shown = () => EQ.filter((e) => !e.proposed || planOpen());
+function pieces(arr) {
+  return arr.map((p) => {
+    if (typeof p === 'string') return esc(p);
+    if (p.n) return bold(p.n);
+    if (p.obj) return `<button class="link" data-act="obj">${name(p.obj)}</button>`;
+    if (p.plan) return `<button class="link" data-act="plan-link">${name(p.plan)}</button>`;
+    if (p.user) return `<button class="link" data-act="view" data-v="users">${name(p.user)}</button>`;
+    if (p.net) return `<span style="display:inline-flex;gap:5px;align-items:center"><span class="dot" style="background:${NETS.B.color}"></span>${bold(p.net)}</span>`;
+    if (p.model) return `<button class="link" data-act="models">${name(p.model)}</button>`;
+    return '';
+  }).join('');
+}
+function say(text, tone = '') { S.msg = { text, tone }; }
+function audit(kind, what) { AUDIT.unshift({ when: 'Today ' + clock(), who: ROLE_USER[S.role], kind, what, fresh: true }); }
+let minute = 0;
+function clock() { minute += 1; const m = 15 + minute; return `11:${String(m).padStart(2, '0')}`; }
+
+/* ---------- The walkthrough ---------- */
+const STEPS = [
+  { t: '1 Sign in', note: 'The sign-in page. Try a wrong password first (any), then the demo password <b class="mono">correct-horse-12</b> (<a href="#" data-act="fillpw">fill it</a>). Nobody signs up alone: an Admin creates each account. <a href="#" data-act="idle">See the page after 12 hours idle</a>.', go: () => Object.assign(S, { signedIn: false, role: 'planner', signin: { user: 'dana.c', pw: '', err: '', note: '' } }) },
+  { t: '2 The header', note: 'Signed in as Dana: her name and role at the right of the header, with a menu of Settings and Sign out. Settings now say <b>Saved to your account</b>: theme, language and Pairs | Pigtails follow her to any browser.', go: () => Object.assign(S, { signedIn: true, role: 'planner', view: 'physical', plan: null, dock: 'settings', menu: 'acct', sel: null, jack: null, route: false }) },
+  { t: '3 Viewer', note: 'Noa is a Viewer. Add is off and says why, the Plan menu cannot start a draft, Edit details is off. Tracing still works: click a jack with a green light, or <b>Find AGG / BB</b> in Details.', go: () => Object.assign(S, { signedIn: true, role: 'viewer', view: 'physical', plan: null, dock: 'details', sel: 'edge17', jack: 24, route: false }) },
+  { t: '4 Planner', note: 'Dana\'s draft with three changes. <b>Request approval</b> at the foot of Changes (the note is optional). Afterwards the draft waits; then try <b>Remove</b> on a change: editing withdraws the request. A direct fix is allowed too: click EDGE-17 in the rack, then <b>Edit details</b>. (EDGE-18 and PANEL-C, proposed, are at U4–5 lower in the rack.)', go: () => { Object.assign(S, { signedIn: true, role: 'planner', view: 'physical', plan: 'b', dock: 'changes', sel: null, jack: null, route: false, form: null }); Object.assign(DRAFT, { state: 'draft', note: '', back: null }); } },
+  { t: '5 Editor', note: 'Avi is an Editor. <b>Requested drafts</b> (from the Plan menu, its count on the Plan button) lists who asked, when, how many changes and the note. <b>Open</b> one: today\'s review step, with Recorded by filled from his account. Record it, or <b>Send back…</b> with a note.', go: () => { Object.assign(S, { signedIn: true, role: 'editor', view: 'requests', plan: null, dock: null, sel: null, review: null, form: null }); Object.assign(DRAFT, { state: 'requested', requestedAt: 'Today 10:42', note: 'EDGE-18 and PANEL-C are in the rack and patched. Please record.', back: null }); EQ.forEach((e) => { if (e.id === 'edge18' || e.id === 'panelC') e.proposed = true; }); } },
+  { t: '6 Sent back', note: 'Back to Dana: the status line says the draft was sent back, and Changes shows who, when and the note. The draft is hers to edit again; <b>Request approval</b> sends it again.', go: () => { Object.assign(S, { signedIn: true, role: 'planner', view: 'physical', plan: 'b', dock: 'changes', sel: null, form: null }); Object.assign(DRAFT, { state: 'sentback', back: { by: 'avi', when: 'Today 11:15', note: 'EDGE-18 port 1 goes to PANEL-C position 2 on site, not 1. Fix the cable and request again.' } }); say(['Sent back by ', { n: 'Avi Mizrahi' }, ': ', { n: 'Building A equipment' }], 'warn'); } },
+  { t: '7 Admin: Users', note: 'Ruth is an Admin. <b>Users</b> (from her menu): change a role in place, <b>Reset password…</b>, <b>Deactivate</b> (the name stays on history), <b>Add user</b>. Networks and device models are managed only by Admins: the card under the table.', go: () => Object.assign(S, { signedIn: true, role: 'admin', view: 'users', plan: null, dock: null, menu: null }) },
+  { t: '8 Admin: Audit', note: 'The <b>Audit</b> page lists every change: who, when, what, with a link to the object. Filter by person, kind or time. Click <b>EDGE-17</b>: its History in the dock names the user on each entry.', go: () => Object.assign(S, { signedIn: true, role: 'admin', view: 'audit', plan: null, dock: 'history', sel: 'edge17', menu: null }) },
+];
+
+function renderDemoBar() {
+  const dark = document.documentElement.dataset.theme === 'dark';
+  $('#demoBar').innerHTML = `<b>M7 demo</b>${STEPS.map((s, i) => `<button data-step="${i}" class="${i === S.step ? 'on' : ''}">${s.t}</button>`).join('')}
+    <span class="sp"></span>
+    <span class="grp">See as ${Object.entries(ROLES).map(([k, r]) => `<button data-role="${k}" class="${S.signedIn && S.role === k ? 'on' : ''}">${r.label}</button>`).join('')}</span>
+    <span class="grp"><button data-mode="light" class="${!dark ? 'on' : ''}">Light</button><button data-mode="dark" class="${dark ? 'on' : ''}">Dark</button></span>
+    <span class="grp"><button data-act="reset">Reset</button></span>`;
+  $('#demoNote').innerHTML = STEPS[S.step].note + (S.signedIn ? ` <span style="opacity:.75">· See as switches the signed-in person (demo only).</span>` : '');
+}
+
+/* ---------- Sign in ---------- */
+function renderSignin() {
+  const si = S.signin;
+  return `<div class="signin-wrap"><form class="signin" data-form="signin" autocomplete="off">
+    <div class="card">
+      <span class="brand">Net-Top</span>
+      <h1>Sign in</h1>
+      ${si.note ? `<div class="info">${si.note}</div>` : ''}
+      ${si.err ? `<div class="alert" role="alert">${si.err}</div>` : ''}
+      <label class="f">Username<input id="siUser" value="${esc(si.user)}" autocomplete="username"></label>
+      <label class="f ${si.err ? 'bad' : ''}">Password<input id="siPw" type="password" value="${esc(si.pw)}" autocomplete="current-password"></label>
+      <button class="btn primary" type="submit">Sign in</button>
+      <p class="hint">No account, or forgot the password? Ask an Admin. Net-Top sends no email.</p>
+    </div>
+    <div class="cert">${icon('shield')}<span>The test server uses a self-signed certificate. The browser warns once ("connection not private"); accept it and it remembers. A trusted certificate comes with the production servers.</span></div>
+  </form></div>`;
+}
+
+/* ---------- Header, rail, status ---------- */
+function renderTop() {
+  const pending = (DRAFT.state === 'requested' ? 1 : 0) + (OTHER_DRAFT.state === 'requested' ? 1 : 0);
+  const planLabel = planOpen() ? `Plan: ${name(DRAFT.name)}` : 'Installed';
+  const badge = can.record() && pending ? `<span class="count" title="${pending} requested drafts">${pending}</span>` : '';
+  const u = me();
+  return `<header class="top ${planOpen() ? 'plan' : ''}">
+    <span class="brand">Net-Top</span>
+    <div class="seg">${[['tree', 'Conceptual'], ['physical', 'Physical'], ['inventory', 'Inventory']].map(([v, l]) => `<button data-act="view" data-v="${v}" class="${S.view === v ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <button class="hbtn" data-act="menu" data-m="net"><span class="dot" style="background:${NETS.A.color}"></span>Network A ${icon('down', 'sm')}</button>
+    <div class="find">${icon('search', 'sm')}Find anything<span class="sp"></span><span class="mono" style="font-size:11px">Ctrl K</span></div>
+    <span class="sp"></span>
+    <button class="plan-btn" data-act="menu" data-m="plan">${planLabel}${badge}${icon('down', 'sm')}</button>
+    <button class="acct ${S.menu === 'acct' ? 'on' : ''}" data-act="menu" data-m="acct" aria-haspopup="menu"><span class="avatar">${initials(u.name)}</span><span class="who"><b>${name(u.name)}</b><small>${ROLES[S.role].label}</small></span>${icon('down', 'sm')}</button>
+    ${renderMenu()}
+  </header>`;
+}
+function renderMenu() {
+  if (S.menu === 'acct') {
+    const u = me();
+    return `<div class="menu" role="menu" style="right:10px;top:42px;min-width:250px">
+      <div class="mh"><b>${name(u.name)}</b><small><span class="mono">${esc(u.user)}</span> · ${ROLES[S.role].label}</small><small>${ROLES[S.role].can}</small></div><hr>
+      <button data-act="dock" data-d="settings">Settings</button>
+      ${can.admin() ? `<button data-act="view" data-v="users">Users</button><button data-act="view" data-v="audit">Audit</button><button data-act="models">Device models</button>` : ''}
+      <hr><button data-act="signout">Sign out</button></div>`;
+  }
+  if (S.menu === 'plan') {
+    const pending = [DRAFT, OTHER_DRAFT].filter((d) => d.state === 'requested').length;
+    const dState = DRAFT.state === 'requested' ? 'Waiting for approval' : DRAFT.state === 'sentback' ? 'Sent back' : DRAFT.state === 'recorded' ? 'Recorded' : `${DRAFT.changes.length} changes`;
+    return `<div class="menu" role="menu" style="right:170px;top:42px;min-width:300px">
+      <button data-act="installed" class="${!planOpen() ? 'on' : ''}">Installed<span class="r">revision r-${REV}</span></button><hr>
+      ${can.record() ? `<button data-act="view" data-v="requests">Requested drafts<span class="r">${pending ? `<span class="count">${pending}</span>` : 'none'}</span></button><hr>` : ''}
+      <div class="lbl">Drafts</div>
+      ${DRAFT.state !== 'recorded' ? `<button data-act="open-plan" class="${planOpen() ? 'on' : ''}">${name(DRAFT.name)}<span class="r">${name(user(DRAFT.owner).name)} · ${dState}</span></button>` : ''}
+      <button data-act="nothing">${name(OTHER_DRAFT.name)}<span class="r">${name(user(OTHER_DRAFT.owner).name)} · ${OTHER_DRAFT.state === 'requested' ? 'Waiting for approval' : OTHER_DRAFT.state === 'recorded' ? 'Recorded' : 'Sent back'}</span></button>
+      <hr><button ${can.plan() ? '' : 'disabled'} data-act="nothing">New draft…</button>
+      ${can.plan() ? '' : `<div class="sub">${VIEWER_WHY}</div>`}</div>`;
+  }
+  if (S.menu === 'net') {
+    return `<div class="menu" role="menu" style="left:250px;top:42px">
+      ${Object.values(NETS).map((n) => `<button><span class="dot" style="background:${n.color}"></span>${n.name}</button>`).join('')}<hr>
+      <button data-act="dock" data-d="networks">Manage networks…</button></div>`;
+  }
+  return '';
+}
+function renderRail() {
+  const items = [['add', 'Add'], ['explore', 'Explore'], ['details', 'Details'], ['changes', 'Changes']];
+  const off = (k) => (k === 'add' && (!can.plan() || !planOpen()));
+  return `<nav class="rail" aria-label="Panels">${items.map(([k, l]) => `<button data-act="dock" data-d="${k}" class="${S.dock === k ? 'on' : ''} ${off(k) ? 'off' : ''}" title="${k === 'add' && !can.plan() ? VIEWER_WHY : ''}">${icon(k)}${l}${k === 'add' && !can.plan() ? `<span class="lockmark">${icon('lock', 'sm')}</span>` : ''}${k === 'changes' && planOpen() ? `<span class="badge">${DRAFT.changes.length}</span>` : ''}</button>`).join('')}
+    <span class="sp"></span><button data-act="dock" data-d="settings" class="${S.dock === 'settings' ? 'on' : ''}">${icon('settings')}Settings</button></nav>`;
+}
+function renderStatus() {
+  const m = S.msg;
+  const msg = m ? `<span class="msg ${m.tone}">${Array.isArray(m.text) ? pieces(m.text) : esc(m.text)}</span>` : '';
+  let plan = '';
+  if (planOpen()) {
+    plan = `<span>Plan ${bold(DRAFT.name)}</span><span>Changes ${DRAFT.changes.length}</span>`;
+    if (DRAFT.state === 'requested') plan += `<span class="wait">Waiting for approval</span>`;
+    if (DRAFT.state === 'sentback') plan += `<span style="color:var(--warn-text);font-weight:600">Sent back</span>`;
+  }
+  return `<footer class="status ${planOpen() ? 'plan' : ''}">${msg}${plan}<span class="sp" style="border:0"></span><span>Installed revision <span class="mono">r-${REV}</span></span><span>Server TEST · HTTPS, self-signed</span></footer>`;
+}
+
+/* ---------- The dock ---------- */
+function renderDock() {
+  if (!S.dock) return '';
+  let title = '', body = '';
+  if (S.dock === 'settings') { title = 'Settings'; body = settingsBody(); }
+  else if (S.dock === 'add') { title = 'Add'; body = addBody(); }
+  else if (S.dock === 'explore') { title = 'Explore'; body = '<p class="muted">Unchanged by M7.</p>'; }
+  else if (S.dock === 'changes') { title = 'Changes'; body = changesBody(); }
+  else if (S.dock === 'history') { title = 'History'; body = historyBody(); }
+  else if (S.dock === 'networks') { title = 'Networks'; body = networksBody(); }
+  else { title = 'Details'; body = detailsBody(); }
+  return `<aside class="dock" aria-label="${title}"><div class="dock-head"><h2>${title}</h2><button class="x" data-act="dock" data-d="" aria-label="Close">×</button></div><div class="dock-body">${body}</div></aside>`;
+}
+function seg(key, value, choices) {
+  return `<div class="seg" role="radiogroup">${choices.map(([v, t]) => `<button role="radio" aria-checked="${v === value}" class="${v === value ? 'on' : ''}" data-act="set" data-k="${key}" data-v="${v}">${t}</button>`).join('')}</div>`;
+}
+function settingsBody() {
+  const theme = document.documentElement.dataset.theme;
+  return `<div class="settings">
+    <div class="settings-row"><span class="settings-label">Theme</span>${seg('theme', S.themeChoice || theme, [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Auto']])}<p class="settings-hint">Auto follows the system.</p></div>
+    <div class="settings-row"><span class="settings-label">Language</span>${seg('lang', S.settings.lang, [['en', 'English'], ['he', 'עברית']])}<p class="settings-hint">Hebrew comes with M5d part 8.</p></div>
+    <div class="settings-row"><span class="settings-label">HDFs and panels</span>${seg('numbering', S.settings.numbering, [['pairs', 'Pairs'], ['pigtails', 'Pigtails']])}<p class="settings-hint">A face's own Pairs | Pigtails switch changes that face only, until you reload.</p></div>
+    <p class="saved-note">Saved to your account. They follow you to any browser.</p></div>`;
+}
+function addBody() {
+  if (!can.plan()) return `<div class="why">${icon('lock', 'sm')}<span>${VIEWER_WHY}</span></div>`;
+  if (!planOpen()) return `<p class="muted">Installed is read-only. Open a draft from the Plan menu to add equipment.</p>`;
+  return `<p class="muted">Drag one onto a free unit, or click a free unit in a rack.</p>
+    <h3 class="section-title">Device models</h3><div class="hint">Catalyst 9200-24 · Switch · 24 ports<br>PowerEdge R250 · Server · 4 ports</div>
+    <h3 class="section-title">Passive</h3><div class="hint">Patch panel · HDF · Lancast</div>
+    ${DRAFT.state === 'requested' ? `<div class="why">${icon('lock', 'sm')}<span>This draft waits for approval. Adding to it withdraws the request.</span></div>` : ''}`;
+}
+function detailsBody() {
+  const e = S.sel && eq(S.sel);
+  if (!e) return '<p class="muted">Select a unit in a rack.</p>';
+  const c = [`<span class="chip type">${esc(typeName(e))}</span>`];
+  if (e.net) c.push(`<span class="chip"><span class="dot" style="background:${NETS[e.net].color}"></span>${NETS[e.net].name}</span>`);
+  c.push(e.proposed ? '<span class="chip prop">Proposed</span>' : '<span class="chip">Installed</span>');
+  const form = S.form && S.form.kind === 'fix' && S.form.id === e.id;
+  let body = `<div style="display:grid;gap:8px"><span style="font:600 16px/22px var(--sans)">${name(e.name)}</span><div class="actions" style="gap:6px">${c.join('')}</div></div>
+    <div class="rows"><span class="k">Where</span><span>Main Campus › Building A › Rack A03 · U${e.u}${e.h ? `–${e.u + e.h - 1}` : ''}</span>
+    ${e.model ? `<span class="k">Model</span><span>${esc(e.model)}</span>` : ''}
+    ${e.serial !== undefined ? `<span class="k">Serial number</span><span class="mono">${esc(e.serial)}</span>` : ''}
+    ${e.id === 'edge17' ? `<span class="k">Way up</span><span>${bold('AGG-03')}, ${bold('AGG-08')} › ${bold('BB-01')}</span>` : ''}</div>`;
+  if (form) {
+    body += `<form class="card" data-form="fix" style="padding:12px;display:grid;gap:10px">
+      <h3 class="section-title">Edit details</h3>
+      <label class="f">Serial number<input id="fixSerial" value="${esc(S.form.serial)}"></label>
+      <label class="f">Description<input id="fixDesc" value="${esc(S.form.desc || '')}" placeholder="Optional"></label>
+      <p class="hint">A direct fix: it changes Installed now, no draft needed. History names you.</p>
+      <div class="actions"><button class="btn primary" type="submit">Save</button><button class="btn" type="button" data-act="cancel-form">Cancel</button></div></form>`;
+  } else {
+    const fixOff = !can.fix() || e.proposed;
+    body += `<div class="actions">
+      ${e.type === 'switch' && !e.proposed ? `<button class="btn" data-act="trace">Find AGG / BB</button><button class="btn" data-act="nothing">Show on map</button>` : ''}
+      <button class="btn" data-act="fix" ${fixOff ? 'disabled' : ''}>Edit details</button>
+      <button class="btn" data-act="dock" data-d="history" ${e.proposed ? 'disabled' : ''}>History</button></div>`;
+    if (!can.fix()) body += `<div class="why">${icon('lock', 'sm')}<span>${VIEWER_WHY}</span></div>`;
+  }
+  return body;
+}
+function historyBody() {
+  const e = eq(S.sel) || eq('edge17');
+  const by = (id) => (id ? `<b>${name(user(id).name)}</b>` : '<span class="faint">Before accounts</span>');
+  return `<div><span style="font:600 16px/22px var(--sans)">${name(e.name)}</span> <span class="muted">${esc(typeName(e))}</span></div>
+    <h3 class="section-title">Direct fixes</h3>
+    <ul class="hist">${HISTORY.fixes.map((f, i) => `<li class="${i === 0 && S.newHist ? 'new' : ''}"><span>${esc(f.text)}</span><span class="by">${by(f.who)} · ${f.when}</span></li>`).join('')}</ul>
+    <h3 class="section-title">Recorded plans</h3>
+    <ul class="hist">${HISTORY.plans.map((p) => `<li><button class="link" style="justify-self:start" data-act="plan-link">${name(p.name)}</button><span class="by">${p.typed ? `Recorded by ${name(p.typed)} <span class="faint">(typed, before accounts)</span>` : `Recorded by ${by(p.by)}, requested by ${by(p.req)}`} · ${p.when}</span></li>`).join('')}</ul>
+    <p class="hint">Who and when for every entry. Entries from before accounts keep what was typed then.</p>`;
+}
+function networksBody() {
+  const list = Object.values(NETS).map((n) => `<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--border-subtle)"><span class="dot" style="background:${n.color};width:12px;height:12px"></span><b>${n.name}</b><span class="sp"></span>${can.admin() ? '<button class="btn sm">Rename…</button><button class="btn sm">Colour…</button><button class="btn sm">Remove…</button>' : ''}</div>`).join('');
+  return `${list}${can.admin() ? '<div class="actions"><button class="btn primary">New network…</button></div>' : `<div class="why">${icon('lock', 'sm')}<span>Only Admins create, rename, recolour and remove networks.</span></div>`}`;
+}
+
+/* Changes: the plan, its approval state and the review step */
+function changeList(editable) {
+  return `<ul class="chg">${DRAFT.changes.map((c, i) => `<li><span class="what"><span class="verb">${c.verb}</span>${pieces(c.text)}</span>${editable ? `<button class="btn sm" data-act="rm" data-i="${i}">Remove</button>` : ''}</li>`).join('')}</ul>`;
+}
+function changesBody() {
+  if (DRAFT.state === 'recorded' && S.plan === 'b') return `<div class="banner ok"><span><b>Recorded.</b> ${bold(DRAFT.name)} is now Installed, revision r-${REV}.</span><span class="when">Recorded by ${name(user('avi').name)}, requested by ${name(user(DRAFT.owner).name)}</span></div>`;
+  if (!planOpen()) return `<p class="muted">Installed is read-only. Open a draft from the Plan menu to see its changes.</p>${can.plan() ? '' : `<div class="why">${icon('lock', 'sm')}<span>${VIEWER_WHY}</span></div>`}`;
+  if (S.review) return reviewBody();
+  const owner = user(DRAFT.owner);
+  const mine = isMine();
+  const editable = can.plan() && (mine || DRAFT.state === 'draft') && !(DRAFT.state === 'requested' && !mine);
+  let head = `<div style="display:grid;gap:2px"><span class="plan-name">${name(DRAFT.name)}</span><span class="hint">${name(owner.name)}'s draft · ${DRAFT.changes.length} changes</span></div>`;
+  let banner = '';
+  if (DRAFT.state === 'requested') {
+    banner = `<div class="banner wait"><span class="t">Waiting for approval · requested by ${name(owner.name.split(' ')[0])} to Editors</span><span class="when">${DRAFT.requestedAt}</span>${DRAFT.note ? `<div class="quote">${esc(DRAFT.note)}</div>` : ''}
+      ${mine ? '<div class="actions"><button class="btn sm" data-act="withdraw">Withdraw request</button></div><span class="hint">Editing the draft withdraws the request too.</span>' : ''}</div>`;
+  } else if (DRAFT.state === 'sentback') {
+    banner = `<div class="banner back"><span class="t">Sent back by ${name(user(DRAFT.back.by).name)}</span><span class="when">${DRAFT.back.when}</span><div class="quote">${esc(DRAFT.back.note)}</div><span class="hint">Fix the draft, then request approval again.</span></div>`;
+  }
+  let foot = '';
+  if (S.form && S.form.kind === 'request') {
+    foot = `<form class="card" data-form="request" style="padding:12px;display:grid;gap:10px">
+      <h3 class="section-title">Request approval</h3>
+      <label class="f">Note for the Editors (optional)<textarea id="reqNote" placeholder="e.g. EDGE-18 is in the rack and patched.">${esc(S.form.note || '')}</textarea></label>
+      <p class="hint">Every Editor sees it in Requested drafts. Until one records it or sends it back, editing it withdraws the request.</p>
+      <div class="actions"><button class="btn primary" type="submit">Request approval</button><button class="btn" type="button" data-act="cancel-form">Cancel</button></div></form>`;
+  } else if (!can.plan()) {
+    foot = `<div class="why">${icon('lock', 'sm')}<span>${VIEWER_WHY}</span></div>`;
+  } else if (can.record() && (mine || DRAFT.state === 'requested')) {
+    foot = `<div class="actions"><button class="btn primary" data-act="review">${mine ? 'Review and record' : 'Review'}</button>${!mine ? '<button class="btn" data-act="sendback">Send back…</button>' : ''}</div>`;
+  } else if (mine && DRAFT.state !== 'requested') {
+    foot = `<div class="actions"><button class="btn primary" data-act="request" ${DRAFT.changes.length ? '' : 'disabled'}>${DRAFT.state === 'sentback' ? 'Request approval again' : 'Request approval'}</button></div><p class="hint">An Editor reviews it and records it as installed. Only Editors record.</p>`;
+  } else if (!mine) {
+    foot = `<div class="why">${icon('lock', 'sm')}<span>${name(owner.name)}'s draft. Only its owner requests approval.</span></div>`;
+  }
+  return head + banner + changeList(editable) + foot;
+}
+function reviewBody() {
+  const r = S.review;
+  const owner = user(DRAFT.owner);
+  if (r.sendback) {
+    return `<div style="display:grid;gap:2px"><span class="plan-name">Send back ${name(DRAFT.name)}</span><span class="hint">To ${name(owner.name)}</span></div>
+      <form class="card" data-form="sendback" style="padding:12px;display:grid;gap:10px">
+      <label class="f ${r.err ? 'bad' : ''}">What needs to change (required)<textarea id="sbNote" placeholder="e.g. Port 1 goes to position 2 on site.">${esc(r.note || '')}</textarea>${r.err ? `<span class="err">${r.err}</span>` : ''}</label>
+      <p class="hint">The draft goes back to ${name(owner.name)} with your note. Nothing is recorded.</p>
+      <div class="actions"><button class="btn primary" type="submit">Send back</button><button class="btn" type="button" data-act="review-back">Back to review</button></div></form>`;
+  }
+  const mine = isMine();
+  return `<div style="display:grid;gap:2px"><span class="plan-name">Review ${name(DRAFT.name)}</span><span class="hint">${DRAFT.changes.length} changes</span></div>
+    ${mine ? '' : `<div class="card" style="padding:10px 12px"><div class="reqline"><span class="k">Requested by</span><span>${bold(owner.name)}</span><span class="k">When</span><span>${DRAFT.requestedAt}</span>${DRAFT.note ? `<span class="k">Note</span><span class="quote">${esc(DRAFT.note)}</span>` : ''}</div></div>`}
+    <div class="notice good"><span><b>No problems found.</b> Every change fits the current Installed.</span></div>
+    ${changeList(false)}
+    <div class="notice"><b>Only record what is physically done.</b><span>Recording updates Installed for everyone in one step and makes this plan read-only. Other drafts will show "Installed changed" and need Update draft.</span></div>
+    <form data-form="record" style="display:grid;gap:10px">
+      <label class="f ${r.err ? 'bad' : ''}">Note (required)<textarea id="recNote" placeholder="e.g. Installed EDGE-18 in A03 U5, patched port 1 to PANEL-C 1">${esc(r.note || '')}</textarea>${r.err ? `<span class="err">${r.err}</span>` : ''}</label>
+      <label class="f">Recorded by<input readonly value="${esc(me().name)}"><span class="hint">Your account.${mine ? '' : ` ${esc(owner.name)} requested it; both are kept.`}</span></label>
+      <div class="actions"><button class="btn primary" type="submit">Record ${DRAFT.changes.length} changes</button>${mine ? '' : '<button class="btn" type="button" data-act="sendback">Send back…</button>'}<button class="btn" type="button" data-act="review-close">Back to changes</button></div>
+    </form>`;
+}
+
+/* ---------- Pages ---------- */
+function rackHeading() {
+  const used = new Array(25).fill(false);
+  shown().forEach((e) => { for (let k = 0; k < (e.h || 1); k++) used[e.u + k] = true; });
+  let n = 0, best = 0, bestAt = 0, run = 0;
+  for (let u = 1; u <= 24; u++) { if (used[u]) { n++; run = 0; } else { run++; if (run > best) { best = run; bestAt = u - run + 1; } } }
+  return `24U · ${n}U used · ${24 - n}U free · largest gap ${best}U (U${bestAt}–${bestAt + best - 1})`;
+}
+function renderRack() {
+  const at = {};
+  shown().forEach((e) => { at[e.u + (e.h || 1) - 1] = e; });
+  let rows = '';
+  let skip = 0;
+  for (let u = 24; u >= 1; u--) {
+    const num = `<span class="unum ${u % 5 === 0 ? 'five' : ''}">${u}</span>`;
+    if (skip > 0) { skip--; continue; }
+    const e = at[u];
+    if (e) {
+      const h = e.h || 1;
+      skip = h - 1;
+      const stripe = e.net ? `<span class="stripe" style="background:${NETS[e.net].color}"></span>` : '<span class="stripe"></span>';
+      const ty = e.type === 'item' ? 'Rack item' : `${typeName(e)} · ${e.ports} ${e.type === 'panel' ? 'positions' : 'ports'}`;
+      const nums = Array.from({ length: h }, (_, k) => `<span class="unum ${(u - k) % 5 === 0 ? 'five' : ''}" style="display:block">${u - k}</span>`).join('');
+      rows += `<div class="urow" style="height:calc(var(--u) * ${h})"><span style="width:32px;flex:none">${nums}</span><div class="slot"><button class="blk ${e.type === 'item' ? 'item' : ''} ${e.proposed ? 'prop' : ''} ${S.sel === e.id ? 'sel' : ''}" data-act="sel" data-id="${e.id}">${stripe}<span class="txt"><span class="nm">${name(e.name)}</span><span class="ty">${esc(e.type === 'item' ? e.what : ty)}</span></span></button></div></div>`;
+    } else {
+      rows += `<div class="urow">${num}<div class="slot"><span class="blk free"></span></div></div>`;
+    }
+  }
+  return `<div class="rack">${rows}</div>`;
+}
+const CABLED = [1, 2, 3, 4, 5, 6, 7, 8, 23, 24];
+function renderFace(e) {
+  if (!e || !e.ports || e.type !== 'switch' || e.proposed) return e ? `<div class="facewrap"><h2>${name(e.name)} <small>${esc(typeName(e))}${e.proposed ? ' · Proposed' : ''}</small></h2><p class="muted">${e.proposed ? 'Proposed in this draft.' : 'Choose EDGE-17 to see its face and trace.'}</p></div>` : '<div class="facewrap"><p class="muted">Click a unit in the rack.</p></div>';
+  const ordered = []; for (let i = 1; i <= 24; i += 2) { ordered.push(i, i + 1); }
+  const face = `<div class="plate"><span class="tape">${name(e.name)}</span><div class="jacks">${ordered.map((p) => `<button class="jack ${CABLED.includes(p) ? 'on' : ''} ${S.jack === p ? 'sel' : ''}" data-act="jack" data-p="${p}" aria-label="Port ${p}">${p}</button>`).join('')}</div></div>`;
+  let path = '';
+  if (S.jack) {
+    const p = S.jack;
+    let hops;
+    if (p === 24 || p === 23) hops = [['EDGE-17', `port ${p}`], ['PANEL-A', `position ${p}`, 'A03-24'], ['HDF-01', '1A position ' + (p - 22)], ['HDF-02', '1A position ' + (p - 22)], [p === 24 ? 'AGG-03' : 'AGG-08', 'port 1', '', 'end']];
+    else if (CABLED.includes(p)) hops = [['EDGE-17', `port ${p}`], ['PANEL-A', `position ${p}`]];
+    else hops = null;
+    path = `<div class="card pathbar"><h3 class="section-title">Port ${p}'s path</h3>${hops ? `<div class="path">${hops.map((h, i) => `${i ? '<span class="arrow">→</span>' : ''}<span class="hop ${h[3] || ''}"><b>${name(h[0])}</b><small>${h[1]}</small></span>`).join('')}</div>${hops.length === 2 ? '<p class="hint">No cable on its rear.</p>' : ''}` : '<p class="muted">Free: no cable.</p>'}</div>`;
+  }
+  const route = S.route ? `<div class="card route-card"><h3 class="section-title">${name('EDGE-17')}'s way up</h3>
+    <div class="r"><span class="ok">Reaches</span><b>${name('AGG-03')}</b><span class="muted">from port 24, through ${name('PANEL-A')}, ${name('HDF-01')}, ${name('HDF-02')}</span></div>
+    <div class="r"><span class="ok">Reaches</span><b>${name('AGG-08')}</b><span class="muted">from port 23, the same passives</span></div>
+    <div class="r"><span class="muted">Both reach</span><b>${name('BB-01')}</b></div>
+    <div class="actions"><button class="btn sm" data-act="nothing">Open the Trace page</button><span class="hint">Tracing is open to every role.</span></div></div>` : '';
+  return `<div class="facewrap"><h2>${name(e.name)} <small>${esc(typeName(e))} · ${e.ports} ports · U${e.u}</small></h2>${face}</div>${path}${route}`;
+}
+function physicalPage() {
+  const e = S.sel && eq(S.sel);
+  return `<div class="crumbs"><span>Main Campus</span><span class="sep">›</span><span>Building A</span></div>
+    <div class="pagehead"><h1 class="page-title">${name('Rack A03')}</h1><span class="meta">${rackHeading()}</span></div>
+    <div class="phys">${renderRack()}<div class="side">${renderFace(e)}</div></div>`;
+}
+function requestsPage() {
+  if (!can.record()) return noAccess('Requested drafts', 'Only Editors and Admins review requested drafts.');
+  const list = [DRAFT, OTHER_DRAFT].filter((d) => d.state === 'requested');
+  return `<div class="crumbs"><button class="link" data-act="view" data-v="physical" style="font-weight:500">← Back</button></div>
+    <div class="pagehead"><h1 class="page-title">Requested drafts</h1><span class="meta">${list.length ? `${list.length} waiting for an Editor` : 'None waiting'}</span></div>
+    <div class="card tablecard" style="max-width:1000px">${list.length ? `<table><thead><tr><th>Draft</th><th>Requested by</th><th>When</th><th class="num">Changes</th><th>Note</th><th></th></tr></thead><tbody>
+    ${list.map((d) => `<tr><td class="nm">${name(d.name)}</td><td>${name(user(d.owner).name)}</td><td class="when">${d.requestedAt}</td><td class="num">${d.changes.length}</td><td style="max-width:340px">${d.note ? esc(d.note) : '<span class="faint">No note</span>'}</td><td style="text-align:right"><button class="btn sm primary" data-act="${d === DRAFT ? 'open-review' : 'nothing'}">Open</button></td></tr>`).join('')}
+    </tbody></table>` : '<div class="empty">No draft waits for approval.</div>'}</div>
+    <p class="hint" style="margin-top:10px">Open shows the review step: record it as installed, or send it back with a note. Your own drafts you record directly from Changes.</p>`;
+}
+function noAccess(title, why) {
+  return `<div class="pagehead"><h1 class="page-title">${title}</h1></div><div class="why" style="max-width:520px">${icon('lock', 'sm')}<span>${why}</span></div>`;
+}
+function usersPage() {
+  if (!can.admin()) return noAccess('Users', 'Only Admins see and manage users. Ask an Admin to change your role.');
+  const active = USERS.filter((u) => u.active).length;
+  const admins = USERS.filter((u) => u.active && u.role === 'admin').length;
+  return `<div class="crumbs"><button class="link" data-act="view" data-v="physical" style="font-weight:500">← Back</button></div>
+    <div class="pagehead" style="max-width:1100px"><h1 class="page-title">Users</h1><span class="meta">${USERS.length} users · ${active} active</span><span class="sp"></span><button class="btn primary" data-act="add-user">Add user</button></div>
+    <div class="layout2"><div class="card tablecard"><table><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Last sign-in</th><th>Active</th><th></th></tr></thead><tbody>
+    ${USERS.map((u) => {
+      const self = u.id === ROLE_USER[S.role];
+      const lastAdmin = u.role === 'admin' && admins === 1;
+      return `<tr class="${u.active ? '' : 'dim'}"><td class="nm">${name(u.name)}${self ? ' <span class="faint" style="font-weight:400">(you)</span>' : ''}</td><td class="mono" style="font-size:13px">${esc(u.user)}</td>
+      <td><select data-act="role" data-id="${u.id}" ${(!u.active || (self && lastAdmin)) ? 'disabled' : ''} title="${self && lastAdmin ? 'You are the only Admin. Make another Admin first.' : ''}">${Object.entries(ROLES).map(([k, r]) => `<option value="${k}" ${u.role === k ? 'selected' : ''}>${r.label}</option>`).join('')}</select></td>
+      <td class="when">${u.last}</td><td>${u.active ? '<span class="state-on">Active</span>' : '<span class="state-off">Deactivated</span>'}</td>
+      <td style="text-align:right;white-space:nowrap"><button class="btn sm" data-act="reset-pw" data-id="${u.id}" ${u.active ? '' : 'disabled'}>Reset password…</button> ${u.active ? `<button class="btn sm" data-act="deactivate" data-id="${u.id}" ${self ? 'disabled title="You cannot deactivate yourself."' : ''}>Deactivate…</button>` : `<button class="btn sm" data-act="reactivate" data-id="${u.id}">Reactivate</button>`}</td></tr>`;
+    }).join('')}</tbody></table></div>
+    <div class="card admin-also"><b>Also only for Admins</b><span class="muted">networks (create, rename, recolour, remove) and device models. Other roles see them read-only.</span><span class="sp"></span><button class="btn sm" data-act="dock" data-d="networks">Manage networks…</button><button class="btn sm" data-act="models">Device models</button></div>
+    <p class="hint">A deactivated user cannot sign in, and is signed out at once; their name stays on every History and Audit entry. Passwords are at least 12 characters and stored only hashed.</p></div>`;
+}
+const KINDS = { fix: 'Direct fix', approval: 'Approval', record: 'Recorded plan', network: 'Network', model: 'Device model', user: 'Users' };
+function auditPage() {
+  if (!can.admin()) return noAccess('Audit', 'Only Admins read the audit trail. Your own changes are in each equipment\'s History.');
+  const f = S.audit;
+  const rows = AUDIT.filter((a) => (!f.who || a.who === f.who) && (!f.kind || a.kind === f.kind)
+    && (f.when === 'all' || (f.when === 'today' ? a.when.startsWith('Today') : f.when === '7' ? !/Nov|^[1-6] Dec/.test(a.when) : true))
+    && (!f.q || JSON.stringify(a.what).toLowerCase().includes(f.q.toLowerCase())));
+  return `<div class="crumbs"><button class="link" data-act="view" data-v="physical" style="font-weight:500">← Back</button></div>
+    <div class="pagehead"><h1 class="page-title">Audit</h1><span class="meta">Every change: who, when, what. Viewing is not recorded.</span></div>
+    <div class="card tablecard" style="max-width:1100px">
+    <div class="toolbar">
+      <input id="auditQ" placeholder="Find a name, a plan, a value" value="${esc(f.q)}">
+      <label>Who <select data-act="afilter" data-k="who"><option value="">Everyone</option>${USERS.map((u) => `<option value="${u.id}" ${f.who === u.id ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select></label>
+      <label>What <select data-act="afilter" data-k="kind"><option value="">Every kind</option>${Object.entries(KINDS).map(([k, l]) => `<option value="${k}" ${f.kind === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label>When <select data-act="afilter" data-k="when">${[['today', 'Today'], ['7', 'Last 7 days'], ['all', 'All time']].map(([k, l]) => `<option value="${k}" ${f.when === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <span class="sp"></span><span class="hint">${rows.length} of ${AUDIT.length}</span><button class="btn sm" data-act="nothing">Export CSV</button>
+    </div>
+    ${rows.length ? `<table><thead><tr><th>When</th><th>Who</th><th>Kind</th><th>What</th></tr></thead><tbody>
+    ${rows.map((a) => `<tr ${a.fresh ? 'style="box-shadow:inset 3px 0 0 var(--focus-ring)"' : ''}><td class="when">${a.when}</td><td>${a.who ? bold(user(a.who).name) : '<span class="faint">Server command</span>'}</td><td class="kind">${KINDS[a.kind]}</td><td>${pieces(a.what)}</td></tr>`).join('')}
+    </tbody></table>` : '<div class="empty">No change matches.</div>'}</div>`;
+}
+function modelsPage() {
+  return `<div class="crumbs"><button class="link" data-act="view" data-v="physical" style="font-weight:500">← Back</button></div>
+    <div class="pagehead"><h1 class="page-title">Device models</h1><span class="meta">2 models</span><span class="sp"></span>${can.admin() ? '<button class="btn primary">New model</button>' : ''}</div>
+    <div class="card tablecard" style="max-width:760px"><table><thead><tr><th>Model</th><th>Type</th><th class="num">Ports</th><th></th></tr></thead><tbody>
+    <tr><td class="nm">Catalyst 9200-24</td><td>Switch</td><td class="num">24</td><td style="text-align:right">${can.admin() ? '<button class="btn sm">Edit</button>' : ''}</td></tr>
+    <tr><td class="nm">PowerEdge R250</td><td>Server</td><td class="num">4</td><td style="text-align:right">${can.admin() ? '<button class="btn sm">Edit</button>' : ''}</td></tr></tbody></table></div>
+    ${can.admin() ? '' : `<div class="why" style="max-width:760px;margin-top:12px">${icon('lock', 'sm')}<span>Only Admins add and edit device models. Everyone can add from them in a draft.</span></div>`}`;
+}
+function renderPage() {
+  if (S.view === 'requests') return requestsPage();
+  if (S.view === 'users') return usersPage();
+  if (S.view === 'audit') return auditPage();
+  if (S.view === 'models') return modelsPage();
+  if (S.view === 'tree' || S.view === 'inventory') return `<div class="page-only"><h1 class="page-title">${S.view === 'tree' ? 'Conceptual' : 'Inventory'}</h1><p class="muted" style="margin-top:8px">Unchanged by M7, apart from the same rule as everywhere: what a role cannot do is off and says why. The demo stays on Physical.</p></div>`;
+  return physicalPage();
+}
+
+/* ---------- Dialogs ---------- */
+function renderDialog() {
+  const d = S.dialog;
+  if (!d) return '';
+  let inner = '';
+  if (d.kind === 'withdraw-edit') {
+    inner = `<h3>Edit ${name(DRAFT.name)}?</h3><p>Editing withdraws its approval request. The Editors no longer see it until you request approval again.</p>
+      <div class="dlg-foot"><button class="btn" data-act="close-dialog">Keep waiting</button><button class="btn primary" data-act="withdraw-edit">Edit and withdraw</button></div>`;
+  } else if (d.kind === 'add-user') {
+    inner = `<h3>Add user</h3>
+      <label class="f">Display name<input id="nuName" value="${esc(d.name || '')}" placeholder="e.g. Maya Peretz"></label>
+      <label class="f">Username<input id="nuUser" value="${esc(d.user || '')}" placeholder="e.g. maya.p"><span class="hint">What they type to sign in. It cannot change later.</span></label>
+      <div class="f">Role<div class="radios">${Object.entries(ROLES).map(([k, r]) => `<label class="${d.role === k ? 'on' : ''}"><input type="radio" name="nuRole" value="${k}" ${d.role === k ? 'checked' : ''} data-act="nurole"><b>${r.label}</b><small>${r.can}</small></label>`).join('')}</div></div>
+      <label class="f ${d.err ? 'bad' : ''}">First password<input id="nuPw" type="password" value="${esc(d.pw || '')}"><span class="hint">At least 12 characters. Give it to them yourself; Net-Top sends no email.</span>${d.err ? `<span class="err">${d.err}</span>` : ''}</label>
+      <div class="dlg-foot"><button class="btn" data-act="close-dialog">Cancel</button><button class="btn primary" data-act="add-user-save">Add user</button></div>`;
+  } else if (d.kind === 'reset-pw') {
+    const u = user(d.id);
+    inner = `<h3>Reset the password of ${name(u.name)}</h3>
+      <label class="f ${d.err ? 'bad' : ''}">New password<input id="rpPw" type="password" value="${esc(d.pw || '')}"><span class="hint">At least 12 characters. Give it to them yourself.</span>${d.err ? `<span class="err">${d.err}</span>` : ''}</label>
+      <p class="muted" style="font-size:13px">They are signed out everywhere now.</p>
+      <div class="dlg-foot"><button class="btn" data-act="close-dialog">Cancel</button><button class="btn primary" data-act="reset-pw-save">Reset password</button></div>`;
+  } else if (d.kind === 'deactivate') {
+    const u = user(d.id);
+    inner = `<h3>Deactivate ${name(u.name)}?</h3><p>They are signed out now and cannot sign in. Their name stays on every History and Audit entry. You can reactivate them later.</p>
+      <div class="dlg-foot"><button class="btn" data-act="close-dialog">Cancel</button><button class="btn danger-fill" data-act="deactivate-ok">Deactivate</button></div>`;
+  }
+  return `<div class="scrim" data-act="scrim"><div class="dialog" role="dialog" aria-modal="true">${inner}</div></div>`;
+}
+
+/* ---------- Render ---------- */
+function render() {
+  renderDemoBar();
+  const app = $('#app');
+  if (!S.signedIn) { app.innerHTML = renderSignin(); $('#overlay').innerHTML = ''; return; }
+  const dockVisible = !!S.dock;
+  app.innerHTML = `${renderTop()}<div class="frame">${renderRail()}${dockVisible ? renderDock() : ''}<main class="page" id="page">${renderPage()}</main></div>${renderStatus()}`;
+  $('#overlay').innerHTML = renderDialog();
+}
+
+/* ---------- Actions ---------- */
+function goStep(i) {
+  freshData();
+  S.step = i; S.menu = null; S.dialog = null; S.form = null; S.review = null; S.msg = null; S.route = false; S.newHist = null;
+  STEPS[i].go();
+  render();
+}
+function guardEdit(then) {
+  if (DRAFT.state === 'requested' && isMine()) { S.dialog = { kind: 'withdraw-edit', then }; render(); return; }
+  then(); render();
+}
+function withdraw(reason) {
+  DRAFT.state = 'draft';
+  audit('approval', ['Withdrew the approval request of ', { plan: DRAFT.name }, reason ? ` (${reason})` : '']);
+  say(['Request withdrawn: ', { n: DRAFT.name }], 'plan');
+}
+document.addEventListener('click', (ev) => {
+  const t = ev.target.closest('[data-step],[data-role],[data-mode],[data-act]');
+  if (!t) { if (S.menu) { S.menu = null; render(); } return; }
+  if (t.dataset.step !== undefined) return goStep(+t.dataset.step);
+  if (t.dataset.role) {
+    S.role = t.dataset.role; S.signedIn = true; S.menu = null; S.form = null; S.review = null;
+    render(); return;
+  }
+  if (t.dataset.mode) { document.documentElement.dataset.theme = t.dataset.mode; S.themeChoice = t.dataset.mode; render(); return; }
+  const a = t.dataset.act;
+  if (t.tagName === 'A') ev.preventDefault();
+  if (a === 'scrim') { if (ev.target === t) { S.dialog = null; render(); } return; }
+  if (a !== 'menu' && S.menu && !t.closest('.menu')) S.menu = null;
+  switch (a) {
+    case 'reset': freshState(); freshData(); goStep(0); return;
+    case 'fillpw': S.signin.pw = 'correct-horse-12'; S.signin.err = ''; break;
+    case 'idle': S.signin = { user: 'dana.c', pw: '', err: '', note: 'You were signed out after 12 hours without activity. Sign in again to go on where you were.' }; break;
+    case 'menu': S.menu = S.menu === t.dataset.m ? null : t.dataset.m; break;
+    case 'signout': S.signedIn = false; S.menu = null; S.signin = { user: me().user, pw: '', err: '', note: 'You signed out.' }; break;
+    case 'view': S.view = t.dataset.v; S.menu = null; if (['users', 'audit', 'requests'].includes(S.view) && S.dock !== 'history') S.dock = null; if (S.view === 'requests') S.plan = null; break;
+    case 'models': S.view = 'models'; S.menu = null; S.dock = null; break;
+    case 'dock': {
+      const d = t.dataset.d;
+      S.menu = null;
+      if (d === 'add' && can.plan() && planOpen() && DRAFT.state === 'requested' && isMine()) { S.dock = 'add'; break; }
+      S.dock = S.dock === d && d ? null : d || null;
+      if (d === 'history' && !S.sel) S.sel = 'edge17';
+      break;
+    }
+    case 'set': {
+      const k = t.dataset.k, v = t.dataset.v;
+      if (k === 'theme') { S.themeChoice = v; document.documentElement.dataset.theme = v === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : v; }
+      else S.settings[k] = v;
+      say('Saved to your account: ' + (k === 'theme' ? 'Theme' : k === 'lang' ? 'Language' : 'HDFs and panels'));
+      break;
+    }
+    case 'sel': S.sel = t.dataset.id; S.jack = null; S.route = false; S.form = null; S.dock = 'details'; break;
+    case 'jack': S.jack = +t.dataset.p; break;
+    case 'trace': S.route = true; S.jack = 24; break;
+    case 'fix': S.form = { kind: 'fix', id: S.sel, serial: eq(S.sel).serial || '', desc: '' }; break;
+    case 'cancel-form': S.form = null; break;
+    case 'installed': S.plan = null; S.menu = null; S.review = null; if (S.view === 'requests') S.view = 'physical'; break;
+    case 'open-plan': S.plan = 'b'; S.menu = null; S.view = ['users', 'audit', 'requests', 'models'].includes(S.view) ? 'physical' : S.view; S.dock = 'changes'; break;
+    case 'open-review': S.plan = 'b'; S.view = 'physical'; S.dock = 'changes'; S.review = { note: '' }; break;
+    case 'plan-link': S.menu = null; say('Opens the recorded plan, read-only (unchanged by M7).'); break;
+    case 'obj': S.sel = 'edge17'; S.dock = 'history'; break;
+    case 'request': S.form = { kind: 'request', note: '' }; break;
+    case 'withdraw': withdraw(); break;
+    case 'rm': { const i = +t.dataset.i; return guardEdit(() => { DRAFT.changes.splice(i, 1); if (DRAFT.state === 'sentback') DRAFT.state = 'draft'; say(['Removed a change from ', { n: DRAFT.name }], 'plan'); }); }
+    case 'withdraw-edit': { const then = S.dialog.then; S.dialog = null; withdraw('edited'); then(); S.msg = { text: ['Request withdrawn: ', { n: DRAFT.name }, '. You can edit it now.'], tone: 'plan' }; break; }
+    case 'close-dialog': S.dialog = null; break;
+    case 'review': S.review = { note: '' }; break;
+    case 'review-close': S.review = null; break;
+    case 'review-back': S.review = { note: S.review.saved || '' }; break;
+    case 'sendback': S.review = { sendback: true, note: '', saved: $('#recNote') ? $('#recNote').value : '' }; break;
+    case 'add-user': S.dialog = { kind: 'add-user', role: 'viewer' }; break;
+    case 'nurole': S.dialog.name = $('#nuName').value; S.dialog.user = $('#nuUser').value; S.dialog.pw = $('#nuPw').value; S.dialog.role = t.value; break;
+    case 'add-user-save': {
+      const d = S.dialog; d.name = $('#nuName').value.trim(); d.user = $('#nuUser').value.trim(); d.pw = $('#nuPw').value;
+      if (d.pw.length < 12) { d.err = `${d.pw.length} characters. At least 12.`; break; }
+      if (!d.name || !d.user) { d.err = 'A display name and a username are needed.'; break; }
+      const id = 'u' + USERS.length;
+      USERS.push({ id, name: d.name, user: d.user, role: d.role, last: 'Never', active: true });
+      audit('user', ['Added ', { user: d.name }, ` as ${/^[AEIOU]/.test(ROLES[d.role].label) ? 'an' : 'a'} ${ROLES[d.role].label}`]);
+      say(['Added ', { n: d.name }, ` as ${ROLES[d.role].label}`]);
+      S.dialog = null; break;
+    }
+    case 'reset-pw': S.dialog = { kind: 'reset-pw', id: t.dataset.id }; break;
+    case 'reset-pw-save': {
+      const d = S.dialog; d.pw = $('#rpPw').value;
+      if (d.pw.length < 12) { d.err = `${d.pw.length} characters. At least 12.`; break; }
+      audit('user', ['Reset the password of ', { user: user(d.id).name }]);
+      say(['Password reset: ', { n: user(d.id).name }]); S.dialog = null; break;
+    }
+    case 'deactivate': S.dialog = { kind: 'deactivate', id: t.dataset.id }; break;
+    case 'deactivate-ok': { const u = user(S.dialog.id); u.active = false; audit('user', ['Deactivated ', { user: u.name }]); say(['Deactivated: ', { n: u.name }]); S.dialog = null; break; }
+    case 'reactivate': { const u = user(t.dataset.id); u.active = true; audit('user', ['Reactivated ', { user: u.name }]); say(['Reactivated: ', { n: u.name }]); break; }
+    case 'nothing': S.menu = null; break;
+    default: return;
+  }
+  render();
+});
+document.addEventListener('change', (ev) => {
+  const t = ev.target;
+  if (t.dataset.act === 'role') {
+    const u = user(t.dataset.id), from = ROLES[u.role].label;
+    u.role = t.value;
+    audit('user', ['Changed the role of ', { user: u.name }, `: ${from} to ${ROLES[u.role].label}`]);
+    say([{ n: u.name }, ` is now ${/^[AEIOU]/.test(ROLES[u.role].label) ? 'an' : 'a'} ${ROLES[u.role].label}. They see it at their next click.`]);
+    render();
+  } else if (t.dataset.act === 'afilter') { S.audit[t.dataset.k] = t.value; render(); }
+});
+document.addEventListener('input', (ev) => {
+  if (ev.target.id === 'auditQ') {
+    S.audit.q = ev.target.value; render();
+    const q = $('#auditQ'); q.focus(); q.setSelectionRange(q.value.length, q.value.length);
+  }
+});
+document.addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  const f = ev.target.dataset.form;
+  if (f === 'signin') {
+    const u = $('#siUser').value.trim(), pw = $('#siPw').value;
+    S.signin.user = u;
+    const found = USERS.find((x) => x.user === u);
+    if (found && !found.active) { S.signin = { user: u, pw: '', err: 'This account is deactivated. Ask an Admin.', note: '' }; }
+    else if (!found || pw !== 'correct-horse-12') { S.signin = { user: u, pw: '', err: 'The username or the password is wrong.', note: '' }; }
+    else { S.role = found.role; S.signedIn = true; S.view = 'physical'; S.dock = 'settings'; S.menu = 'acct'; S.plan = null; S.step = 1; S.msg = null; }
+  } else if (f === 'fix') {
+    const e = eq(S.form.id), serial = $('#fixSerial').value.trim(), was = e.serial;
+    if (serial !== was) {
+      e.serial = serial;
+      HISTORY.fixes.unshift({ text: `Serial number: ${serial} (was ${was})`, who: ROLE_USER[S.role], when: 'Today ' + clock() });
+      audit('fix', ['Fixed the details of ', { obj: e.name }, `: Serial number ${serial} (was ${was})`]);
+      S.newHist = true;
+    }
+    say(['Saved: ', { n: e.name }, ' details. History names you.']);
+    S.form = null;
+  } else if (f === 'request') {
+    DRAFT.note = $('#reqNote').value.trim(); DRAFT.state = 'requested'; DRAFT.requestedAt = 'Today ' + clock(); DRAFT.back = null;
+    audit('approval', ['Requested approval of ', { plan: DRAFT.name }, ` (${DRAFT.changes.length} changes)`]);
+    say(['Approval requested: ', { n: DRAFT.name }, '. Every Editor sees it.'], 'plan');
+    S.form = null;
+  } else if (f === 'record') {
+    const note = $('#recNote').value.trim();
+    if (!note) { S.review.err = 'A note is needed.'; S.review.note = ''; render(); return; }
+    const req = DRAFT.owner;
+    DRAFT.state = 'recorded'; REV += 1;
+    EQ.forEach((e) => { if (e.proposed) e.proposed = false; });
+    audit('record', ['Recorded ', { plan: DRAFT.name }, ' as installed', ...(req !== ROLE_USER[S.role] ? [', requested by ', { user: user(req).name }] : []), `. Revision r-${REV}`]);
+    say(['Recorded: ', { n: DRAFT.name }, `. Installed is now revision r-${REV}.`]);
+    S.review = null; S.plan = null; S.dock = 'changes'; S.plan = 'b';
+  } else if (f === 'sendback') {
+    const note = $('#sbNote').value.trim();
+    if (!note) { S.review.err = 'Say what needs to change.'; render(); return; }
+    DRAFT.state = 'sentback'; DRAFT.back = { by: ROLE_USER[S.role], when: 'Today ' + clock(), note };
+    audit('approval', ['Sent back ', { plan: DRAFT.name }, ' to ', { user: user(DRAFT.owner).name }, `: "${note}"`]);
+    say(['Sent back to ', { n: user(DRAFT.owner).name }, ': ', { n: DRAFT.name }], 'warn');
+    S.review = null; S.plan = null; S.view = 'requests'; S.dock = null;
+  }
+  render();
+});
+document.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape') { if (S.dialog) S.dialog = null; else if (S.menu) S.menu = null; else return; render(); }
+});
+
+freshState(); freshData();
+if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.theme = 'dark';
+goStep(0);
+</script>
+</body>
+</html>
