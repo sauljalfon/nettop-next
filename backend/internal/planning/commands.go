@@ -180,7 +180,7 @@ func Execute(base topology.Snapshot, p Plan, c Command, id string) (Plan, error)
 	if err != nil {
 		return Plan{}, err
 	}
-	next, _, err := applyCommand(base, current, p, c, id)
+	next, _, err := applyCommand(base, current, p, c, id, nil)
 	if err != nil {
 		return Plan{}, err
 	}
@@ -202,7 +202,7 @@ func Execute(base topology.Snapshot, p Plan, c Command, id string) (Plan, error)
 // what this command added, moved or removed, so a caller that keeps a working
 // snapshot (a batch) can update it incrementally instead of applying the whole
 // plan again. It neither bumps the revision nor runs Apply.
-func applyCommand(base, current topology.Snapshot, p Plan, c Command, id string) (Plan, Plan, error) {
+func applyCommand(base, current topology.Snapshot, p Plan, c Command, id string, cables *cableIndex) (Plan, Plan, error) {
 	invalid := func(message string) (Plan, Plan, error) {
 		return Plan{}, Plan{}, fmt.Errorf("%w: %s", ErrInvalid, message)
 	}
@@ -348,7 +348,7 @@ func applyCommand(base, current topology.Snapshot, p Plan, c Command, id string)
 			return invalid("add_cable requires only a cable payload")
 		}
 		a, b := c.Cable.A, c.Cable.B
-		if problem := cableProblem(current, a, b, p.Labels); problem != "" {
+		if problem := cableProblem(current, a, b, p.Labels, cables); problem != "" {
 			return invalid(problem)
 		}
 		if a > b {
@@ -613,42 +613,4 @@ func placementProblem(s topology.Snapshot, rackID string, unit, height int, half
 		who = strings.Join(names[:len(names)-1], ", ") + " and " + names[len(names)-1]
 	}
 	return fmt.Sprintf("%s in %s is taken by %s", unitRange(from, to), rack.Name, who)
-}
-
-// cableProblem says in names why a cable cannot join these two endpoints.
-func cableProblem(s topology.Snapshot, a, b string, labels map[string]string) string {
-	names := map[string]string{}
-	owners := map[string]string{}
-	equipmentOf := map[string]string{}
-	for _, e := range s.Equipment {
-		owners[e.ID] = e.Name
-	}
-	for _, p := range s.Endpoints {
-		if p.ID == a || p.ID == b {
-			names[p.ID] = owners[p.EquipmentID] + " · " + p.Label
-			equipmentOf[p.ID] = p.EquipmentID
-		}
-	}
-	for _, id := range []string{a, b} {
-		if _, ok := names[id]; !ok {
-			return gone(labels, id, "endpoint "+id+" does not exist")
-		}
-	}
-	if a == b {
-		return names[a] + " cannot be cabled to itself"
-	}
-	if equipmentOf[a] == equipmentOf[b] {
-		return names[a] + " and " + names[b] + " are on the same equipment"
-	}
-	for _, l := range s.Links {
-		if l.Kind != "cable" {
-			continue
-		}
-		for _, id := range []string{a, b} {
-			if l.A == id || l.B == id {
-				return fmt.Sprintf("%s is already cabled (%s)", names[id], l.ID)
-			}
-		}
-	}
-	return ""
 }

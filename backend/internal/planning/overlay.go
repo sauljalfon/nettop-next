@@ -143,7 +143,7 @@ func Apply(base topology.Snapshot, plan Plan) (topology.Snapshot, error) {
 		return topology.Snapshot{}, err
 	}
 	next := cloneSnapshot(base)
-	for _, s := range steps(plan) {
+	for _, s := range steps(plan, &cableIndex{}) {
 		if err := s.run(&next); err != nil {
 			return topology.Snapshot{}, err
 		}
@@ -169,13 +169,15 @@ func Check(base topology.Snapshot, plan Plan) []Conflict {
 	if err := topology.Validate(base); err != nil {
 		return []Conflict{{Change: "installed:" + base.Revision, Reason: err.Error()}}
 	}
-	all := steps(plan)
+	// Every run is over a fresh copy of base, so it takes fresh steps (their
+	// cable index follows one snapshot); the list is the same each time.
+	all := steps(plan, &cableIndex{})
 	reasons := map[int]string{}
 	reason := func(err error) string { return strings.TrimPrefix(err.Error(), ErrInvalid.Error()+": ") }
 	for {
 		work := cloneSnapshot(base)
 		var applied []int
-		for i, s := range all {
+		for i, s := range steps(plan, &cableIndex{}) {
 			if _, out := reasons[i]; out {
 				continue
 			}
@@ -191,8 +193,9 @@ func Check(base topology.Snapshot, plan Plan) []Conflict {
 		// prefix[n] is valid for n = 0 (base) and invalid for n = len(applied).
 		prefix := func(n int) error {
 			w := cloneSnapshot(base)
+			fresh := steps(plan, &cableIndex{})
 			for _, i := range applied[:n] {
-				_ = all[i].run(&w) // succeeded in the pass above, in the same order
+				_ = fresh[i].run(&w) // succeeded in the pass above, in the same order
 			}
 			return topology.Validate(w)
 		}
@@ -409,8 +412,10 @@ func cloneSnapshot(s topology.Snapshot) topology.Snapshot {
 	return s
 }
 
-// steps lists the plan's changes in the apply order.
-func steps(plan Plan) []step {
+// steps lists the plan's changes in the apply order. The cable additions check
+// and update cabled, which is true for one run of the steps over one snapshot:
+// running them again from a fresh snapshot takes fresh steps.
+func steps(plan Plan, cabled *cableIndex) []step {
 	var out []step
 	// Equipment this plan moves or removes does not stand in the way of another
 	// change at its old units: the steps run in a fixed order, not in the order
@@ -566,10 +571,11 @@ func steps(plan Plan) []step {
 
 	for _, l := range cables {
 		add("add_cable:"+l.ID, func(s *topology.Snapshot) error {
-			if problem := cableProblem(*s, l.A, l.B, plan.Labels); problem != "" {
+			if problem := cableProblem(*s, l.A, l.B, plan.Labels, cabled); problem != "" {
 				return invalidf("%s", problem)
 			}
 			s.Links = append(s.Links, l)
+			cabled.added(l)
 			return nil
 		})
 	}

@@ -96,3 +96,21 @@ func TestCheckConflictReasonsAreWrittenInNames(t *testing.T) {
 		t.Fatalf("Apply must also answer in names, got %v", err)
 	}
 }
+
+// Check runs the changes again after Validate fails; a plan's cable addition is
+// judged afresh in every run, never against itself from the run before.
+func TestCheckJudgesAPlanCableAfreshInEveryRun(t *testing.T) {
+	plan := v2Plan()
+	plan.Placements = []planning.PlacementInput{
+		{EquipmentID: "agg-08", RackID: "rack-core-02", Unit: 6}, // AGG-15's unit: it is leaving…
+		{EquipmentID: "agg-15", RackID: "rack-a03", Unit: 8},     // …but cannot: EDGE-17 is there
+	}
+	plan.Links = []topology.Link{{ID: "cable-new", A: "agg-15:p3", B: "agg-12:p4", Kind: "cable"}}
+	got := map[string]string{}
+	for _, c := range planning.Check(acceptance.Installed(), plan) {
+		got[c.Change] = c.Reason
+	}
+	if _, bad := got["add_cable:cable-new"]; bad || len(got) != 2 || got["place_equipment:agg-15"] == "" || got["place_equipment:agg-08"] == "" {
+		t.Fatalf("got %v", got)
+	}
+}
