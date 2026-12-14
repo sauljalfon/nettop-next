@@ -133,6 +133,76 @@ test('PS-03 at 1280×720 with a unit chosen, the path card is fully visible and 
   expect(b.y + b.height).toBeLessThanOrEqual(c.y + c.height + 1)
 })
 
+test('PS-03b at 1280×720 the side column is on demand: a jack click opens its card over the face, Connects to opens from its button; Esc closes each and returns the focus; the path card stays in the window (the owner, 2026-12-14)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.goto('/')
+  await fitted(page)
+  await openRackInPhysical(
+    page,
+    'Main Campus',
+    'Main Distribution',
+    'Rack Core 01',
+  )
+  await block(page, 'agg-03').click()
+  await expect(chosen(page)).toHaveAttribute('data-equipment-id', 'agg-03')
+  const work = chosen(page).locator('.equipment-work')
+  await expect(work).toHaveAttribute('data-side-mode', 'on-demand')
+  // Nothing beside or under the face until asked for.
+  await expect(chosen(page).getByTestId('work-side')).toHaveCount(0)
+  const toggle = chosen(page).getByTestId('connects-toggle')
+  await expect(toggle).toHaveText('Connects to · 1 device · 1 cable')
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+
+  // A jack click opens its card; the path card stays fully in the window.
+  const jack = chosen(page).locator('[data-endpoint-id="agg-03:p1"]')
+  await jack.click()
+  const card = chosen(page).getByTestId('endpoint-detail')
+  await expect(card).toBeVisible()
+  const pathCard = page.getByTestId('path-bar')
+  await expect(pathCard.getByTestId('path-plate').first()).toBeVisible()
+  await expect
+    .poll(async () => {
+      const b = (await pathCard.boundingBox())!
+      return b.y + b.height <= 720 + 1
+    })
+    .toBe(true)
+  // The card lies over the face, never past it toward the path card.
+  const over = (await card.boundingBox())!
+  const path = (await pathCard.boundingBox())!
+  expect(over.y + over.height).toBeLessThanOrEqual(path.y)
+  // Esc from inside the card closes it and gives the focus back to the jack,
+  // which stays chosen with its path.
+  await card.getByRole('button', { name: 'Show on map' }).focus()
+  await page.keyboard.press('Escape')
+  await expect(card).toHaveCount(0)
+  await expect(jack).toBeFocused()
+  await expect(jack).toHaveAttribute('data-selected', 'true')
+  await expect(pathCard).toBeVisible()
+  await expect(chosen(page)).toHaveCount(1)
+  // The jack again opens its card; its × closes it the same way.
+  await jack.click()
+  await expect(card).toBeVisible()
+  await card.getByRole('button', { name: 'Close Port details' }).click()
+  await expect(card).toHaveCount(0)
+  await expect(jack).toBeFocused()
+
+  // Connects to opens from its button, takes the focus, and Esc closes it back to the button.
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  const connects = chosen(page).getByTestId('connects-to')
+  await expect(connects).toBeVisible()
+  await expect(connects.getByTestId('connects-line')).toHaveCount(1)
+  await expect(chosen(page).getByTestId('connects-popover')).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(connects).toHaveCount(0)
+  await expect(toggle).toBeFocused()
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  // Nothing open: the unit is still chosen until the next Esc.
+  await expect(chosen(page)).toHaveCount(1)
+})
+
 test('PS-04 Enter on the chosen block opens its page; Enter on another chooses it', async ({
   page,
 }) => {

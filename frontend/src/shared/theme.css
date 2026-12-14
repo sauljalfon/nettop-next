@@ -680,6 +680,12 @@ input:focus-visible {
   letter-spacing: var(--ls-dense);
   color: var(--text-muted);
 }
+/* Beside the title and meta, on their line: it takes what is left and never wraps the line by itself. */
+.page-aside {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+}
 .page-actions {
   display: flex;
   align-items: center;

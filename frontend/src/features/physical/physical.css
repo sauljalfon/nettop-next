@@ -591,19 +591,25 @@ button.mini-block {
 .room-rack .mini-rack {
   cursor: inherit;
 }
-/* While a unit is chosen: one slim line of rack names (the owner, 2026-12-14), so the face and the path card keep the room. */
+/* While a unit is chosen: the rack names on the page heading's line (the owner, 2026-12-14), adding no height;
+   too many scroll sideways inside their own box, never wrap. */
 .room-strip.slim {
-  margin-bottom: var(--s-2);
+  min-width: 0;
+  margin: 0;
 }
 .room-strip.slim .room-row {
   align-items: center;
+  flex-wrap: nowrap;
+  padding: var(--s-2);
+  margin: calc(-1 * var(--s-2)) 0;
 }
 .room-strip.slim .room-rack {
   flex-direction: row;
   align-items: center;
   gap: var(--s-2);
   width: auto;
-  padding: var(--s-1) var(--s-3);
+  padding: 0 var(--s-3);
+  white-space: nowrap;
 }
 .room-strip.slim .room-rack-marks {
   flex-direction: row;
@@ -1912,6 +1918,40 @@ button.mini-block {
   .work-side {
     grid-template-columns: 1fr;
   }
+}
+/* The rack level's narrow layout (the owner, 2026-12-14): the side column on demand.
+   The face takes the room; Connects to is a button above it; what is opened lies over the face. */
+.equipment-work[data-side-mode='on-demand'] {
+  position: relative;
+}
+.equipment-work[data-side-mode='on-demand'] .work-face {
+  position: relative;
+}
+.work-bar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--s-2);
+}
+.work-overlay {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  width: min(var(--work-side), 100%);
+  /* Never past the face: the path card stays in the window. */
+  max-height: 100%;
+  overflow-y: auto;
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-2);
+}
+.work-overlay > * {
+  flex: none;
+}
+.work-overlay-connects:focus-visible {
+  outline-offset: -2px;
 }
 
 /* ---------- The rack level (D50, D61): the rack | the chosen unit, the path card across both ---------- */

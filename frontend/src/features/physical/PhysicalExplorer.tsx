@@ -35,7 +35,13 @@ import PrintSheet from './PrintSheet'
 import { currentStep, routeName, trailSteps } from './trail'
 import { switchSide } from './detail'
 import { rackElevation, rackNeighbours } from './elevation'
-import { physicalSession, type PhysicalSession } from './physicalSession'
+import {
+  chosenUnit,
+  physicalSession,
+  type PhysicalSession,
+} from './physicalSession'
+import RoomStrip from './RoomStrip'
+import { stripMode } from './roomStripModel'
 import type { FocusRequest } from './FaceView'
 import { resolveLocation } from './location'
 import SiteCanvas from './SiteCanvas'
@@ -300,6 +306,14 @@ export default function PhysicalExplorer({
     if (onPage && location.equipmentId !== selectedEquipmentId)
       onSelectEquipment(location.equipmentId!)
   }, [onPage, location.equipmentId, selectedEquipmentId, onSelectEquipment])
+  // While a unit is chosen the node's racks are names on the heading's line
+  // (the owner, 2026-12-14); with the rack alone, mini racks above it (RackLevel).
+  const rackView = useSyncExternalStore(session.subscribe, () =>
+    session.rackView(rackId),
+  )
+  const headStrip =
+    location.level === 'rack' &&
+    stripMode(chosenUnit(rackView, rackRows)) === 'names'
 
   const openEquipment = (equipmentId: string) => {
     // The rack level shows this unit again when Back returns to its rack.
@@ -517,6 +531,19 @@ export default function PhysicalExplorer({
                   />
                 </span>
               </>
+            }
+            aside={
+              headStrip && (
+                <RoomStrip
+                  nodeName={index.nodes.get(nodeId)?.name ?? ''}
+                  previews={previews}
+                  rackId={rackId}
+                  colors={colors}
+                  proposedIds={proposedIds}
+                  onOpen={(id) => go({ rackId: id })}
+                  mode="names"
+                />
+              )
             }
             actions={
               location.level === 'node' ? (

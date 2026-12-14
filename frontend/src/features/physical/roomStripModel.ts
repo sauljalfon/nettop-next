@@ -41,9 +41,10 @@ export function stripKeyTarget(
 }
 
 /**
- * How the strip draws its racks (the owner, 2026-12-14): the mini racks while
- * the rack is shown alone; once a unit is chosen, one slim line of rack names,
- * so the face and the path card keep the room (D50, D61 Q1).
+ * How the strip draws its racks (the owner, 2026-12-14): the mini racks above
+ * the rack while it is shown alone; once a unit is chosen, the rack names on
+ * the page heading's line (adding no height), so the face and the path card
+ * keep the room (D50, D61 Q1).
  */
 export type StripMode = 'racks' | 'names'
 export const stripMode = (chosenEquipmentId: string | undefined): StripMode =>

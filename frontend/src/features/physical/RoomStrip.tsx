@@ -24,9 +24,9 @@ import {
  * draft-only rack dashed, a rack on the route marked. A click, Enter or Space
  * opens that rack. One Tab stop: ← → Home End move inside the row (roving,
  * like the rail). Not drawn for a node of one rack. While a unit is chosen
- * (`mode` 'names', the owner, 2026-12-14) it is one slim line of the racks'
- * names with the same marks, so the face and the path card keep the room
- * (D50, D61 Q1). The order is a drawing
+ * (`mode` 'names', the owner, 2026-12-14) it is the racks' names with the same
+ * marks on the page heading's line, scrolling sideways inside its own box, so
+ * the face and the path card keep the room (D50, D61 Q1). The order is a drawing
  * aid, never data. Memoised: a jack chosen beside the rack redraws nothing here.
  */
 function RoomStrip({
@@ -45,7 +45,7 @@ function RoomStrip({
   /** Racks that are only in this plan. */
   proposedIds: ReadonlySet<string>
   onOpen: (rackId: string) => void
-  /** Mini racks, or one slim line of names while a unit is chosen (the owner, 2026-12-14). */
+  /** Mini racks above the rack, or names on the page heading's line while a unit is chosen (the owner, 2026-12-14). */
   mode?: StripMode
 }) {
   const { racks, current } = useMemo(

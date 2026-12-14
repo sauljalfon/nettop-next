@@ -16,6 +16,7 @@ export default function PageHead({
   back,
   title,
   meta,
+  aside,
   actions,
   testId,
 }: {
@@ -29,6 +30,8 @@ export default function PageHead({
   }
   title: ReactNode
   meta?: ReactNode
+  /** On the title's line after the meta, in the room left (it scrolls inside itself, never adds a line). */
+  aside?: ReactNode
   actions?: ReactNode
   testId?: string
 }) {
@@ -75,6 +78,7 @@ export default function PageHead({
       <div className="page-row">
         <h1 className="page-title">{title}</h1>
         {meta && <p className="page-meta">{meta}</p>}
+        {aside && <div className="page-aside">{aside}</div>}
         {actions && <div className="page-actions">{actions}</div>}
       </div>
     </header>

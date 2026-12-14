@@ -145,6 +145,10 @@ export function useFaceFit({
     const observer = new ResizeObserver(read)
     observer.observe(el)
     observer.observe(scroller)
+    // Something drawn above the card inside its parent (the rack level's
+    // Connects to button, on demand) moves the card without resizing it: the
+    // parent grows, so its size is watched too.
+    if (el.parentElement) observer.observe(el.parentElement)
     return () => observer.disconnect()
   }, [enabled, keepBelow, card])
 

@@ -122,7 +122,7 @@ test('PS-10 a click on the next rack in the row opens it (Phys-14)', async ({
   ).toHaveAttribute('aria-current', 'page')
 })
 
-test('PS-10 while a unit is chosen the row is one slim line of rack names; with the rack alone the mini racks come back (the owner, 2026-12-14)', async ({
+test('PS-10 while a unit is chosen the racks are names on the page heading’s line, adding no height; with the rack alone the mini racks come back (the owner, 2026-12-14)', async ({
   page,
   request,
 }) => {
@@ -131,14 +131,18 @@ test('PS-10 while a unit is chosen the row is one slim line of rack names; with 
   await fitted(page)
   await openRackInPhysical(page, 'Main Campus', 'Building A', 'Rack A03')
   const racks = strip(page).getByRole('button')
-  // The rack alone: mini racks.
+  const headRow = page.locator('.page-head .page-row')
+  // The rack alone: mini racks above the rack, not in the heading.
   await expect(strip(page)).toHaveAttribute('data-mode', 'racks')
   await expect(strip(page).locator('.mini-rack')).toHaveCount(3)
+  await expect(headRow.getByRole('navigation')).toHaveCount(0)
+  const headAlone = (await headRow.boundingBox())!
 
-  // A unit chosen: names only, one slim line, the same marks and buttons.
+  // A unit chosen: names only, on the heading's line, the same marks and buttons.
   await page.locator('.rack-block[data-equipment-id="edge-17"]').click()
   await expect(page.getByTestId('rack-chosen')).toHaveCount(1)
   await expect(strip(page)).toHaveAttribute('data-mode', 'names')
+  await expect(headRow.getByRole('navigation')).toHaveCount(1)
   await expect(strip(page).locator('.mini-rack')).toHaveCount(0)
   await expect(racks).toHaveCount(3)
   await expect(racks.nth(0)).toHaveAccessibleName('Open Rack A03')
@@ -147,29 +151,45 @@ test('PS-10 while a unit is chosen the row is one slim line of rack names; with 
   await expect(racks.nth(1)).toHaveAttribute('data-proposed', 'true')
   await expect(racks.nth(1)).toHaveCSS('border-top-style', 'dashed')
   await expect(racks.nth(1)).toContainText('Proposed')
+  // On the title's line: every name beside the title, none on a line of its own.
+  const title = (await page.locator('.page-head .page-title').boundingBox())!
   const boxes = await racks.evaluateAll((els) =>
-    els.map((el) => el.getBoundingClientRect()),
+    els.map((el) => el.getBoundingClientRect().toJSON() as DOMRect),
   )
-  // One line: every name on the same row, none taller than the theme's 32px.
   for (const b of boxes) {
-    expect(Math.abs(b.top - boxes[0].top)).toBeLessThanOrEqual(1)
-    expect(b.height).toBeLessThanOrEqual(32)
+    expect(b.left).toBeGreaterThan(title.x + title.width)
+    expect(b.top).toBeGreaterThanOrEqual(title.y - 1)
+    expect(b.bottom).toBeLessThanOrEqual(title.y + title.height + 1)
   }
-  const row = (await strip(page).boundingBox())!
-  const cabinet = (await page.locator('.rack-cabinet').boundingBox())!
-  expect(row.y + row.height).toBeLessThanOrEqual(cabinet.y)
-  // Still one Tab stop with the arrow keys, and a click still opens a rack.
+  // No height added: the heading's line is as tall as with the rack alone, and
+  // nothing sits between the heading and the rack.
+  const headChosen = (await headRow.boundingBox())!
+  expect(Math.abs(headChosen.height - headAlone.height)).toBeLessThanOrEqual(1)
+  await expect(
+    page.locator('.rack-screen').getByRole('navigation', {
+      name: 'Racks in Building A',
+    }),
+  ).toHaveCount(0)
+  // Still one Tab stop with the arrow keys.
   await racks.nth(0).focus()
   await page.keyboard.press('ArrowRight')
   await expect(racks.nth(1)).toBeFocused()
   await expect(racks.nth(0)).toHaveAttribute('tabindex', '-1')
+  // A click opens that rack.
+  await racks.nth(1).click()
+  await expect(page.getByTestId('rack-fill')).toHaveText(
+    '12U · 0U used · 12U free · largest gap 12U (U1–12)',
+  )
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
 
-  // The rack alone again (Esc): the mini racks come back.
+  // The rack alone again (Esc): the mini racks come back above the rack.
   await page.locator('.rack-block[data-equipment-id="edge-17"]').click()
+  await expect(strip(page)).toHaveAttribute('data-mode', 'names')
   await page.keyboard.press('Escape')
   await expect(page.getByTestId('rack-chosen')).toHaveCount(0)
   await expect(strip(page)).toHaveAttribute('data-mode', 'racks')
   await expect(strip(page).locator('.mini-rack')).toHaveCount(3)
+  await expect(headRow.getByRole('navigation')).toHaveCount(0)
 })
 
 test('PS-11 a mini rack names no 1U block and shows a long free run faintly', async ({

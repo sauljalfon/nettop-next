@@ -93,7 +93,7 @@ describe('PS-11 what a mini rack writes', () => {
 })
 
 describe('the strip while a unit is chosen (the owner, 2026-12-14)', () => {
-  it('shows the mini racks with the rack alone, one slim line of names once a unit is chosen', () => {
+  it('shows the mini racks with the rack alone, the names on the heading’s line once a unit is chosen', () => {
     expect(stripMode(undefined)).toBe('racks')
     expect(stripMode('edge-17')).toBe('names')
   })

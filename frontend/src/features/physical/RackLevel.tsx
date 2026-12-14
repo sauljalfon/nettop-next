@@ -315,15 +315,17 @@ export default function RackLevel({
           session.clearUnit(rackId)
       }}
     >
-      <RoomStrip
-        nodeName={nodeName}
-        previews={nodeRacks}
-        rackId={rackId}
-        colors={colors}
-        proposedIds={proposedRacks}
-        onOpen={onOpenRack}
-        mode={stripMode(chosenId)}
-      />
+      {/* With a unit chosen the racks are names on the page heading's line (PhysicalExplorer). */}
+      {stripMode(chosenId) === 'racks' && (
+        <RoomStrip
+          nodeName={nodeName}
+          previews={nodeRacks}
+          rackId={rackId}
+          colors={colors}
+          proposedIds={proposedRacks}
+          onOpen={onOpenRack}
+        />
+      )}
       <div className={`rack-work${chosenId ? '' : ' only'}`}>
         <RackElevation
           compact
@@ -400,6 +402,7 @@ export default function RackLevel({
                   onSide={setSide}
                   onClose={clearJack}
                   keepBelow={keepBelow}
+                  sideOnDemandWhenNarrow
                 />
               ) : (
                 <p className="muted" data-testid="no-ports">
