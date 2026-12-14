@@ -176,6 +176,17 @@ describe('opening a view', () => {
     expect(dropped.length).toBeGreaterThanOrEqual(5)
   })
 
+  it('drops a stored network from a list with no Network pill without naming it (Racks)', () => {
+    const v = view('Racks', {
+      list: 'racks',
+      filters: { net: ['A'] },
+      sort: { key: 'rack', dir: 1 },
+    })
+    const { view: r, dropped } = resolveView(v, () => [], ['A'])
+    expect(r.filters).toEqual({})
+    expect(dropped).toEqual([])
+  })
+
   it('does not hide the first column, sort or group by a list-valued field', () => {
     const v = view('Odd', {
       list: 'equipment',

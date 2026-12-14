@@ -139,6 +139,7 @@ export default function InventoryTable(props: Props) {
               return (
                 <th
                   key={c.key}
+                  className={c.numeric ? 'inv-numeric' : undefined}
                   aria-sort={
                     active
                       ? props.sort.dir === 1
@@ -244,7 +245,10 @@ function Row({
         />
       </td>
       {columns.map((column) => (
-        <td key={column.key}>
+        <td
+          key={column.key}
+          className={column.numeric ? 'inv-numeric' : undefined}
+        >
           <Cell
             row={row}
             column={column}

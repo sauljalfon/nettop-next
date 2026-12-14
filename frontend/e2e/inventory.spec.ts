@@ -1,4 +1,5 @@
 import { expect, test, type Page } from './fixtures'
+import { filterPill, openFilter } from './inventory-filters'
 import { readFileSync } from 'node:fs'
 import {
   fitted,
@@ -75,11 +76,12 @@ test('INV-01 a pill narrows the rows, and Reset filters clears it', async ({
   page,
 }) => {
   await openInventory(page)
-  await page.getByRole('button', { name: /^Role == / }).click()
-  const picker = page.getByRole('dialog', { name: 'Filter Role' })
+  // No value chosen: no pill, only + Filter.
+  await expect(filterPill(page, 'Role')).toHaveCount(0)
+  const picker = await openFilter(page, 'Role')
   await expect(picker.getByLabel('Find a value')).toHaveCount(0)
-  await picker.getByLabel('Select all').uncheck()
-  await picker.getByLabel('Backbone').check()
+  await picker.getByLabel(/^Select the \d+ shown$/).uncheck()
+  await picker.getByLabel('Backbone', { exact: true }).check()
   await picker.getByRole('button', { name: 'Apply' }).click()
   await expect(picker).toHaveCount(0)
   await expect(root(page)).toHaveAttribute('data-inventory-total', '1')
@@ -88,7 +90,7 @@ test('INV-01 a pill narrows the rows, and Reset filters clears it', async ({
     JSON.stringify({ role: ['Backbone'] }),
   )
   await expect(
-    page.getByRole('button', { name: 'Role == Backbone' }),
+    page.getByRole('button', { name: 'Role: Backbone', exact: true }),
   ).toBeVisible()
   await page.getByRole('button', { name: 'Reset filters' }).click()
   await expect(root(page)).toHaveAttribute('data-inventory-total', '14')
@@ -293,32 +295,30 @@ test('INV-06 the header network and the Network pill follow each other', async (
 }) => {
   await openInventory(page)
   const pill = (text: RegExp | string) =>
-    page.getByRole('button', { name: text })
+    page.getByRole('button', { name: text, exact: true })
   // Header → pill.
   await headerNetwork(page).selectOption({ label: 'Network B' })
-  await expect(pill('Network == Network B')).toBeVisible()
+  await expect(pill('Network: Network B')).toBeVisible()
   await expect(root(page)).toHaveAttribute('data-inventory-total', '2')
   await headerNetwork(page).selectOption({ label: 'All networks' })
-  await expect(pill('Network == all')).toBeVisible()
+  await expect(filterPill(page, 'Network')).toHaveCount(0)
   await expect(root(page)).toHaveAttribute('data-inventory-total', '14')
 
   // Pill (one network) → header.
-  await pill(/^Network == /).click()
-  let picker = page.getByRole('dialog', { name: 'Filter Network' })
-  await picker.getByLabel('Select all').uncheck()
-  await picker.getByLabel('Network A').check()
+  let picker = await openFilter(page, 'Network')
+  await picker.getByLabel(/^Select the \d+ shown$/).uncheck()
+  await picker.getByLabel('Network A', { exact: true }).check()
   await picker.getByRole('button', { name: 'Apply' }).click()
   await expect(headerNetwork(page)).toHaveValue('net-a')
 
   // Pill (two networks) → "2 networks", header untouched.
-  await pill(/^Network == /).click()
-  picker = page.getByRole('dialog', { name: 'Filter Network' })
-  await picker.getByLabel('Network B').check()
+  picker = await openFilter(page, 'Network')
+  await picker.getByLabel('Network B', { exact: true }).check()
   await picker.getByRole('button', { name: 'Apply' }).click()
   await expect(headerNetwork(page).locator('option:checked')).toHaveText(
     '2 networks',
   )
-  await expect(pill('Network == 2 selected')).toBeVisible()
+  await expect(pill('Network: Network A +1')).toBeVisible()
 
   // Reset filters clears both.
   await page.getByRole('button', { name: 'Reset filters' }).click()
@@ -326,17 +326,16 @@ test('INV-06 the header network and the Network pill follow each other', async (
   await expect(root(page)).toHaveAttribute('data-inventory-filters', '{}')
 
   // Choosing in the header again leaves "2 networks".
-  await pill(/^Network == /).click()
-  picker = page.getByRole('dialog', { name: 'Filter Network' })
-  await picker.getByLabel('Select all').uncheck()
-  await picker.getByLabel('Network A').check()
-  await picker.getByLabel('Network B').check()
+  picker = await openFilter(page, 'Network')
+  await picker.getByLabel(/^Select the \d+ shown$/).uncheck()
+  await picker.getByLabel('Network A', { exact: true }).check()
+  await picker.getByLabel('Network B', { exact: true }).check()
   await picker.getByRole('button', { name: 'Apply' }).click()
   await expect(headerNetwork(page).locator('option:checked')).toHaveText(
     '2 networks',
   )
   await headerNetwork(page).selectOption({ label: 'Network A' })
-  await expect(pill('Network == Network A')).toBeVisible()
+  await expect(pill('Network: Network A')).toBeVisible()
 
   // Conceptual shows the map's own network in the header (D39), whatever the Inventory chose;
   // choosing there changes the map, and the Inventory follows the header's choice.
@@ -696,9 +695,7 @@ test('INV-03 one menu at a time, a click outside closes it, Escape goes menu the
   await expect(menus).toHaveCount(0)
 
   // With a picker open too (the menu was opened by keyboard), Escape closes the menu first.
-  await page.getByRole('button', { name: /^Role == / }).click()
-  const picker = page.getByRole('dialog', { name: 'Filter Role' })
-  await expect(picker).toBeVisible()
+  const picker = await openFilter(page, 'Role')
   const more = page.getByRole('button', { name: 'More actions for AGG-03' })
   await more.focus()
   await page.keyboard.press('Enter')
@@ -706,7 +703,7 @@ test('INV-03 one menu at a time, a click outside closes it, Escape goes menu the
   await page.keyboard.press('Escape')
   await expect(menus).toHaveCount(0)
   await expect(picker).toBeVisible()
-  await picker.getByLabel('Select all').focus()
+  await picker.getByLabel(/^Select the \d+ shown$/).focus()
   await page.keyboard.press('Escape')
   await expect(picker).toHaveCount(0)
 })
@@ -781,8 +778,8 @@ test('INV-04 Open in inventory from the inspector shows only that equipment’s 
   )
   await expect(headerNetwork(page)).toHaveValue('')
   await expect(
-    page.getByRole('button', { name: /^Equipment == / }),
-  ).toContainText('AGG-03')
+    page.getByRole('button', { name: 'Equipment: AGG-03', exact: true }),
+  ).toBeVisible()
 })
 
 test('INV-04 Open in inventory from the equipment page shows only that equipment’s ports', async ({

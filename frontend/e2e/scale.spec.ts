@@ -1,5 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { expect, test, type Page } from './fixtures'
+import { openFilter } from './inventory-filters'
 import {
   leaveTrace,
   selectEquipment,
@@ -606,9 +607,8 @@ test('INV-07 the inventory at campus size', async ({ page }) => {
   await timed(
     'INV-07 Network pill applied on Ports (one network)',
     async () => {
-      await page.getByRole('button', { name: /^Network == / }).click()
-      const picker = page.getByRole('dialog', { name: 'Filter Network' })
-      await picker.getByLabel('Select all').uncheck()
+      const picker = await openFilter(page, 'Network')
+      await picker.getByLabel(/^Select the \d+ shown$/).uncheck()
       await picker.getByRole('checkbox').nth(1).check()
       const start = Date.now()
       await picker.getByRole('button', { name: 'Apply' }).click()
@@ -885,9 +885,8 @@ test('INV-16 the new lists and commands at campus size', async ({ page }) => {
   await chooseList(/^Equipment/)
   await waitFor('data-inventory-list', 'equipment')
   await waitFor('data-inventory-total', String(equipmentCount))
-  await page.getByRole('button', { name: /^Missing == / }).click()
-  const picker = page.getByRole('dialog', { name: 'Filter Missing' })
-  await picker.getByLabel('Select all').uncheck()
+  const picker = await openFilter(page, 'Missing')
+  await picker.getByLabel(/^Select the \d+ shown$/).uncheck()
   await picker.getByLabel('IP address', { exact: true }).check()
   let missing = 0
   await timed(

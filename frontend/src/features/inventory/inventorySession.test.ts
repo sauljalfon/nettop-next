@@ -168,6 +168,41 @@ describe('inventorySession', () => {
     })
   })
 
+  describe('lists with no Network pill (Racks, Problems, Work)', () => {
+    it('never get the header network, so no filter shows and a view has none', () => {
+      const s = createInventorySession()
+      s.setHeaderNetwork('A')
+      s.setList('racks')
+      expect(s.getSnapshot().lists.racks.filters).toEqual({})
+      s.setHeaderNetwork('B')
+      expect(s.getSnapshot().lists.racks.filters).toEqual({})
+      expect(s.viewOf('R').filters).toEqual({})
+      s.setList('problems')
+      expect(s.getSnapshot().lists.problems.filters).toEqual({})
+      s.setList('racks')
+      expect(s.getSnapshot().lists.racks.filters).toEqual({})
+      // The header network still reaches a Network list shown next.
+      s.setList('cables')
+      expect(s.getSnapshot().lists.cables.filters).toEqual({ net: ['B'] })
+    })
+
+    it('opening a Racks view keeps the header network and drops a stored net', () => {
+      const s = createInventorySession()
+      s.setHeaderNetwork('A')
+      s.openView({
+        name: 'R',
+        list: 'racks',
+        search: '',
+        filters: { net: ['B'], site: ['s1'] },
+        sort: { key: 'rack', dir: 1 },
+        hidden: [],
+      })
+      expect(s.getSnapshot().lists.racks.filters).toEqual({ site: ['s1'] })
+      s.setList('cables')
+      expect(s.getSnapshot().lists.cables.filters).toEqual({ net: ['A'] })
+    })
+  })
+
   describe('resetFilters', () => {
     it('clears the search and every filter including the network', () => {
       const s = createInventorySession()

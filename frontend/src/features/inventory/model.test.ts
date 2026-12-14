@@ -17,7 +17,6 @@ import {
   menuCommands,
   metaText,
   networkChange,
-  pillText,
   tableItems,
   visibleRange,
 } from './model'
@@ -121,19 +120,6 @@ describe('networkChange (D37)', () => {
     expect(networkChange(['A'])).toEqual({ call: true, id: 'A' })
     expect(networkChange([])).toEqual({ call: true, id: undefined })
     expect(networkChange(['A', 'B'])).toEqual({ call: false })
-  })
-})
-
-describe('pillText', () => {
-  const options = [
-    { value: 'A', text: 'Network A' },
-    { value: '', text: 'No network' },
-  ]
-  it('says all, the one value, or how many', () => {
-    expect(pillText([], options)).toBe('all')
-    expect(pillText(['A'], options)).toBe('Network A')
-    expect(pillText([''], options)).toBe('No network')
-    expect(pillText(['A', ''], options)).toBe('2 selected')
   })
 })
 

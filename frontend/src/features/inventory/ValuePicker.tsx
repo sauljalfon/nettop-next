@@ -1,15 +1,16 @@
 import { useState } from 'react'
-import Name from '../../shared/ui/Name'
+import { piecesText } from '../../shared/textPieces'
+import Pieces from '../../shared/ui/Pieces'
 import { colorOf } from '../map/networkColors'
 import { useInlineDialog } from '../planning/useInlineDialog'
+import type { Facet } from './facets'
 import { chosenValues } from './model'
 
-export interface ValueOption {
-  value: string
-  text: string
-}
-
-/** The popover of one pill: Operator ==, the values to keep, Apply and Cancel. */
+/**
+ * The popover of one pill: each value with its tick, its count of rows under
+ * the other filters and the header's network, and Only (that value alone, at
+ * once); Apply and Cancel. A value with no row is greyed and last.
+ */
 export default function ValuePicker({
   label,
   options,
@@ -21,7 +22,7 @@ export default function ValuePicker({
   onCancel,
 }: {
   label: string
-  options: readonly ValueOption[]
+  options: readonly Facet[]
   /** The pill's values now; none means all. */
   current: readonly string[]
   colors: ReadonlyMap<string, string>
@@ -38,12 +39,22 @@ export default function ValuePicker({
   const dialog = useInlineDialog<HTMLDivElement>(onCancel, openerKey)
   const needle = find.trim().toLowerCase()
   const shown = options.filter(
-    (o) => !needle || o.text.toLowerCase().includes(needle),
+    (o) => !needle || piecesText(o.label).toLowerCase().includes(needle),
   )
+  const allShown =
+    shown.length > 0 && shown.every((o) => picked.includes(o.value))
   const toggle = (value: string) =>
     setPicked((p) =>
       p.includes(value) ? p.filter((v) => v !== value) : [...p, value],
     )
+  const toggleShown = () => {
+    const values = new Set(shown.map((o) => o.value))
+    setPicked((p) =>
+      allShown
+        ? p.filter((v) => !values.has(v))
+        : [...p, ...shown.map((o) => o.value).filter((v) => !p.includes(v))],
+    )
+  }
   return (
     <div
       className="inv-pop"
@@ -52,10 +63,6 @@ export default function ValuePicker({
       {...dialog}
     >
       <b>{label}</b>
-      <div className="inv-op">
-        <span>Operator</span>
-        <span className="mono">==</span>
-      </div>
       {options.length > 10 && (
         <input
           type="search"
@@ -66,39 +73,52 @@ export default function ValuePicker({
           onChange={(e) => setFind(e.target.value)}
         />
       )}
-      <span className="inv-pop-label">Value</span>
       <div className="inv-checks">
         <label>
           <input
             type="checkbox"
-            checked={picked.length === options.length}
-            onChange={() =>
-              setPicked(
-                picked.length === options.length
-                  ? []
-                  : options.map((o) => o.value),
-              )
-            }
+            checked={allShown}
+            disabled={shown.length === 0}
+            onChange={toggleShown}
           />
-          Select all
+          Select the {shown.length.toLocaleString('en')} shown
         </label>
-        {shown.map((o) => (
-          <label key={o.value}>
-            <input
-              type="checkbox"
-              checked={picked.includes(o.value)}
-              onChange={() => toggle(o.value)}
-            />
-            {isNetwork && o.value && (
-              <i
-                className="dot"
-                style={{ background: colorOf(colors, o.value) }}
-                aria-hidden="true"
-              />
-            )}
-            <Name text={o.text} />
-          </label>
-        ))}
+        {shown.map((o) => {
+          const text = piecesText(o.label)
+          return (
+            <div
+              key={o.value}
+              className={`inv-value${o.count === 0 ? ' zero' : ''}`}
+            >
+              <label>
+                <input
+                  type="checkbox"
+                  checked={picked.includes(o.value)}
+                  onChange={() => toggle(o.value)}
+                />
+                {isNetwork && o.value && (
+                  <i
+                    className="dot"
+                    style={{ background: colorOf(colors, o.value) }}
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="inv-value-text">
+                  <Pieces pieces={o.label} />
+                </span>
+              </label>
+              <span className="inv-num">{o.count.toLocaleString('en')}</span>
+              <button
+                type="button"
+                className="inv-only"
+                aria-label={`Only ${text}`}
+                onClick={() => onApply([o.value])}
+              >
+                Only
+              </button>
+            </div>
+          )
+        })}
       </div>
       <div className="inv-pop-actions">
         <button

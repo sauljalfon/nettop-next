@@ -1,4 +1,5 @@
 import { expect, test, type Page } from './fixtures'
+import { openFilter } from './inventory-filters'
 import { fitted, openRackInPhysical, selectEquipment } from './helpers'
 import { newPlan, unique } from './plan-api'
 import { patching, toHalf } from './patching-helpers'
@@ -71,9 +72,8 @@ test('RI-14 the Inventory’s Type column and pill list the rack items', async (
   await expect(
     page.getByRole('table').getByRole('columnheader', { name: /^Type/ }),
   ).toBeVisible()
-  await page.getByRole('button', { name: /^Type == / }).click()
-  const picker = page.getByRole('dialog', { name: 'Filter Type' })
-  await picker.getByLabel('Select all').uncheck()
+  const picker = await openFilter(page, 'Type')
+  await picker.getByLabel(/^Select the \d+ shown$/).uncheck()
   await picker.getByLabel('UPS', { exact: true }).check()
   await picker.getByRole('button', { name: 'Apply' }).click()
   await expect(inventory(page)).toHaveAttribute('data-inventory-total', '1')
