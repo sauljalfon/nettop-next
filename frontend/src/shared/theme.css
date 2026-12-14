@@ -27,6 +27,7 @@
   --g12: #17191c;
   --surface: #f3f3f4; /* drawers, forms, cards: off-white, never pure white */
   --surface-selected: #dfe3e9;
+  --surface-dim: #ebecee; /* a card a selection dims: nearer the canvas, its text stays --text-muted (Map-6) */
   --ink-hover: #2a2e33; /* hover of a primary button */
   --ink-pressed: #0b0c0d;
 
@@ -109,6 +110,7 @@
   --g12: #dce3e8;
   --surface: #181b1f;
   --surface-selected: #22324a;
+  --surface-dim: #14171a;
   --ink-hover: #c4ccd2;
   --ink-pressed: #ffffff;
   --steel-0: #040506;
@@ -180,6 +182,8 @@
   --border: var(--g6);
   --border-strong: var(--g7); /* hover border of an outlined button */
   --border-field: var(--g9);
+  --border-faint: var(--g4); /* the border of a dimmed card (Map-6) */
+  --line-dim: var(--g6); /* a tree line a selection dims (Map-6) */
   --text: var(--g12);
   --text-muted: var(--g11);
   --text-faint: var(--g10);

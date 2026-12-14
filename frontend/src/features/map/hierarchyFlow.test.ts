@@ -6,6 +6,7 @@ import { buildHierarchies, type InstalledSets } from './hierarchy'
 import { hierarchyFixture } from './hierarchyFixture'
 import {
   hotCards,
+  lineClass,
   projectHierarchy,
   type HierarchyFlowNode,
 } from './hierarchyFlow'
@@ -303,6 +304,31 @@ describe('OV-02 the hierarchy projection', () => {
     ])
   })
 
+  it('Q3: a closed card carries a dot per other network (name, colour, switches); an open card lists them instead', () => {
+    const f = hierarchyFixture()
+      .site('s1', 'Main')
+      .node('n1', 's1', 'Hall')
+      .sw('AGG1', 'aggregation', 'A')
+      .sw('S1', 'access', 'A', 'n1')
+      .sw('B1', 'access', 'B', 'n1')
+    f.run('S1', 'AGG1')
+    const s = f.snapshot()
+    const closed = node(project(s).nodes, 'AGG1|n1').data
+    expect(closed.others).toEqual([
+      {
+        networkId: 'B',
+        networkName: 'Network B',
+        color: networkColors(s.networks).get('B'),
+        switches: 1,
+      },
+    ])
+    const open = node(
+      project(s, { open: new Set(['AGG1|n1']) }).nodes,
+      'AGG1|n1',
+    )
+    expect(open.data.others).toEqual([])
+  })
+
   it('marks proposed AGGs and node cards', () => {
     const s = acceptanceSnapshot()
     const installed: InstalledSets = {
@@ -472,9 +498,10 @@ describe('OV-02 the hierarchy projection', () => {
     ).toEqual(['line:uplink:BB1|AGG1+AGG2'])
   })
 
-  it('draws no line amber: a hot line keeps its usual colour (owner, 2026-11-24)', () => {
+  it('Map-20: a line carries no style of its own; HierarchyLine draws it from its data', () => {
     const { edges } = project(twoTops(), { hot: new Set(['AGG1']) })
-    for (const e of edges) expect(e.style?.stroke).not.toBe('var(--warn)')
+    expect(edges.length).toBeGreaterThan(0)
+    for (const e of edges) expect(e.style).toBeUndefined()
   })
 
   it('with a problem filter keeps only the frames with a marked card or an AGG with no BB', () => {
@@ -650,3 +677,17 @@ describe('OV-05 what a selection lights and dims on the tree', () => {
   })
 })
 const nodes_of = (p: { nodes: HierarchyFlowNode[] }) => p.nodes
+
+describe('lineClass (Map-6, Map-20): a line is drawn by its classes', () => {
+  it('plain, proposed, lit on the route or the way up, dimmed', () => {
+    expect(lineClass({ onRoute: false, proposed: false })).toBe('hline')
+    expect(lineClass({ onRoute: false, proposed: true })).toBe('hline proposed')
+    expect(lineClass({ onRoute: true, proposed: false })).toBe('hline lit')
+    expect(lineClass({ onRoute: false, proposed: true, emphasis: 'lit' })).toBe(
+      'hline proposed lit',
+    )
+    expect(lineClass({ onRoute: false, proposed: true, emphasis: 'dim' })).toBe(
+      'hline proposed dim',
+    )
+  })
+})

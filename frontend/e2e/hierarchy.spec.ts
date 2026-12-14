@@ -91,7 +91,7 @@ test('HI-09 Network A: the Backbone over three AGGs, Building A under AGG-03 + A
   // Nothing on it can be dragged, and the legend says what the lines are.
   await page.getByRole('button', { name: 'Key', exact: true }).click()
   await expect(panel(page)).toContainText('peers')
-  await expect(panel(page)).toContainText('proposed')
+  await expect(panel(page)).toContainText('Proposed in this plan')
 })
 
 test('Map-1 no tree line is a Tab stop', async ({ page }) => {
@@ -131,16 +131,16 @@ test('Map-16 the key explains every mark in words', async ({ page }) => {
   await page.getByRole('button', { name: 'Key', exact: true }).click()
   const key = page.locator('.hierarchy-legend')
   for (const text of [
-    'switches on the card with a problem',
+    'Switches on the card with a problem',
     'no uplink',
     'chained only',
     'only another network',
     'cut off',
-    'way up and what depends on it',
+    "The selected node's way up",
     'dimmed',
   ])
     await expect(key).toContainText(text)
-  await expect(key.locator('[data-key-mark]')).toHaveCount(6)
+  await expect(key.locator('[data-key-mark]')).toHaveCount(13)
 })
 
 test('OV-02 a click on Building A opens it and lists EDGE-17; “Building A ▴” closes it', async ({

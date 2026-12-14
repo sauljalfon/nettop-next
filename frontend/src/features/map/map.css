@@ -181,6 +181,8 @@
   font-size: var(--t-md);
 }
 .hierarchy-legend {
+  max-height: 60vh;
+  overflow-y: auto;
   display: grid;
   gap: var(--s-2);
   font-size: var(--t-xs);
@@ -194,23 +196,44 @@
 .hierarchy-legend svg {
   flex: none;
 }
-.hierarchy-legend path {
+/* A sample card in the key (the dimmed one): a card's look, a line's size. */
+.hierarchy-legend .legend-card {
+  flex: none;
+  width: auto;
+  height: 20px;
+  font-size: var(--t-xs);
+  cursor: default;
+}
+.hierarchy-legend .legend-net {
+  --net: var(--g12);
+  --net-on: var(--on-ink);
+}
+.hierarchy-legend .hframe-peer {
+  width: 34px;
+}
+
+/* The tree's lines (lineClass) and the key's samples share these classes. A
+   selection dims a line's colour, never its opacity (Map-6). */
+path.hline {
   fill: none;
-}
-.legend-uplink {
   stroke: var(--border-strong);
+  stroke-width: 1.5;
+  stroke-linecap: round;
 }
-.legend-peer {
-  stroke: var(--text-muted);
-}
-.legend-proposed {
+path.hline.proposed {
   stroke: var(--proposed);
+  stroke-dasharray: 6 4;
 }
-.legend-route {
+path.hline.lit {
   stroke: var(--route);
+  stroke-width: 3;
 }
-.legend-dimmed {
-  opacity: 0.35;
+path.hline.dim {
+  stroke: var(--line-dim);
+}
+/* A route line a selection dims is quiet in width too. */
+path.hline.lit.dim {
+  stroke-width: 1.5;
 }
 
 /* The column heads. */
@@ -362,6 +385,26 @@
 .hcard-warn::before {
   content: '⚠ ';
 }
+/* Q3: a dot per other network on a closed card, in its colour with the count. */
+.hcard-nets {
+  display: inline-flex;
+  gap: var(--s-1);
+}
+.hcard-net {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 var(--s-1);
+  font-size: var(--t-xs);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--net-on, var(--on-fill));
+  font-variant-numeric: tabular-nums;
+  background: var(--net);
+  border-radius: var(--r-pill);
+}
 .hcard-badge {
   padding: 0 var(--s-2);
   font-size: var(--t-xs);
@@ -439,11 +482,29 @@
 }
 
 /* A selection: what it lights is in the route colour, the rest is dimmed, the selected thing is marked. */
-.hframe[data-dim],
-.hframe-agg[data-dim],
-.hcard[data-dim],
+/* Dimmed (Map-6): colour follows state, never opacity. Borders, fills and lines
+   go quiet; the text stays --text-muted, 4.5:1 on --surface-dim in both themes. */
+.hcard[data-dim] {
+  color: var(--text-muted);
+  background: var(--surface-dim);
+  border-color: var(--border-faint);
+}
+.hframe[data-dim] {
+  background: var(--surface-dim);
+  border-color: var(--border-faint);
+}
+.hframe-agg[data-dim] {
+  color: var(--text-muted);
+  background: var(--surface-dim);
+}
+.hcard[data-dim]:hover {
+  border-color: var(--border-strong);
+}
+.hframe-agg[data-dim]:hover {
+  background: var(--surface-sunk);
+}
 .hcard:not([data-dim]) .hcard-switch[data-dim] {
-  opacity: 0.35;
+  color: var(--text-muted);
 }
 .hcard[data-lit] {
   border: 2px solid var(--route);
@@ -471,7 +532,6 @@
   padding: var(--s-1) var(--s-2) 0;
   overflow: hidden;
   font-size: var(--t-xs);
-  font-style: italic;
   line-height: 1.25;
   color: var(--text-muted);
 }

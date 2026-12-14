@@ -1,5 +1,6 @@
 import { isEndDevice, isOnTree } from '../../shared/equipment'
 import { networksOf } from '../../shared/networks'
+import { accessCounts } from './otherNetworks'
 import { equipmentWalks, type WalkStep } from './walks'
 import type { SnapshotIndex } from './snapshotIndex'
 
@@ -155,14 +156,7 @@ export function buildHierarchies(
   }
 
   // The access switches of each node, by network: what a card's quiet line counts.
-  const accessAt = new Map<string, Map<string, number>>()
-  for (const e of index.equipment.values()) {
-    const nodeId = index.places.get(e.id)?.nodeId
-    if (!isOnTree(e) || e.role !== 'access' || !e.networkId || !nodeId) continue
-    const counts = accessAt.get(nodeId) ?? new Map<string, number>()
-    counts.set(e.networkId, (counts.get(e.networkId) ?? 0) + 1)
-    accessAt.set(nodeId, counts)
-  }
+  const accessAt = accessCounts(index)
 
   const result = new Map<string, NetworkHierarchy>()
   for (const id of [...networks.keys()].sort())
