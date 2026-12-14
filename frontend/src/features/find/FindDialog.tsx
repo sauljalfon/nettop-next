@@ -1,4 +1,3 @@
-import { Search } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Lazy } from '../../shared/lazy'
@@ -11,6 +10,7 @@ import {
 } from './findIndex'
 import { findSession } from './findSession'
 import './find.css'
+import Icon from '../../shared/ui/Icon'
 
 const TITLES: Record<FindKind, string> = {
   equipment: 'Equipment',
@@ -142,7 +142,7 @@ export default function FindDialog({
         onKeyDown={onKeyDown}
       >
         <div className="find-input">
-          <Search size={16} aria-hidden="true" />
+          <Icon name="explore" />
           <input
             ref={input}
             type="text"

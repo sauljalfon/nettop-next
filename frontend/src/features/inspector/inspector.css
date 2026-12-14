@@ -62,7 +62,7 @@
 .meter-bar span {
   display: block;
   height: 100%;
-  background: var(--g12);
+  background: var(--accent);
 }
 
 .inspector .location-breadcrumb {
@@ -78,14 +78,14 @@
   color: var(--text-muted);
   font: inherit;
   text-decoration: underline;
-  text-decoration-color: var(--border);
+  text-decoration-color: var(--accent);
   text-underline-offset: 3px;
   cursor: pointer;
 }
 
 .location-link:hover {
-  color: var(--text);
-  text-decoration-color: var(--text);
+  color: var(--accent-strong);
+  text-decoration-color: var(--accent-strong);
 }
 
 .inspector-actions {

@@ -12,7 +12,7 @@ import type { TextPiece } from '../../shared/textPieces'
 import { cableNetwork, endpointNetwork } from '../map/circuitNetwork'
 import { networksOf } from '../../shared/networks'
 import type { SnapshotIndex } from '../map/snapshotIndex'
-import type { TypeIconKind } from './icons'
+import { kindIcon, type IconName } from '../../shared/ui/Icon'
 import { buildProblems } from './problems'
 import { buildRackRows } from './racks'
 
@@ -50,7 +50,7 @@ export interface InventoryRow {
   /** Racks only. */
   rackId?: string
   /** The icon of the row's object, where the list's own does not say (Racks, Problems, Work list). */
-  icon?: TypeIconKind
+  icon?: IconName
   /** Work list: the site, node or rack an added container opens in Physical. */
   place?: { siteId?: string; nodeId?: string; rackId?: string }
   /** Work list: removed in the plan, so there is nothing to open there. */
@@ -164,7 +164,7 @@ export function buildRows(
       proposed: planned && !installedIDs.has(e.id),
       i,
       // The icon is the kind's (switch, panel, HDF, rack item), whatever the type says.
-      icon: e.kind,
+      icon: kindIcon(e.kind),
       values: {
         name: e.name,
         type: type

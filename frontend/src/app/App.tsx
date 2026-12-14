@@ -9,15 +9,6 @@ import {
 } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  Building2,
-  GitBranch,
-  MapPin,
-  Network,
-  Search,
-  Server,
-  X,
-} from 'lucide-react'
-import {
   APIError,
   getPlans,
   getSnapshot,
@@ -133,6 +124,7 @@ import Pieces from '../shared/ui/Pieces'
 import type { TextPiece } from '../shared/textPieces'
 import Name from '../shared/ui/Name'
 import { unitText } from '../shared/equipment'
+import Icon, { BrandMark } from '../shared/ui/Icon'
 
 const ROUTE_NOT_HERE =
   'The selected route is not in this context; showing the first.'
@@ -480,7 +472,7 @@ export default function App() {
         <header className="studio-header">
           <div className="brand">
             <span className="brand-mark">
-              <Network size={21} />
+              <BrandMark />
             </span>
             net<span>top</span>
           </div>
@@ -504,7 +496,7 @@ export default function App() {
             aria-haspopup="dialog"
             onClick={() => findSession.open()}
           >
-            <Search size={14} aria-hidden="true" />
+            <Icon name="explore" />
             <span>Find equipment, a port, a cable label</span>
             <kbd>{findKeyLabel()}</kbd>
           </button>
@@ -521,7 +513,7 @@ export default function App() {
               aria-pressed={context === 'planned'}
               onClick={() => setMode('planned')}
             >
-              <GitBranch size={14} />
+              <Icon name="plan" />
               Plan:{' '}
               {selectedPlan ? <Name text={selectedPlan.name} /> : 'New draft'}
             </button>
@@ -1413,7 +1405,7 @@ function Workspace({
                 className="icon-button"
                 aria-label="Dismiss placement error"
               >
-                <X size={16} />
+                <Icon name="close" />
               </button>
             </div>
           )}
@@ -1425,7 +1417,7 @@ function Workspace({
               className="icon-button"
               aria-label="Dismiss error"
             >
-              <X size={16} />
+              <Icon name="close" />
             </button>
           </div>
         )}
@@ -1499,7 +1491,7 @@ function Explorer({
   return (
     <>
       <label className="search">
-        <Search size={17} />
+        <Icon name="explore" />
         <input
           aria-label="Find equipment"
           placeholder="Find equipment…"
@@ -1594,7 +1586,7 @@ const ExplorerTree = memo(
         {tree.map(({ site, nodes }) => (
           <section key={site.id} className="explorer-site">
             <h3>
-              <MapPin size={16} />
+              <Icon name="site" />
               <button
                 className="location-name"
                 aria-label={`Open ${site.name} in Physical`}
@@ -1607,7 +1599,7 @@ const ExplorerTree = memo(
             {nodes.map(({ node, racks }) => (
               <section key={node.id} className="explorer-node">
                 <h4>
-                  <Building2 size={15} />
+                  <Icon name="node" />
                   <button
                     className="location-name"
                     aria-label={`Open ${node.name} in Physical`}
@@ -1623,7 +1615,7 @@ const ExplorerTree = memo(
                       className="rack-link"
                       onClick={() => onOpenRack(rack.id)}
                     >
-                      <Server size={15} />
+                      <Icon name="rack" />
                       <Name text={rack.name} />
                       <small>{rack.units}U ↗</small>
                     </button>

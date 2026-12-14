@@ -1,21 +1,4 @@
 import {
-  ChevronDown,
-  Columns3,
-  Download,
-  GitBranch,
-  Plus,
-  RefreshCw,
-  Pencil,
-  Search,
-  Server,
-  Star,
-  Tag,
-  Trash2,
-  Unlink,
-  X,
-  type LucideIcon,
-} from 'lucide-react'
-import {
   useCallback,
   useEffect,
   useMemo,
@@ -48,7 +31,6 @@ import LabelsPane from './LabelsPane'
 import { DeletePane, DisconnectPane } from './ManyPanes'
 import { csvFileName, toCsv } from './csv'
 import InventoryTable from './InventoryTable'
-import { TypeIcon } from './icons'
 import { inventorySession } from './inventorySession'
 import {
   barCommands,
@@ -88,6 +70,7 @@ import { whyLine } from './disabledReason'
 import RowMenu from './RowMenu'
 import ValuePicker from './ValuePicker'
 import './inventory.css'
+import Icon, { type IconName } from '../../shared/ui/Icon'
 
 /** The lists of the left menu; the Work list is added first in a plan. */
 const MENU_LISTS = [
@@ -103,8 +86,8 @@ const LIST_ICON = {
   ports: 'port',
   cables: 'cable',
   racks: 'rack',
-  problems: 'problem',
-  work: 'clipboard',
+  problems: 'warning',
+  work: 'work-list',
 } as const
 
 interface Props {
@@ -160,12 +143,12 @@ interface Props {
   onFixed: (message: readonly TextPiece[]) => Promise<void>
 }
 
-const MANY_ICON: Record<ManyCommandId, LucideIcon> = {
-  edit: Pencil,
-  setModel: Server,
-  deleteMany: Trash2,
-  disconnectMany: Unlink,
-  labels: Tag,
+const MANY_ICON: Record<ManyCommandId, IconName> = {
+  edit: 'edit',
+  setModel: 'model',
+  deleteMany: 'delete',
+  disconnectMany: 'disconnect',
+  labels: 'label',
 }
 
 /** A container (Racks, an added site, node or rack) opens its place. */
@@ -513,7 +496,7 @@ export default function InventoryPage({
               'Installed'
             ) : (
               <>
-                <GitBranch size={14} aria-hidden="true" />
+                <Icon name="plan" />
                 Plan: <Name text={planName} /> · proposed items are marked{' '}
                 <Chip kind="proposed">Proposed</Chip>
               </>
@@ -536,7 +519,7 @@ export default function InventoryPage({
                   inventorySession.setList(l)
                 }}
               >
-                <TypeIcon kind={LIST_ICON[l]} />
+                <Icon name={LIST_ICON[l]} />
                 <span>{LIST_TITLES[l]}</span>
                 <span
                   className={`count${l === 'problems' && counts.problems > 0 ? ' warn' : ''}`}
@@ -574,7 +557,7 @@ export default function InventoryPage({
                       }
                       onClick={() => openView(v)}
                     >
-                      <Star size={14} aria-hidden="true" />
+                      <Icon name="save-view" />
                       <span>
                         <Name text={v.name} />
                       </span>
@@ -641,12 +624,12 @@ export default function InventoryPage({
                 }
                 onClick={onOpenAdd}
               >
-                <Plus size={16} aria-hidden="true" />
+                <Icon name="add" />
                 Add in a plan
               </button>
             )}
             <button className="btn quiet" onClick={() => void onRefresh()}>
-              <RefreshCw size={16} aria-hidden="true" />
+              <Icon name="refresh" />
               Refresh
             </button>
             <button
@@ -654,7 +637,7 @@ export default function InventoryPage({
               {...{ [OPENER]: 'csv' }}
               onClick={() => setPane('csv')}
             >
-              <Download size={16} aria-hidden="true" />
+              <Icon name="download" />
               Export to CSV
             </button>
             <button
@@ -662,7 +645,7 @@ export default function InventoryPage({
               {...{ [OPENER]: 'columns' }}
               onClick={() => setPane('columns')}
             >
-              <Columns3 size={16} aria-hidden="true" />
+              <Icon name="columns" />
               Edit columns
             </button>
             <span className="inv-sep" aria-hidden="true" />
@@ -702,7 +685,6 @@ export default function InventoryPage({
               </span>
             )}
             {many.map((c) => {
-              const Icon = MANY_ICON[c.id]
               return (
                 <span
                   key={c.id}
@@ -731,7 +713,7 @@ export default function InventoryPage({
                       else setPane(c.id)
                     }}
                   >
-                    <Icon size={16} aria-hidden="true" />
+                    <Icon name={MANY_ICON[c.id]} />
                     {c.label}
                   </button>
                   {c.reason && (
@@ -753,7 +735,7 @@ export default function InventoryPage({
           </div>
           <div className="inv-filters">
             <label className="inv-search">
-              <Search size={14} aria-hidden="true" />
+              <Icon name="explore" />
               <span className="sr-only">Filter for any field</span>
               <input
                 type="search"
@@ -1085,7 +1067,7 @@ function Pill({
           onClick={onToggle}
         >
           <Pieces pieces={pillText(label, chosen)} />
-          <ChevronDown size={12} aria-hidden="true" />
+          <Icon name="expand" />
         </button>
         {values.length > 0 && (
           <button
@@ -1093,7 +1075,7 @@ function Pill({
             aria-label={`Remove the ${label} filter`}
             onClick={() => onApply([])}
           >
-            <X size={12} aria-hidden="true" />
+            <Icon name="close" />
           </button>
         )}
       </span>
@@ -1151,7 +1133,7 @@ function AddFilter({
         {...{ [OPENER]: 'add-filter' }}
         onClick={onToggle}
       >
-        <Plus size={12} aria-hidden="true" />
+        <Icon name="add" />
         Filter
       </button>
       {isOpen && (
@@ -1241,7 +1223,7 @@ function SaveView({
         {...{ [OPENER]: 'save-view' }}
         onClick={() => onOpen(!open)}
       >
-        <Star size={16} aria-hidden="true" />
+        <Icon name="save-view" />
         Save view…
       </button>
       {open && (

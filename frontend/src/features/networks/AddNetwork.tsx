@@ -1,4 +1,3 @@
-import { Plus } from 'lucide-react'
 import { useId, useState } from 'react'
 import { createNetwork } from '../../shared/api'
 import type { Network } from '../../shared/types'
@@ -9,6 +8,7 @@ import { failure } from './failure'
 import { ErrorLine, opener } from './NetworkRow'
 import { MAX_NAME_LENGTH, validateNetworkName } from './model'
 import type { TextPiece } from '../../shared/textPieces'
+import Icon from '../../shared/ui/Icon'
 
 function AddForm({
   networks,
@@ -122,7 +122,7 @@ export default function AddNetwork({
             {...{ 'data-opener': opener('add') }}
             onClick={onOpen}
           >
-            <Plus size={13} /> Add network
+            <Icon name="add" /> Add network
           </button>
         )}
       </td>

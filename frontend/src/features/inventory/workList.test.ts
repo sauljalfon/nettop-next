@@ -414,7 +414,7 @@ describe('RI-12 rack items in the work list', () => {
     const [add] = build({ ...empty, equipment: [ups] })
     expect(add.values.action).toBe('Add')
     expect(add.values.detail).toBe('UPS')
-    expect(add.icon).toBe('rack_item')
+    expect(add.icon).toBe('rack-item')
   })
   it('an added Other keeps its make and its text as a name piece', () => {
     const [add] = build({

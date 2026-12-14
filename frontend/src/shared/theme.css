@@ -13,19 +13,19 @@
    may hold colours, fonts and sizes; every other stylesheet uses var(--…). */
 :root,
 [data-theme='light'] {
-  --g1: #ebecee;
-  --g2: #e7e8ea;
-  --g3: #e4e5e7;
-  --g4: #dcdee1;
+  --g1: #f0f1f2;
+  --g2: #ecedef;
+  --g3: #e9eaec;
+  --g4: #e1e3e6;
   --g5: #d5d8db;
-  --g6: #cfd2d6;
-  --g7: #9a9fa6;
-  --g8: #868b92;
-  --g9: #72777e;
-  --g10: #5d6269;
-  --g11: #41454b;
+  --g6: #c3c7cc;
+  --g7: #868b93;
+  --g8: #7b8087;
+  --g9: #6b7077;
+  --g10: #51565d;
+  --g11: #3d4147;
   --g12: #17191c;
-  --surface: #f3f3f4; /* drawers, forms, cards: off-white, never pure white */
+  --surface: #fafafa; /* drawers, forms, cards: off-white, never pure white */
   --surface-selected: #dfe3e9;
   --surface-dim: #ebecee; /* a card a selection dims: nearer the canvas, its text stays --text-muted (Map-6) */
   --ink-hover: #2a2e33; /* hover of a primary button */
@@ -33,52 +33,56 @@
 
   /* Hardware (D55): light aluminium plates with darker sockets; text on steel is dark. */
   --steel-0: #9aa0a7; /* rail notches */
-  --steel-1: #c9ccd1; /* racks, faceplates, HDF chassis only */
+  --steel-1: #cdd1d6; /* racks, faceplates, HDF chassis only */
   --steel-2: #dadde1;
   --steel-3: #b9bdc3; /* dashed free slots, module borders */
   --steel-4: #a7acb3; /* a block's border, grid lines */
   --steel-5: #8e949c; /* a hover border, the stripe of a passive device */
-  --steel-6: #50555c; /* U numbers, port dots, free units */
-  --steel-7: #3a3e44; /* secondary text on steel */
+  --steel-6: #464b52; /* U numbers, port dots, free units */
+  --steel-7: #33373c; /* secondary text on steel */
   --steel-8: #25282c; /* every fifth U number, column letters */
-  --steel-hi: #f3f3f4;
-  --hw-well: #dadde1;
-  --hw-rim: #767a7f;
-  --tape: #f3f3f4; /* label strips */
+  --steel-hi: #fafafa;
+  --hw-rim: #6a6f76;
+  --tape: #fafafa; /* label strips */
   --tape-ink: #17191c;
-  --socket: #686d73; /* a free jack: darker than the plate */
-  --socket-ink: #f3f3f4; /* a number on a free jack */
+  --socket: #353a41; /* a free jack: darker than the plate */
+  --socket-ink: #fafafa; /* a number on a free jack */
 
   --route: #16834a; /* the selected route */
-  --route-text: #137443; /* route-coloured text on paper */
+  --route-text: #0e6338; /* route-coloured text on paper */
   --route-soft: #dcefe3;
   --route-jack: #1e8750;
   --link-light: #4bf09a; /* the light on a cabled jack: bright, drawn inside its ring */
   --link-ring: #17191c; /* the ring that keeps the light visible on any network colour */
-  --socket-rim: #686d73; /* a free socket's edge on the plate */
+  --socket-rim: #23272c; /* a free socket's edge on the plate */
   --socket-well: inset 0 2px 3px #00000040; /* a jack sits below the plate (the demo's C) */
   --fault-light: #b8312a; /* the light on a faulty jack */
   --warn: #b8430c; /* a warning (orange); amber is the plan's alone */
   --warn-edge: #b8430c; /* an outline or border on paper */
   --warn-soft: #f8e1d4;
   --warn-text: #8f3209; /* the one warning text colour, on paper or on the soft warning */
-  --select-on-steel: #17191c; /* outline of a chosen or found mark on steel */
-  --danger: #b8312a; /* errors, Delete: text on paper */
-  --danger-solid: #b8312a; /* a filled danger button */
+  /* The one mark for "chosen" (D66 R10): an ink edge, on paper and on steel alike. */
+  --select: #17191c;
+  --select-fill: #fafafa; /* the chosen jack's key */
+  --select-ink: #17191c; /* the number on the key */
+  --jack-off: #b4b9bf; /* a jack that cannot be chosen (patching) */
+  --danger: #9d2620; /* errors, Delete: text on paper */
+  --danger-solid: #9d2620; /* a filled danger button */
   --danger-hover: #a22b25;
   --danger-soft: #f3dcda;
-  --proposed: #8f5600; /* proposed, always with a dashed border */
+  --proposed: #7a4900; /* proposed, always with a dashed border */
   --proposed-soft: #f9efd8;
   --on-proposed: #ffffff;
-  --proposed-on-steel: #8f5600; /* dashed border of a proposed block on steel */
+  --proposed-on-steel: #7a4900; /* dashed border of a proposed block on steel */
   --proposed-steel-bg: #f5e7cc;
   --plan-band: #f5e7cc; /* the header while a plan is open */
   --plan-edge: #b07200; /* its bottom border */
-  --success: #127a43;
+  --success: #0e6338;
   --success-soft: #e3f2e8;
   --unresolved: #9bacc0; /* a network that cannot be resolved */
-  --focus-ring: #1c5fc4; /* the one blue that is not a network */
-  --focus-on-steel: #1c5fc4;
+  /* Keyboard focus takes the accent (D66 identity, the owner). */
+  --focus-ring: var(--accent);
+  --focus-on-steel: var(--accent);
   --on-fill: #ffffff; /* text on a network, route or danger fill, in both themes */
   --mixed-networks: #788498; /* a line that carries several networks (3:1 on the floor) */
 
@@ -101,12 +105,12 @@
   --g3: #0f1114;
   --g4: #272c32;
   --g5: #292e34;
-  --g6: #2b3036;
-  --g7: #434a52;
-  --g8: #535a63;
+  --g6: #373d45;
+  --g7: #606872;
+  --g8: #6b737c;
   --g9: #646c75;
-  --g10: #828c95;
-  --g11: #9aa5af;
+  --g10: #8a949d;
+  --g11: #a3aeb8;
   --g12: #dce3e8;
   --surface: #181b1f;
   --surface-selected: #22324a;
@@ -123,12 +127,11 @@
   --steel-7: #8d9aa6;
   --steel-8: #b0bbc5;
   --steel-hi: #e9edf1;
-  --hw-well: #0a0c0e;
   --hw-rim: #61676e;
   --tape: #121417;
   --tape-ink: #dce3e8;
-  --socket: #262b31;
-  --socket-ink: #c3ccd6;
+  --socket: #2c3239;
+  --socket-ink: #dce3e8;
   --socket-rim: #6b7178;
   --socket-well: inset 0 2px 4px #00000099;
   --route: #3ddc84;
@@ -142,8 +145,11 @@
   --warn-edge: #ff8a3d;
   --warn-soft: #3a2012;
   --warn-text: #ffa968;
-  --select-on-steel: #dce3e8;
-  --danger: #ff5a4f;
+  --select: #ffffff;
+  --select-fill: #dce3e8;
+  --select-ink: #0f1114;
+  --jack-off: #14171a;
+  --danger: #ff857c;
   --danger-solid: #c43c34;
   --danger-hover: #d24a41;
   --danger-soft: #3a1715;
@@ -157,8 +163,8 @@
   --success: #3ddc84;
   --success-soft: #10301f;
   --unresolved: #9bacc0;
-  --focus-ring: #4da3ff;
-  --focus-on-steel: #ffffff;
+  --focus-ring: var(--accent);
+  --focus-on-steel: var(--accent); /* 10.5:1 on the dark plate */
   --on-fill: #ffffff;
   --mixed-networks: #8a97ab;
   --shadow-1: 0 1px 2px #00000066;
@@ -193,6 +199,25 @@
   --dots: var(--g6); /* the canvas dots */
 }
 
+/* ===== Identity (D66's amendment, Task 2 of 4c): the accent, A Petrol =====
+   Chrome only, in a few places: the brand mark, the rail's current panel, links, the tick of a
+   checkbox or radio, meters, and keyboard focus. Never the primary button (ink), never a
+   selection (ink), never data or a state. theme.test.ts lists the rules that may use it. */
+:root,
+[data-theme='light'] {
+  --accent: #0a4f66;
+  --accent-strong: #073a4b; /* hover, and accent text at 7:1 */
+  --accent-soft: #dbecf2; /* a quiet fill */
+  --on-accent: #ffffff; /* text on an accent fill */
+}
+[data-theme='dark'] {
+  --accent: #6cc9e0;
+  --accent-strong: #a0dfee;
+  --accent-soft: #11323d;
+  --on-accent: #04262f;
+}
+/* ===== end identity ===== */
+
 :root {
   --sans:
     'Saira Semi Condensed', 'IBM Plex Sans Hebrew', 'Segoe UI', Arial,
@@ -202,17 +227,18 @@
   --t-xs: 12px;
   --t-sm: 13px;
   --t-md: 14px;
+  --t-h: 15px; /* section heads (D66 identity) */
   --t-lg: 16px;
-  --t-xl: 20px;
+  --t-xl: 20px; /* the page title has its own 24px in --type-page (D66 identity) */
   --t-jack: 11px; /* jack numbers only */
-  /* A jack number on a fitted face: never above 16px, the page title's size. */
+  /* A jack number on a fitted face: never above 16px. */
   /* prettier-ignore */
   --t-jack-fit: clamp(11px, calc(var(--j) * 0.32), 16px);
 
   /* The type roles (A2): font shorthands; letter-spacing is set beside them. */
-  --type-page: 600 20px/28px var(--sans);
+  --type-page: 700 24px/30px var(--sans); /* the one role at 700 (D66 identity) */
   --type-card: 600 16px/22px var(--sans);
-  --type-section: 600 14px/20px var(--sans);
+  --type-section: 600 15px/20px var(--sans);
   --type-body: 400 14px/20px var(--sans);
   --type-dense: 400 13px/18px var(--sans);
   --type-label: 500 12px/16px var(--sans);
@@ -275,6 +301,19 @@
   --h-input: 34px;
   --trace-bar-clear: 44px; /* the Trace picture's top padding: clear of the zoom bar */
   --tree-panel-inset: 100px; /* the tree's network panel starts this far from the left */
+
+  /* The second look (D66): one row scale, the bars and strips, the form and Review widths, the selection's edge. */
+  --row-s: 24px;
+  --row: 32px;
+  --row-l: 40px;
+  --row-xl: 48px;
+  --bar-h: 56px;
+  --strip-h: 44px;
+  --foot-h: 64px;
+  --form-w: 720px;
+  --review-side: 360px;
+  --select-w: 3px; /* the chosen edge */
+  --net-bar: 4px; /* a chosen jack's network bar */
 
   font-synthesis: none;
 }
@@ -454,8 +493,19 @@ input:focus-visible {
 .seg button[aria-pressed='true'],
 .seg button[aria-checked='true'] {
   font-weight: 600;
-  color: var(--on-ink);
-  background: var(--g12);
+  color: var(--text);
+  background: var(--surface);
+  box-shadow:
+    var(--shadow-1),
+    0 0 0 1px var(--border);
+}
+/* Raised segments; ink fill is kept for the one action of a screen (D66 R2). The plan's own segment stays amber. */
+.seg button.plan.active,
+.seg button.plan[aria-pressed='true'],
+.seg button.plan[aria-checked='true'] {
+  color: var(--proposed);
+  background: var(--plan-band);
+  box-shadow: 0 0 0 1px var(--plan-edge);
 }
 
 /* Forms: label above, hint and error below, two columns. */
@@ -492,7 +542,19 @@ input:focus-visible {
   gap: var(--s-4);
 }
 
-/* The one floating panel; the only shadowed element besides popovers. */
+/* A panel: a card on the page, lifted a little (D66 depth). A face sits on one, padded (the demo's facewrap). */
+.panel {
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-1);
+}
+.panel.facewrap {
+  padding: var(--s-5);
+}
+
+/* The one floating panel. */
 .drawer {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -600,6 +662,100 @@ input:focus-visible {
   opacity: 0.45;
 }
 
+/* A count of zero and a quiet warning (D66): colour follows state, never opacity. */
+.chip.zero {
+  color: var(--text-faint);
+  background: transparent;
+}
+.chip.warn {
+  border-color: transparent;
+  background: var(--warn-soft);
+  color: var(--warn-text);
+  font-weight: 600;
+}
+
+/* The shared table (D66): one row scale, a sticky head, a chosen row marked in ink. */
+.tbl {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font: var(--type-dense);
+  letter-spacing: var(--ls-dense);
+}
+.tbl th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: var(--row);
+  padding: 0 var(--s-3);
+  overflow: hidden;
+  font: var(--type-label);
+  letter-spacing: var(--ls-label);
+  color: var(--text-muted);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: var(--surface-sunk);
+  border-bottom: 1px solid var(--border);
+}
+.tbl td {
+  height: var(--row);
+  padding: 0 var(--s-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.tbl th.num,
+.tbl td.num {
+  text-align: right;
+}
+.tbl tbody tr:hover td {
+  background: var(--surface-hover);
+}
+.tbl tr.selected td,
+.tbl tr[aria-selected='true'] td {
+  background: var(--surface-selected);
+}
+.tbl tr.selected td:first-child,
+.tbl tr[aria-selected='true'] td:first-child {
+  box-shadow: inset var(--select-w) 0 0 var(--select);
+}
+/* How full: ports used, units used; the used part is the accent (D66 identity). */
+/* 6px high: the pill radius draws its 3px ends. */
+.meter {
+  display: inline-block;
+  width: 60px;
+  height: 6px;
+  overflow: hidden;
+  vertical-align: middle;
+  background: var(--border);
+  border-radius: var(--r-pill);
+}
+.meter > i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+/* The tick of a checkbox or radio takes the accent (D66 identity). */
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--accent);
+}
+
+/* A form page has a width (D66, 3.8): a panel of --form-w, its fields in the two-column grid. */
+.form-page {
+  max-width: var(--form-w);
+  padding: var(--s-6);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-1);
+}
+.field-num {
+  width: 96px;
+}
+
 /* Section headings: sentence case, never all caps. */
 .section-title {
   font-size: var(--t-sm);
@@ -616,7 +772,7 @@ input:focus-visible {
 .page-head .crumbs {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: var(--s-1) var(--s-2);
   min-height: 22px;
   font: var(--type-small);
@@ -651,12 +807,25 @@ input:focus-visible {
   background: none;
   border: 0;
   text-decoration: underline;
-  text-decoration-color: var(--border);
+  text-decoration-color: var(--accent);
   text-underline-offset: 3px;
 }
 .page-head .crumb-link:hover {
-  color: var(--text);
-  text-decoration-color: var(--text);
+  color: var(--accent-strong);
+  text-decoration-color: var(--accent-strong);
+}
+/* One line of crumbs: each is cut at its end, Back and the first one keep their width. */
+.page-head .crumbs > * {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.page-head .crumbs > .crumb-back,
+.page-head .crumbs > .crumb-sep,
+.page-head .crumbs > .crumb-back + *,
+.page-head .crumbs > :first-child {
+  flex: none;
 }
 .page-head .crumb-sep {
   color: var(--text-muted);
@@ -677,6 +846,44 @@ input:focus-visible {
   font: var(--type-page);
   letter-spacing: -0.01em;
   overflow-wrap: anywhere;
+}
+/* With a facts strip the title shares its line: it is cut at two lines and never pushes the facts down. */
+.page-row.has-facts {
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  gap: var(--s-6);
+}
+.page-row.has-facts > .page-title {
+  flex: 0 1 auto;
+}
+.clamp2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+/* The facts strip (D66, R5): each value over its label. */
+.facts {
+  display: flex;
+  flex: none;
+  gap: var(--s-6);
+  margin: 0;
+}
+.facts > .fact {
+  display: flex;
+  flex-direction: column-reverse;
+  min-width: 0;
+}
+.facts dd {
+  margin: 0;
+  font: var(--type-card);
+  white-space: nowrap;
+}
+.facts dt {
+  font: var(--type-small);
+  color: var(--text-faint);
+  white-space: nowrap;
 }
 .page-meta {
   min-width: 0;

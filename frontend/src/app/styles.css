@@ -109,10 +109,15 @@ button:hover:not(:disabled) {
 .brand > span:last-child {
   color: inherit;
 }
+/* The brand mark (D66 identity): the accent's tile with the n drawn as a patch cable. */
 .brand-mark {
   display: grid;
   place-items: center;
-  color: var(--text);
+  width: 22px;
+  height: 22px;
+  border-radius: var(--r-md);
+  background: var(--accent);
+  color: var(--on-accent);
   margin-right: var(--s-3);
 }
 .view-switch,
@@ -159,11 +164,15 @@ button:hover:not(:disabled) {
   font-size: var(--t-sm);
   border-radius: var(--r-sm);
 }
+/* Raised segments (D66 R2), as .seg: ink fill is only for the one action of a screen. */
 .context-switch .active,
 .view-switch .active {
-  background: var(--g12);
-  color: var(--on-ink);
+  background: var(--surface);
+  color: var(--text);
   font-weight: 600;
+  box-shadow:
+    var(--shadow-1),
+    0 0 0 1px var(--border);
 }
 .tool-rail button {
   position: relative;
@@ -252,18 +261,16 @@ button:hover:not(:disabled) {
   width: 20px;
   height: 20px;
 }
+/* The current panel (D66 identity): an accent bar on its left, its icon in the accent. */
 .tool-rail .active {
   color: var(--text);
+  box-shadow: inset 3px 0 0 var(--accent);
 }
-.tool-rail .active::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: var(--s-2);
-  bottom: var(--s-2);
-  width: 3px;
-  border-radius: var(--r-sm);
-  background: var(--g12);
+.tool-rail .active svg {
+  color: var(--accent-strong);
+}
+.tool-rail .active .rail-caption {
+  font-weight: 600;
 }
 .workspace-canvas {
   position: relative;
@@ -531,12 +538,13 @@ button:hover:not(:disabled) {
   color: var(--text);
   font-size: var(--t-xs);
   text-decoration: underline;
-  text-decoration-color: var(--border);
+  text-decoration-color: var(--accent);
   text-underline-offset: 3px;
   padding: var(--s-3);
 }
 .text-button:hover {
-  text-decoration-color: var(--text);
+  color: var(--accent-strong);
+  text-decoration-color: var(--accent-strong);
 }
 .empty-state {
   padding: var(--s-5) var(--s-2);
@@ -763,7 +771,7 @@ button:hover:not(:disabled) {
 
 .location-name:hover {
   text-decoration: underline;
-  text-decoration-color: var(--select-on-steel);
+  text-decoration-color: var(--select);
   text-underline-offset: 3px;
 }
 .explore-hits {

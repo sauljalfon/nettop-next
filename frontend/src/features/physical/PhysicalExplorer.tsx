@@ -1,4 +1,3 @@
-import { Search } from 'lucide-react'
 import {
   useCallback,
   useEffect,
@@ -62,6 +61,7 @@ import type { NewItem } from '../planning/boxModel'
 import PageHead from '../../shared/ui/PageHead'
 import { setModelSession } from '../models/setModelSession'
 import Pieces from '../../shared/ui/Pieces'
+import Icon from '../../shared/ui/Icon'
 
 interface Props {
   snapshot: Snapshot
@@ -593,7 +593,7 @@ export default function PhysicalExplorer({
               location.level === 'node' ? (
                 showsRackSearch(previews) && (
                   <label className="rack-search">
-                    <Search size={13} />
+                    <Icon name="explore" />
                     <input
                       aria-label="Search racks"
                       placeholder="Search racks and equipment…"

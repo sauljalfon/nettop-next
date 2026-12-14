@@ -1,16 +1,8 @@
 import { useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
-import { Info, Layers, Plus, Search, Settings } from 'lucide-react'
+import Icon from '../../shared/ui/Icon'
 import { RAIL, RAIL_FOOT, railCaption, type DockTab } from './dock'
 
-const ICONS = {
-  add: Plus,
-  explore: Search,
-  details: Info,
-  changes: Layers,
-  settings: Settings,
-} as const
-
-type RailTab = keyof typeof ICONS
+type RailTab = 'add' | 'explore' | 'details' | 'changes' | 'settings'
 
 /**
  * The rail (D43, D57): the only switcher between the dock's panels. A vertical toolbar, one
@@ -61,7 +53,6 @@ export default function Rail({
     focusAt(to)
   }
   const button = (tab: RailTab) => {
-    const Icon = ICONS[tab]
     const off = tab === 'add' && !planned
     const on = open === tab
     const counted = tab === 'changes' && planned
@@ -80,7 +71,7 @@ export default function Rail({
           onChoose(tab, event.currentTarget, on)
         }
       >
-        <Icon aria-hidden="true" />
+        <Icon name={tab} size={20} />
         <span className="rail-caption" aria-hidden="true">
           {railCaption(tab)}
         </span>

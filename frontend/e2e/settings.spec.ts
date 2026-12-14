@@ -46,7 +46,7 @@ test('ST-01 Settings has Theme (Light, Dark, Auto) and HDFs and panels (Pairs, P
   await expect(hdfs.getByRole('radio')).toHaveText(['Pairs', 'Pigtails'])
   await expect(radio(page, 'Auto')).toHaveAttribute('aria-checked', 'true')
   await expect(radio(page, 'Pairs')).toHaveAttribute('aria-checked', 'true')
-  // The chosen one is drawn as chosen: the ink fill, the others not.
+  // The chosen one is drawn as chosen: raised on the card's surface (D66), the others not.
   const fill = (name: string) =>
     radio(page, name).evaluate((b) => getComputedStyle(b).backgroundColor)
   expect(await fill('Auto')).not.toBe(await fill('Light'))

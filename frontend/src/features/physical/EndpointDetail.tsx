@@ -1,9 +1,9 @@
-import { Crosshair, GitFork, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { chainVerb, type ChainItem, type DetailModel } from './equipmentModel'
 import Name from '../../shared/ui/Name'
 import PlacePath from '../../shared/ui/PlacePath'
 import Chip from '../../shared/ui/Chip'
+import Icon from '../../shared/ui/Icon'
 
 /**
  * The selected endpoint as one white card in the page's side column (D50): its label, the network and route
@@ -83,7 +83,7 @@ export default function EndpointDetail({
             title="Find AGG / BB from here"
             onClick={() => onFind(model.endpointId)}
           >
-            <GitFork size={14} />
+            <Icon name="find-up" />
           </button>
           <button
             className="btn quiet detail-icon"
@@ -91,7 +91,7 @@ export default function EndpointDetail({
             title="Show on map"
             onClick={onShowOnMap}
           >
-            <Crosshair size={14} />
+            <Icon name="show-on-map" />
           </button>
           <button
             className="btn quiet detail-icon"
@@ -99,7 +99,7 @@ export default function EndpointDetail({
             title="Close"
             onClick={onClose}
           >
-            <X size={14} />
+            <Icon name="close" />
           </button>
         </div>
       </header>

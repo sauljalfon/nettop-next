@@ -1,5 +1,5 @@
-import { MoreHorizontal } from 'lucide-react'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import Icon from '../../shared/ui/Icon'
 
 export interface MenuItem {
   label: string
@@ -79,7 +79,7 @@ export default function MoreMenu({
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        <MoreHorizontal size={15} aria-hidden />
+        <Icon name="more" />
       </button>
       {open && (
         <div className="more-list" role="menu" aria-label="More actions">

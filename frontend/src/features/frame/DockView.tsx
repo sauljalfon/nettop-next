@@ -9,7 +9,6 @@ import {
   type ReactNode,
 } from 'react'
 import { createPortal } from 'react-dom'
-import { X } from 'lucide-react'
 import {
   TAB_SUBTITLES,
   dockSession,
@@ -21,6 +20,7 @@ import {
 import { typing } from './typing'
 import { forget, returnFocus, takeFocusRequest } from './dockFocus'
 import './frame.css'
+import Icon from '../../shared/ui/Icon'
 
 interface Slots {
   body: HTMLElement | null
@@ -152,7 +152,7 @@ export default function Dock({
         aria-label={`Close ${title}`}
         onClick={close}
       >
-        <X size={18} />
+        <Icon name="close" size={18} />
       </button>
       <div className="dock-bodies">
         <div className="dock-body" ref={setBody} hidden={onNode} />

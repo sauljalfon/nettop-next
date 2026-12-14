@@ -1,4 +1,3 @@
-import { ChevronDown, ChevronRight } from 'lucide-react'
 import {
   useCallback,
   useEffect,
@@ -12,10 +11,11 @@ import { OPENER } from '../planning/useInlineDialog'
 import { colorOf } from '../map/networkColors'
 import Cell from './Cell'
 import type { Column, InventoryList } from './columns'
-import type { TypeIconKind } from './icons'
+import type { IconName } from '../../shared/ui/Icon'
 import { ROW_HEIGHT, fitWidths, visibleRange, type TableItem } from './model'
 import type { Sort } from './query'
 import type { InventoryRow } from './rows'
+import Icon from '../../shared/ui/Icon'
 
 const CHECK_WIDTH = 36
 /** The last, narrow column of the ⋯ buttons: not one of the list's columns. */
@@ -57,7 +57,7 @@ const cellClass = (column: Column, index: number) =>
     .filter(Boolean)
     .join(' ') || undefined
 
-const iconOf = (list: InventoryList, row: InventoryRow): TypeIconKind =>
+const iconOf = (list: InventoryList, row: InventoryRow): IconName =>
   row.icon ??
   (list === 'ports' ? 'port' : list === 'cables' ? 'cable' : 'switch')
 
@@ -224,9 +224,9 @@ export default function InventoryTable(props: Props) {
                         onClick={() => props.onToggleGroup(item.key)}
                       >
                         {item.collapsed ? (
-                          <ChevronRight size={14} aria-hidden="true" />
+                          <Icon name="next" />
                         ) : (
-                          <ChevronDown size={14} aria-hidden="true" />
+                          <Icon name="expand" />
                         )}
                         {props.groupIsNetwork && item.value && (
                           <i

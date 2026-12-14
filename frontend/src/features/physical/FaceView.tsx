@@ -279,13 +279,16 @@ export default function FaceView({
     const uplink = !!cell.endpointId && !!uplinkIds?.has(cell.endpointId)
     const fill = colorOf(colors, cell.networkId ?? '')
     const link = hasLink(cell) && !mark?.tone
+    // A chosen jack is the ink key (D66): its network is only the bar along its bottom.
     const style =
       hasFill(cell) && !mark?.tone
-        ? ({
-            backgroundColor: fill,
-            borderColor: 'transparent',
-            '--net-on': numberOn(fill),
-          } as CSSProperties)
+        ? look.selected
+          ? ({ '--jack-net': fill } as CSSProperties)
+          : ({
+              backgroundColor: fill,
+              borderColor: 'transparent',
+              '--net-on': numberOn(fill),
+            } as CSSProperties)
         : undefined
     return (
       <button

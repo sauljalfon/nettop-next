@@ -12,68 +12,74 @@ const THEME = 'src/shared/theme.css'
 
 // The light token sheet (A2 task 2; D55 daylight values), plus fonts, type scale, radii and control heights.
 const TOKENS: Record<string, string> = {
-  '--g1': '#ebecee',
-  '--g2': '#e7e8ea',
-  '--g3': '#e4e5e7',
-  '--g4': '#dcdee1',
+  '--g1': '#f0f1f2',
+  '--g2': '#ecedef',
+  '--g3': '#e9eaec',
+  '--g4': '#e1e3e6',
   '--g5': '#d5d8db',
-  '--g6': '#cfd2d6',
-  '--g7': '#9a9fa6',
-  '--g8': '#868b92',
-  '--g9': '#72777e',
-  '--g10': '#5d6269',
-  '--g11': '#41454b',
+  '--g6': '#c3c7cc',
+  '--g7': '#868b93',
+  '--g8': '#7b8087',
+  '--g9': '#6b7077',
+  '--g10': '#51565d',
+  '--g11': '#3d4147',
   '--g12': '#17191c',
-  '--surface': '#f3f3f4',
+  '--surface': '#fafafa',
   '--surface-selected': '#dfe3e9',
   '--surface-dim': '#ebecee',
   '--ink-hover': '#2a2e33',
   '--ink-pressed': '#0b0c0d',
   '--steel-0': '#9aa0a7',
-  '--steel-1': '#c9ccd1',
+  '--steel-1': '#cdd1d6',
   '--steel-2': '#dadde1',
   '--steel-3': '#b9bdc3',
   '--steel-4': '#a7acb3',
   '--steel-5': '#8e949c',
-  '--steel-6': '#50555c',
-  '--steel-7': '#3a3e44',
+  '--steel-6': '#464b52',
+  '--steel-7': '#33373c',
   '--steel-8': '#25282c',
-  '--steel-hi': '#f3f3f4',
-  '--hw-well': '#dadde1',
-  '--hw-rim': '#767a7f',
-  '--tape': '#f3f3f4',
+  '--steel-hi': '#fafafa',
+  '--hw-rim': '#6a6f76',
+  '--tape': '#fafafa',
   '--tape-ink': '#17191c',
-  '--socket': '#686d73',
-  '--socket-ink': '#f3f3f4',
+  '--socket': '#353a41',
+  '--socket-ink': '#fafafa',
   '--route': '#16834a',
-  '--route-text': '#137443',
+  '--route-text': '#0e6338',
   '--route-soft': '#dcefe3',
   '--route-jack': '#1e8750',
   '--link-light': '#4bf09a',
   '--link-ring': '#17191c',
-  '--socket-rim': '#686d73',
+  '--socket-rim': '#23272c',
   '--fault-light': '#b8312a',
   '--warn': '#b8430c',
   '--warn-edge': '#b8430c',
   '--warn-soft': '#f8e1d4',
   '--warn-text': '#8f3209',
-  '--select-on-steel': '#17191c',
-  '--danger': '#b8312a',
-  '--danger-solid': '#b8312a',
+  '--select': '#17191c',
+  '--select-fill': '#fafafa',
+  '--select-ink': '#17191c',
+  '--jack-off': '#b4b9bf',
+  '--danger': '#9d2620',
+  '--danger-solid': '#9d2620',
   '--danger-hover': '#a22b25',
   '--danger-soft': '#f3dcda',
-  '--proposed': '#8f5600',
+  '--proposed': '#7a4900',
   '--proposed-soft': '#f9efd8',
   '--on-proposed': '#ffffff',
-  '--proposed-on-steel': '#8f5600',
+  '--proposed-on-steel': '#7a4900',
   '--proposed-steel-bg': '#f5e7cc',
   '--plan-band': '#f5e7cc',
   '--plan-edge': '#b07200',
-  '--success': '#127a43',
+  '--success': '#0e6338',
   '--success-soft': '#e3f2e8',
   '--unresolved': '#9bacc0',
-  '--focus-ring': '#1c5fc4',
-  '--focus-on-steel': '#1c5fc4',
+  '--focus-ring': 'var(--accent)',
+  '--focus-on-steel': 'var(--accent)',
+  '--accent': '#0a4f66',
+  '--accent-strong': '#073a4b',
+  '--accent-soft': '#dbecf2',
+  '--on-accent': '#ffffff',
   '--on-fill': '#ffffff',
   '--mixed-networks': '#788498',
   '--shadow-1': '0 1px 2px #17191c14',
@@ -105,11 +111,12 @@ const TOKENS: Record<string, string> = {
   '--t-md': '14px',
   '--t-lg': '16px',
   '--t-xl': '20px',
+  '--t-h': '15px',
   '--t-jack': '11px',
   '--t-jack-fit': 'clamp(11px, calc(var(--j) * 0.32), 16px)',
-  '--type-page': '600 20px/28px var(--sans)',
+  '--type-page': '700 24px/30px var(--sans)',
   '--type-card': '600 16px/22px var(--sans)',
-  '--type-section': '600 14px/20px var(--sans)',
+  '--type-section': '600 15px/20px var(--sans)',
   '--type-body': '400 14px/20px var(--sans)',
   '--type-dense': '400 13px/18px var(--sans)',
   '--type-label': '500 12px/16px var(--sans)',
@@ -144,6 +151,17 @@ const TOKENS: Record<string, string> = {
   '--rack-unit-min': '32px',
   '--rack-unit-max': '40px',
   '--rack-plate-dot': '5px',
+  '--row-s': '24px',
+  '--row': '32px',
+  '--row-l': '40px',
+  '--row-xl': '48px',
+  '--bar-h': '56px',
+  '--strip-h': '44px',
+  '--foot-h': '64px',
+  '--form-w': '720px',
+  '--review-side': '360px',
+  '--select-w': '3px',
+  '--net-bar': '4px',
 }
 
 function cssFiles(dir: string): string[] {
@@ -262,10 +280,13 @@ const LIGHT = ":root, [data-theme='light']"
 const DARK = "[data-theme='dark']"
 const ALIASES = ':root, [data-theme]'
 const norm = (x: string) => x.replace(/\s+/g, '').replace(/"/g, "'")
+// Every block with this selector, in order (the identity block repeats the theme selectors).
 function blockBody(css: string, selector: string): string {
-  for (const m of css.matchAll(/([^{};]+)\{([^{}]*)\}/g))
-    if (norm(m[1]) === norm(selector)) return m[2]
-  throw new Error(`no block for ${selector}`)
+  const bodies = [...css.matchAll(/([^{};]+)\{([^{}]*)\}/g)]
+    .filter((m) => norm(m[1]) === norm(selector))
+    .map((m) => m[2])
+  if (bodies.length === 0) throw new Error(`no block for ${selector}`)
+  return bodies.join('\n')
 }
 function declared(body: string): Map<string, string> {
   const out = new Map<string, string>()
@@ -317,29 +338,43 @@ describe('the dark theme (A2 task 3)', () => {
       '--g12': '#dce3e8',
       '--surface': '#181b1f',
       '--steel-1': '#08090b',
-      '--hw-well': '#0a0c0e',
       '--tape': '#121417',
       '--route': '#3ddc84',
       '--route-jack': '#1e8750',
-      '--danger': '#ff5a4f',
+      '--danger': '#ff857c',
       '--warn': '#ff8a3d',
       '--warn-text': '#ffa968',
       '--proposed': '#f0b429',
       '--plan-band': '#352a10',
       '--success': '#3ddc84',
-      '--select-on-steel': '#dce3e8',
+      '--select': '#ffffff',
+      '--select-fill': '#dce3e8',
+      '--select-ink': '#0f1114',
+      '--jack-off': '#14171a',
+      '--g6': '#373d45',
+      '--g7': '#606872',
+      '--g8': '#6b737c',
+      '--g10': '#8a949d',
+      '--g11': '#a3aeb8',
+      '--socket': '#2c3239',
+      '--socket-ink': '#dce3e8',
       '--link-light': '#3ddc84',
       '--link-ring': '#08090b',
       '--fault-light': '#ff5a4f',
-      '--focus-ring': '#4da3ff',
+      '--focus-ring': 'var(--accent)',
+      '--focus-on-steel': 'var(--accent)',
+      '--accent': '#6cc9e0',
+      '--accent-strong': '#a0dfee',
+      '--accent-soft': '#11323d',
+      '--on-accent': '#04262f',
       '--surface-dim': '#14171a',
     }
     for (const [k, v] of Object.entries(want)) expect(dark.get(k), k).toBe(v)
   })
 
-  it('the steel frame: plates, cabinets and mini racks take the rim, and the well sits behind them', () => {
+  it('the steel frame: plates, cabinets and mini racks take the rim; faces, racks and plates have depth, no well (D66)', () => {
     const feature = (f: string) =>
-      readFileSync(join(SRC, 'features', f), 'utf8')
+      stripComments(readFileSync(join(SRC, 'features', f), 'utf8'))
     const all = [
       'physical/physical.css',
       'paths/pathBar.css',
@@ -347,16 +382,226 @@ describe('the dark theme (A2 task 3)', () => {
     ]
       .map(feature)
       .join('\n')
-    expect(all).toMatch(/var\(--hw-rim\)/)
-    expect(all).toMatch(/var\(--hw-well\)/)
-    for (const sel of ['.faceplate', '.rack-cabinet', '.mini-rack']) {
-      const bodies = [
+    const bodiesOf = (sel: string) =>
+      [
         ...all.matchAll(
-          new RegExp(`${sel.replace('.', '\\.')}\\s*\\{([^}]*)\\}`, 'g'),
+          new RegExp(
+            `(?:^|[}\\s])${sel.replace('.', '\\.')}\\s*\\{([^}]*)\\}`,
+            'g',
+          ),
         ),
-      ].map((m) => m[1])
-      expect(bodies.join('\n'), sel).toContain('var(--hw-rim)')
+      ]
+        .map((m) => m[1])
+        .join('\n')
+    for (const sel of ['.faceplate', '.rack-cabinet', '.mini-rack', '.pn'])
+      expect(bodiesOf(sel), sel).toContain('var(--hw-rim)')
+    // A face and a rack lift off the page; a path plate a little.
+    for (const sel of ['.faceplate', '.rack-cabinet'])
+      expect(bodiesOf(sel), sel).toContain('var(--shadow-2)')
+    expect(bodiesOf('.pn'), '.pn').toContain('var(--shadow-1)')
+    // The well is gone: a face sits on a panel.
+    expect(bodiesOf('.face-card'), '.face-card').toContain('var(--shadow-1)')
+    expect(
+      scriptAndStyleFiles()
+        .filter((f) => !f.rel.endsWith('shared/theme.test.ts'))
+        .filter((f) => /--hw-well(?![\w-])/.test(f.text))
+        .map((f) => f.rel),
+    ).toEqual([])
+  })
+})
+
+// D66 R10: chosen is ink (--select), keyboard focus is blue, green is the route.
+describe('selection, focus and route are three things (D66)', () => {
+  const rules = (rel: string) =>
+    [
+      ...stripComments(readFileSync(join(process.cwd(), rel), 'utf8')).matchAll(
+        /([^{};]+)\{([^{}]*)\}/g,
+      ),
+    ].map((m) => ({ sel: m[1].trim().replace(/\s+/g, ' '), body: m[2] }))
+  const featureCss = all.filter((f) => f.rel !== THEME).map((f) => f.rel)
+
+  it('--select-on-steel is retired everywhere', () => {
+    expect(
+      scriptAndStyleFiles()
+        .filter((f) => !f.rel.endsWith('shared/theme.test.ts'))
+        .filter((f) => /--select-on-steel(?![\w-])/.test(f.text))
+        .map((f) => f.rel),
+    ).toEqual([])
+  })
+
+  it('the blue focus tokens draw only focus (and two marks later tasks own)', () => {
+    // Task 4 redraws the far-end ring; the mini racks' textures are not a mark.
+    // Task 2 fix round 1: nothing but focus may use them (the accent never reaches hardware).
+    const LATER: string[] = []
+    const found = featureCss.flatMap((rel) =>
+      rules(rel)
+        .filter((r) => /var\(--focus(?:-ring|-on-steel)?\)/.test(r.body))
+        .filter((r) => !/:focus/.test(r.sel) && !LATER.includes(r.sel))
+        .map((r) => `${rel}: ${r.sel}`),
+    )
+    expect(found).toEqual([])
+  })
+
+  it('a chosen thing is marked with --select, never the route or the focus blue', () => {
+    const CHOSEN: [string, string][] = [
+      [
+        'src/features/physical/physical.css',
+        ".rack-block[data-selected='true']",
+      ],
+      ['src/features/physical/physical.css', ".room-rack[aria-current='page']"],
+      [
+        'src/features/physical/physical.css',
+        ".connects-line[aria-pressed='true']",
+      ],
+      ['src/features/map/map.css', '.hcard[data-selected]'],
+      ['src/features/map/map.css', '.hframe-agg[data-selected]'],
+      [
+        'src/features/physical/physical.css',
+        '.faceplate .face-cell.jack.is-selected',
+      ],
+      ['src/features/planning/addbox.css', '.library-item.picked'],
+      ['src/features/map/map.css', ".tree-list-row[aria-selected='true']"],
+      ['src/features/map/map.css', '.hd-switch.selected > button'],
+      [
+        'src/features/inventory/inventory.css',
+        '.inv-scroll tr.selected td.inv-check',
+      ],
+      [
+        'src/features/inventory/inventory.css',
+        ".inv-menu button[aria-current='page']",
+      ],
+      ['src/features/paths/pathBar.css', '.pn.here'],
+      ['src/features/paths/pathBar.css', '.pn-jacks .pj.sel'],
+      ['src/features/patching/patching.css', '.face-cell.tone-preview'],
+    ]
+    for (const [rel, sel] of CHOSEN) {
+      const body = rules(rel)
+        .filter((r) => r.sel === sel)
+        .map((r) => r.body)
+        .join('\n')
+      expect(body, `${rel}: ${sel}`).toMatch(/var\(--select\)/)
+      expect(body, `${rel}: ${sel}`).not.toMatch(
+        /var\(--(?:route|focus|focus-ring|focus-on-steel)\)/,
+      )
     }
+  })
+
+  // Task 1 review, finding 1: a chosen thing drawn with an outline keeps the focus ring visible.
+  it('every chosen outline has a focus counterpart', () => {
+    const missing: string[] = []
+    for (const rel of featureCss) {
+      const rs = rules(rel)
+      const sels = new Set(
+        rs.flatMap((r) => r.sel.split(',').map((x) => x.trim())),
+      )
+      for (const r of rs)
+        if (/outline\s*:[^;]*var\(--select\)/.test(r.body))
+          for (const sel of r.sel.split(',').map((x) => x.trim()))
+            if (
+              !/:focus|:not\(:focus-visible\)/.test(sel) &&
+              !sels.has(`${sel}:focus-visible`)
+            )
+              missing.push(`${rel}: ${sel}`)
+    }
+    expect(missing).toEqual([])
+  })
+
+  // Task 1 review, findings 2, 3, 6 and FD-05.
+  it('a chosen tree card keeps its proposed dashes and route border', () => {
+    const map = rules('src/features/map/map.css')
+    const chosen = map.find((r) => r.sel === '.hcard[data-selected]')!
+    expect(chosen.body).not.toMatch(/(^|[;\s])border\s*:/)
+    const reset = map.find((r) =>
+      r.sel.startsWith('.hcard[data-selected][data-lit]'),
+    )!
+    expect(reset.sel).toContain(':not(.proposed)')
+    expect(reset.sel).toContain(':not(.on-route)')
+  })
+  it('the chosen key keeps a state hatch, its arrow and its plate ring', () => {
+    const phys = rules('src/features/physical/physical.css')
+    const key = phys.find(
+      (r) => r.sel === '.faceplate .face-cell.jack.is-selected',
+    )!
+    expect(key.body).not.toMatch(/(^|[;\s])background\s*:/)
+    expect(key.body).toMatch(/background-color:\s*var\(--select-fill\)/)
+    expect(key.body).toMatch(/0 0 0 2px var\(--steel-1\)/)
+    expect(key.body).toMatch(/var\(--select-ink\)/)
+    const arrow = phys.find(
+      (r) => r.sel === '.face-cell.is-selected .uplink-arrow',
+    )!
+    expect(arrow.body).toMatch(/color:\s*var\(--select-ink\)/)
+  })
+
+  it('a chosen segment is raised, not an ink pill', () => {
+    const seg = rules(THEME).find((r) =>
+      r.sel.includes(".seg button[aria-pressed='true']"),
+    )!
+    expect(seg.body).toMatch(/background:\s*var\(--surface\)/)
+    expect(seg.body).toMatch(/color:\s*var\(--text\)/)
+    expect(seg.body).toMatch(/var\(--shadow-1\)/)
+    expect(seg.body).not.toMatch(/var\(--g12\)/)
+    const header = rules('src/app/styles.css').find(
+      (r) => r.sel === '.context-switch .active, .view-switch .active',
+    )!
+    expect(header.body).not.toMatch(/var\(--g12\)/)
+    expect(header.body).toMatch(/var\(--shadow-1\)/)
+  })
+})
+
+// D66's identity (call 7): the accent is chrome in a few named places, never data or a state.
+describe('the accent stays in its places (D66)', () => {
+  const ALLOWED = [
+    'src/shared/theme.css: .meter > i',
+    "src/shared/theme.css: input[type='checkbox'], input[type='radio']",
+    'src/shared/theme.css: .page-head .crumb-link',
+    'src/shared/theme.css: .page-head .crumb-link:hover',
+    'src/app/styles.css: .brand-mark',
+    'src/app/styles.css: .tool-rail .active',
+    'src/app/styles.css: .tool-rail .active svg',
+    'src/app/styles.css: .text-button',
+    'src/app/styles.css: .text-button:hover',
+    'src/features/inspector/inspector.css: .meter-bar span',
+    'src/features/inspector/inspector.css: .location-link',
+    'src/features/inspector/inspector.css: .location-link:hover',
+    'src/features/physical/physical.css: .link-button',
+    'src/features/physical/physical.css: .link-button:hover',
+  ]
+  it('only the allowed rules use --accent*', () => {
+    const found = all.flatMap((f) =>
+      [
+        ...stripComments(readFileSync(f.path, 'utf8')).matchAll(
+          /([^{};]+)\{([^{}]*)\}/g,
+        ),
+      ]
+        .map((m) => ({ sel: m[1].trim().replace(/\s+/g, ' '), body: m[2] }))
+        // The theme blocks define tokens (focus takes the accent); they draw nothing.
+        .filter((r) => !/^(?::root|\[data-theme)/.test(r.sel))
+        .filter((r) => /var\(--(?:on-)?accent(?:-[\w-]+)?\)/.test(r.body))
+        .map((r) => `${f.rel}: ${r.sel}`),
+    )
+    expect(found.filter((x) => !ALLOWED.includes(x))).toEqual([])
+  })
+  it('every tick takes the accent: no other accent-color', () => {
+    const found = all.flatMap((f) =>
+      [
+        ...stripComments(readFileSync(f.path, 'utf8')).matchAll(
+          /accent-color\s*:\s*([^;}]+)/g,
+        ),
+      ]
+        .map((m) => m[1].trim())
+        .filter((v) => v !== 'var(--accent)')
+        .map((v) => `${f.rel}: ${v}`),
+    )
+    expect(found).toEqual([])
+  })
+  it('no script or spec writes an accent hex', () => {
+    const hexes = /#(?:0a4f66|073a4b|dbecf2|6cc9e0|a0dfee|11323d|04262f)\b/i
+    expect(
+      scriptAndStyleFiles()
+        .filter((f) => !/shared\/(theme\.css|theme\.test\.ts)$/.test(f.rel))
+        .filter((f) => hexes.test(f.text))
+        .map((f) => f.rel),
+    ).toEqual([])
   })
 })
 
@@ -374,11 +619,11 @@ describe('the light theme is daylight (D55)', () => {
     const white = [...light]
       .filter(([, v]) => /^#(?:ffffff|fff)$/i.test(v))
       .map(([k]) => k)
-      .filter((k) => !['--on-fill', '--on-proposed'].includes(k))
+      .filter((k) => !['--on-fill', '--on-proposed', '--on-accent'].includes(k))
     expect(white).toEqual([])
   })
   it('never draws a black panel: plates and wells are lighter than --g9', () => {
-    for (const k of ['--steel-1', '--steel-2', '--hw-well'])
+    for (const k of ['--steel-1', '--steel-2'])
       expect(lum(light.get(k)!), k).toBeGreaterThan(lum(light.get('--g9')!))
   })
   it('has the amber split: the old amber names are gone, the new ones exist', () => {
@@ -387,7 +632,7 @@ describe('the light theme is daylight (D55)', () => {
       '--warn',
       '--warn-edge',
       '--warn-soft',
-      '--select-on-steel',
+      '--select',
       '--link-light',
       '--fault-light',
       '--link-ring',
@@ -547,6 +792,45 @@ describe('the type scale (A2)', () => {
     expect(found).toEqual([])
   })
 
+  // D66's identity (call 8): the heading step. 700 is the page title's alone.
+  it('the type roles weigh 400, 500 or 600, and 700 only in --type-page', () => {
+    const roles = [
+      ...stripComments(
+        readFileSync(join(process.cwd(), THEME), 'utf8'),
+      ).matchAll(/(--type-[\w-]+)\s*:\s*(\d+)\s/g),
+    ].map((m) => [m[1], m[2]])
+    expect(roles.length).toBeGreaterThan(10)
+    for (const [name, weight] of roles)
+      expect(weight, name).toBe(
+        name === '--type-page'
+          ? '700'
+          : ['400', '500', '600'].includes(weight)
+            ? weight
+            : '400|500|600',
+      )
+  })
+
+  // D66 identity: the page title is 24px through its own role; --t-xl stays 20px for the
+  // headings and glyphs that used it (Task 2 fix round 1), and section heads are 15px.
+  it('the text sizes are 12, 13, 14, 15, 16 and 20; 24 is the page title alone', () => {
+    const root = blockBody(
+      stripComments(readFileSync(join(process.cwd(), THEME), 'utf8')),
+      ':root',
+    )
+    const sizes = [...root.matchAll(/--t-(?:xs|sm|md|h|lg|xl)\s*:\s*(\d+)px/g)]
+      .map((m) => Number(m[1]))
+      .sort((a, b) => a - b)
+    expect(sizes).toEqual([12, 13, 14, 15, 16, 20])
+    const roles = [
+      ...root.matchAll(/(--type-[\w-]+)\s*:\s*\d+\s+(\d+)px/g),
+    ].map((m) => [m[1], Number(m[2])] as const)
+    for (const [name, px] of roles)
+      if (name === '--type-page') expect(px, name).toBe(24)
+      else if (name === '--type-hw')
+        expect(px, name).toBe(11) // hardware labels
+      else expect([12, 13, 14, 15, 16], name).toContain(px)
+  })
+
   it('--t-jack is used only in rules whose selector mentions jack', () => {
     const found = css
       .filter((f) => f.rel !== THEME)
@@ -641,6 +925,17 @@ const SIZE_TOKENS = [
   '--h-input',
   '--trace-bar-clear',
   '--tree-panel-inset',
+  '--row-s',
+  '--row',
+  '--row-l',
+  '--row-xl',
+  '--bar-h',
+  '--strip-h',
+  '--foot-h',
+  '--form-w',
+  '--review-side',
+  '--select-w',
+  '--net-bar',
 ]
 
 // Lines inside `/* hardware geometry */ … /* end hardware geometry */`.

@@ -5,37 +5,26 @@ import {
   useState,
   type KeyboardEvent,
 } from 'react'
-import {
-  Crosshair,
-  Cable,
-  Info,
-  Network,
-  Pencil,
-  Server,
-  Trash2,
-  Unlink,
-  type LucideIcon,
-} from 'lucide-react'
+import Icon, { type IconName } from '../../shared/ui/Icon'
 import { usePageLeft } from '../../shared/pageLeft'
 import { OPENER } from '../planning/useInlineDialog'
 import type { MenuCommand, RowCommandId } from './model'
 
-const COMMAND_ICON: Record<RowCommandId, LucideIcon> = {
-  open: Info,
-  focus: Crosshair,
-  phys: Server,
-  ports: Network,
-  editport: Pencil,
-  editDetails: Pencil,
-  connect: Cable,
-  delete: Trash2,
-  disconnect: Unlink,
+const COMMAND_ICON: Record<RowCommandId, IconName> = {
+  open: 'details',
+  focus: 'show-on-map',
+  phys: 'rack',
+  ports: 'port',
+  editport: 'edit',
+  editDetails: 'edit',
+  connect: 'cable',
+  delete: 'delete',
+  disconnect: 'disconnect',
 }
 
 /** The icon of a one-row command (the bar and the menu share them). */
 export function CommandIcon({ id }: { id: RowCommandId }) {
-  const Icon = COMMAND_ICON[id]
-  return <Icon size={16} aria-hidden="true" />
+  return <Icon name={COMMAND_ICON[id]} />
 }
 
 /**

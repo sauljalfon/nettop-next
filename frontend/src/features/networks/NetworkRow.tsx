@@ -1,4 +1,3 @@
-import { Pencil } from 'lucide-react'
 import { useState } from 'react'
 import { updateNetwork } from '../../shared/api'
 import type { Network } from '../../shared/types'
@@ -8,6 +7,7 @@ import { failure } from './failure'
 import InlineField from './InlineField'
 import { validateNetworkName } from './model'
 import type { TextPiece } from '../../shared/textPieces'
+import Icon from '../../shared/ui/Icon'
 
 /** What is open on this row; the drawer allows one form at a time. */
 export type RowMode = 'rename' | 'picker' | 'remove' | 'checking' | undefined
@@ -152,7 +152,7 @@ export default function NetworkRow({
               {...{ 'data-opener': opener('rename', network.id) }}
               onClick={() => onOpen('rename')}
             >
-              <Pencil size={13} />
+              <Icon name="edit" />
             </button>
             <button
               className="btn quiet"

@@ -126,13 +126,14 @@
   color: var(--text);
   text-align: left;
   text-decoration: underline;
-  text-decoration-color: var(--border);
+  text-decoration-color: var(--accent);
   text-underline-offset: 3px;
   background: none;
   border: 0;
 }
 .link-button:hover {
-  text-decoration-color: var(--text);
+  color: var(--accent-strong);
+  text-decoration-color: var(--accent-strong);
 }
 
 /* Sites */
@@ -346,7 +347,7 @@
   gap: var(--s-3);
   width: 200px;
   padding: var(--s-4);
-  background: var(--hw-well);
+  background: var(--surface-sunk);
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
 }
@@ -504,8 +505,18 @@ button.mini-block {
   box-shadow: inset 0 0 0 1px var(--route);
 }
 .rack-block[data-selected='true'] {
-  outline: 2px solid var(--focus-on-steel);
-  outline-offset: 1px;
+  outline: var(--select-w) solid var(--select);
+  outline-offset: 2px;
+}
+/* Chosen and focused (D66 R10): the ink edge stays an outline and the focus ring is a band
+   of box-shadow around it, so neither hides the other. */
+.rack-block[data-selected='true']:focus-visible {
+  box-shadow: 0 0 0 calc(2px + var(--select-w) + 2px) var(--focus);
+}
+.rack-block[data-selected='true'][data-on-route='true']:focus-visible {
+  box-shadow:
+    inset 0 0 0 1px var(--route),
+    0 0 0 calc(2px + var(--select-w) + 2px) var(--focus);
 }
 .rack-block[data-proposed='true'] {
   background: var(--proposed-steel-bg);
@@ -533,8 +544,8 @@ button.mini-block {
   display: flex;
   align-items: flex-end;
   gap: var(--s-3);
-  /* Room on every side for the focus ring (2px, 2px off), which a scrolling row would clip. */
-  padding: var(--s-2);
+  /* Room on every side for the chosen edge (3px, 2px off), which a scrolling row would clip. */
+  padding: var(--s-3);
   overflow-x: auto;
 }
 .room-rack {
@@ -546,7 +557,7 @@ button.mini-block {
   font: inherit;
   color: inherit;
   text-align: start;
-  background: var(--hw-well);
+  background: var(--surface-sunk);
   border: 2px solid transparent;
   border-radius: var(--r-md);
   cursor: pointer;
@@ -561,15 +572,21 @@ button.mini-block {
   border-color: var(--border-strong);
 }
 .room-rack[aria-current='page'] {
-  border-color: var(--route);
+  outline: var(--select-w) solid var(--select);
+  outline-offset: 2px;
   cursor: default;
+}
+/* Chosen and focused (D66 R10): the ink edge stays an outline and the focus ring is a band
+   of box-shadow around it, so neither hides the other. */
+.room-rack[aria-current='page']:focus-visible {
+  box-shadow: 0 0 0 calc(2px + var(--select-w) + 2px) var(--focus);
 }
 /* A rack only in this plan: dashed, as its node card (the current one keeps its colour, dashed). */
 .room-rack.proposed {
   background: var(--proposed-soft);
   border-style: dashed;
 }
-.room-rack.proposed:not([aria-current='page']) {
+.room-rack.proposed {
   border-color: var(--proposed);
 }
 /* "Proposed", "On route": words under the rack (the border is the current rack's). */
@@ -665,9 +682,12 @@ button.mini-block {
   min-width: 0;
   max-width: 900px;
   padding: var(--s-5);
-  background: var(--hw-well); /* the well behind a face */
+  background: var(
+    --surface
+  ); /* a face sits on a panel (D66: the well is gone) */
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
+  box-shadow: var(--shadow-1);
 }
 .face-head {
   display: flex;
@@ -730,11 +750,9 @@ button.mini-block {
   background: var(--route-jack);
 }
 .face-legend i.is-selected {
-  /* Its ring is drawn 3px outside the swatch: keep it clear of the label. */
-  margin-inline: var(--s-1);
-  box-shadow:
-    0 0 0 2px var(--surface),
-    0 0 0 3px var(--g12);
+  background: var(--select-fill);
+  border: 2px solid var(--select);
+  box-shadow: none;
 }
 /* The selected jack's card, in the side column. */
 .endpoint-detail {
@@ -800,7 +818,9 @@ button.mini-block {
   padding: 14px 20px 14px 12px;
   background: var(--steel-1);
   border-radius: 6px;
-  box-shadow: inset 0 0 0 1px var(--hw-rim);
+  box-shadow:
+    inset 0 0 0 1px var(--hw-rim),
+    var(--shadow-2);
 }
 /* end hardware geometry */
 .rack-cabinet .rail {
@@ -1072,7 +1092,9 @@ button.mini-block {
   overflow-x: auto;
   background: var(--steel-1);
   border-radius: var(--r-md);
-  box-shadow: inset 0 0 0 1px var(--hw-rim);
+  box-shadow:
+    inset 0 0 0 1px var(--hw-rim),
+    var(--shadow-2);
 }
 .plate-head {
   display: flex;
@@ -1182,12 +1204,24 @@ button.mini-block {
   color: var(--on-fill);
   pointer-events: none;
 }
-/* Selected: a 2px paper ring set off by 2px of steel (ink would vanish on the plate). */
-.faceplate .face-cell.is-selected {
+/* On the chosen key the arrow takes the key's ink (Task 1 review, finding 3). */
+.face-cell.is-selected .uplink-arrow {
+  color: var(--select-ink);
+}
+/* Chosen (D66 R10): the ink key, its network a bar along the bottom (FaceView sets --jack-net).
+   A 1px ink line above the bar and a 2px ring of the plate's colour round the edge keep the key
+   apart from any network colour, the light ones in dark included (Task 1 review, finding 6). */
+.faceplate .face-cell.jack.is-selected {
+  font-weight: 600;
+  color: var(--select-ink);
+  /* background-color only: a state's hatch (faulty, reserved, disabled) stays on the key (D55). */
+  background-color: var(--select-fill);
+  border: var(--select-w) solid var(--select);
   box-shadow:
-    var(--socket-well),
+    inset 0 calc(-1 * var(--net-bar)) 0 var(--jack-net, transparent),
+    inset 0 calc(-1 * var(--net-bar) - 1px) 0 var(--select-ink),
     0 0 0 2px var(--steel-1),
-    0 0 0 4px var(--focus-on-steel);
+    var(--shadow-2);
 }
 .face-cell:focus-visible {
   outline: 2px solid var(--focus-on-steel);
@@ -1205,21 +1239,21 @@ button.mini-block {
 .mini-block[data-kind='hdf'] {
   background-image: repeating-linear-gradient(
     0deg,
-    color-mix(in srgb, var(--focus-on-steel) 13%, transparent) 0 1px,
+    color-mix(in srgb, var(--steel-6) 13%, transparent) 0 1px,
     transparent 1px 3px
   );
 }
 .mini-block[data-kind='panel'] {
   background-image: repeating-linear-gradient(
     90deg,
-    color-mix(in srgb, var(--focus-on-steel) 19%, transparent) 0 2px,
+    color-mix(in srgb, var(--steel-6) 19%, transparent) 0 2px,
     transparent 2px 4px
   );
 }
 .mini-block[data-kind='switch'] {
   background-image: radial-gradient(
     circle,
-    color-mix(in srgb, var(--focus-on-steel) 25%, transparent) 0.8px,
+    color-mix(in srgb, var(--steel-6) 25%, transparent) 0.8px,
     transparent 1.2px
   );
   background-size: 4px 4px;
@@ -1717,7 +1751,7 @@ button.mini-block {
 }
 .connects-line[aria-pressed='true'] {
   background: var(--surface-selected);
-  box-shadow: inset 3px 0 0 var(--select-on-steel);
+  box-shadow: inset var(--select-w) 0 0 var(--select);
 }
 .connects-dots {
   display: flex;
@@ -1757,7 +1791,7 @@ button.mini-block {
   opacity: 0.28;
 }
 [data-picking='true'] .face-cell[data-lit='true']:not(:focus-visible) {
-  outline: 2px solid var(--select-on-steel);
+  outline: var(--select-w) solid var(--select);
   outline-offset: 1px;
 }
 
@@ -1776,6 +1810,8 @@ button.mini-block {
   font: inherit;
   color: var(--text);
   text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 3px;
   cursor: pointer;
 }
 

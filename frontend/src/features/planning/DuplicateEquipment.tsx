@@ -1,6 +1,5 @@
 import { unitText } from '../../shared/equipment'
 import { networksOf } from '../../shared/networks'
-import { Copy } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import type { Snapshot } from '../../shared/types'
 import type { SnapshotIndex } from '../map/snapshotIndex'
@@ -23,6 +22,7 @@ import { useAsyncAction } from './useAsyncAction'
 import './editing.css'
 import Name from '../../shared/ui/Name'
 import Field from '../../shared/ui/Field'
+import Icon from '../../shared/ui/Icon'
 
 /**
  * "Duplicate…" for one equipment in a plan, with its inline box below the
@@ -69,7 +69,7 @@ export default function DuplicateEquipment({
           aria-label={`Duplicate ${index.equipment.get(equipmentId)?.name ?? ''}…`}
           onClick={() => setOpen(true)}
         >
-          <Copy size={14} aria-hidden />
+          <Icon name="copy" />
           Duplicate…
         </button>
       )}
