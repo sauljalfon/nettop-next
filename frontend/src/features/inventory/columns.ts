@@ -147,6 +147,10 @@ export const PILLS: Choices = {
   ],
 }
 
+/** The list has a Network pill: the header's network applies to it (D37). */
+export const hasNetworkPill = (list: InventoryList) =>
+  PILLS[list].some(([key]) => key === 'net')
+
 export const GROUPS: Choices = {
   equipment: [
     ['site', 'Site'],

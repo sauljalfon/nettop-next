@@ -68,7 +68,17 @@
   margin-left: auto;
   font-family: var(--mono);
   font-size: var(--t-xs);
-  opacity: 0.8;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--text-muted);
+}
+.inv-menu button[aria-current='page'] .count {
+  color: inherit;
+}
+.inv-menu-note {
+  font-size: var(--t-xs);
+  color: var(--text-muted);
+  padding: var(--s-2) var(--s-3) 0;
 }
 .inv-main {
   min-width: 0;
@@ -136,18 +146,61 @@
   align-items: center;
   gap: var(--s-2);
 }
-.inv-pill b {
-  font-family: var(--mono);
-  font-weight: 500;
+/* A pill is two buttons in one outline: open its picker, and × to remove it. */
+.inv-pill-open,
+.inv-pill-x {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  height: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  padding: 0;
+  cursor: pointer;
+}
+.inv-pill-open .name-plain {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inv-pill-x {
+  color: var(--text-muted);
+  border-left: 1px solid var(--border-subtle);
+  padding-left: var(--s-2);
+}
+.inv-pill-x:hover {
+  color: var(--text);
+}
+.inv-add-filter {
+  cursor: pointer;
+  border-style: dashed;
+}
+.inv-add-menu {
+  width: 180px;
+  padding: var(--s-2);
+  gap: 0;
+}
+.inv-add-menu button {
+  border: 0;
+  background: none;
+  text-align: left;
+  font-size: var(--t-sm);
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-md);
+  color: var(--text);
+}
+.inv-add-menu button:hover,
+.inv-add-menu button:focus-visible {
+  background: var(--surface-sunk);
 }
 .inv-pill.on {
   background: var(--surface);
   border-color: var(--g12);
   color: var(--text);
   font-weight: 500;
-}
-.inv-pill .v {
-  color: var(--text);
 }
 .inv-pop {
   position: absolute;
@@ -163,15 +216,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--s-3);
-}
-.inv-op {
-  display: flex;
-  justify-content: space-between;
-  font-size: var(--t-sm);
-  color: var(--text-muted);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--r-md);
-  padding: var(--s-2) var(--s-3);
 }
 .inv-pop-label {
   font-size: var(--t-xs);
@@ -207,6 +251,50 @@
 .inv-checks input {
   accent-color: var(--g12);
   margin: 0;
+}
+/* A value: tick and words, its count right in even digits, then Only. */
+.inv-value {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  color: var(--text);
+}
+.inv-value label {
+  flex: 1;
+  min-width: 0;
+}
+.inv-value-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inv-num {
+  font-family: var(--mono);
+  font-size: var(--t-xs);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  min-width: 3ch;
+}
+/* A value no row has under the other filters: greyed (text stays muted, never faded). */
+.inv-value.zero {
+  color: var(--text-muted);
+}
+.inv-value.zero .name-plain {
+  font-weight: 400;
+}
+.inv-only {
+  border: 0;
+  background: none;
+  padding: 0 var(--s-1);
+  font-size: var(--t-xs);
+  color: var(--text-muted);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.inv-only:hover,
+.inv-only:focus-visible {
+  color: var(--text);
 }
 .inv-meta {
   display: flex;
@@ -803,4 +891,15 @@
 }
 .inv-sheet .inv-label b {
   font-size: var(--t-lg);
+}
+
+/* Numbers right, digits aligned (INV-33). */
+.inv-scroll td.inv-numeric,
+.inv-scroll th.inv-numeric {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.inv-scroll th.inv-numeric button {
+  justify-content: flex-end;
+  margin-left: auto;
 }

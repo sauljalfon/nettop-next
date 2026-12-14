@@ -1,4 +1,5 @@
 import {
+  ChevronDown,
   Columns3,
   Download,
   GitBranch,
@@ -11,6 +12,7 @@ import {
   Tag,
   Trash2,
   Unlink,
+  X,
   type LucideIcon,
 } from 'lucide-react'
 import {
@@ -20,12 +22,14 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type KeyboardEvent,
 } from 'react'
 import { useDebounced } from '../../shared/lazy'
 import type { Plan, Snapshot } from '../../shared/types'
 import Chip from '../../shared/ui/Chip'
 import PageHead from '../../shared/ui/PageHead'
 import Name from '../../shared/ui/Name'
+import Pieces from '../../shared/ui/Pieces'
 import { networkColors } from '../map/networkColors'
 import { indexSnapshot, type SnapshotIndex } from '../map/snapshotIndex'
 import { setModelSession } from '../models/setModelSession'
@@ -33,7 +37,13 @@ import { patchingSession } from '../patching/patchingSession'
 import type { PlanEdit } from '../planning/editing'
 import { OPENER, useInlineDialog } from '../planning/useInlineDialog'
 import BulkEditPane from './BulkEditPane'
-import { GROUPS, PILLS, visibleColumns, type InventoryList } from './columns'
+import {
+  GROUPS,
+  PILLS,
+  hasNetworkPill,
+  visibleColumns,
+  type InventoryList,
+} from './columns'
 import LabelsPane from './LabelsPane'
 import { DeletePane, DisconnectPane } from './ManyPanes'
 import { csvFileName, toCsv } from './csv'
@@ -46,15 +56,15 @@ import {
   menuCommands,
   metaText,
   networkChange,
-  pillText,
   showsAdd,
   tableItems,
   type CommandContext,
   type ManyCommandId,
   type RowCommandId,
 } from './model'
+import { facetCounts, menuCounts, pillText } from './facets'
 import { ColumnsPane, CsvPane, LIST_TITLES } from './Panes'
-import { applyQuery, valueOptions } from './query'
+import { applyQuery, valueOptions, type Query } from './query'
 import { buildRows, type InventoryRow } from './rows'
 import {
   resolveView,
@@ -260,11 +270,25 @@ export default function InventoryPage({
   const [activeView, setActiveView] = useState<string>()
   const [note, setNote] = useState<string>()
   const savedList = useSyncExternalStore(savedViews.subscribe, savedViews.list)
+  // The open popover of the filter line: a pill's key, or ADD_MENU for + Filter's menu.
   const [pill, setPill] = useState<string | null>(null)
   const [shown, setShown] = useState(0)
   // The list changed: nothing from the other list stays open.
   useEffect(() => setPill(null), [list])
-  // A click outside the open picker cancels it.
+  // Where focus goes once an Apply or × has been drawn: the pill, or + Filter
+  // when the pill is gone. Queued after the picker's own return of focus.
+  const focusAfter = useRef<string | undefined>(undefined)
+  useEffect(() => {
+    const target = focusAfter.current
+    if (!target) return
+    focusAfter.current = undefined
+    queueMicrotask(() => {
+      const find = (k: string) =>
+        document.querySelector<HTMLElement>(`[${OPENER}="${CSS.escape(k)}"]`)
+      ;(find(target) ?? find('add-filter'))?.focus()
+    })
+  })
+  // A click outside the open picker or menu cancels it.
   useEffect(() => {
     if (!pill) return
     const away = (e: PointerEvent) => {
@@ -306,6 +330,7 @@ export default function InventoryPage({
   const applyPill = (key: string, values: string[]) => {
     inventorySession.setFilter(key, values)
     setPill(null)
+    focusAfter.current = values.length ? `pill:${key}` : 'add-filter'
     if (key !== 'net') return
     const change = networkChange(values)
     if (change.call) onNetworkChange(change.id)
@@ -313,7 +338,8 @@ export default function InventoryPage({
   const reset = () => {
     inventorySession.resetFilters()
     setText('')
-    onNetworkChange(undefined)
+    // A list with no Network pill follows no network: the header stays.
+    if (hasNetworkPill(list)) onNetworkChange(undefined)
   }
   const open = useCallback(
     (row: InventoryRow) => {
@@ -375,14 +401,12 @@ export default function InventoryPage({
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
-  const counts = {
-    equipment: allRows.equipment.length,
-    ports: allRows.ports.length,
-    cables: allRows.cables.length,
-    racks: allRows.racks.length,
-    problems: allRows.problems.length,
-    work: workRows.length,
-  }
+  // The menu's counts follow the header's network and each list's filters.
+  const counts = useMemo(
+    () => menuCounts(rowsOf, state.lists, list, networkId),
+    [allRows, workRows, state.lists, list, networkId], // eslint-disable-line react-hooks/exhaustive-deps
+  )
+  const headerNetwork = snapshot.networks.find((n) => n.id === networkId)
   const menuLists: readonly InventoryList[] = inPlan
     ? ['work', ...MENU_LISTS]
     : MENU_LISTS
@@ -415,9 +439,10 @@ export default function InventoryPage({
         ? `Left out because they no longer exist: ${dropped.join(', ')}.`
         : undefined,
     )
-    // The Network pill and the header are one choice (D37).
+    // The Network pill and the header are one choice (D37); a list with no
+    // Network pill leaves the header alone.
     const net = inventorySession.networkOfPill()
-    if (net !== 'many') onNetworkChange(net)
+    if (hasNetworkPill(resolved.list) && net !== 'many') onNetworkChange(net)
   }
   const sorted = `${q.sort.key}:${q.sort.dir === 1 ? 'asc' : 'desc'}`
 
@@ -476,6 +501,16 @@ export default function InventoryPage({
                 </span>
               </button>
             ))}
+            <p className="inv-menu-note">
+              {headerNetwork ? (
+                <>
+                  Counts follow <Name text={headerNetwork.name} /> and the
+                  filters.
+                </>
+              ) : (
+                'Counts follow the filters.'
+              )}
+            </p>
           </nav>
           <nav className="inv-menu" aria-label="Saved views">
             <h3>Saved views</h3>
@@ -604,21 +639,35 @@ export default function InventoryPage({
                 }}
               />
             </label>
-            {PILLS[list].map(([key, label]) => (
-              <Pill
-                key={`${list}:${key}`}
-                rows={rows}
-                list={list}
-                keyName={key}
-                label={label}
-                values={q.filters[key] ?? []}
-                isOpen={pill === key}
-                colors={colors}
-                onToggle={() => setPill(pill === key ? null : key)}
-                onApply={(values) => applyPill(key, values)}
-                onCancel={() => setPill(null)}
-              />
-            ))}
+            {PILLS[list]
+              .filter(
+                ([key]) => (q.filters[key]?.length ?? 0) > 0 || pill === key,
+              )
+              .map(([key, label]) => (
+                <Pill
+                  key={`${list}:${key}`}
+                  rows={rows}
+                  list={list}
+                  keyName={key}
+                  label={label}
+                  query={q}
+                  networkId={networkId}
+                  isOpen={pill === key}
+                  colors={colors}
+                  onToggle={() => setPill(pill === key ? null : key)}
+                  onApply={(values) => applyPill(key, values)}
+                  onCancel={() => setPill(null)}
+                />
+              ))}
+            <AddFilter
+              choices={PILLS[list].filter(
+                ([key]) => !(q.filters[key]?.length ?? 0) && pill !== key,
+              )}
+              isOpen={pill === ADD_MENU}
+              onToggle={() => setPill(pill === ADD_MENU ? null : ADD_MENU)}
+              onChoose={(key) => setPill(key)}
+              onCancel={() => setPill((p) => (p === ADD_MENU ? null : p))}
+            />
             {anyFilter && (
               <button className="btn quiet" onClick={reset}>
                 Reset filters
@@ -826,7 +875,8 @@ function Pill({
   list,
   keyName,
   label,
-  values,
+  query,
+  networkId,
   isOpen,
   colors,
   onToggle,
@@ -837,45 +887,174 @@ function Pill({
   list: InventoryList
   keyName: string
   label: string
-  values: readonly string[]
+  query: Query
+  networkId: string | undefined
   isOpen: boolean
   colors: ReadonlyMap<string, string>
   onToggle: () => void
   onApply: (values: string[]) => void
   onCancel: () => void
 }) {
-  // Needed to word one chosen value, and by the open picker.
-  const options = useMemo(
-    () =>
-      isOpen || values.length === 1 ? valueOptions(rows, list, keyName) : [],
-    [rows, list, keyName, isOpen, values.length],
+  const values = useMemo(
+    () => query.filters[keyName] ?? [],
+    [query.filters, keyName],
   )
+  // The chosen values' words, in the picker's order.
+  const chosen = useMemo(() => {
+    if (!values.length) return []
+    const picked = new Set(values)
+    const options = valueOptions(rows, list, keyName)
+    const known = options.filter((o) => picked.has(o.value))
+    const unknown = values
+      .filter((v) => !options.some((o) => o.value === v))
+      .map((v) => ({ value: v, text: v }))
+    return [...known, ...unknown]
+  }, [rows, list, keyName, values])
+  // The open picker's values, each with its count under the other filters.
+  const facets = useMemo(
+    () => (isOpen ? facetCounts(rows, list, query, keyName, networkId) : []),
+    [rows, list, query, keyName, networkId, isOpen],
+  )
+  // A new pill with nothing chosen goes when its picker closes: focus returns to + Filter.
+  const openerKey = values.length ? `pill:${keyName}` : 'add-filter'
   return (
     <div className="inv-pill-wrap">
-      <button
-        className={`inv-pill${values.length ? ' on' : ''}`}
-        aria-expanded={isOpen}
-        aria-haspopup="dialog"
-        {...{ [OPENER]: `pill:${keyName}` }}
-        onClick={onToggle}
-      >
-        {label} <b>==</b>{' '}
-        <span className="v">
-          <Name text={pillText(values, options)} />
-        </span>
-      </button>
+      <span className={`inv-pill${values.length ? ' on' : ''}`}>
+        <button
+          className="inv-pill-open"
+          aria-expanded={isOpen}
+          aria-haspopup="dialog"
+          {...{ [OPENER]: `pill:${keyName}` }}
+          onClick={onToggle}
+        >
+          <Pieces pieces={pillText(label, chosen)} />
+          <ChevronDown size={12} aria-hidden="true" />
+        </button>
+        {values.length > 0 && (
+          <button
+            className="inv-pill-x"
+            aria-label={`Remove the ${label} filter`}
+            onClick={() => onApply([])}
+          >
+            <X size={12} aria-hidden="true" />
+          </button>
+        )}
+      </span>
       {isOpen && (
         <ValuePicker
           label={label}
-          options={options}
+          options={facets}
           current={values}
           colors={colors}
           isNetwork={keyName === 'net'}
-          openerKey={`pill:${keyName}`}
+          openerKey={openerKey}
           onApply={onApply}
           onCancel={onCancel}
         />
       )}
+    </div>
+  )
+}
+
+/** The page's `pill` value while + Filter's menu is open (no column has this key). */
+const ADD_MENU = '+'
+
+/**
+ * + Filter: a menu of the columns not yet filtered; one opens its picker. Its
+ * open state is the page's, so it shares the one-popover rule, the outside
+ * click and the list change; focus leaving it closes it (Tab).
+ */
+function AddFilter({
+  choices,
+  isOpen,
+  onToggle,
+  onChoose,
+  onCancel,
+}: {
+  choices: readonly (readonly [string, string])[]
+  isOpen: boolean
+  onToggle: () => void
+  onChoose: (key: string) => void
+  onCancel: () => void
+}) {
+  if (choices.length === 0) return null
+  return (
+    <div
+      className="inv-pill-wrap"
+      onBlur={(e) => {
+        // Only focus moving elsewhere (Tab); a click outside is the page's.
+        const to = e.relatedTarget as Node | null
+        if (to && !e.currentTarget.contains(to)) onCancel()
+      }}
+    >
+      <button
+        className="inv-pill inv-add-filter"
+        aria-expanded={isOpen}
+        aria-haspopup="menu"
+        {...{ [OPENER]: 'add-filter' }}
+        onClick={onToggle}
+      >
+        <Plus size={12} aria-hidden="true" />
+        Filter
+      </button>
+      {isOpen && (
+        <AddFilterMenu
+          choices={choices}
+          onChoose={onChoose}
+          onCancel={onCancel}
+        />
+      )}
+    </div>
+  )
+}
+
+function AddFilterMenu({
+  choices,
+  onChoose,
+  onCancel,
+}: {
+  choices: readonly (readonly [string, string])[]
+  onChoose: (key: string) => void
+  onCancel: () => void
+}) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    ref.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus()
+  }, [])
+  // Escape closes the menu and gives focus back to + Filter; a choice moves it to the picker.
+  const keys = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      e.preventDefault()
+      e.stopPropagation()
+      onCancel()
+      document.querySelector<HTMLElement>(`[${OPENER}="add-filter"]`)?.focus()
+      return
+    }
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return
+    e.preventDefault()
+    const items = [
+      ...(ref.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ??
+        []),
+    ]
+    if (e.key === 'Home') return items[0]?.focus()
+    if (e.key === 'End') return items[items.length - 1]?.focus()
+    const at = items.indexOf(document.activeElement as HTMLElement)
+    const step = e.key === 'ArrowDown' ? 1 : -1
+    items[(at + step + items.length) % items.length]?.focus()
+  }
+  return (
+    <div
+      className="inv-pop inv-add-menu"
+      role="menu"
+      aria-label="Add a filter"
+      ref={ref}
+      onKeyDown={keys}
+    >
+      {choices.map(([key, label]) => (
+        <button key={key} role="menuitem" onClick={() => onChoose(key)}>
+          {label}
+        </button>
+      ))}
     </div>
   )
 }

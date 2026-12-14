@@ -155,6 +155,8 @@ export function resolveView(
       usedKind = true
       continue
     }
+    // A list with no Network pill follows no network: an old stored one goes quietly.
+    if (key === 'net' && !pills.has(key)) continue
     if (!pills.has(key)) {
       dropped.push(`filter ${key}`)
       continue

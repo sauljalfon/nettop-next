@@ -9,6 +9,7 @@ import {
   type Page,
   type Request,
 } from './fixtures'
+import { openFilter } from './inventory-filters'
 import { fitted } from './helpers'
 import { addRoom, addSwitch, getPlan, newPlan, unique } from './plan-api'
 
@@ -83,9 +84,8 @@ test('INV-12 the Missing pill finds what lacks a detail', async ({ page }) => {
     (e) => e.kind === 'switch' && !e.ipAddress,
   ).length
   await openInventory(page)
-  await page.getByRole('button', { name: /^Missing == / }).click()
-  const picker = page.getByRole('dialog', { name: 'Filter Missing' })
-  await picker.getByLabel('Select all').uncheck()
+  const picker = await openFilter(page, 'Missing')
+  await picker.getByLabel(/^Select the \d+ shown$/).uncheck()
   await picker.getByLabel('IP address', { exact: true }).check()
   await picker.getByRole('button', { name: 'Apply' }).click()
   // Only switches are asked for an address.

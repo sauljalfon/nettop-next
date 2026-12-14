@@ -70,6 +70,26 @@ describe('applyQuery filters', () => {
     ])
   })
 
+  it('ignores a network filter on a list with no Network pill (Racks under a network)', () => {
+    const r = applyQuery(
+      rows.racks,
+      'racks',
+      query({ filters: { net: ['A'] }, sort: { key: 'rack', dir: 1 } }),
+    )
+    expect(r.total).toBe(rows.racks.length)
+  })
+
+  it('D52 keeps filtering by a column that is not a pill (Cables by id)', () => {
+    const [first] = rows.cables
+    const r = applyQuery(
+      rows.cables,
+      'cables',
+      query({ filters: { id: [first.values.id] } }),
+    )
+    expect(rows.cables.length).toBeGreaterThan(1)
+    expect(keys(r.rows)).toEqual([first.key])
+  })
+
   it('matches several values of one pill and all pills together', () => {
     const r = applyQuery(
       rows.equipment,

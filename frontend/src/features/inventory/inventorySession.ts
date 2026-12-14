@@ -3,6 +3,7 @@ import {
   DEFAULT_HIDDEN,
   columnOf,
   defaultSort,
+  hasNetworkPill,
   sortable,
   type InventoryList,
 } from './columns'
@@ -145,9 +146,11 @@ export function createInventorySession(): InventorySession {
       if (visited.has(list)) {
         const q = state.lists[list]
         // The header and the Network pill are one choice (D37); several networks are the pill's own.
+        // A list with no Network pill never holds one.
         const { net, ...rest } = q.filters
-        const filters =
-          header !== undefined
+        const filters = !hasNetworkPill(list)
+          ? rest
+          : header !== undefined
             ? { ...rest, net: [header] }
             : (net?.length ?? 0) > 1
               ? q.filters
@@ -167,7 +170,10 @@ export function createInventorySession(): InventorySession {
           ...state.lists,
           [list]: {
             ...fresh(list),
-            filters: header === undefined ? {} : { net: [header] },
+            filters:
+              header === undefined || !hasNetworkPill(list)
+                ? {}
+                : { net: [header] },
           },
         },
       })
@@ -202,7 +208,8 @@ export function createInventorySession(): InventorySession {
     setFilter: (key, values) => edit((q) => withFilter(q, key, values)),
     setHeaderNetwork(id) {
       header = id
-      edit((q) => withFilter(q, 'net', id === undefined ? [] : [id]))
+      if (hasNetworkPill(state.list))
+        edit((q) => withFilter(q, 'net', id === undefined ? [] : [id]))
     },
     networkOfPill() {
       const net = state.lists[state.list].filters.net ?? []
@@ -291,8 +298,14 @@ export function createInventorySession(): InventorySession {
       if (view.list === 'work' && installed)
         return { ok: false, reason: WORK_NEEDS_PLAN }
       visited.add(view.list)
-      const net = view.filters.net ?? []
-      header = net.length === 1 ? net[0] : undefined
+      // A list with no Network pill keeps the header's network and stores none.
+      const byNetwork = hasNetworkPill(view.list)
+      const { net: _net, ...rest } = view.filters
+      const stored = byNetwork ? view.filters : rest
+      if (byNetwork) {
+        const net = view.filters.net ?? []
+        header = net.length === 1 ? net[0] : undefined
+      }
       set({
         ...state,
         list: view.list,
@@ -302,7 +315,7 @@ export function createInventorySession(): InventorySession {
             ...fresh(view.list),
             search: view.search,
             filters: Object.fromEntries(
-              Object.entries(view.filters).map(([k, v]) => [k, [...v]]),
+              Object.entries(stored).map(([k, v]) => [k, [...v]]),
             ),
             sort: { ...view.sort },
             group: view.group,

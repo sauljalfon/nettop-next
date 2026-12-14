@@ -1,5 +1,6 @@
 import {
   COLUMNS,
+  hasNetworkPill,
   columnOf,
   emptyText,
   sortable,
@@ -57,7 +58,7 @@ const rawOf = (row: InventoryRow, key: string) =>
  * What a pill matches, as a list: a list-valued field (Missing, Fits) has its
  * several values, and an empty list matches the empty value.
  */
-function matchValues(row: InventoryRow, key: string): readonly string[] {
+export function matchValues(row: InventoryRow, key: string): readonly string[] {
   const list = row.lists?.[key]
   if (!list) return [rawOf(row, key)]
   return list.length === 0 ? [''] : list
@@ -70,18 +71,27 @@ function groupText(row: InventoryRow, key: string, value: string): string {
   return row.values[key] ?? value
 }
 
-export function applyQuery(
+/**
+ * The rows the search and the pills keep, in their order. A network filter on a
+ * list with no Network pill (the header's network on Racks) keeps every row;
+ * any other key filters (the Cables list by id, D52).
+ */
+export function filterRows(
   rows: readonly InventoryRow[],
   list: InventoryList,
-  query: Query,
-): QueryResult {
+  search: string,
+  filters: Record<string, readonly string[]>,
+): InventoryRow[] {
   const columns = COLUMNS[list]
-  const needle = query.search.trim().toLowerCase()
-  const chosen = Object.entries(query.filters)
-    .filter(([, values]) => values.length > 0)
+  const byNetwork = hasNetworkPill(list)
+  const needle = search.trim().toLowerCase()
+  const chosen = Object.entries(filters)
+    .filter(
+      ([key, values]) => values.length > 0 && (key !== 'net' || byNetwork),
+    )
     .map(([key, values]) => [key, new Set(values)] as const)
 
-  const kept = rows.filter((row) => {
+  return rows.filter((row) => {
     for (const [key, values] of chosen)
       if (!matchValues(row, key).some((v) => values.has(v))) return false
     if (!needle) return true
@@ -89,6 +99,14 @@ export function applyQuery(
       (row.values[c.key] ?? '').toLowerCase().includes(needle),
     )
   })
+}
+
+export function applyQuery(
+  rows: readonly InventoryRow[],
+  list: InventoryList,
+  query: Query,
+): QueryResult {
+  const kept = filterRows(rows, list, query.search, query.filters)
 
   const { key, dir } = query.sort
   const numeric = !!columnOf(list, key)?.numeric

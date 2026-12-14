@@ -121,16 +121,6 @@ export function networkChange(
   return { call: false }
 }
 
-/** The pill's value text: all, the one value's text, or how many. */
-export function pillText(
-  values: readonly string[],
-  options: readonly { value: string; text: string }[],
-): string {
-  if (values.length === 0) return 'all'
-  if (values.length > 1) return `${values.length} selected`
-  return options.find((o) => o.value === values[0])?.text ?? values[0]
-}
-
 export type RowCommandId =
   | 'open'
   | 'focus'

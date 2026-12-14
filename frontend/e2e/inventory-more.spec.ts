@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from './fixtures'
+import { addFilter, pickOnly } from './inventory-filters'
 import { readFileSync } from 'node:fs'
 import { fitted } from './helpers'
 import { patching, nearJack } from './patching-helpers'
@@ -78,14 +79,8 @@ const rowOf = async (page: Page, first: string) =>
 const total = async (page: Page) =>
   Number(await root(page).getAttribute('data-inventory-total'))
 
-async function pick(page: Page, pill: RegExp, label: string) {
-  await page.getByRole('button', { name: pill }).click()
-  const picker = page.getByRole('dialog', { name: /^Filter / })
-  await picker.getByLabel('Select all').uncheck()
-  await picker.getByLabel(label, { exact: true }).check()
-  await picker.getByRole('button', { name: 'Apply' }).click()
-  await expect(picker).toHaveCount(0)
-}
+const pick = (page: Page, column: string, value: string) =>
+  pickOnly(page, column, value)
 
 async function downloadCsv(page: Page) {
   await page.getByRole('button', { name: 'Export to CSV' }).click()
@@ -144,7 +139,7 @@ test('INV-08 Racks: used, free, the largest block and Fits, from the snapshot', 
   await shot(page, 'racks')
 
   // Fits: only the empty 42U rack has room for 8U.
-  await pick(page, /^Fits == /, '8U')
+  await pick(page, 'Fits', '8U')
   await expect(root(page)).toHaveAttribute('data-inventory-total', '1')
   expect((await rowTexts(page))[0][0]).toBe('Rack T42')
   await page.getByRole('button', { name: 'Reset filters' }).click()
@@ -292,20 +287,26 @@ test('INV-10 Equipment and Ports say what is used and free', async ({
   const cabled = new Set(
     t.links.filter((l) => l.kind === 'cable').flatMap((l) => [l.a, l.b]),
   ).size
-  await pick(page, /^Connected == /, 'Yes')
+  await pick(page, 'Connected', 'Yes')
   await expect(root(page)).toHaveAttribute(
     'data-inventory-total',
     String(cabled),
   )
   await page.getByRole('button', { name: 'Reset filters' }).click()
-  await pick(page, /^Connected == /, 'No')
+  await pick(page, 'Connected', 'No')
   await expect(root(page)).toHaveAttribute(
     'data-inventory-total',
     String(t.endpoints.length - cabled),
   )
-  // The Node pill is offered on Ports.
+  // The Node filter is offered on Ports.
   await page.getByRole('button', { name: 'Reset filters' }).click()
-  await expect(page.getByRole('button', { name: /^Node == / })).toBeVisible()
+  await addFilter(page).click()
+  await expect(
+    page
+      .getByRole('menu', { name: 'Add a filter' })
+      .getByRole('menuitem', { name: 'Node', exact: true }),
+  ).toBeVisible()
+  await page.keyboard.press('Escape')
 })
 
 test('INV-10 grouped Ports say "N used · M free" over the rows listed', async ({
@@ -322,12 +323,12 @@ test('INV-10 grouped Ports say "N used · M free" over the rows listed', async (
   )
   await shot(page, 'ports-grouped')
   // A filter changes what is counted.
-  await pick(page, /^Connected == /, 'No')
+  await pick(page, 'Connected', 'No')
   await expect(group('AGG-03').locator('.inv-use')).toHaveText(
     '0 used · 23 free',
   )
   await page.getByRole('button', { name: 'Reset filters' }).click()
-  await pick(page, /^Equipment == /, 'EDGE-17')
+  await pick(page, 'Equipment', 'EDGE-17')
   await expect(group('EDGE-17').locator('.inv-use')).toHaveText(
     '3 used · 21 free',
   )
@@ -535,9 +536,9 @@ test('INV-14 save, replace, open and delete a view', async ({ page }) => {
   await expect(views(page)).toContainText('None yet.')
   await expect(views(page)).toContainText('Kept in this browser only.')
   await chooseList(page, 'Ports and positions', 'ports')
-  await pick(page, /^Network == /, 'Network A')
+  await pick(page, 'Network', 'Network A')
   await expect(headerNetwork(page)).toHaveValue('net-a')
-  await pick(page, /^Connected == /, 'No')
+  await pick(page, 'Connected', 'No')
   await page.getByLabel('Group by').selectOption({ label: 'Equipment' })
   await page.getByRole('button', { name: 'Edit columns' }).click()
   await page
