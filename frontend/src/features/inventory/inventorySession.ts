@@ -3,6 +3,7 @@ import {
   DEFAULT_HIDDEN,
   columnOf,
   defaultSort,
+  hasNetworkPill,
   sortable,
   type InventoryList,
 } from './columns'
@@ -46,6 +47,8 @@ export interface InventorySession {
   setFilter(key: string, values: string[]): void
   /** Sets or clears the Network pill of the current list (D37). */
   setHeaderNetwork(id: string | undefined): void
+  /** The header's network as the session holds it (none after a view of several): what the list menu counts by. */
+  headerNetwork(): string | undefined
   /** The single chosen network ID, undefined for none, 'many' for several. */
   networkOfPill(): string | undefined | 'many'
   /** The same key flips the direction; a new key sorts ascending. */
@@ -93,6 +96,24 @@ const fresh = (list: InventoryList): ListState => ({
   page: 1,
   selected: new Set(),
 })
+
+/**
+ * A list's filters when it is shown again under the header's network (D37), the
+ * one rule for setList and the list menu's counts: the header and the Network
+ * pill are one choice, so the header's network replaces the list's own; with
+ * none, only a choice of several networks stays (it is the pill's own). A list
+ * with no Network pill never holds one.
+ */
+export function underHeader(
+  list: InventoryList,
+  filters: Query['filters'],
+  header: string | undefined,
+): Query['filters'] {
+  const { net, ...rest } = filters
+  if (!hasNetworkPill(list)) return rest
+  if (header !== undefined) return { ...rest, net: [header] }
+  return (net?.length ?? 0) > 1 ? filters : rest
+}
 
 export function createInventorySession(): InventorySession {
   let state: InventorySnapshot = {
@@ -144,14 +165,7 @@ export function createInventorySession(): InventorySession {
       if (list === 'work' && installed) return
       if (visited.has(list)) {
         const q = state.lists[list]
-        // The header and the Network pill are one choice (D37); several networks are the pill's own.
-        const { net, ...rest } = q.filters
-        const filters =
-          header !== undefined
-            ? { ...rest, net: [header] }
-            : (net?.length ?? 0) > 1
-              ? q.filters
-              : rest
+        const filters = underHeader(list, q.filters, header)
         set({
           ...state,
           list,
@@ -167,7 +181,10 @@ export function createInventorySession(): InventorySession {
           ...state.lists,
           [list]: {
             ...fresh(list),
-            filters: header === undefined ? {} : { net: [header] },
+            filters:
+              header === undefined || !hasNetworkPill(list)
+                ? {}
+                : { net: [header] },
           },
         },
       })
@@ -202,8 +219,10 @@ export function createInventorySession(): InventorySession {
     setFilter: (key, values) => edit((q) => withFilter(q, key, values)),
     setHeaderNetwork(id) {
       header = id
-      edit((q) => withFilter(q, 'net', id === undefined ? [] : [id]))
+      if (hasNetworkPill(state.list))
+        edit((q) => withFilter(q, 'net', id === undefined ? [] : [id]))
     },
+    headerNetwork: () => header,
     networkOfPill() {
       const net = state.lists[state.list].filters.net ?? []
       return net.length === 0 ? undefined : net.length === 1 ? net[0] : 'many'
@@ -291,8 +310,14 @@ export function createInventorySession(): InventorySession {
       if (view.list === 'work' && installed)
         return { ok: false, reason: WORK_NEEDS_PLAN }
       visited.add(view.list)
-      const net = view.filters.net ?? []
-      header = net.length === 1 ? net[0] : undefined
+      // A list with no Network pill keeps the header's network and stores none.
+      const byNetwork = hasNetworkPill(view.list)
+      const { net: _net, ...rest } = view.filters
+      const stored = byNetwork ? view.filters : rest
+      if (byNetwork) {
+        const net = view.filters.net ?? []
+        header = net.length === 1 ? net[0] : undefined
+      }
       set({
         ...state,
         list: view.list,
@@ -302,7 +327,7 @@ export function createInventorySession(): InventorySession {
             ...fresh(view.list),
             search: view.search,
             filters: Object.fromEntries(
-              Object.entries(view.filters).map(([k, v]) => [k, [...v]]),
+              Object.entries(stored).map(([k, v]) => [k, [...v]]),
             ),
             sort: { ...view.sort },
             group: view.group,

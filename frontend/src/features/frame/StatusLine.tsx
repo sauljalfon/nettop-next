@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { checkPlan, getHealth } from '../../shared/api'
+import { getHealth } from '../../shared/api'
+import { planCheckQuery } from '../planning/planCheck'
 import Pieces from '../../shared/ui/Pieces'
 import Name from '../../shared/ui/Name'
 import { statusLog } from './statusLog'
@@ -40,14 +41,14 @@ export default function StatusLine({
     staleTime: Infinity,
     retry: false,
   })
+  // The same query as the Changes drawer's (one check per stale draft); the
+  // revisions are in its key, so removing a conflicting change refreshes the count.
   const check = useQuery({
-    // The revision is in the key: removing a conflicting change refreshes the count.
-    queryKey: ['plan-check', plan?.id, plan?.revision],
-    queryFn: () => checkPlan(plan!.id),
+    ...planCheckQuery(plan, revision),
     enabled: !!plan && stale,
   })
   const conflicts =
-    plan && stale && check.data ? check.data.conflicts.length : undefined
+    plan && stale && check.data ? check.data.result.conflicts.length : undefined
   useEffect(() => {
     if (!listed) return
     const onKey = (e: KeyboardEvent) => {

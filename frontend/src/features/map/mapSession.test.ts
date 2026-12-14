@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createMapSession, shownNetworks } from './mapSession'
+import { createMapSession, shownNetworks, TREE_AS_KEY } from './mapSession'
 
 describe('D47 nothing of the node/site highlight is left in the session', () => {
   it('has no highlight and no fit request', () => {
@@ -108,16 +108,26 @@ describe('HI-07 the hierarchy in the session', () => {
     expect(calls).toBe(2)
   })
 
-  it('remembers Only problems, off at first, and notifies on a change only', () => {
+  it('remembers the problem filter, none at first, and notifies on a change only', () => {
     const session = createMapSession()
-    expect(session.onlyProblems()).toBe(false)
+    expect(session.problemKind()).toBeNull()
     let calls = 0
     session.subscribe(() => calls++)
-    session.setOnlyProblems(true)
-    session.setOnlyProblems(true)
-    expect(session.onlyProblems()).toBe(true)
-    session.setOnlyProblems(false)
-    expect(calls).toBe(2)
+    session.setProblemKind('all')
+    session.setProblemKind('all')
+    expect(session.problemKind()).toBe('all')
+    session.setProblemKind('no-bb')
+    expect(session.problemKind()).toBe('no-bb')
+    session.setProblemKind(null)
+    expect(calls).toBe(3)
+  })
+
+  it("reads a stored true (today's Only problems) as all problems", () => {
+    const session = createMapSession()
+    session.setProblemKind(true)
+    expect(session.problemKind()).toBe('all')
+    session.setProblemKind(false)
+    expect(session.problemKind()).toBeNull()
   })
 
   it('remembers whether the Key is shown, hidden at first, and notifies on a change only', () => {
@@ -183,5 +193,51 @@ describe('OV-06 the selection lives in the session', () => {
       networks: session.networks(),
       nodes: session.openNodes(),
     }).toEqual(before)
+  })
+})
+
+describe('Q2 the tree shown as a tree or a list, kept per browser', () => {
+  const memory = () => {
+    const data = new Map<string, string>()
+    return {
+      getItem: (k: string) => data.get(k) ?? null,
+      setItem: (k: string, v: string) => void data.set(k, v),
+      data,
+    } as unknown as Storage & { data: Map<string, string> }
+  }
+
+  it('is a tree at first and with storage blocked', () => {
+    expect(createMapSession(() => memory()).treeAs()).toBe('tree')
+    const blocked = () => {
+      throw new Error('blocked')
+    }
+    const session = createMapSession(blocked)
+    expect(session.treeAs()).toBe('tree')
+    session.setTreeAs('list') // still holds for the session
+    expect(session.treeAs()).toBe('list')
+  })
+
+  it('stores the choice and a new session reads it back', () => {
+    const storage = memory()
+    const session = createMapSession(() => storage)
+    let calls = 0
+    session.subscribe(() => calls++)
+    session.setTreeAs('list')
+    expect(session.treeAs()).toBe('list')
+    expect(calls).toBe(1)
+    session.setTreeAs('list')
+    expect(calls).toBe(1)
+    expect(storage.data.get(TREE_AS_KEY)).toBe('list')
+    expect(createMapSession(() => storage).treeAs()).toBe('list')
+    storage.data.set(TREE_AS_KEY, 'something else')
+    expect(createMapSession(() => storage).treeAs()).toBe('tree')
+  })
+
+  it('switching keeps the selection', () => {
+    const session = createMapSession(() => memory())
+    session.select({ kind: 'equipment', id: 'AGG-03' })
+    session.setTreeAs('list')
+    session.setTreeAs('tree')
+    expect(session.selection()).toEqual({ kind: 'equipment', id: 'AGG-03' })
   })
 })

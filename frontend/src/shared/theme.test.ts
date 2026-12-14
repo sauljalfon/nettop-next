@@ -26,6 +26,7 @@ const TOKENS: Record<string, string> = {
   '--g12': '#17191c',
   '--surface': '#f3f3f4',
   '--surface-selected': '#dfe3e9',
+  '--surface-dim': '#ebecee',
   '--ink-hover': '#2a2e33',
   '--ink-pressed': '#0b0c0d',
   '--steel-0': '#9aa0a7',
@@ -88,6 +89,8 @@ const TOKENS: Record<string, string> = {
   '--border': 'var(--g6)',
   '--border-strong': 'var(--g7)',
   '--border-field': 'var(--g9)',
+  '--border-faint': 'var(--g4)',
+  '--line-dim': 'var(--g6)',
   '--text': 'var(--g12)',
   '--text-muted': 'var(--g11)',
   '--text-faint': 'var(--g10)',
@@ -329,6 +332,7 @@ describe('the dark theme (A2 task 3)', () => {
       '--link-ring': '#08090b',
       '--fault-light': '#ff5a4f',
       '--focus-ring': '#4da3ff',
+      '--surface-dim': '#14171a',
     }
     for (const [k, v] of Object.entries(want)) expect(dark.get(k), k).toBe(v)
   })

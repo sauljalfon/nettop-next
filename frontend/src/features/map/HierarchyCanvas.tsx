@@ -30,16 +30,18 @@ import { FIT, fitViewport, panToShowFirstFit } from './center'
 import { HierarchyActions } from './hierarchyActions'
 import {
   buildHierarchies,
+  hierarchiesOf,
   type InstalledSets,
   type NetworkHierarchy,
 } from './hierarchy'
-import { cardByKey } from './hierarchyDetails'
+import { cardByKey, NOT_IN_NODE_TEXT } from './hierarchyDetails'
 import { litBy, type Selection } from './hierarchySelection'
 import HierarchyDrawer from './HierarchyDrawer'
 import { hierarchyFit } from './hierarchyFit'
 import {
   emphasisMarks,
   hotCards,
+  lineClass,
   projectHierarchy,
   type HierarchyFlowNode,
   type HierarchyLabelNode,
@@ -53,9 +55,17 @@ import { dockSession } from '../frame/dock'
 import { returnFocusSoon } from '../frame/dockFocus'
 import { shouldClearOnEscape } from './keys'
 import { mapSession, type MapSession } from './mapSession'
+import {
+  problemAt,
+  problemIndex,
+  problemStep,
+  problemTargets,
+} from './problemIndex'
 import { colorOf, networkColors } from './networkColors'
+import { outline, selectedRowKeys, type OutlineRow } from './outline'
 import { indexSnapshot, type SnapshotIndex } from './snapshotIndex'
 import TierCard from './TierCard'
+import TreeList from './TreeList'
 import { visibleArea } from './viewArea'
 import './map.css'
 
@@ -77,14 +87,6 @@ function HierarchyLine(props: EdgeProps) {
     borderRadius: 0,
     centerX: data.bendX,
   })
-  const stroke =
-    data.onRoute || data.emphasis === 'lit'
-      ? 'var(--route)'
-      : data.proposed
-        ? 'var(--proposed)'
-        : 'var(--border-strong)'
-  const lit = data.onRoute
-  const chosen = data.emphasis === 'lit'
   return (
     <g
       data-line={props.id.replace(/^line:/, '')}
@@ -95,13 +97,7 @@ function HierarchyLine(props: EdgeProps) {
         id={props.id}
         path={path}
         interactionWidth={0}
-        style={{
-          stroke,
-          strokeWidth: lit || chosen ? 3 : 1.5,
-          opacity: data.emphasis === 'dim' ? 0.25 : undefined,
-          strokeLinecap: 'round',
-          strokeDasharray: data.proposed ? '6 4' : undefined,
-        }}
+        className={lineClass(data)}
       />
     </g>
   )
@@ -171,7 +167,7 @@ function besidePanel(
  * The hierarchy of one network: tops, AGGs and node cards in frames, drawn from
  * real cables only. Nothing is dragged or saved. It fits once per session and
  * again when the shown network changes (the provider is keyed on it); a refetch,
- * the trace and Only problems never refit or move a card.
+ * the trace and the problem filter never refit or move a card.
  */
 /** Clears the tree's selection; if Details was showing that node it goes with it (back to the panel before, else closed with focus back on the rail). */
 function clearAndLeave(session: { clear: () => void }) {
@@ -217,11 +213,12 @@ function Canvas({
     () => networkColors(snapshot.networks),
     [snapshot.networks],
   )
-  const onlyProblems = useSyncExternalStore(
+  const problemKind = useSyncExternalStore(
     session.subscribe,
-    session.onlyProblems,
+    session.problemKind,
   )
   const keyShown = useSyncExternalStore(session.subscribe, session.keyShown)
+  const treeAs = useSyncExternalStore(session.subscribe, session.treeAs)
 
   // Snapshot-only work: every network at once. In a plan, what the installed
   // topology lacks is proposed.
@@ -240,7 +237,8 @@ function Canvas({
     [snapshot.context, installedIDs, installedLinkIDs, installedContainerIds],
   )
   const hierarchies = useMemo(
-    () => buildHierarchies(index, installed),
+    () =>
+      installed ? buildHierarchies(index, installed) : hierarchiesOf(index),
     [index, installed],
   )
   const h: NetworkHierarchy | undefined =
@@ -252,8 +250,19 @@ function Canvas({
 
   const open = useSyncExternalStore(session.subscribe, session.openNodes)
   const layout = useMemo(
-    () => (h ? hierarchyLayout(h, { onlyProblems, open }) : undefined),
-    [h, onlyProblems, open],
+    () => (h ? hierarchyLayout(h, { problemKind, open }) : undefined),
+    [h, problemKind, open],
+  )
+  // Tree | List: the list is the same hierarchy as an outline, filtered as drawn.
+  const rows = useMemo(
+    () => (h && layout && treeAs === 'list' ? outline(h, index, layout) : []),
+    [h, index, layout, treeAs],
+  )
+  // The tree's problems in its order, once per hierarchy; ‹ › step through the shown ones.
+  const problems = useMemo(() => (h ? problemIndex(h) : []), [h])
+  const targets = useMemo(
+    () => problemTargets(problems, problemKind),
+    [problems, problemKind],
   )
 
   // The selection: a node card or a device, from a click or Show on map. What it
@@ -361,6 +370,18 @@ function Canvas({
   )
 
   const [fitted, setFitted] = useState(false)
+  // In List the canvas stays mounted (its view and fit kept) but is inert:
+  // nothing on it can be focused or clicked (the CSS also hides it).
+  useEffect(() => {
+    surface.current
+      ?.querySelector('.react-flow__renderer')
+      ?.toggleAttribute('inert', treeAs === 'list')
+  }, [treeAs, fitted])
+  // The list's closed tops and frames (its cards open as the canvas's do);
+  // the canvas remounts per network, so they never carry over to another.
+  const [closedRows, setClosedRows] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  )
   const frame = useRef(0)
   // Fits everything into the part of the canvas the panel, the drawers and the
   // overlays leave free, once the cards have been measured.
@@ -482,6 +503,59 @@ function Canvas({
     ],
   )
 
+  // Where ‹ › stand: the selected card or AGG among the problems shown.
+  const selectedKey =
+    selection?.kind === 'card'
+      ? selection.networkId === h?.networkId
+        ? selection.key
+        : undefined
+      : selection?.id
+  const step = problemStep(
+    targets,
+    problemAt(targets, selectedKey, lit?.scrollTo),
+  )
+  const targetName = (key: string) => {
+    const agg = index.equipment.get(key)
+    if (agg) return agg.name
+    const ref = h && cardByKey(h, key)
+    const nodeId = ref?.kind === 'node' ? ref.card.nodeId : undefined
+    return nodeId ? (index.nodes.get(nodeId)?.name ?? nodeId) : NOT_IN_NODE_TEXT
+  }
+  const named = (key: string | undefined) =>
+    key === undefined ? undefined : { key, name: targetName(key) }
+  const stepping = {
+    total: targets.length,
+    at: step.at,
+    previous: named(step.previous),
+    next: named(step.next),
+  }
+  // A step selects as a click would: an AGG with no BB, or a card.
+  const onStep = (key: string) =>
+    index.equipment.has(key) ? actions.onEquipment(key) : actions.onCard(key)
+  // A row of the list selects as a click on its card does; its cards open as the canvas's.
+  const onRow = (row: OutlineRow) => {
+    if (row.target?.kind === 'card') actions.onCard(row.target.key)
+    else if (row.target) actions.onEquipment(row.target.id)
+  }
+  const rowOpen = (row: OutlineRow) =>
+    row.cardKey !== undefined ? open.has(row.cardKey) : !closedRows.has(row.key)
+  const onRowOpen = (row: OutlineRow, on: boolean) => {
+    if (row.cardKey !== undefined) {
+      // As the canvas's card: closing the selected card clears the selection.
+      if (on && !session.openNodes().has(row.cardKey))
+        session.toggleNode(row.cardKey)
+      else if (!on && session.openNodes().has(row.cardKey))
+        actions.onClose(row.cardKey)
+      return
+    }
+    setClosedRows((prev) => {
+      const next = new Set(prev)
+      if (on) next.delete(row.key)
+      else next.add(row.key)
+      return next
+    })
+  }
+
   const empty = !h
   const message =
     networkId === undefined ? (
@@ -501,6 +575,7 @@ function Canvas({
       data-network={networkId ?? ''}
       data-card-positions={layout ? positionMarks(layout.boxes) : ''}
       data-open-cards={[...open].sort().join(' ')}
+      data-as={treeAs}
     >
       {empty ? (
         <p className="hierarchy-empty">{message}</p>
@@ -540,16 +615,34 @@ function Canvas({
             />
             <Controls showInteractive={false} onFitView={fitVisible} />
             <HierarchyPanel
-              networkName={networkName(h.networkId)}
+              network={{
+                name: networkName(h.networkId),
+                color: colorOf(colors, h.networkId),
+              }}
               counts={h.counts}
-              onlyProblems={onlyProblems}
-              onOnlyProblems={session.setOnlyProblems}
-              nothing={onlyProblems && layout?.frames.size === 0}
+              problems={problems}
+              problemKind={problemKind}
+              onProblemKind={session.setProblemKind}
+              stepping={stepping}
+              onStep={onStep}
+              nothing={problemKind !== null && layout?.frames.size === 0}
               keyShown={keyShown}
               onKey={session.setKeyShown}
+              treeAs={treeAs}
+              onTreeAs={session.setTreeAs}
             />
           </ReactFlow>
         </HierarchyActions.Provider>
+      )}
+      {!empty && treeAs === 'list' && (
+        <TreeList
+          label={`${networkName(h.networkId)} as a list`}
+          rows={rows}
+          isOpen={rowOpen}
+          onOpen={onRowOpen}
+          selectedKeys={selectedRowKeys(rows, selection, h.networkId)}
+          onSelect={onRow}
+        />
       )}
       {selection && !gone && (
         <HierarchyDrawer

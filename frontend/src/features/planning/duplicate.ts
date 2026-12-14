@@ -1,6 +1,9 @@
 import { unitText } from '../../shared/equipment'
+import { networksOf } from '../../shared/networks'
 import { comparePorts, hasSide } from '../../shared/ports'
 import { piecesText, type TextPiece } from '../../shared/textPieces'
+import { hasNetworksForm } from './networksModel'
+import { freeHalves } from './placement'
 import type {
   BatchCommand,
   Endpoint,
@@ -24,6 +27,8 @@ export interface CopyLine {
   name: string
   /** The unit it would take (absent when no unit is free). */
   unit?: number
+  /** The half of that unit, for a copy of a half device. */
+  half?: Half
   /** Copy rack layout: the name of the equipment this line copies. */
   sourceName?: string
   /** Why this line cannot be made, in names and in the server's words. */
@@ -102,13 +107,58 @@ export function freeUnits(
   return { units, shortfall: n - units.length }
 }
 
+type Half = 'left' | 'right'
+
+/**
+ * The next `n` free halves of a rack for copies of a half device: going up
+ * from `from.unit` (its other half first), each unit left then right, then
+ * wrapping from the bottom of the rack up to just below it. A half is free
+ * when no full-width equipment covers its unit and no half device sits on it;
+ * each chosen slot counts as taken for the next. `shortfall` counts the halves
+ * that did not fit.
+ */
+export function freeHalfSlots(
+  s: Snapshot,
+  rackId: string,
+  n: number,
+  from: { unit: number; half: Half },
+): { slots: { unit: number; half: Half }[]; shortfall: number } {
+  const top = s.racks.find((r) => r.id === rackId)?.units ?? 0
+  // One definition of a free half, shared with the Move form's To list.
+  const free = new Set(
+    freeHalves(s, rackId, '').map((h) => `${h.unit}:${h.half}`),
+  )
+  const start = Math.min(Math.max(1, from.unit), Math.max(1, top))
+  const other: Half = from.half === 'left' ? 'right' : 'left'
+  const order: { unit: number; half: Half }[] = []
+  if (top > 0)
+    order.push({ unit: start, half: other }, { unit: start, half: from.half })
+  for (const u of [
+    ...Array.from(
+      { length: Math.max(0, top - start) },
+      (_, i) => start + 1 + i,
+    ),
+    ...Array.from({ length: start - 1 }, (_, i) => 1 + i),
+  ])
+    order.push({ unit: u, half: 'left' }, { unit: u, half: 'right' })
+  const slots: { unit: number; half: Half }[] = []
+  for (const slot of order) {
+    if (slots.length >= n) break
+    const key = `${slot.unit}:${slot.half}`
+    if (!free.has(key)) continue
+    free.delete(key)
+    slots.push(slot)
+  }
+  return { slots, shortfall: n - slots.length }
+}
+
 const unitsWord = (n: number) => (n === 1 ? '1 unit' : `${n} units`)
 
 /** What Duplicate lets the user change before sending. */
 export interface DuplicateOverrides {
   /** By copy index; a blank (after trim) keeps the counted-up name. */
   names?: readonly string[]
-  /** Switches only; blank keeps the source's network. */
+  /** A switch, server or other device (one network); blank keeps the source's. A router or firewall keeps its networks. */
   networkId?: string
   /** By the source's port group index; replaces that group's portType/connector/speed ('' = not set). */
   groups?: readonly GroupDetails[]
@@ -121,7 +171,15 @@ export interface GroupDetails {
   speed: string
 }
 
-/** A copy of `source` called `name` at `unit` in `rackId`: kind, role, network, height and size, never cables or details (a rack item keeps its type and text). */
+/** True for a router or a firewall: the devices with networks (one or more, all equal). */
+export const hasNetworks = hasNetworksForm
+
+/**
+ * A copy of `source` called `name` at `unit` (and `half`) in `rackId`: kind,
+ * role, type (an Other device's text too), network or a router's or
+ * firewall's networks still in the snapshot, height and size; never cables or
+ * details (a rack item keeps its type and text).
+ */
 function copyCommand(
   s: Snapshot,
   size: ReadonlyMap<string, number>,
@@ -130,6 +188,7 @@ function copyCommand(
   rackId: string,
   unit: number,
   overrides: Pick<DuplicateOverrides, 'networkId' | 'groups'> = {},
+  half?: Half,
 ): BatchCommand {
   if (source.kind === 'hdf') {
     const rows = Math.max(
@@ -167,6 +226,10 @@ function copyCommand(
     unit,
     height: source.height,
   }
+  if (source.deviceType) equipment.deviceType = source.deviceType
+  if (source.deviceType === 'other' && source.deviceText)
+    equipment.deviceText = source.deviceText
+  if (half) equipment.half = half
   const groups = source.kind === 'switch' ? portGroupsOf(s, source.id) : []
   // A switch made with port groups is copied with them (the labels as they are,
   // in order, and each group's type, connector and speed); any other switch, and
@@ -177,6 +240,12 @@ function copyCommand(
       return given ? { labels: g.labels, ...detailsOf(given) } : g
     })
   else equipment.portCount = size.get(source.id) ?? 0
+  if (hasNetworks(source)) {
+    // A network removed since (the server would refuse the whole batch) is left out.
+    const known = new Set(s.networks.map((n) => n.id))
+    equipment.networkIds = networksOf(s, source).filter((id) => known.has(id))
+    return { type: 'add_equipment', equipment }
+  }
   const networkId =
     source.kind === 'switch' && overrides.networkId?.trim()
       ? overrides.networkId.trim()
@@ -316,9 +385,9 @@ const withProblem = <T extends object>(
   problemPieces: problem,
 })
 
-/** "U8  EDGE-17 → EDGE-18": a Copy rack layout line, names apart. */
+/** "U8  EDGE-17 → EDGE-18", "U5 left  SRV-01 → SRV-03": a Copy rack layout line, names apart. */
 export const copyLineText = (line: CopyLine): TextPiece[] => [
-  { text: `${unitText({ unit: line.unit ?? 0 })}  ` },
+  { text: `${unitText({ unit: line.unit ?? 0, half: line.half })}  ` },
   { name: line.sourceName ?? '' },
   { text: ' → ' },
   { name: line.name },
@@ -326,7 +395,9 @@ export const copyLineText = (line: CopyLine): TextPiece[] => [
 
 /**
  * "N more like <name>": `count` copies into the next free units of `rackId`
- * from `fromUnit`, named by counting up. A line with no free unit says so.
+ * from `fromUnit`, named by counting up. A half device's copies take free
+ * halves (`freeHalfSlots`): in its own rack from its own unit and half, in
+ * another from `fromUnit`. A line with no free unit says so.
  */
 export function duplicateLines(
   s: Snapshot,
@@ -359,22 +430,38 @@ export function duplicateLines(
         : (uses.get(name.toLowerCase()) ?? 0) > 1
           ? [{ name }, { text: ' is used twice' }]
           : undefined
-  const { units } = freeUnits(s, rackId, source.height, count, fromUnit)
+  const places: { unit: number; half?: Half }[] = source.half
+    ? freeHalfSlots(
+        s,
+        rackId,
+        count,
+        rackId === source.rackId
+          ? { unit: source.unit, half: source.half }
+          : { unit: fromUnit, half: 'right' },
+      ).slots
+    : freeUnits(s, rackId, source.height, count, fromUnit).units.map(
+        (unit) => ({ unit }),
+      )
   return names.map((name, i) => {
-    const unit = units[i]
+    const unit = places[i]?.unit
+    const half = places[i]?.half
     if (unit === undefined)
       return withProblem({ n: i + 1, name }, [
         { name: rack.name },
-        { text: ' has no free unit for ' },
+        {
+          text: source.half
+            ? ' has no free half for '
+            : ' has no free unit for ',
+        },
         { name },
       ])
     const problem =
       nameProblem(name) ?? sizeProblem(source, size.get(source.id) ?? 0)
     return {
-      ...withProblem({ n: i + 1, name, unit }, problem),
+      ...withProblem({ n: i + 1, name, unit, ...(half && { half }) }, problem),
       command: problem
         ? undefined
-        : copyCommand(s, size, source, name, rackId, unit, overrides),
+        : copyCommand(s, size, source, name, rackId, unit, overrides, half),
     }
   })
 }
@@ -415,21 +502,27 @@ export function copyLayout(
   const lines = items.map((item, i): CopyLine => {
     const [name] = nextNames(item.name, 1, taken)
     taken.push(name)
-    const base = { n: i + 1, name, unit: item.unit, sourceName: item.name }
+    const base = {
+      n: i + 1,
+      name,
+      unit: item.unit,
+      ...(item.half && { half: item.half }),
+      sourceName: item.name,
+    }
     const fits = item.unit + item.height - 1 <= target.units
     const problem = fits
       ? sizeProblem(item, size.get(item.id) ?? 0)
       : [
           { name: target.name },
           {
-            text: ` has units 1–${target.units}; ${unitsWord(item.height)} from ${unitText({ unit: item.unit })} ${item.height === 1 ? 'does' : 'do'} not fit`,
+            text: ` has units 1–${target.units}; ${unitsWord(item.height)} from ${unitText({ unit: item.unit, half: item.half })} ${item.height === 1 ? 'does' : 'do'} not fit`,
           },
         ]
     return {
       ...withProblem(base, problem),
       command: problem
         ? undefined
-        : copyCommand(s, size, item, name, target.id, item.unit),
+        : copyCommand(s, size, item, name, target.id, item.unit, {}, item.half),
     }
   })
   return notEmpty

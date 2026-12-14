@@ -13,7 +13,7 @@ import { colorOf } from '../map/networkColors'
 import Cell from './Cell'
 import type { Column, InventoryList } from './columns'
 import type { TypeIconKind } from './icons'
-import { ROW_HEIGHT, visibleRange, type TableItem } from './model'
+import { ROW_HEIGHT, fitWidths, visibleRange, type TableItem } from './model'
 import type { Sort } from './query'
 import type { InventoryRow } from './rows'
 
@@ -29,6 +29,10 @@ interface Props {
   selected: ReadonlySet<string>
   /** Every row of the page (all rows when grouped) is selected. */
   allSelected: boolean
+  /** Some, not all, are: the header checkbox shows a dash. */
+  someSelected: boolean
+  /** The header checkbox's name: "Select all on this page", or "Select all N listed" when grouped. */
+  checkLabel: string
   /** Whether the group column is the network (its groups get a dot). */
   groupIsNetwork: boolean
   colors: ReadonlyMap<string, string>
@@ -47,6 +51,12 @@ interface Props {
   onShown: (rows: number) => void
 }
 
+/** The first column stays put when the table scrolls sideways; numbers sit right. */
+const cellClass = (column: Column, index: number) =>
+  [index === 0 && 'inv-frozen', column.numeric && 'inv-numeric']
+    .filter(Boolean)
+    .join(' ') || undefined
+
 const iconOf = (list: InventoryList, row: InventoryRow): TypeIconKind =>
   row.icon ??
   (list === 'ports' ? 'port' : list === 'cables' ? 'cable' : 'switch')
@@ -60,12 +70,33 @@ export default function InventoryTable(props: Props) {
   const box = useRef<HTMLDivElement>(null)
   const [scrollTop, setScrollTop] = useState(0)
   const [height, setHeight] = useState(600)
+  /** The box's inner width (0 until measured): the columns fit it when they can. */
+  const [boxWidth, setBoxWidth] = useState(0)
+  /** Rows scrolled under the frozen column (left) or still under the ⋯ column (right). */
+  const [under, setUnder] = useState({ left: false, right: false })
   const frame = useRef(0)
+  const headCheck = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (headCheck.current) headCheck.current.indeterminate = props.someSelected
+  }, [props.someSelected])
+
+  const edges = useCallback(() => {
+    const el = box.current
+    if (!el) return
+    const left = el.scrollLeft > 0
+    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 1
+    setUnder((u) =>
+      u.left === left && u.right === right ? u : { left, right },
+    )
+  }, [])
 
   useLayoutEffect(() => {
     const el = box.current
     if (!el) return
-    const measure = () => setHeight(el.clientHeight || 600)
+    const measure = () => {
+      setHeight(el.clientHeight || 600)
+      setBoxWidth(el.clientWidth)
+    }
     measure()
     if (typeof ResizeObserver === 'undefined') return
     const observer = new ResizeObserver(measure)
@@ -88,8 +119,9 @@ export default function InventoryTable(props: Props) {
     frame.current = requestAnimationFrame(() => {
       frame.current = 0
       setScrollTop(box.current?.scrollTop ?? 0)
+      edges()
     })
-  }, [onScrolled])
+  }, [onScrolled, edges])
 
   const { from, to } = visibleRange(items.length, scrollTop, height)
   const drawn = items.slice(from, to)
@@ -98,8 +130,10 @@ export default function InventoryTable(props: Props) {
   useEffect(() => onShown(rowsDrawn), [rowsDrawn, onShown])
 
   const span = columns.length + 2
-  const width =
-    CHECK_WIDTH + MORE_WIDTH + columns.reduce((n, c) => n + c.width, 0)
+  const widths = fitWidths(columns, boxWidth - CHECK_WIDTH - MORE_WIDTH)
+  const width = CHECK_WIDTH + MORE_WIDTH + widths.reduce((n, w) => n + w, 0)
+  // The widths or the rows changed: whether rows sit under a sticky column may too.
+  useLayoutEffect(edges, [edges, width, boxWidth, items.length])
   const spacer = (count: number, key: string) =>
     count > 0 && (
       <tr aria-hidden="true" key={key} className="inv-spacer">
@@ -114,13 +148,20 @@ export default function InventoryTable(props: Props) {
       onScroll={onScroll}
       tabIndex={0}
       aria-label="Records"
-      style={{ '--inv-row-h': `${ROW_HEIGHT}px` } as CSSProperties}
+      data-under-left={under.left || undefined}
+      data-under-right={under.right || undefined}
+      style={
+        {
+          '--inv-row-h': `${ROW_HEIGHT}px`,
+          '--inv-check-w': `${CHECK_WIDTH}px`,
+        } as CSSProperties
+      }
     >
       <table style={{ width }}>
         <colgroup>
           <col style={{ width: CHECK_WIDTH }} />
-          {columns.map((c) => (
-            <col key={c.key} style={{ width: c.width }} />
+          {columns.map((c, i) => (
+            <col key={c.key} style={{ width: widths[i] }} />
           ))}
           <col style={{ width: MORE_WIDTH }} />
         </colgroup>
@@ -128,17 +169,19 @@ export default function InventoryTable(props: Props) {
           <tr>
             <th className="inv-check">
               <input
+                ref={headCheck}
                 type="checkbox"
-                aria-label="Select all on this page"
+                aria-label={props.checkLabel}
                 checked={props.allSelected}
                 onChange={props.onToggleAll}
               />
             </th>
-            {columns.map((c) => {
+            {columns.map((c, i) => {
               const active = props.sort.key === c.key
               return (
                 <th
                   key={c.key}
+                  className={cellClass(c, i)}
                   aria-sort={
                     active
                       ? props.sort.dir === 1
@@ -243,8 +286,8 @@ function Row({
           onChange={() => onToggleRow(row.key)}
         />
       </td>
-      {columns.map((column) => (
-        <td key={column.key}>
+      {columns.map((column, i) => (
+        <td key={column.key} className={cellClass(column, i)}>
           <Cell
             row={row}
             column={column}

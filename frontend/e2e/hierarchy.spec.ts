@@ -41,7 +41,9 @@ test('HI-09 Network A: the Backbone over three AGGs, Building A under AGG-03 + A
   await toHierarchy(page)
   await expect(root(page)).toHaveAttribute('data-network', 'net-a')
   await expect(panel(page)).toContainText('Network A')
-  await expect(panel(page)).toContainText('1 BB · 3 AGG · 1 node · 1 switch')
+  await expect(panel(page)).toContainText(
+    'Backbone 1 · Aggregation 3 · Nodes 1 · Switches 1',
+  )
   for (const id of ['bb-01', 'agg-03', 'agg-08', 'agg-15'])
     await expect(card(page, id)).toBeVisible()
   await expect(card(page, 'bb-01')).toContainText('BB-01')
@@ -89,7 +91,7 @@ test('HI-09 Network A: the Backbone over three AGGs, Building A under AGG-03 + A
   // Nothing on it can be dragged, and the legend says what the lines are.
   await page.getByRole('button', { name: 'Key', exact: true }).click()
   await expect(panel(page)).toContainText('peers')
-  await expect(panel(page)).toContainText('proposed')
+  await expect(panel(page)).toContainText('Proposed in this plan')
 })
 
 test('Map-1 no tree line is a Tab stop', async ({ page }) => {
@@ -129,16 +131,16 @@ test('Map-16 the key explains every mark in words', async ({ page }) => {
   await page.getByRole('button', { name: 'Key', exact: true }).click()
   const key = page.locator('.hierarchy-legend')
   for (const text of [
-    'switches on the card with a problem',
+    'Switches on the card with a problem',
     'no uplink',
     'chained only',
     'only another network',
     'cut off',
-    'way up and what depends on it',
+    "The selected node's way up",
     'dimmed',
   ])
     await expect(key).toContainText(text)
-  await expect(key.locator('[data-key-mark]')).toHaveCount(6)
+  await expect(key.locator('[data-key-mark]')).toHaveCount(13)
 })
 
 test('OV-02 a click on Building A opens it and lists EDGE-17; “Building A ▴” closes it', async ({
@@ -180,7 +182,9 @@ test('HI-09 Network B has no top row: AGG-12 over DR Access; the header redraws 
   await expect(root(page)).toHaveAttribute('data-network', 'net-b')
   await expect(root(page)).toHaveAttribute('data-fitted', 'true')
   await expect(panel(page)).toContainText('Network B')
-  await expect(panel(page)).toContainText('1 AGG · 1 node · 1 switch')
+  await expect(panel(page)).toContainText(
+    'Aggregation 1 · Nodes 1 · Switches 1',
+  )
   await expect(card(page, 'agg-12')).toBeVisible()
   await expect(card(page, 'agg-12|node-dr-access')).toContainText('DR Access')
   await expect(page.getByTestId('rf__node-label:Nodes')).toBeVisible()
@@ -323,13 +327,15 @@ test('HI-09 the drawer of AGG-03: its sentence, no way up beyond a gap, who depe
   await expect(page.locator('.dock-head h2')).toHaveText('BB-01')
 })
 
-test('HI-09 Only nodes with problems hides every unmarked node and keeps the frames of AGGs with no BB; it never refits', async ({
+test('HI-09 3 problems (every problem) hides every unmarked node and keeps the frames of AGGs with no BB; it never refits', async ({
   page,
 }) => {
   await toHierarchy(page)
   const fit = await settledViewport(page)
   const before = await root(page).getAttribute('data-card-positions')
-  await panel(page).getByLabel('Only nodes with problems').check()
+  const all = panel(page).getByRole('button', { name: '3 problems' })
+  await all.click()
+  await expect(all).toHaveAttribute('aria-pressed', 'true')
   // The fixture's switches are clean: no node card is left. Every AGG has no BB,
   // so each frame stays, and so does the top.
   await expect(card(page, BUILDING_A)).toHaveCount(0)
@@ -339,7 +345,8 @@ test('HI-09 Only nodes with problems hides every unmarked node and keeps the fra
   await expect(card(page, 'bb-01')).toBeVisible()
   expect(await viewport(page)).toBe(fit)
   expect(await root(page).getAttribute('data-card-positions')).not.toBe(before)
-  await panel(page).getByLabel('Only nodes with problems').uncheck()
+  await all.click()
+  await expect(all).toHaveAttribute('aria-pressed', 'false')
   await expect(card(page, BUILDING_A)).toBeVisible()
   expect(await root(page).getAttribute('data-card-positions')).toBe(before)
   expect(await viewport(page)).toBe(fit)

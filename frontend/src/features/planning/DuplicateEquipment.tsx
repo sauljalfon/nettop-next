@@ -1,4 +1,5 @@
 import { unitText } from '../../shared/equipment'
+import { networksOf } from '../../shared/networks'
 import { Copy } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import type { Snapshot } from '../../shared/types'
@@ -11,6 +12,7 @@ import {
   MAX_COPIES,
   copySummary,
   duplicateLines,
+  hasNetworks,
   nextNames,
   sourceGroups,
   type GroupDetails,
@@ -117,6 +119,19 @@ function DuplicateBox({
     fromSource.map((g) => g.details),
   )
   const isSwitch = source?.kind === 'switch'
+  // A router or firewall keeps its networks (those still in the snapshot); any
+  // other switch-kind device takes one, which can be changed.
+  const keptNetworks = useMemo(
+    () =>
+      source && hasNetworks(source)
+        ? networksOf(snapshot, source).flatMap((id) => {
+            const n = snapshot.networks.find((x) => x.id === id)
+            return n ? [n.name] : []
+          })
+        : undefined,
+    [snapshot, source],
+  )
+  const oneNetwork = isSwitch && !keptNetworks
   const count = /^\d+$/.test(countText.trim()) ? Number(countText.trim()) : 0
   const countOk = count >= 1 && count <= MAX_COPIES
   const rackName = snapshot.racks.find((r) => r.id === rackId)?.name ?? ''
@@ -195,7 +210,18 @@ function DuplicateBox({
           action.clear()
         }}
       />
-      {isSwitch && (
+      {keptNetworks && (
+        <p className="hint" data-testid="copy-networks">
+          Networks:{' '}
+          {keptNetworks.map((n, i) => (
+            <span key={i}>
+              {i > 0 && ', '}
+              <Name text={n} />
+            </span>
+          ))}
+        </p>
+      )}
+      {oneNetwork && (
         <Field label="Network">
           {(id) => (
             <select
@@ -272,8 +298,8 @@ function DuplicateBox({
             />
             {' · '}
             <Name text={rackName} />
-            {l.unit ? ` ${unitText({ unit: l.unit })}` : ''}
-            {isSwitch && (
+            {l.unit ? ` ${unitText({ unit: l.unit, half: l.half })}` : ''}
+            {oneNetwork && (
               <>
                 {' · '}
                 <Name text={networkName} />

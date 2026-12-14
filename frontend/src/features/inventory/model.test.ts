@@ -1,4 +1,6 @@
 import { BULK_PLAN_REFUSAL } from './bulkEdit'
+import { COLUMNS, visibleColumns, DEFAULT_HIDDEN } from './columns'
+import { DELETE_INSTALLED } from './disabledReason'
 import { describe, expect, it } from 'vitest'
 import type { Group, QueryResult } from './query'
 import type { InventoryRow } from './rows'
@@ -9,6 +11,7 @@ import {
   chosenValues,
   deleteBatch,
   disconnectBatch,
+  fitWidths,
   groupSummary,
   manyCommands,
   showsAdd,
@@ -17,7 +20,6 @@ import {
   menuCommands,
   metaText,
   networkChange,
-  pillText,
   tableItems,
   visibleRange,
 } from './model'
@@ -121,19 +123,6 @@ describe('networkChange (D37)', () => {
     expect(networkChange(['A'])).toEqual({ call: true, id: 'A' })
     expect(networkChange([])).toEqual({ call: true, id: undefined })
     expect(networkChange(['A', 'B'])).toEqual({ call: false })
-  })
-})
-
-describe('pillText', () => {
-  const options = [
-    { value: 'A', text: 'Network A' },
-    { value: '', text: 'No network' },
-  ]
-  it('says all, the one value, or how many', () => {
-    expect(pillText([], options)).toBe('all')
-    expect(pillText(['A'], options)).toBe('Network A')
-    expect(pillText([''], options)).toBe('No network')
-    expect(pillText(['A', ''], options)).toBe('2 selected')
   })
 })
 
@@ -434,10 +423,7 @@ describe('INV-12 INV-13 INV-15 the many-row commands', () => {
     for (const list of ['equipment', 'ports'] as const) {
       expect(
         find(manyCommands({ list, ...installed }, [installedRow]), 'edit'),
-      ).toEqual({
-        id: 'edit',
-        label: 'Edit details…',
-      })
+      ).toEqual({ id: 'edit', label: 'Edit details…' })
     }
     for (const list of ['cables', 'racks', 'problems', 'work'] as const)
       expect(
@@ -455,13 +441,15 @@ describe('INV-12 INV-13 INV-15 the many-row commands', () => {
     expect(
       find(manyCommands({ list: 'equipment', ...installed }, []), 'setModel')
         ?.disabled,
-    ).toBe('Select switches')
+    ).toBe('Set model is off: select the switches to set.')
     expect(
       find(
         manyCommands({ list: 'equipment', ...plan }, [installedRow]),
         'setModel',
       )?.disabled,
-    ).toBe('Set model in Installed')
+    ).toBe(
+      'Set model is off: a model is set on Installed, as a direct fix. Switch to Installed.',
+    )
     expect(
       find(
         manyCommands({ list: 'ports', ...installed }, [installedRow]),
@@ -476,11 +464,16 @@ describe('INV-12 INV-13 INV-15 the many-row commands', () => {
         manyCommands({ list: 'equipment', ...(ctx as typeof plan) }, rows),
         'edit',
       )!
-    expect(edit(installed, []).disabled).toBe('Select rows to edit')
+    expect(edit(installed, []).disabled).toBe(
+      'Edit details is off: select the rows to edit.',
+    )
+    expect(edit(installed, []).reason).toEqual([
+      { text: 'Edit details is off: select the rows to edit.' },
+    ])
     const many = Array.from({ length: 501 }, () => installedRow)
-    expect(edit(installed, many).disabled).toBe('Select at most 500 rows')
-    expect(edit(plan, [proposedRow, installedRow]).disabled).toBe(
-      'In a plan only what it adds is edited; installed details are fixed on Installed',
+    expect(edit(installed, many).disabled).toMatch(/a batch is up to 500/)
+    expect(edit(plan, [proposedRow, installedRow]).disabled).toContain(
+      BULK_PLAN_REFUSAL,
     )
     expect(edit(plan, [proposedRow]).disabled).toBeUndefined()
   })
@@ -493,17 +486,23 @@ describe('INV-12 INV-13 INV-15 the many-row commands', () => {
       label: 'Delete 2…',
       danger: true,
     })
-    expect(del([installedRow, proposedRow]).disabled).toBe(
+    expect(del([installedRow, proposedRow]).disabled).toContain(
       'Use Changes to undo a proposed item',
     )
-    expect(del([]).disabled).toBe('Select rows')
+    expect(del([]).disabled).toBe(
+      'Delete is off: select the equipment to delete.',
+    )
     expect(del([]).label).toBe('Delete…')
-    expect(
-      find(
-        manyCommands({ list: 'equipment', ...installed }, [installedRow]),
-        'deleteMany',
-      ),
-    ).toBeUndefined()
+    // In Installed it is shown off, with the demo's sentence.
+    const off = find(
+      manyCommands({ list: 'equipment', ...installed }, [
+        installedRow,
+        installedRow,
+      ]),
+      'deleteMany',
+    )!
+    expect(off.label).toBe('Delete…')
+    expect(off.disabled).toBe(DELETE_INSTALLED)
     expect(
       find(
         manyCommands({ list: 'ports', ...plan }, [installedRow]),
@@ -522,8 +521,13 @@ describe('INV-12 INV-13 INV-15 the many-row commands', () => {
       label: 'Disconnect 2…',
       danger: true,
     })
-    expect(dis('ports', [free]).disabled).toBe('Select rows with a cable')
-    expect(dis('cables', []).disabled).toBe('Select rows with a cable')
+    expect(dis('ports', [free]).disabled).toBe(
+      'Disconnect is off: no selected row has a cable. Select rows with a cable.',
+    )
+    expect(dis('ports', [free]).bySelection).toBe(true)
+    expect(dis('cables', []).disabled).toBe(
+      'Disconnect is off: select the rows with a cable to disconnect.',
+    )
     expect(
       find(
         manyCommands({ list: 'ports', ...installed }, [installedRow]),
@@ -539,15 +543,21 @@ describe('INV-12 INV-13 INV-15 the many-row commands', () => {
     const over = Array.from({ length: 501 }, (_, i) =>
       made({ cableId: `c${i}` }),
     )
-    expect(dis('cables', over).disabled).toBe('Select at most 500 rows')
+    expect(dis('cables', over).disabled).toBe(
+      'Disconnect is off: 501 cables are selected, and a batch is up to 500. Narrow the selection.',
+    )
   })
 
-  it('Print labels… is for Cables and the Work list, always on', () => {
+  it('Print labels… is for Cables and the Work list, off only when nothing is listed', () => {
     for (const list of ['cables', 'work'] as const)
       expect(find(manyCommands({ list, ...installed }, []), 'labels')).toEqual({
         id: 'labels',
         label: 'Print labels…',
       })
+    expect(
+      find(manyCommands({ list: 'cables', ...installed }, [], 0), 'labels')
+        ?.disabled,
+    ).toBe('Print labels is off: no cable is listed. Change the filters.')
     expect(
       find(manyCommands({ list: 'ports', ...plan }, []), 'labels'),
     ).toBeUndefined()
@@ -617,5 +627,56 @@ describe('INV-26 Edit details on a serial-number problem', () => {
     const ctx = { list: 'problems' as const, installed: true, canEdit: false }
     expect(pick(barCommands(ctx, other))).toBeUndefined()
     expect(pick(menuCommands(ctx, other))).toBeUndefined()
+  })
+})
+
+describe('fitWidths: the table fits its panel when it can (no column under a sticky one)', () => {
+  const equipment = visibleColumns(
+    'equipment',
+    new Set(DEFAULT_HIDDEN.equipment),
+  )
+  const sum = (ws: number[]) => ws.reduce((n, w) => n + w, 0)
+
+  it('keeps the widths when there is room, or when the room is unknown', () => {
+    const own = equipment.map((c) => c.width)
+    expect(fitWidths(equipment, 5000)).toEqual(own)
+    expect(fitWidths(equipment, 0)).toEqual(own)
+  })
+
+  it('narrows the text columns to fit, numbers keep their width', () => {
+    // 1536×864: about 1131 px of records beside the check and ⋯ columns.
+    const ws = fitWidths(equipment, 1131)
+    expect(sum(ws)).toBeLessThanOrEqual(1131)
+    equipment.forEach((c, i) => {
+      if (c.numeric) expect(ws[i]).toBe(c.width)
+      else expect(ws[i]).toBeLessThanOrEqual(c.width)
+    })
+  })
+
+  it('never narrows a column below its header words or 60% of its width: then it scrolls', () => {
+    const ws = fitWidths(equipment, 300)
+    equipment.forEach((c, i) => {
+      expect(ws[i]).toBeGreaterThanOrEqual(Math.round(c.width * 0.6))
+      expect(ws[i]).toBeGreaterThanOrEqual(
+        Math.min(c.width, Math.ceil(c.label.length * 6.2) + 34),
+      )
+    })
+    expect(sum(ws)).toBeGreaterThan(300)
+  })
+
+  const lists = Object.keys(COLUMNS) as (keyof typeof COLUMNS)[]
+  const shown = (list: (typeof lists)[number]) =>
+    visibleColumns(list, new Set(DEFAULT_HIDDEN[list]))
+
+  it('every list as shown by default fits at 1536×864 (about 1131 px of records)', () => {
+    for (const list of lists)
+      expect(sum(fitWidths(shown(list), 1131))).toBeLessThanOrEqual(1131)
+  })
+
+  it('at 1280×720 (about 875 px) every list fits but Equipment, whose 13 columns scroll', () => {
+    for (const list of lists) {
+      const fits = sum(fitWidths(shown(list), 875)) <= 875
+      expect([list, fits]).toEqual([list, list !== 'equipment'])
+    }
   })
 })

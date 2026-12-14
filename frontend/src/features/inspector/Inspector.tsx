@@ -23,7 +23,7 @@ import { DisconnectConfirm } from '../planning/EditConfirms'
 import type { PlanEdit } from '../planning/editing'
 import NetworkBadge from '../map/NetworkBadge'
 import { cardRoleLabel } from '../map/cardRole'
-import { buildHierarchies } from '../map/hierarchy'
+import { hierarchiesOf } from '../map/hierarchy'
 import { colorOf, networkColors } from '../map/networkColors'
 import type { SnapshotIndex } from '../map/snapshotIndex'
 import {
@@ -110,7 +110,7 @@ export default function Inspector({
   const passive = isPassiveEquipment(equipment)
   const ported = hasPorts(equipment)
   const Icon = !ported ? Box : passive ? PanelTop : Network
-  const hierarchies = useMemo(() => buildHierarchies(index), [index])
+  const hierarchies = hierarchiesOf(index)
   // A server or other device: the switch it is cabled to, then that switch's way up.
   const endWay = ported
     ? endDeviceWayUp(hierarchies, index, equipment.id)

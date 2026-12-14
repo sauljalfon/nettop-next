@@ -250,24 +250,30 @@ export default function RackElevation({
           ? h
           : { unit, zone },
     )
-  const slotDrop = (unit: number) => ({
+  // A free unit's drop (the zone under the pointer picks the half), or, given `fixed`, the
+  // free half of a shared unit (2b Task 5): a move there sends that half, a library item
+  // opens the add box on it. A 2U item or an HDF is sent too, and the server refuses it.
+  const slotDrop = (unit: number, fixed?: 'left' | 'right') => ({
     onDragEnter: (event: DragEvent<HTMLElement>) => {
-      if (canEdit) hover(unit, zoneOf(event))
+      if (canEdit && !fixed) hover(unit, zoneOf(event))
     },
     onDragOver: (event: DragEvent<HTMLElement>) => {
       if (!canEdit) return
       event.preventDefault()
       event.dataTransfer.dropEffect = 'copy'
-      hover(unit, zoneOf(event))
+      if (!fixed) hover(unit, zoneOf(event))
     },
     onDragLeave: (event: DragEvent<HTMLElement>) => {
-      if (!event.currentTarget.contains(event.relatedTarget as Node | null))
+      if (
+        !fixed &&
+        !event.currentTarget.contains(event.relatedTarget as Node | null)
+      )
         hover(unit, undefined)
     },
     onDrop: (event: DragEvent<HTMLElement>) => {
       if (!canEdit) return
-      const half = halfAt(unit, zoneOf(event))
-      hover(unit, undefined)
+      const half = fixed ?? halfAt(unit, zoneOf(event))
+      if (!fixed) hover(unit, undefined)
       addSession.endDrag()
       if (
         dropInto(
@@ -612,6 +618,7 @@ export default function RackElevation({
                         onClick={() => {
                           if (canEdit) addSession.openAt(rackId, row.unit, half)
                         }}
+                        {...slotDrop(row.unit, half)}
                       >
                         {!compact &&
                           unitPx >= 18 &&

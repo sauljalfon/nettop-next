@@ -1,6 +1,7 @@
 import { isEndDevice, isOnTree } from '../../shared/equipment'
 import { networksOf } from '../../shared/networks'
-import { equipmentWalks, type WalkStep } from './walks'
+import { accessCounts } from './otherNetworks'
+import { equipmentWalks, type EquipmentWalk, type WalkStep } from './walks'
 import type { SnapshotIndex } from './snapshotIndex'
 
 /** Why an access switch is marked; one mark per switch, the first that holds. */
@@ -114,7 +115,6 @@ export interface NetworkHierarchy {
     agg: number
     nodes: number
     switches: number
-    marked: number
   }
 }
 
@@ -128,15 +128,47 @@ export interface InstalledSets {
 const byKey = (a: { key: string }, b: { key: string }) =>
   a.key < b.key ? -1 : a.key > b.key ? 1 : 0
 
+/** Every equipment's walks, made once per snapshot index (each hierarchy of it reads them). */
+const walksCache = new WeakMap<SnapshotIndex, Map<string, EquipmentWalk[]>>()
+function walksOf(index: SnapshotIndex, id: string) {
+  let byId = walksCache.get(index)
+  if (!byId) walksCache.set(index, (byId = new Map()))
+  let walks = byId.get(id)
+  if (!walks) byId.set(id, (walks = equipmentWalks(index, id)))
+  return walks
+}
+
+/** The hierarchy of every network with no plan to tell apart, built once per snapshot index. */
+const hierarchyCache = new WeakMap<
+  SnapshotIndex,
+  ReadonlyMap<string, NetworkHierarchy>
+>()
+
+/**
+ * `buildHierarchies(index)`, remembered per snapshot index: the inspector, the
+ * Inventory's problems, the Changes list and the map without a plan share one.
+ */
+export function hierarchiesOf(
+  index: SnapshotIndex,
+): ReadonlyMap<string, NetworkHierarchy> {
+  let h = hierarchyCache.get(index)
+  if (!h) hierarchyCache.set(index, (h = buildHierarchies(index)))
+  return h
+}
+
 /**
  * The hierarchy of every network, built once per snapshot (the map and the
  * Inventory both read it). Roles only, never names; every line and mark comes
  * from the walks of `followPort` over stored cables and bridges. A pure
  * reading: it never feeds a trace, and a port's state changes nothing.
+ * `without`: cable IDs taken as gone, so a removal is judged on the same
+ * index (a walk that crossed one of them reaches no switch); the walks are
+ * not made again.
  */
 export function buildHierarchies(
   index: SnapshotIndex,
   installed?: InstalledSets,
+  without?: ReadonlySet<string>,
 ): ReadonlyMap<string, NetworkHierarchy> {
   const nameOf = (id: string) => index.equipment.get(id)?.name ?? id
   const byName = (a: string, b: string) =>
@@ -155,20 +187,27 @@ export function buildHierarchies(
   }
 
   // The access switches of each node, by network: what a card's quiet line counts.
-  const accessAt = new Map<string, Map<string, number>>()
-  for (const e of index.equipment.values()) {
-    const nodeId = index.places.get(e.id)?.nodeId
-    if (!isOnTree(e) || e.role !== 'access' || !e.networkId || !nodeId) continue
-    const counts = accessAt.get(nodeId) ?? new Map<string, number>()
-    counts.set(e.networkId, (counts.get(e.networkId) ?? 0) + 1)
-    accessAt.set(nodeId, counts)
+  const accessAt = accessCounts(index)
+  const walks = (id: string) => {
+    const all = walksOf(index, id)
+    return without
+      ? all.filter((w) => !w.linkIds.some((l) => without.has(l)))
+      : all
   }
 
   const result = new Map<string, NetworkHierarchy>()
   for (const id of [...networks.keys()].sort())
     result.set(
       id,
-      buildNetwork(index, id, networks.get(id)!, byName, accessAt, installed),
+      buildNetwork(
+        index,
+        id,
+        networks.get(id)!,
+        byName,
+        accessAt,
+        walks,
+        installed,
+      ),
     )
   return result
 }
@@ -179,6 +218,7 @@ function buildNetwork(
   members: string[],
   byName: (a: string, b: string) => number,
   accessAt: ReadonlyMap<string, ReadonlyMap<string, number>>,
+  walks: (id: string) => EquipmentWalk[],
   installed?: InstalledSets,
 ): NetworkHierarchy {
   const role = (id: string) => index.equipment.get(id)?.role
@@ -192,12 +232,8 @@ function buildNetwork(
   const own = (id: string) => memberSet.has(id)
 
   // The walks of every switch of the network, once.
-  const walksOf = new Map(
-    members.map((id) => [id, equipmentWalks(index, id)] as const),
-  )
-  const circuitOf = (
-    w: ReturnType<typeof equipmentWalks>[number],
-  ): Circuit => ({
+  const walksBy = new Map(members.map((id) => [id, walks(id)] as const))
+  const circuitOf = (w: EquipmentWalk): Circuit => ({
     start: w.start,
     end: w.end.endpointId,
     farId: w.farId!,
@@ -218,7 +254,7 @@ function buildNetwork(
   for (const id of access) {
     const uplinks: Circuit[] = []
     const otherNetwork: Circuit[] = []
-    for (const w of walksOf.get(id)!) {
+    for (const w of walksBy.get(id)!) {
       if (w.farId === undefined || w.farId === id) continue
       const far = index.equipment.get(w.farId)
       // A server or other device is no peer and no other network.
@@ -256,7 +292,7 @@ function buildNetwork(
   const joinedAggs = new Set<string>()
   for (const id of [...bbs, ...aggs]) {
     const list: Circuit[] = []
-    for (const w of walksOf.get(id)!) {
+    for (const w of walksBy.get(id)!) {
       if (w.farId === undefined || w.farId === id) continue
       if (!isTier(w.farId) || !own(w.farId)) continue
       list.push(circuitOf(w))
@@ -422,7 +458,6 @@ function buildNetwork(
     installed,
   )
   const cards = groups.flatMap((g) => g.nodes)
-  const marked = access.filter((id) => info.get(id)!.mark).length + noTop.size
   return {
     networkId,
     topKind,
@@ -444,7 +479,6 @@ function buildNetwork(
       agg: aggs.length,
       nodes: cards.length,
       switches: access.length,
-      marked,
     },
   }
 }

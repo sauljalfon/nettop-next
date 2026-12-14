@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createInventorySession } from './inventorySession'
+import { createInventorySession, underHeader } from './inventorySession'
 
 const key = (k: string) => ({ key: k })
 
@@ -165,6 +165,41 @@ describe('inventorySession', () => {
       s.setHeaderNetwork(undefined)
       s.setList('ports')
       expect(s.getSnapshot().lists.ports.filters).toEqual({})
+    })
+  })
+
+  describe('lists with no Network pill (Racks, Problems, Work)', () => {
+    it('never get the header network, so no filter shows and a view has none', () => {
+      const s = createInventorySession()
+      s.setHeaderNetwork('A')
+      s.setList('racks')
+      expect(s.getSnapshot().lists.racks.filters).toEqual({})
+      s.setHeaderNetwork('B')
+      expect(s.getSnapshot().lists.racks.filters).toEqual({})
+      expect(s.viewOf('R').filters).toEqual({})
+      s.setList('problems')
+      expect(s.getSnapshot().lists.problems.filters).toEqual({})
+      s.setList('racks')
+      expect(s.getSnapshot().lists.racks.filters).toEqual({})
+      // The header network still reaches a Network list shown next.
+      s.setList('cables')
+      expect(s.getSnapshot().lists.cables.filters).toEqual({ net: ['B'] })
+    })
+
+    it('opening a Racks view keeps the header network and drops a stored net', () => {
+      const s = createInventorySession()
+      s.setHeaderNetwork('A')
+      s.openView({
+        name: 'R',
+        list: 'racks',
+        search: '',
+        filters: { net: ['B'], site: ['s1'] },
+        sort: { key: 'rack', dir: 1 },
+        hidden: [],
+      })
+      expect(s.getSnapshot().lists.racks.filters).toEqual({ site: ['s1'] })
+      s.setList('cables')
+      expect(s.getSnapshot().lists.cables.filters).toEqual({ net: ['A'] })
     })
   })
 
@@ -447,6 +482,29 @@ describe('inventorySession', () => {
       expect(s.getSnapshot().lists.cables.filters).toEqual({})
       s.openView({ ...view, filters: { net: ['A', 'B'] } })
       expect(s.networkOfPill()).toBe('many')
+    })
+
+    it('M1 the menu counts by the session’s header: after a view of two networks it has none', () => {
+      const s = createInventorySession()
+      s.setHeaderNetwork('A')
+      expect(s.headerNetwork()).toBe('A')
+      s.openView({ ...view, filters: { net: ['A', 'B'] } })
+      expect(s.headerNetwork()).toBeUndefined()
+    })
+
+    it('M1 one rule for a list under the header, used by setList and the menu', () => {
+      // The header's network replaces the list's own.
+      expect(underHeader('ports', { net: ['B'], x: ['1'] }, 'A')).toEqual({
+        net: ['A'],
+        x: ['1'],
+      })
+      // With none, several networks stay and one goes.
+      expect(underHeader('ports', { net: ['A', 'B'] }, undefined)).toEqual({
+        net: ['A', 'B'],
+      })
+      expect(underHeader('ports', { net: ['A'] }, undefined)).toEqual({})
+      // A list with no Network pill never holds one.
+      expect(underHeader('racks', { net: ['A'] }, 'A')).toEqual({})
     })
 
     it('says to switch to a plan for a view of the Work list in Installed', () => {

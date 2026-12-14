@@ -6,12 +6,14 @@ import { buildHierarchies, type InstalledSets } from './hierarchy'
 import { hierarchyFixture } from './hierarchyFixture'
 import {
   hotCards,
+  lineClass,
   projectHierarchy,
   type HierarchyFlowNode,
 } from './hierarchyFlow'
 import { hierarchyLayout } from './hierarchyLayout'
 import { litBy, type Selection } from './hierarchySelection'
 import { networkColors } from './networkColors'
+import type { ProblemFilter } from './problemIndex'
 import { indexSnapshot } from './snapshotIndex'
 
 const none = routeMarks(indexSnapshot(acceptanceSnapshot()), undefined)
@@ -22,7 +24,7 @@ function project(
     net?: string
     route?: boolean
     hot?: ReadonlySet<string>
-    onlyProblems?: boolean
+    problemKind?: ProblemFilter
     open?: ReadonlySet<string>
     installed?: InstalledSets
     selection?: Selection
@@ -31,7 +33,10 @@ function project(
   const index = indexSnapshot(s)
   const h = buildHierarchies(index, opts.installed).get(opts.net ?? 'A')!
   const open = opts.open ?? new Set<string>()
-  const layout = hierarchyLayout(h, { onlyProblems: !!opts.onlyProblems, open })
+  const layout = hierarchyLayout(h, {
+    problemKind: opts.problemKind ?? null,
+    open,
+  })
   const hs = buildHierarchies(index, opts.installed)
   const out = projectHierarchy({
     selection: opts.selection,
@@ -299,6 +304,31 @@ describe('OV-02 the hierarchy projection', () => {
     ])
   })
 
+  it('Q3: a closed card carries a dot per other network (name, colour, switches); an open card lists them instead', () => {
+    const f = hierarchyFixture()
+      .site('s1', 'Main')
+      .node('n1', 's1', 'Hall')
+      .sw('AGG1', 'aggregation', 'A')
+      .sw('S1', 'access', 'A', 'n1')
+      .sw('B1', 'access', 'B', 'n1')
+    f.run('S1', 'AGG1')
+    const s = f.snapshot()
+    const closed = node(project(s).nodes, 'AGG1|n1').data
+    expect(closed.others).toEqual([
+      {
+        networkId: 'B',
+        networkName: 'Network B',
+        color: networkColors(s.networks).get('B'),
+        switches: 1,
+      },
+    ])
+    const open = node(
+      project(s, { open: new Set(['AGG1|n1']) }).nodes,
+      'AGG1|n1',
+    )
+    expect(open.data.others).toEqual([])
+  })
+
   it('marks proposed AGGs and node cards', () => {
     const s = acceptanceSnapshot()
     const installed: InstalledSets = {
@@ -371,7 +401,7 @@ describe('OV-02 the hierarchy projection', () => {
     const s = acceptanceSnapshot()
     const index = indexSnapshot(s)
     const h = buildHierarchies(index).get('A')!
-    const layout = hierarchyLayout(h, { onlyProblems: false, open: new Set() })
+    const layout = hierarchyLayout(h, { problemKind: null, open: new Set() })
     // A route from EDGE-17 straight to BB-01: the card and the BB, no AGG.
     const marks = {
       ...none,
@@ -408,7 +438,7 @@ describe('OV-02 the hierarchy projection', () => {
       sourceNetworkId: 'A',
       hops: [{ linkId: link, from: 'BB1:p1', to: 'AGG1:p1', kind: 'cable' }],
     })
-    const layout = hierarchyLayout(h, { onlyProblems: false, open: new Set() })
+    const layout = hierarchyLayout(h, { problemKind: null, open: new Set() })
     const { edges } = projectHierarchy({
       h,
       layout,
@@ -468,18 +498,19 @@ describe('OV-02 the hierarchy projection', () => {
     ).toEqual(['line:uplink:BB1|AGG1+AGG2'])
   })
 
-  it('draws no line amber: a hot line keeps its usual colour (owner, 2026-11-24)', () => {
+  it('Map-20: a line carries no style of its own; HierarchyLine draws it from its data', () => {
     const { edges } = project(twoTops(), { hot: new Set(['AGG1']) })
-    for (const e of edges) expect(e.style?.stroke).not.toBe('var(--warn)')
+    expect(edges.length).toBeGreaterThan(0)
+    for (const e of edges) expect(e.style).toBeUndefined()
   })
 
-  it('with Only problems keeps only the frames with a marked card or an AGG with no BB', () => {
+  it('with a problem filter keeps only the frames with a marked card or an AGG with no BB', () => {
     const s = acceptanceSnapshot()
-    const { nodes } = project(s, { onlyProblems: true })
+    const { nodes } = project(s, { problemKind: 'all' })
     // Every AGG of the fixture has no BB: the frames stay, the clean card goes.
     expect(nodes.some((n) => n.id === 'frame:AGG-03+AGG-08')).toBe(true)
     expect(nodes.some((n) => n.id === 'AGG-03+AGG-08|node-a')).toBe(false)
-    const clean = project(twoTops(), { onlyProblems: true })
+    const clean = project(twoTops(), { problemKind: 'all' })
     expect(clean.nodes.some((n) => n.type === 'hierarchyFrame')).toBe(false)
   })
 
@@ -496,7 +527,7 @@ describe('OV-02 the hierarchy projection', () => {
       topKind: 'none' as const,
     }
     const layout = hierarchyLayout(empty, {
-      onlyProblems: false,
+      problemKind: null,
       open: new Set(),
     })
     const out = projectHierarchy({
@@ -646,3 +677,17 @@ describe('OV-05 what a selection lights and dims on the tree', () => {
   })
 })
 const nodes_of = (p: { nodes: HierarchyFlowNode[] }) => p.nodes
+
+describe('lineClass (Map-6, Map-20): a line is drawn by its classes', () => {
+  it('plain, proposed, lit on the route or the way up, dimmed', () => {
+    expect(lineClass({ onRoute: false, proposed: false })).toBe('hline')
+    expect(lineClass({ onRoute: false, proposed: true })).toBe('hline proposed')
+    expect(lineClass({ onRoute: true, proposed: false })).toBe('hline lit')
+    expect(lineClass({ onRoute: false, proposed: true, emphasis: 'lit' })).toBe(
+      'hline proposed lit',
+    )
+    expect(lineClass({ onRoute: false, proposed: true, emphasis: 'dim' })).toBe(
+      'hline proposed dim',
+    )
+  })
+})

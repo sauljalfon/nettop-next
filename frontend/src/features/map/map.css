@@ -80,6 +80,7 @@
 
 /* The hierarchy (D39): tops, AGGs and node cards in frames, drawn from real cables. */
 .hierarchy-surface {
+  --tree-panel-w: 280px;
   position: relative;
   height: 100%;
   background: var(--surface-page);
@@ -101,11 +102,11 @@
   pointer-events: none;
 }
 
-/* The panel at the top left: the network, Only problems and the legend. */
+/* The panel at the top left: the network, its problems and the legend. */
 .hierarchy-surface .hierarchy-panel {
   display: grid;
   gap: var(--s-3);
-  width: 280px;
+  width: var(--tree-panel-w);
   margin: var(--s-4) 0 0 var(--tree-panel-inset);
   padding: var(--s-3) var(--s-4);
   color: var(--text);
@@ -125,14 +126,68 @@
   font-size: var(--t-xs);
   color: var(--text-muted);
 }
-.hierarchy-toggle {
+/* "3 problems" and ‹ 1 of 3 ›; under them one count per kind. */
+.hierarchy-problems {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: var(--s-3);
+}
+.hierarchy-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+.hierarchy-panel .hierarchy-count {
+  height: auto;
+  min-height: 24px;
+  padding: 0 var(--s-3);
+  font-size: var(--t-xs);
+  color: var(--text);
+  border-color: var(--border);
+}
+.hierarchy-panel .hierarchy-count.all {
   font-size: var(--t-sm);
-  cursor: pointer;
+  font-weight: 600;
+}
+.hierarchy-count .n {
+  font-variant-numeric: tabular-nums;
+  color: var(--warn-text);
+}
+/* A kind with 0 is greyed (colour, never opacity); off but focusable (aria-disabled). */
+.hierarchy-panel .hierarchy-count[aria-disabled='true'],
+.hierarchy-panel .hierarchy-count[aria-disabled='true']:hover,
+.hierarchy-panel .hierarchy-count[aria-disabled='true'] .n {
+  cursor: not-allowed;
+  filter: none;
+  background: transparent;
+  color: var(--text-disabled);
+  border-color: var(--border-subtle);
+}
+.hierarchy-panel .hierarchy-count[aria-pressed='true'] {
+  color: var(--on-ink);
+  background: var(--g12);
+  border-color: var(--g12);
+}
+.hierarchy-panel .hierarchy-count[aria-pressed='true'] .n {
+  color: var(--on-ink);
+}
+.hierarchy-step {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  font-size: var(--t-xs);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.hierarchy-panel .hierarchy-step-btn {
+  height: 24px;
+  padding: 0 var(--s-3);
+  font-size: var(--t-md);
 }
 .hierarchy-legend {
+  max-height: 60vh;
+  overflow-y: auto;
   display: grid;
   gap: var(--s-2);
   font-size: var(--t-xs);
@@ -146,23 +201,44 @@
 .hierarchy-legend svg {
   flex: none;
 }
-.hierarchy-legend path {
+/* A sample card in the key (the dimmed one): a card's look, a line's size. */
+.hierarchy-legend .legend-card {
+  flex: none;
+  width: auto;
+  height: 20px;
+  font-size: var(--t-xs);
+  cursor: default;
+}
+.hierarchy-legend .legend-net {
+  --net: var(--g12);
+  --net-on: var(--on-ink);
+}
+.hierarchy-legend .hframe-peer {
+  width: 34px;
+}
+
+/* The tree's lines (lineClass) and the key's samples share these classes. A
+   selection dims a line's colour, never its opacity (Map-6). */
+path.hline {
   fill: none;
-}
-.legend-uplink {
   stroke: var(--border-strong);
+  stroke-width: 1.5;
+  stroke-linecap: round;
 }
-.legend-peer {
-  stroke: var(--text-muted);
-}
-.legend-proposed {
+path.hline.proposed {
   stroke: var(--proposed);
+  stroke-dasharray: 6 4;
 }
-.legend-route {
+path.hline.lit {
   stroke: var(--route);
+  stroke-width: 3;
 }
-.legend-dimmed {
-  opacity: 0.35;
+path.hline.dim {
+  stroke: var(--line-dim);
+}
+/* A route line a selection dims is quiet in width too. */
+path.hline.lit.dim {
+  stroke-width: 1.5;
 }
 
 /* The column heads. */
@@ -314,6 +390,26 @@
 .hcard-warn::before {
   content: '⚠ ';
 }
+/* Q3: a dot per other network on a closed card, in its colour with the count. */
+.hcard-nets {
+  display: inline-flex;
+  gap: var(--s-1);
+}
+.hcard-net {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 var(--s-1);
+  font-size: var(--t-xs);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--net-on, var(--on-fill));
+  font-variant-numeric: tabular-nums;
+  background: var(--net);
+  border-radius: var(--r-pill);
+}
 .hcard-badge {
   padding: 0 var(--s-2);
   font-size: var(--t-xs);
@@ -391,11 +487,29 @@
 }
 
 /* A selection: what it lights is in the route colour, the rest is dimmed, the selected thing is marked. */
-.hframe[data-dim],
-.hframe-agg[data-dim],
-.hcard[data-dim],
+/* Dimmed (Map-6): colour follows state, never opacity. Borders, fills and lines
+   go quiet; the text stays --text-muted, 4.5:1 on --surface-dim in both themes. */
+.hcard[data-dim] {
+  color: var(--text-muted);
+  background: var(--surface-dim);
+  border-color: var(--border-faint);
+}
+.hframe[data-dim] {
+  background: var(--surface-dim);
+  border-color: var(--border-faint);
+}
+.hframe-agg[data-dim] {
+  color: var(--text-muted);
+  background: var(--surface-dim);
+}
+.hcard[data-dim]:hover {
+  border-color: var(--border-strong);
+}
+.hframe-agg[data-dim]:hover {
+  background: var(--surface-sunk);
+}
 .hcard:not([data-dim]) .hcard-switch[data-dim] {
-  opacity: 0.35;
+  color: var(--text-muted);
 }
 .hcard[data-lit] {
   border: 2px solid var(--route);
@@ -423,7 +537,6 @@
   padding: var(--s-1) var(--s-2) 0;
   overflow: hidden;
   font-size: var(--t-xs);
-  font-style: italic;
   line-height: 1.25;
   color: var(--text-muted);
 }
@@ -658,6 +771,87 @@
   font-family: var(--mono);
 }
 
-.hierarchy-key {
-  justify-self: start;
+/* Key on the left, Tree | List on the right, one row of the panel. */
+.hierarchy-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+/* Q2: List hides the canvas (kept mounted, so its view stays) and shows the
+   same tree as an indented list, right of the panel. */
+/* React Flow sets an inline visibility on every node: !important hides them too,
+   out of the Tab order and the accessibility tree, their measurements kept. */
+.hierarchy-surface[data-as='list'] .react-flow > :not(.hierarchy-panel),
+.hierarchy-surface[data-as='list'] .react-flow__node {
+  visibility: hidden !important;
+}
+.tree-list {
+  position: absolute;
+  top: var(--s-4);
+  right: var(--s-4);
+  bottom: var(--s-4);
+  left: calc(var(--tree-panel-inset) + var(--tree-panel-w) + var(--s-4));
+  z-index: 5;
+  overflow-y: auto;
+  padding: var(--s-3) var(--s-2);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+}
+.tree-list-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 28px;
+  padding: 0 var(--s-3);
+  font-size: var(--t-sm);
+  color: var(--text);
+  border-radius: var(--r-md);
+  cursor: default;
+}
+/* One step of indent per level; the outline is four deep at most. */
+.tree-list-row[aria-level='2'] {
+  padding-left: calc(var(--s-6) + var(--s-3));
+}
+.tree-list-row[aria-level='3'] {
+  padding-left: calc(2 * var(--s-6) + var(--s-3));
+}
+.tree-list-row[aria-level='4'] {
+  padding-left: calc(3 * var(--s-6) + var(--s-3));
+}
+.tree-list-row:hover {
+  background: var(--surface-hover);
+}
+.tree-list-row[aria-selected='true'] {
+  background: var(--surface-selected);
+  box-shadow: inset 3px 0 0 var(--text);
+}
+.tree-list-row:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.tree-list-twisty {
+  flex: none;
+  width: var(--s-5);
+  text-align: center;
+  color: var(--text-muted);
+}
+.tree-list-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tree-list-row[data-row-kind='frame'] .tree-list-name,
+.tree-list-row[data-row-kind='top'] .tree-list-name {
+  font-weight: 600;
+}
+.tree-list-meta {
+  font-size: var(--t-xs);
+  color: var(--text-muted);
+}
+.tree-list-row[data-proposed] .tree-list-name {
+  border-bottom: 1.5px dashed var(--proposed);
 }

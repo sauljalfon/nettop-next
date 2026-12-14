@@ -4,11 +4,10 @@ import type { Context, Plan, Snapshot } from '../../shared/types'
 import ChangeList from './ChangeList'
 import DeleteDraft from './DeleteDraft'
 import DraftPicker from './DraftPicker'
-import { isStale } from './changes'
+import { changesHead, isStale } from './changes'
 import InstalledChanges from './InstalledChanges'
 import ReviewStep, { type RecordedInfo } from './ReviewStep'
 import StaleChanges from './StaleChanges'
-import { plural } from '../physical/text'
 import { planSummary, undoMessage, type GoTarget } from './summary'
 import './changes.css'
 import type { TextPiece } from '../../shared/textPieces'
@@ -23,6 +22,7 @@ export default function ChangesDrawer({
   context,
   plans,
   installed,
+  drawn,
   selected,
   onSelectPlan,
   onOpenPlan,
@@ -36,6 +36,8 @@ export default function ChangesDrawer({
   context: Context
   plans: readonly Plan[]
   installed: Snapshot
+  /** The open draft's proposed topology, when it can be drawn (never for a stale draft). */
+  drawn?: Snapshot
   selected?: Plan
   onSelectPlan: (id: string) => void
   onOpenPlan: (id: string) => void
@@ -76,7 +78,25 @@ export default function ChangesDrawer({
       />
     )
   if (!selected) return picker
-  if (isStale(selected, installed.revision))
+  const stale = isStale(selected, installed.revision)
+  // Review of a stale draft is allowed (the demo's Review): its block offers
+  // Update draft and Drop, and Record stays off until the check is clean.
+  if (reviewing)
+    return (
+      <ReviewStep
+        plan={selected}
+        lines={lines}
+        onBack={() => setReviewing(false)}
+        onRecorded={onRecorded}
+        onGo={(t) => onGo(t, stale ? 'installed' : 'planned')}
+        installedRevision={installed.revision}
+        stale={stale}
+        onSaved={onSaved}
+        notify={notify}
+        cuts={{ installed, drawn: stale ? undefined : drawn }}
+      />
+    )
+  if (stale)
     return (
       <>
         {picker}
@@ -86,35 +106,27 @@ export default function ChangesDrawer({
           onSaved={onSaved}
           notify={notify}
           onGo={(t) => onGo(t, 'installed')}
+          onReview={() => setReviewing(true)}
         />
         <div className="changes">
           <DeleteDraft plan={selected} onDeleted={onDeleted} />
         </div>
       </>
     )
-  if (reviewing)
-    return (
-      <ReviewStep
-        plan={selected}
-        lines={lines}
-        onBack={() => setReviewing(false)}
-        onRecorded={onRecorded}
-        onGo={(t) => onGo(t, 'planned')}
-        installedRevision={installed.revision}
-        onSaved={onSaved}
-        notify={notify}
-      />
-    )
   return (
     <>
       {picker}
       <div className="changes" data-testid="draft-summary">
         <div className="head">
-          <span className="hint">{plural(lines.length, 'change')}</span>
+          <span className="hint" data-testid="changes-head">
+            {changesHead(lines.length, 0)}
+          </span>
         </div>
         <ChangeList
+          key={selected.id}
           lines={lines}
           onGo={(t) => onGo(t, 'planned')}
+          cuts={{ installed, drawn }}
           empty="No changes yet. Add equipment from the library, or use Add site, Add node and Add rack in Physical."
           onUndo={async (line) => {
             const result = await removeChange(

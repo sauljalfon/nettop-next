@@ -203,10 +203,17 @@ test('RC-05 a problem found by the check is listed first and keeps Record off', 
   await page.getByRole('button', { name: 'Record as installed…' }).click()
   const problems = page.getByTestId('review-problems')
   await expect(problems).toContainText(
-    'Installed changed since this draft; update the draft first.',
+    'Installed changed after this draft was made.',
   )
+  await expect(
+    problems.getByRole('button', { name: 'Update draft' }),
+  ).toBeVisible()
   await fillReview(page, 'Done', 'Dana Cohen')
   await expect(recordButton(page)).toBeDisabled()
+  // Why Record is off, under the button.
+  await expect(page.getByTestId('record-block')).toHaveText(
+    'Record is off until Update draft moves the draft onto the current Installed. The check runs again whenever Installed changes.',
+  )
   // The problem is listed before the grouped changes.
   const order = await review(page).evaluate((el) => {
     const at = (id: string) =>
@@ -359,7 +366,9 @@ test('RB-03 a stale draft shows the card in Plan view, and the drawer banner and
   await page.goto(`/?plan=${s.mine}`)
   // The card replaces the map and Physical.
   const card = page.getByTestId('stale-card')
-  await expect(card).toContainText('Installed changed since this draft')
+  await expect(card).toContainText(
+    'Installed changed after this draft was made.',
+  )
   await expect(card.getByRole('button', { name: 'Update draft' })).toBeVisible()
   await expect(card.getByRole('button', { name: 'Open Changes' })).toBeVisible()
   await expect(
@@ -371,23 +380,25 @@ test('RB-03 a stale draft shows the card in Plan view, and the drawer banner and
   // Open Changes: the banner, and the selector marks the draft.
   await card.getByRole('button', { name: 'Open Changes' }).click()
   await expect(page.getByTestId('stale-banner')).toContainText(
-    'Installed changed since this draft.',
+    'Installed changed after this draft was made.',
   )
   await expect(
     drawer(page).getByLabel('Draft', { exact: true }).locator('option:checked'),
   ).toContainText('behind Installed')
-  await expect(page.getByTestId('conflicts')).toHaveCount(0) // nothing is checked until Update draft
-
-  // Update draft: every conflict is listed, with its link and its reason; nothing changes.
+  // The check runs as the drawer opens (Plan-2): every conflict is listed,
+  // with its link and its reason, without a click.
+  const conflicts = page.getByTestId('conflict')
+  await expect(conflicts).toHaveCount(3)
+  await expect(page.getByTestId('conflicts')).toContainText(
+    '3 changes no longer fit:',
+  )
+  // Update draft lists the same conflicts; nothing changes.
   await page
     .getByTestId('stale-banner')
     .getByRole('button', { name: 'Update draft' })
     .click()
-  const conflicts = page.getByTestId('conflict')
+  await expect(page.getByRole('status')).toContainText('no longer fit')
   await expect(conflicts).toHaveCount(3)
-  await expect(page.getByTestId('conflicts')).toContainText(
-    '3 changes no longer fit the current Installed:',
-  )
   const place = page.locator(
     `[data-testid="conflict"][data-key="place_equipment:${s.sw1}"]`,
   )
@@ -455,21 +466,23 @@ test('RB-04 Drop removes a conflicting change, and Update draft then succeeds', 
   // The conflicts open in the drawer by themselves.
   await expect(page.getByTestId('conflict')).toHaveCount(3)
   await page
-    .getByRole('button', { name: /^Drop: SW1/ })
+    .getByRole('button', { name: /^Drop that change: SW1/ })
     .first()
     .click()
   await expect(page.getByTestId('conflict')).toHaveCount(2)
   await expect(page.getByRole('status')).toContainText('Undid:')
   await page
-    .getByRole('button', { name: /^Drop:/ })
+    .getByRole('button', { name: /^Drop that change/ })
     .first()
     .click()
   await expect(page.getByTestId('conflict')).toHaveCount(1)
-  await page.getByRole('button', { name: /^Drop:/ }).click()
+  await page.getByRole('button', { name: /^Drop that change/ }).click()
   await expect(page.getByText('Cannot load the workspace')).toHaveCount(0)
   await expect(page.getByTestId('conflicts-none')).toContainText(
-    'All changes fit the current Installed now.',
+    'The 1 change still fits.',
   )
+  // No conflict, no red line.
+  await expect(page.getByTestId('stale-banner')).not.toHaveClass(/problem/)
   await expect(
     page.getByTestId('stale-changes').getByTestId('change-line'),
   ).toHaveCount(1)
@@ -523,7 +536,7 @@ test('Plan-4 Review re-checks when Installed moves: it says Installed changed, R
   await record(request, theirs)
 
   await expect(review(page)).toContainText(
-    'Installed changed since this draft',
+    'Installed changed after this draft was made.',
     {
       timeout: 25_000,
     },

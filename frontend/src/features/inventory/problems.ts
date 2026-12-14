@@ -4,7 +4,7 @@ import { networksOf } from '../../shared/networks'
 import type { Equipment, Snapshot } from '../../shared/types'
 import { cableNetwork, endpointNetwork } from '../map/circuitNetwork'
 import { endDevices } from '../map/endDevices'
-import { buildHierarchies } from '../map/hierarchy'
+import { hierarchiesOf } from '../map/hierarchy'
 import type { SnapshotIndex } from '../map/snapshotIndex'
 import type { InventoryRow } from './rows'
 
@@ -172,7 +172,7 @@ export function buildProblems(
       ...(n > 0 ? [{ text: ', ' }] : []),
       { name: index.equipment.get(id)?.name ?? '' },
     ])
-  for (const h of buildHierarchies(index).values()) {
+  for (const h of hierarchiesOf(index).values()) {
     for (const [id, s] of h.switches) {
       if (!s.mark) continue
       let problem: string

@@ -24,7 +24,7 @@ test('POL-02 every overlay button stays clickable with each tool open in the doc
     page.getByRole('button', { name: 'Zoom In' }),
     page.getByRole('button', { name: 'Zoom Out' }),
     page.getByRole('button', { name: 'Fit View' }),
-    page.getByLabel('Only nodes with problems'),
+    page.getByRole('button', { name: /^\d+ problems?$/ }),
   ]
   const check = async () => {
     // A trial click runs every actionability check, including that nothing covers the button.

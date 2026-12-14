@@ -278,6 +278,11 @@ func snapshot(w http.ResponseWriter, r *http.Request, repo Repository) (topology
 // options.TLS. Every route is registered through the route table (routes.go)
 // with what it needs; there is no way to turn the sign-in off.
 func New(repo Repository, accounts Accounts, environment string, options Options) http.Handler {
+	return compress(newServer(repo, accounts, environment, options))
+}
+
+// newServer builds the routed server, without the gzip wrapper.
+func newServer(repo Repository, accounts Accounts, environment string, options Options) *server {
 	s := &server{mux: http.NewServeMux(), repo: repo, accounts: accounts, env: environment, options: options}
 	s.handle("GET /api/health", public, func(w http.ResponseWriter, r *http.Request) {
 		if err := repo.Ping(r.Context()); err != nil {

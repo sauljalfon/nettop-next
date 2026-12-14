@@ -1,6 +1,9 @@
 import type { EditCommand } from '../planning/editing'
-import { BULK_MAX, BULK_PLAN_REFUSAL } from './bulkEdit'
-import type { InventoryList } from './columns'
+import { BULK_PLAN_REFUSAL } from './bulkEdit'
+import type { TextPiece } from '../../shared/textPieces'
+import { piecesText } from '../../shared/textPieces'
+import type { Column, InventoryList } from './columns'
+import { reasonOf, type Reason } from './disabledReason'
 import { PAGE_SIZE, type QueryResult } from './query'
 import type { InventoryRow } from './rows'
 
@@ -119,16 +122,6 @@ export function networkChange(
   if (values.length === 0) return { call: true, id: undefined }
   if (values.length === 1) return { call: true, id: values[0] }
   return { call: false }
-}
-
-/** The pill's value text: all, the one value's text, or how many. */
-export function pillText(
-  values: readonly string[],
-  options: readonly { value: string; text: string }[],
-): string {
-  if (values.length === 0) return 'all'
-  if (values.length > 1) return `${values.length} selected`
-  return options.find((o) => o.value === values[0])?.text ?? values[0]
 }
 
 export type RowCommandId =
@@ -320,87 +313,121 @@ export interface ManyCommand {
   id: ManyCommandId
   label: string
   danger?: boolean
-  /** Why it is off; this is also the button's title. */
+  /** Why it is off, in words; also the button's title. */
   disabled?: string
+  /** The same reason as pieces, for the line under the batch bar. */
+  reason?: TextPiece[]
+  /** The selection causes the reason (it may be the line by default). */
+  bySelection?: boolean
 }
 
-const TOO_MANY = `Select at most ${BULK_MAX} rows`
+/** A command with its reason when `reasonOf` gives one. */
+const withReason = (
+  command: Omit<ManyCommand, 'disabled' | 'reason' | 'bySelection'>,
+  reason: Reason | null,
+): ManyCommand =>
+  reason
+    ? {
+        ...command,
+        disabled: piecesText(reason.pieces),
+        reason: reason.pieces,
+        ...(reason.bySelection ? { bySelection: true } : {}),
+      }
+    : command
 
 /**
  * The command bar's commands on the selected rows (all of them, however many).
- * Each says why it is off. Delete N… and Disconnect N… are for a plan that can
- * be edited; Edit details… also works on Installed.
+ * Each says why it is off (`disabledReason`). Delete… is shown on Equipment
+ * everywhere, off outside a draft that can be edited; Edit details… also works
+ * on Installed. `listed` is how many rows the list shows (Print labels…).
  */
 export function manyCommands(
   ctx: CommandContext,
   rows: readonly CommandRow[],
+  listed = 1,
 ): ManyCommand[] {
   const out: ManyCommand[] = []
   const n = rows.length
-  if (ctx.list === 'equipment' || ctx.list === 'ports') {
-    const disabled =
-      n === 0
-        ? 'Select rows to edit'
-        : n > BULK_MAX
-          ? TOO_MANY
-          : !ctx.installed && (!ctx.canEdit || rows.some((r) => !r.proposed))
-            ? BULK_PLAN_REFUSAL
-            : undefined
-    out.push({
-      id: 'edit',
-      label: 'Edit details…',
-      ...(disabled ? { disabled } : {}),
-    })
-  }
+  const selection = { rows, listed }
+  if (ctx.list === 'equipment' || ctx.list === 'ports')
+    out.push(
+      withReason(
+        { id: 'edit', label: 'Edit details…' },
+        reasonOf('edit', selection, ctx),
+      ),
+    )
   if (ctx.list === 'equipment') {
     // Set model… (D51) is a direct fix of installed switches; the dialog lists what it skips.
-    const disabled = !ctx.installed
-      ? 'Set model in Installed'
-      : n === 0
-        ? 'Select switches'
-        : n > BULK_MAX
-          ? TOO_MANY
-          : undefined
-    out.push({
-      id: 'setModel',
-      label: 'Set model…',
-      ...(disabled ? { disabled } : {}),
-    })
-  }
-  if (ctx.canEdit && ctx.list === 'equipment') {
-    const disabled =
-      n === 0
-        ? 'Select rows'
-        : rows.some((r) => r.proposed)
-          ? 'Use Changes to undo a proposed item'
-          : n > BULK_MAX
-            ? TOO_MANY
-            : undefined
-    out.push({
-      id: 'deleteMany',
-      label: n === 0 ? 'Delete…' : `Delete ${n}…`,
-      danger: true,
-      ...(disabled ? { disabled } : {}),
-    })
+    out.push(
+      withReason(
+        { id: 'setModel', label: 'Set model…' },
+        reasonOf('setModel', selection, ctx),
+      ),
+    )
+    out.push(
+      withReason(
+        {
+          id: 'deleteMany',
+          label: n === 0 || !ctx.canEdit ? 'Delete…' : `Delete ${n}…`,
+          danger: true,
+        },
+        reasonOf('deleteMany', selection, ctx),
+      ),
+    )
   }
   if (ctx.canEdit && (ctx.list === 'ports' || ctx.list === 'cables')) {
     const cables = new Set(rows.flatMap((r) => (r.cableId ? [r.cableId] : [])))
-    const disabled =
-      cables.size === 0
-        ? 'Select rows with a cable'
-        : cables.size > BULK_MAX
-          ? TOO_MANY
-          : undefined
-    out.push({
-      id: 'disconnectMany',
-      label: cables.size === 0 ? 'Disconnect…' : `Disconnect ${cables.size}…`,
-      danger: true,
-      ...(disabled ? { disabled } : {}),
-    })
+    out.push(
+      withReason(
+        {
+          id: 'disconnectMany',
+          label:
+            cables.size === 0 ? 'Disconnect…' : `Disconnect ${cables.size}…`,
+          danger: true,
+        },
+        reasonOf('disconnectMany', selection, ctx),
+      ),
+    )
   }
   if (ctx.list === 'cables' || ctx.list === 'work')
-    out.push({ id: 'labels', label: 'Print labels…' })
+    out.push(
+      withReason(
+        { id: 'labels', label: 'Print labels…' },
+        reasonOf('labels', selection, ctx),
+      ),
+    )
   return out
+}
+
+/** Text columns are not narrowed below this share of their width. */
+const MIN_SHARE = 0.6
+/** A header's words need about this much: 6.2 px a letter, plus padding and the sort mark. */
+const headerNeed = (label: string) => Math.ceil(label.length * 6.2) + 34
+
+/**
+ * The columns' widths in a panel of `room` pixels (beside the check and ⋯
+ * columns). With room, each keeps its own width. Without, the text columns
+ * narrow in proportion, never below 60% of their width or their header's
+ * words, so the table fits and no column sits under the sticky ⋯ column; numbers keep
+ * theirs. When even that is too wide, the table scrolls sideways. A room of 0
+ * (not measured yet) keeps the widths.
+ */
+export function fitWidths(columns: readonly Column[], room: number): number[] {
+  const own = columns.map((c) => c.width)
+  const total = own.reduce((n, w) => n + w, 0)
+  if (room <= 0 || total <= room) return own
+  const min = columns.map((c) =>
+    c.numeric
+      ? c.width
+      : Math.min(
+          c.width,
+          Math.max(Math.round(c.width * MIN_SHARE), headerNeed(c.label)),
+        ),
+  )
+  const slack = own.reduce((n, w, i) => n + (w - min[i]), 0)
+  const need = total - room
+  if (slack <= need) return min
+  return own.map((w, i) => Math.floor(w - ((w - min[i]) * need) / slack))
 }
 
 /** One batch of delete_equipment, one command per equipment. */

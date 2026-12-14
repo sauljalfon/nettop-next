@@ -34,7 +34,7 @@ export default function StaleCard({
       role="region"
       aria-label="Stale draft"
     >
-      <strong>Installed changed since this draft</strong>
+      <strong>Installed changed after this draft was made.</strong>
       <span>
         “<Name text={plan.name} />” was drawn on an older Installed, so it can’t
         be shown here. <b>Update draft</b> re-checks every change on the current

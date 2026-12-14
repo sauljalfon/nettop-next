@@ -1,4 +1,6 @@
 import {
+  isEndDevice,
+  isOnTree,
   isPassiveEquipment,
   typeIsName,
   typeLabel,
@@ -6,7 +8,13 @@ import {
 import { piecesText, type TextPiece } from '../../shared/textPieces'
 import type { Equipment, Link, Snapshot } from '../../shared/types'
 import { endDevices } from '../map/endDevices'
-import type { SnapshotIndex } from '../map/snapshotIndex'
+import {
+  buildHierarchies,
+  hierarchiesOf,
+  type NetworkHierarchy,
+} from '../map/hierarchy'
+import { indexSnapshot, type SnapshotIndex } from '../map/snapshotIndex'
+import { followPort } from '../paths/follow'
 import { plural } from '../physical/text'
 
 /** One complete circuit: the two active endpoints a cable lies on, access end first. */
@@ -99,13 +107,12 @@ export function circuitsCut(
   index: SnapshotIndex,
   cableIds: readonly string[],
 ): Circuit[] {
-  const links = new Map(index.cables.map((l) => [l.id, l]))
   const roleOf = (endpointId: string) =>
     index.equipment.get(index.owner.get(endpointId) ?? '')?.role
   const found = new Map<string, Circuit>()
   for (const id of cableIds) {
-    const link = links.get(id)
-    if (!link) continue
+    const link = index.cableById.get(id)
+    if (!link || link.kind !== 'cable') continue
     let x = walk(s, index, link.a)
     let y = walk(s, index, link.b)
     if (!x || !y) continue
@@ -296,5 +303,199 @@ export function disconnectLines(
           { text: '.' },
         ]
       : [{ text: 'No complete circuit runs through it.' }]) as TextPiece[],
+  }
+}
+
+/** The index of a snapshot, built once per snapshot object (the Changes list asks per removal). */
+const indexCache = new WeakMap<Snapshot, SnapshotIndex>()
+function indexOf(s: Snapshot): SnapshotIndex {
+  let index = indexCache.get(s)
+  if (!index) {
+    index = indexSnapshot(s)
+    indexCache.set(s, index)
+  }
+  return index
+}
+
+/**
+ * A server or other device keeps a way up when one of its cabled ports still
+ * walks to a switch on the tree without crossing a removed cable: `endDevices`
+ * judged on Installed without those cables, from Installed's own index.
+ */
+function keepsWayUp(
+  index: SnapshotIndex,
+  deviceId: string,
+  removed: ReadonlySet<string>,
+) {
+  return (index.lookup.byEquipment.get(deviceId) ?? []).some((p) => {
+    if (!index.cableByEndpoint.has(p.id)) return false
+    const walk = followPort(index, p.id)
+    if (walk.hops.some((h) => removed.has(h.linkId))) return false
+    if (walk.end.kind !== 'switch' && walk.end.kind !== 'destination')
+      return false
+    const far = index.equipment.get(index.owner.get(walk.end.endpointId) ?? '')
+    return !!far && isOnTree(far)
+  })
+}
+
+/** A switch's ways up in any of its networks (`ups`): empty for a top and a switch with none. */
+function upsOf(h: ReadonlyMap<string, NetworkHierarchy>, id: string) {
+  return [...h.values()].flatMap((n) => n.ups.get(id) ?? [])
+}
+
+/** Names in a "lost" list at first; the rest are "and N more" behind Show all. */
+const SHOWN_LOST = 8
+
+/** Who one removal in a plan leaves with no way up (Q9), from the delete preview's model. */
+export interface LostWayUp {
+  /** The circuits the removal cuts, on Installed (`circuitsCut`). */
+  circuits: number
+  /** The first 8 names: a switch by name, a server or other device by type and name. */
+  names: TextPiece[][]
+  /** How many more there are than `names` shows. */
+  more: number
+  /** Every name, for Show all. */
+  all: TextPiece[][]
+  /** A named switch still has switches cabled below it, which go with it. */
+  below: boolean
+}
+
+/**
+ * Who removing one equipment or one cable leaves with no way up, for its line
+ * in Changes and Review (Q9). The same model as the delete preview: the
+ * circuits `circuitsCut` finds on Installed through the removed cables, and
+ * the servers and other devices `cutOffEndDevices` names. A switch is named
+ * from the map's hierarchy (`buildHierarchies`, the tree's "Cut off: no way
+ * up"): one of its ways up in Installed ran through the removal and it has
+ * none in the drawn plan; a top never has one. A server or other device is
+ * named when `endDevices` finds it no way up there. A
+ * device the plan removes too is not named. Without a drawn plan (a stale
+ * draft cannot be drawn) the removal is judged on Installed without its
+ * cables, from Installed's index and walks (`buildHierarchies`' `without`):
+ * nothing is indexed or walked again per line. Undefined for an ID Installed
+ * does not have.
+ */
+export function lostWayUp(
+  drawn: Snapshot | undefined,
+  installed: Snapshot,
+  removedId: string,
+): LostWayUp | undefined {
+  const index = indexOf(installed)
+  let cableIds: string[]
+  let circuits: Circuit[]
+  let cutOff: string[] = []
+  if (index.equipment.has(removedId)) {
+    const p = equipmentDeletePreview(installed, index, removedId)!
+    ;({ cableIds, circuits, cutOff } = p)
+  } else if (index.cableById.has(removedId)) {
+    cableIds = [removedId]
+    circuits = circuitsCut(installed, index, cableIds)
+  } else return undefined
+
+  const removed = new Set([removedId, ...cableIds])
+  // A stale draft cannot be drawn: judge it on Installed's own index, with the
+  // removed cables taken as gone (no snapshot, index or walk is made again).
+  const afterIndex = drawn ? indexOf(drawn) : index
+  const ownerOf = (endpointId: string) =>
+    index.equipment.get(index.owner.get(endpointId) ?? '')
+  // The servers and other devices at either end of a cut circuit.
+  const devices = new Set(cutOff)
+  for (const c of circuits)
+    for (const end of c.ends) {
+      const e = ownerOf(end)
+      if (e && e.id !== removedId && isEndDevice(e)) devices.add(e.id)
+    }
+  // A switch whose way up in Installed's hierarchy ran through the removal,
+  // and which has none in the drawn plan's (the tree's "Cut off: no way up").
+  const before = hierarchiesOf(index)
+  const afterH = drawn
+    ? hierarchiesOf(afterIndex)
+    : buildHierarchies(index, undefined, removed)
+  const lost: Equipment[] = []
+  for (const h of before.values())
+    for (const [id, ups] of h.ups) {
+      if (id === removedId || lost.some((e) => e.id === id)) continue
+      const through = ups.some(
+        (c) => removed.has(c.farId) || c.linkIds.some((l) => removed.has(l)),
+      )
+      if (!through) continue
+      const e = afterIndex.equipment.get(id)
+      if (e && upsOf(afterH, id).length === 0) lost.push(e)
+    }
+  // A named switch with switches chained below it in Installed.
+  const lostIds = new Set(lost.map((e) => e.id))
+  const below = [...before.values()].some((h) =>
+    [...h.switches.values()].some((s) => s.parents.some((p) => lostIds.has(p))),
+  )
+  const keeps = drawn
+    ? (id: string) => (endDevices(afterIndex).wayUp.get(id) ?? []).length > 0
+    : (id: string) => keepsWayUp(index, id, removed)
+  const lostDevices = [...devices]
+    .map((id) => afterIndex.equipment.get(id))
+    .filter((e): e is Equipment => !!e && !keeps(e.id))
+  const byName = (a: Equipment, b: Equipment) =>
+    a.name.localeCompare(b.name) || a.id.localeCompare(b.id)
+  const all: TextPiece[][] = [
+    ...lost.sort(byName).map((e): TextPiece[] => [{ name: e.name }]),
+    ...lostDevices.sort(byName).map((e): TextPiece[] => {
+      const type = typeLabel(e)
+      return [
+        typeIsName(e) ? { name: type } : { text: `${type} ` },
+        ...(typeIsName(e) ? [{ text: ' ' }] : []),
+        { name: e.name },
+      ]
+    }),
+  ]
+  return {
+    circuits: circuits.length,
+    names: all.slice(0, SHOWN_LOST),
+    more: Math.max(0, all.length - SHOWN_LOST),
+    all,
+    below,
+  }
+}
+
+/**
+ * The sentence under a removed line, as the demo writes it: "This cuts 1
+ * circuit." (`head`, set apart) then "EDGE-22 loses its only way up, and with
+ * it the switches below it." At most 8 names then "and 4 more"; `showAll`
+ * names every one. Undefined when the removal cuts nothing and strands no one.
+ */
+export function lostWayUpLine(
+  r: LostWayUp,
+  showAll = false,
+): { head?: string; pieces: TextPiece[] } | undefined {
+  const head = r.circuits
+    ? `This cuts ${plural(r.circuits, 'circuit')}.`
+    : undefined
+  const names = showAll ? r.all : r.names
+  if (names.length === 0) return head ? { head, pieces: [] } : undefined
+  const more = showAll ? 0 : r.more
+  const pieces: TextPiece[] = []
+  names.forEach((n, i) => {
+    if (i > 0)
+      pieces.push({
+        text: i === names.length - 1 && !more ? ' and ' : ', ',
+      })
+    pieces.push(...n)
+  })
+  if (more) pieces.push({ text: ` and ${more} more` })
+  const one = names.length + more === 1
+  const them = one ? 'it' : 'them'
+  pieces.push({
+    text:
+      (one ? ' loses its only way up' : ' lose their only way up') +
+      (r.below ? `, and with ${them} the switches below ${them}.` : '.'),
+  })
+  // Neighbouring text pieces read as one.
+  return {
+    head,
+    pieces: pieces.reduce<TextPiece[]>((out, p) => {
+      const last = out.at(-1)
+      if ('text' in p && last && 'text' in last)
+        out[out.length - 1] = { text: last.text + p.text }
+      else out.push(p)
+      return out
+    }, []),
   }
 }

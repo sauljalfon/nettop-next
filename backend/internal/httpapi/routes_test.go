@@ -153,7 +153,7 @@ func concrete(path string) string {
 
 func tableServer() (*server, *fakeAccounts) {
 	f := newFakeAccounts()
-	return New(stubRepo{}, f, "dev", Options{}).(*server), f
+	return newServer(stubRepo{}, f, "dev", Options{}), f
 }
 
 func TestEveryRouteHasItsRule(t *testing.T) {

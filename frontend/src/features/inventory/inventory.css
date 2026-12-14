@@ -68,7 +68,17 @@
   margin-left: auto;
   font-family: var(--mono);
   font-size: var(--t-xs);
-  opacity: 0.8;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--text-muted);
+}
+.inv-menu button[aria-current='page'] .count {
+  color: inherit;
+}
+.inv-menu-note {
+  font-size: var(--t-xs);
+  color: var(--text-muted);
+  padding: var(--s-2) var(--s-3) 0;
 }
 .inv-main {
   min-width: 0;
@@ -136,18 +146,61 @@
   align-items: center;
   gap: var(--s-2);
 }
-.inv-pill b {
-  font-family: var(--mono);
-  font-weight: 500;
+/* A pill is two buttons in one outline: open its picker, and × to remove it. */
+.inv-pill-open,
+.inv-pill-x {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  height: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  padding: 0;
+  cursor: pointer;
+}
+.inv-pill-open .name-plain {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inv-pill-x {
+  color: var(--text-muted);
+  border-left: 1px solid var(--border-subtle);
+  padding-left: var(--s-2);
+}
+.inv-pill-x:hover {
+  color: var(--text);
+}
+.inv-add-filter {
+  cursor: pointer;
+  border-style: dashed;
+}
+.inv-add-menu {
+  width: 180px;
+  padding: var(--s-2);
+  gap: 0;
+}
+.inv-add-menu button {
+  border: 0;
+  background: none;
+  text-align: left;
+  font-size: var(--t-sm);
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-md);
+  color: var(--text);
+}
+.inv-add-menu button:hover,
+.inv-add-menu button:focus-visible {
+  background: var(--surface-sunk);
 }
 .inv-pill.on {
   background: var(--surface);
   border-color: var(--g12);
   color: var(--text);
   font-weight: 500;
-}
-.inv-pill .v {
-  color: var(--text);
 }
 .inv-pop {
   position: absolute;
@@ -163,15 +216,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--s-3);
-}
-.inv-op {
-  display: flex;
-  justify-content: space-between;
-  font-size: var(--t-sm);
-  color: var(--text-muted);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--r-md);
-  padding: var(--s-2) var(--s-3);
 }
 .inv-pop-label {
   font-size: var(--t-xs);
@@ -207,6 +251,50 @@
 .inv-checks input {
   accent-color: var(--g12);
   margin: 0;
+}
+/* A value: tick and words, its count right in even digits, then Only. */
+.inv-value {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  color: var(--text);
+}
+.inv-value label {
+  flex: 1;
+  min-width: 0;
+}
+.inv-value-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inv-num {
+  font-family: var(--mono);
+  font-size: var(--t-xs);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  min-width: 3ch;
+}
+/* A value no row has under the other filters: greyed (text stays muted, never faded). */
+.inv-value.zero {
+  color: var(--text-muted);
+}
+.inv-value.zero .name-plain {
+  font-weight: 400;
+}
+.inv-only {
+  border: 0;
+  background: none;
+  padding: 0 var(--s-1);
+  font-size: var(--t-xs);
+  color: var(--text-muted);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.inv-only:hover,
+.inv-only:focus-visible {
+  color: var(--text);
 }
 .inv-meta {
   display: flex;
@@ -463,7 +551,8 @@
   margin: var(--s-1) var(--s-2);
   background: var(--border);
 }
-.inv-cmdbar .btn.danger-outline:disabled {
+.inv-cmdbar .btn.danger-outline:disabled,
+.inv-cmdbar .btn.danger-outline[aria-disabled='true'] {
   color: var(--text-muted);
 }
 
@@ -803,4 +892,136 @@
 }
 .inv-sheet .inv-label b {
   font-size: var(--t-lg);
+}
+
+/* Numbers right, digits aligned (INV-33). */
+.inv-scroll td.inv-numeric,
+.inv-scroll th.inv-numeric {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.inv-scroll th.inv-numeric button {
+  justify-content: flex-end;
+  margin-left: auto;
+}
+
+/* The frozen first column (and the checks before it) stays put when the table scrolls sideways (D64). */
+.inv-scroll td.inv-check,
+.inv-scroll td.inv-frozen {
+  position: sticky;
+  z-index: 1;
+  background: var(--surface);
+}
+.inv-scroll th.inv-check,
+.inv-scroll th.inv-frozen {
+  position: sticky;
+  z-index: 3;
+}
+.inv-scroll td.inv-check,
+.inv-scroll th.inv-check {
+  left: 0;
+}
+.inv-scroll td.inv-frozen,
+.inv-scroll th.inv-frozen {
+  left: var(--inv-check-w);
+  border-right: 1px solid var(--border-subtle);
+}
+/* Rows run under a sticky column: its edge says so. */
+.inv-scroll[data-under-left] .inv-frozen {
+  border-right-color: var(--border-strong);
+}
+.inv-scroll[data-under-right] .inv-more {
+  border-left-color: var(--border-strong);
+}
+/* A group's name stays in view too (its cell lets it, unclipped). */
+.inv-scroll tr.group-row td {
+  overflow: visible;
+}
+.inv-scroll .inv-group {
+  position: sticky;
+  left: var(--s-4);
+}
+
+/* The batch bar: "2 selected · Clear", the hidden count, and why a command is off. */
+.inv-batch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: var(--t-sm);
+  color: var(--text);
+  padding: 0 var(--s-2);
+}
+.inv-batch b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.inv-batch .inv-hidden-count {
+  color: var(--text-muted);
+}
+.inv-cmd {
+  display: inline-flex;
+}
+/* A batch command that is off stays focusable (aria-disabled) and looks like the shared disabled button. */
+.inv-cmd .btn[aria-disabled='true'],
+.inv-cmd .btn[aria-disabled='true']:hover {
+  background: transparent;
+  border-color: transparent;
+  color: var(--text-disabled);
+  cursor: default;
+}
+/* Its line keeps its height when empty, so hovering a command never moves the table. */
+.inv-why {
+  flex-basis: 100%;
+  min-height: calc(var(--t-sm) * 1.45 + var(--s-1));
+  margin: 0;
+  padding: var(--s-1) var(--s-2) 0;
+  font-size: var(--t-sm);
+  color: var(--text-muted);
+}
+
+/* Select all N matching: the line above the table. */
+.inv-selline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3);
+  margin: 0;
+  padding: var(--s-2) var(--s-4);
+  font-size: var(--t-sm);
+  color: var(--text);
+  background: var(--surface-sunk);
+  border-top: 1px solid var(--border-subtle);
+}
+.inv-selline .inv-link:disabled {
+  color: var(--text-muted);
+  text-decoration: none;
+  cursor: not-allowed;
+}
+
+/* A saved view that the page no longer matches: "· changed", Update and Save as new…. */
+.inv-view-changed {
+  flex: none;
+  font-size: var(--t-xs);
+  color: var(--text-muted);
+  padding-right: var(--s-2);
+}
+.inv-view-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  padding: var(--s-1) var(--s-3) var(--s-2);
+}
+.inv-menu .inv-view-acts > .btn {
+  width: auto;
+  max-width: 100%;
+  padding: var(--s-1) var(--s-3);
+  font-size: var(--t-xs);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: inline-block;
+}
+.inv-replace {
+  margin: 0;
+  color: var(--text);
 }

@@ -1,19 +1,55 @@
 import type { NodeProps } from '@xyflow/react'
-import { memo, useContext, type ReactNode } from 'react'
+import { memo, useContext, type CSSProperties, type ReactNode } from 'react'
 import Name from '../../shared/ui/Name'
 import { OPENER } from '../planning/useInlineDialog'
 import { HierarchyActions } from './hierarchyActions'
+import { NOT_IN_NODE_TEXT } from './hierarchyDetails'
 import {
   emphasisMarks,
   type HierarchyNodeData,
   type HierarchyNodeNode,
 } from './hierarchyFlow'
+import { numberOn } from './networkColors'
+import { alsoOnTitle, switchCount } from './otherNetworks'
 import { HierarchyHandle } from './TierCard'
+import { plural } from '../physical/text'
 
-const plural = (n: number, one: string, many = `${one}s`) =>
-  `${n} ${n === 1 ? one : many}`
+/**
+ * Q3: after the switch count, a dot per other network the node's switches are
+ * on, in its colour with how many; the tooltip and the card's name say "Also on
+ * Network B: 1 switch".
+ */
+export function OtherNetworkDots({
+  others,
+}: {
+  others: HierarchyNodeData['others']
+}) {
+  if (others.length === 0) return null
+  return (
+    <span className="hcard-nets">
+      {others.map((o) => (
+        <span
+          key={o.networkId}
+          className="hcard-net"
+          data-other-network={o.networkId}
+          title={alsoOnTitle(o.networkName, o.switches)}
+          style={
+            { '--net': o.color, '--net-on': numberOn(o.color) } as CSSProperties
+          }
+        >
+          <span aria-hidden="true">{o.switches}</span>
+          <span className="sr-only">
+            {' '}
+            Also on <Name variant="chip" text={o.networkName} />:{' '}
+            {switchCount(o.switches)}
+          </span>
+        </span>
+      ))}
+    </span>
+  )
+}
 
-/** The end of a card's row: the fault count, the 2↑ badge and the switch count. */
+/** The end of a card's row: the fault count, the 2↑ badge, the switch count and the other networks' dots. */
 function End({ data }: { data: HierarchyNodeData }) {
   return (
     <span className="hcard-end">
@@ -34,6 +70,7 @@ function End({ data }: { data: HierarchyNodeData }) {
         </span>
       )}
       <span className="hcard-n">{data.switches}</span>
+      <OtherNetworkDots others={data.others} />
     </span>
   )
 }
@@ -65,7 +102,7 @@ export default memo(function HierarchyNodeCard({
   const { onCard, onEquipment, onClose } = useContext(HierarchyActions)
   const state = `${data.proposed ? ' proposed' : ''}${data.onRoute ? ' on-route' : ''}${data.hot ? ' hot' : ''}`
   const name = data.noNode ? (
-    'Not in a node'
+    NOT_IN_NODE_TEXT
   ) : (
     <Name variant="chip" text={data.name} />
   )
