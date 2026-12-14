@@ -25,6 +25,7 @@ One question, one document (see [way-of-work.md](way-of-work.md)). Where the pro
 | [testing.md](testing.md) | Local setup, the smoke flow, the checks, the browser tests |
 | [infrastructure.md](infrastructure.md) | The production cluster design (three servers) |
 | [../infra/compose/README.md](../infra/compose/README.md) | The single test server: first start, update, backup, restore |
+| [code-map/](code-map/) | The code map: each folder's modules and their rules, one file per area (linked from [CLAUDE.md](../CLAUDE.md)) |
 | `../api/openapi.yaml` | The current API (only what runs) |
 | `plans/` | Plans for the item in progress |
 | [history/](history/) | Finished plans, specs, demos, the milestone plan M1–P2 and the old handoff. Reference only, never the source of truth |

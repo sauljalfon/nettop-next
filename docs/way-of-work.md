@@ -16,7 +16,7 @@ Infrastructure (the cluster in [infrastructure.md](infrastructure.md)) works dif
 ## The cycle for one item
 
 1. **Pick** the current item from the "Now / Next" box in [status.md](status.md). Its entry in [roadmap.md](roadmap.md) holds what is already decided.
-2. **Read** before proposing: AGENTS.md, CLAUDE.md, the roadmap entry, the decisions it touches in [decisions.md](decisions.md), and the code it changes.
+2. **Read** before proposing: AGENTS.md, CLAUDE.md, the code-map files of the folders it touches (`docs/code-map/`), the roadmap entry, the decisions it touches in [decisions.md](decisions.md), and the code it changes.
 3. **Design, then approval.**
    - A new screen or a new way of working starts with a **clickable demo** on data like the owner's; the owner approves the demo before anything else.
    - Otherwise Opus writes a **short design in chat**: what the user will see, the rules, how it is built, how it is tested, and any decision the owner must make (with a recommendation). Questions are asked one at a time and in plain words, not code names.
@@ -24,7 +24,7 @@ Infrastructure (the cluster in [infrastructure.md](infrastructure.md)) works dif
 4. **Record the design.** The approved design (with the date and the owner's answers) goes into the item's roadmap entry; a new lasting rule goes into decisions.md.
 5. **Plan** (only for work of more than one task): `docs/plans/YYYY-MM-DD-<name>.md` with the tasks in order, each with its files, interfaces, the failing test first, the code, and the checks. Small items go straight to a subagent.
 6. **Start the implementer subagent** (model Opus), one task per subagent (backend and frontend are separate subagents when both change). **Independent tasks or parts run in parallel**, each in its own git worktree and branch (`.claude/worktrees/<name>`, the `.env` copied in); a task that needs another's code waits for it to be committed and branches from it. The remote e2e runs one at a time, so reviews queue. Every subagent's prompt has:
-   - what to read first (AGENTS.md, CLAUDE.md, the roadmap entry or plan, the files to change);
+   - what to read first (the plan's Task section or the roadmap entry, the decision lines it needs, the `docs/code-map/` file of the folder it touches, the files to change; CLAUDE.md is already loaded);
    - the approved design, with exact names, messages and IDs;
    - the order: tests first, see them fail, then the code;
    - the files it may touch, and "do not commit";
@@ -37,9 +37,13 @@ Infrastructure (the cluster in [infrastructure.md](infrastructure.md)) works dif
 10. **Merge, push, deploy** when the owner says so, after **one review of the whole branch** (a Fable reviewer, cold, against the plan; never skipped): work happens on a branch (parallel task branches are merged into the item's branch first), `main` is fast-forwarded to it, both are pushed, and the server is updated as in [infra/compose/README.md](../infra/compose/README.md) ("Update to a new version": backup first). Opus tells the owner whether the update has a migration.
 11. **Close the item:** its roadmap entry moves to `docs/history/`, its plan to `docs/history/plans/`, and status.md describes what now runs and names the next item.
 
+## Saving tokens
+
+For the coordinator: give each agent a brief with only what its task needs; for a fix, start a fresh small agent with the problem, its cause and the fix rather than resuming a big one; run at most two agents at once; review a small UI task from its diff alone, and keep the Fable full review for backend, security and the whole branch; use Sonnet for the mechanical push and merge; start a fresh coordinator session for each wave.
+
 ## Verifying
 
-From `backend/`: `go test -race ./...` and `go vet ./...` (the PostgreSQL tests run only with `TEST_DATABASE_URL`; say whether they ran). From `frontend/`: `npm test`, `npm run typecheck`, `npm run build`, `npm run format:check`, and `npm run test:e2e` (or the specs the change touches, then the whole suite before approval). When `api/openapi.yaml` changes: `npx --yes @redocly/cli lint ../api/openapi.yaml --extends minimal`. Details in [testing.md](testing.md).
+From `backend/`: `go vet ./...` and the Go tests; the PostgreSQL tests run on the test machine through `scripts/go-test-remote.sh` (say whether they ran). From `frontend/`: `npm test`, `npm run typecheck`, `npm run build`, `npm run format:check`, and the browser tests only through `npm run test:e2e:remote`, run by Opus (the specs the change touches, then the whole suite before approval); the machine rules are in CLAUDE.md. When `api/openapi.yaml` changes: `npx --yes @redocly/cli lint ../api/openapi.yaml --extends minimal`. Details in [testing.md](testing.md).
 
 ## Keeping the docs true
 
@@ -49,7 +53,8 @@ One question, one document. Never write the same fact in two places; link instea
 | --- | --- |
 | What is this and how do I run it locally? | [README.md](../README.md) |
 | Rules that always apply | [AGENTS.md](../AGENTS.md) |
-| Commands and code map for Claude | [CLAUDE.md](../CLAUDE.md) |
+| Commands, machine rules and the code map's index for Claude | [CLAUDE.md](../CLAUDE.md) |
+| What each folder's modules do (the code map) | [code-map/](code-map/), one file per area |
 | Where are we, what runs, what is next? | [status.md](status.md), the only place that says it |
 | What is still to be built? | [roadmap.md](roadmap.md) |
 | What did we decide, and why? | [decisions.md](decisions.md) |
@@ -67,7 +72,7 @@ Each finished item updates, in the same commit:
 - **roadmap.md**: remove the item (move it to history).
 - **decisions.md**: any new or changed decision, with its date.
 - **`api/openapi.yaml` and `frontend/src/shared/types.ts`** when the API changes (only what runs).
-- **CLAUDE.md** when commands or the code map change.
+- **CLAUDE.md** when commands or the rules that apply everywhere change; **`docs/code-map/`** when a module is added, removed or changes what it does (a new module gets its line in its area's file).
 - architecture.md / ui-spec.md when a rule or a screen's behaviour changes.
 
 AGENTS.md, CLAUDE.md, README.md and docs/README.md never say what is done or what is next; they point to status.md.
