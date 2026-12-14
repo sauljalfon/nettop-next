@@ -131,4 +131,22 @@ for (const theme of ['light', 'dark'] as const)
       await fitted(page)
       await openRackInPhysical(page, 'Main Campus', 'Building A', 'Rack A03')
       await shot('15-rack-halves')
+
+      // M5d.4a (D61): the rack level with a unit chosen and a cabled jack, then its page.
+      const edge = page.locator('.rack-block[data-equipment-id="edge-17"]')
+      await edge.click()
+      await expect(page.getByTestId('rack-chosen')).toHaveAttribute(
+        'data-equipment-id',
+        'edge-17',
+      )
+      await page
+        .getByTestId('rack-chosen')
+        .locator('[data-endpoint-id="edge-17:p1"]')
+        .click()
+      await shot('16-rack-level')
+      await edge.dblclick()
+      await expect(
+        page.locator('[data-endpoint-id="edge-17:p1"]'),
+      ).toBeVisible()
+      await shot('17-equipment-page')
     })

@@ -143,7 +143,7 @@ Update OpenAPI and client types with each implemented contract. Exact new comman
 | --- | --- | --- |
 | VP-01 | Hebrew names sit in their own `<bdi>` on cards, in the inspector, the walk sheet and the Changes drawer, and a location reads Site › Node › Rack as separate names; every summary line has pieces that read as its text | `visual-pass.recording`, `textPieces.test.ts`, `summary.test.ts` |
 | VP-02 | On Physical and the equipment pages an open right drawer keeps every block clear of it, with no sideways scroll; on the map (a switch selected on the tree) and the site canvas a drawer floats and nothing moves (since workbench part 3: the dock sits beside the page, which narrows, and nothing is covered) | `visual-pass` |
-| VP-03 | A 42U rack keeps 26px rows, scrolls inside its panel and labels every unit; scrolled to the bottom U1 is fully visible; on Rack A03 no name is clipped on its label strip. Rows are 26–30px by the available height | `visual-pass`, `cabinet.test.ts` |
+| VP-03 | A 42U rack in a plan keeps rows of 32px or more (D61), scrolls inside its cabinet and labels every unit; scrolled to the bottom U1 is fully visible; on Rack A03 no name is clipped on its label strip. Rows are 26–30px by the available height | `visual-pass`, `cabinet.test.ts` |
 | VP-03b | With the inspector open all 24 ports of EDGE-17 and the whole HDF grid sit inside the face card with no sideways scroll and the endpoint detail below it; without a drawer the HDF grid fills its card and every jack number is at least 11px | `visual-pass` |
 | VP-04 | Forms: label above the control; a focus ring that stays inside the form; Site › Node › Rack stacked in the narrow drawer and in one row, with Equipment below, in the patching screen; submit is ink, Cancel is paper with a rule border; a form that adds an object is dashed; a library item is one card | `visual-pass` |
 | VP-05 | No visible text is under 11px on the tree (EDGE-17 selected, OV-07), the site canvas, Rack A03, HDF-01's page, the HDF form in the library and the Changes drawer | `visual-pass` |
@@ -206,7 +206,7 @@ D50; [plan](history/plans/2026-11-25-physical-space.md).
 | D50-04 | Browser: a jack on EDGE-17 shows its card beside the face under Connects to, the dock stays closed and has no Port tab; × clears it; the column grows into the room above the path card at 1536×864 (Edit port details visible) and stays under the face at 1000px; the path card spans the face and the column; HDF-01 at 1230×760 with a jack keeps every jack in its plate | `equipment-work`, `frame` (FR-10, FR-11b) |
 | D50-05 | Browser: the path card's plates are larger at 1920×1080 than at 1230×760; the last plate can be reached inside the card; a free jack leaves the card as its one line (EP-15) | `equipment-work`, `equipment-page` |
 | D50-06 | Browser: Open the Trace page on the path card opens the Trace page | `equipment-work`, `trace-page` |
-| D50-07 | Browser: at 1920×1080 Rack Core 01 is at most 250px wide with every unit in view, a free run is one row; a click on AGG-03 shows its face beside the rack and the level stays the rack; Open page and a double-click open its page; the chosen unit is kept per rack | `rack-level`, `physicalSession.test.ts`, `cabinet.test.ts` |
+| D50-07 | Browser: at 1920×1080 Rack Core 01 is 300px wide beside a chosen unit (D61) with every unit in view, a free run is one row ("U9–11 · 3U free"); a click on AGG-03 shows its face beside the rack and the level stays the rack; Open page and a double-click open its page; the chosen unit is kept per rack | `rack-level`, `physicalSession.test.ts`, `cabinet.test.ts` |
 | D50-08 | Browser: a jack chosen beside the rack draws the path card under the rack and the device | `rack-level` |
 | D50-09 | Browser: in a plan every free unit is its own drop target; the drop specs still pass | `rack-level`, `placement`, `rack` |
 | D50-10 | Browser: at 1536×864 a 52U rack of thirteen 12-row HDFs with a cabled jack chosen: the page does not scroll, the path card is in the window under the rack, the rack scrolls inside itself and keeps the chosen unit (top, then bottom) in view | `rack-level`, `faceplates` (RK-01) |
@@ -237,7 +237,7 @@ D52; [plan](history/plans/2026-11-26-frame-left.md).
 | D52-02 | Browser: the add box and an Inventory row menu opened beside the open dock lie inside the page; D52-02b: an add box opened with the dock closed stays inside the page when the dock opens (`usePageLeft`) | `frame`, `pageLeft.test.ts` |
 | D52-03 | Browser: Changes on the rail shows the count in a plan, opens the stale changes in a stale draft, and in Installed has no count and opens the drafts list | `frame`, `changes.recording` (D52-03b) |
 | D52-04 | Browser: the sites grid, a site, a node, a rack, an equipment page, Inventory, the Trace page and the models page each have one heading: the breadcrumb above one `h1`, actions on the right, the same size and left edge | `frame` |
-| D52-05 | Browser: the path card and the Trace drawing show no cable IDs; a cable line opens its card (network, both ends), Go to cable opens Inventory's Cables with that cable, Esc closes it and returns focus | `frame` |
+| D52-05 | Browser: a cable line opens its card (network, both ends), Go to cable opens Inventory's Cables with that cable, Esc closes it and returns focus | `frame` |
 | D52-06 | Browser: a click on EDGE-17's block in a node's mini rack opens Rack A03 with EDGE-17 chosen and in the Inspector; in a plan the block still drags to another rack | `frame` |
 | D52-07 | Browser: on the site screen a click on a node card opens its racks, a 3px drag too; a 10px drag moves it and saves once; no Open racks button | `frame` |
 | D52-08 | Browser: a draft with two changes is deleted from its Changes panel (Esc first keeps it) and returns to Installed; a one-change draft is deleted from Installed's draft list; both answer 404 after; recorded plans have no Delete draft | `frame` |
@@ -345,6 +345,31 @@ D59; [plan](plans/2026-12-08-active-devices.md). The specs add their own devices
 | AD-04 | Browser: Network B's tree shows RTR-01 tagged Router and choosing it keeps Network B; Building A's Details say 1 server under EDGE-17 | `active-devices` |
 | AD-05 | Browser: Rack A03 shows SRV-01 and WLC-01 side by side; RTR-01's stripe has two colours; LC-01's face reads Front · copper and Rear · fiber | `active-devices` |
 | AD-06 | Browser: in a plan, a router from a model in Networks A and B through the add box, then a server on a free half; both in Changes and in the rack | `active-devices` |
+
+## M5d.4a, the Physical screens (2026-12-14)
+
+D61 and the owner's amendments of 2026-12-14; [plan](plans/2026-12-14-m5d-4a-physical.md). Halves come from `addActiveDevices` in a draft of the spec's own; the acceptance fixture is unchanged.
+
+| ID | Proves | Where |
+| --- | --- | --- |
+| PS-00f | `rackFill` and its texts, `unitText`'s one form and `unitColumnText`, `blockLines`/`blockName`/`blockFacts`, `halfZone`/`showHalves`/`landing`, `roomStrip`/`stripMode`/`stripKeyTarget`/`freeRunLabel`, `sideOnDemand`/`cardShown`, `jackText`, `connectsHead`, `freeText`, `neighbourPieces`, `chainVerb`, `addSession`'s drag state, `canTakeHalf` and a drop on a half, the sheet header's revision and fill line | Vitest (`rackFill`, `blockLines`, `halfZones`, `roomStripModel`, `workSide`, `faceFit`, `cabinet`, `connectsTo`, `equipmentModel`, `explorerModel`, `sheets`, `drops`, `addSession`, `placement`, `boxModel`, `unitText` tests) |
+| PS-01 | Browser: Rack A03's heading and its node card read how full it is; in a draft both count the proposed halves | `rack-fill` |
+| PS-02 | Browser: every block of Rack A03 shows two lines, and the shared unit shows each half's name over its type | `rack-drawing` |
+| PS-03 | Browser: at 1280×720 with a unit chosen, the path card is fully visible and the rack scrolls inside its box | `rack-drawing` |
+| PS-03b | Browser: at 1280×720 the side column is on demand: a jack click opens its card over the face, Connects to opens from its button; Esc closes each and returns the focus; the path card stays in the window | `rack-drawing` |
+| PS-04 | Browser: Enter on the chosen block opens its page; Enter on another chooses it | `rack-drawing` |
+| PS-05 | Browser: with Network B chosen, a Network A block has no opacity below 1 | `rack-drawing` |
+| PS-06 | Browser: a click on a free unit's right third opens the add box on that half; its middle opens it full width | `rack-halves` |
+| PS-07 | Browser: Enter on a free unit opens the box for the whole unit; an empty rack in a plan says how to add | `rack-halves` |
+| PS-08 | Browser: dragging a 1U device over a free unit lights a half and the drop puts it there; a 2U device shows no halves; in Installed a free unit never shows halves | `rack-halves` |
+| PS-09 | Browser: Rack A03's level shows Building A's racks in a row, in name order, A03 current; a node of one rack has no row | `room` |
+| PS-10 | Browser: the row is one Tab stop (← → Home End, Enter opens); a click on the next rack opens it; while a unit is chosen the racks are names on the heading's line, adding no height, and with the rack alone the mini racks come back | `room` |
+| PS-11 | Browser: a mini rack names no 1U block and shows a long free run faintly; a node with no racks says so, with Add rack in a plan | `room` |
+| PS-12 | Browser: a 32-row HDF in Pigtails at 1280×720: jacks under 26px show only the first fiber, the pair in the tooltip and the name; no jack's text overflows it | `face-polish` |
+| PS-13 | Browser: Go to peer opens the far jack and moves the focus to it | `face-polish` |
+| PS-13b | Browser: Go to peer from another equipment page lands the focus on a low row of a 4-row HDF, after its fit has settled | `face-polish` |
+| PS-14 | Browser: ‹ › are named with the neighbour; Connects to counts devices and cables; the details line counts the free jacks of the side shown | `face-polish` |
+| PS-15 | Browser: the path card shows a cable's label above its line and the other cables' IDs in grey; a click on the label opens the cable card; the Trace drawing shows no names | `path-labels` |
 
 ## M5–M7 — Editing, persistence, scale, and governance
 
