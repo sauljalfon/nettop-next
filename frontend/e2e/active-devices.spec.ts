@@ -1,10 +1,12 @@
 import { expect, test } from './fixtures'
 import {
   addActiveDevices,
+  chooseMore,
   findAggBb,
   fitted,
   openEquipmentPage,
   openRackInPhysical,
+  selectEquipment,
   traceRoutes,
 } from './helpers'
 import { addBox, boxAdd, libraryEntry, openLibrary } from './add-box'
@@ -25,6 +27,8 @@ test('AD-01 the active devices added through the API open in a draft and Rack A0
     'WLC-01',
     'SRV-02',
     'LC-01',
+    'SRV-09',
+    'SRV-04',
   ])
   expect(plan.equipmentNetworks).toEqual([
     { equipmentId: added.router, networkId: 'net-b' },
@@ -41,10 +45,11 @@ test('AD-02 a Network B access switch cabled to RTR-01 (Networks A and B) finds 
 }) => {
   const id = await newPlan(request, unique('Active'))
   const added = await addActiveDevices(request, id)
-  // EDGE-22 is on Network B and has a free port 2; RTR-01's second port is free.
+  // EDGE-22 is on Network B; the helper's SRV-04 takes its port 2, so port 3 is
+  // free; RTR-01's second port is free.
   await command(request, id, {
     type: 'add_cable',
-    cable: { a: 'edge-22:p2', b: `${added.router}:p2` },
+    cable: { a: 'edge-22:p3', b: `${added.router}:p2` },
   })
   await page.goto(`/?plan=${id}`)
   await fitted(page)
@@ -320,4 +325,217 @@ test('AD-06 add a router in Networks A and B and a server on a free half through
   await expect(
     page.getByTestId('rack-slot-rack-a03-4').locator('.rack-block'),
   ).toHaveCount(2)
+})
+
+// Find AGG / BB from SRV-01 needs the backend's reached_device (2b Part 2, Task 2).
+test('AD-07 a server’s way up names its switch; Show on map selects that switch; Find AGG / BB stops there and opens its trace', async ({
+  page,
+  request,
+}) => {
+  const id = await newPlan(request, unique('Active'))
+  await addActiveDevices(request, id)
+  await page.goto(`/?plan=${id}`)
+  await fitted(page)
+
+  // The card: the switch port it is cabled to, then that switch's way up.
+  // Explore chooses SRV-01 itself (its card), and selects nothing on the tree.
+  await selectEquipment(page, 'SRV-01')
+  await expect(page.locator('.dock-head h2')).toHaveText('SRV-01')
+  await expect(
+    page.locator('[data-card-switch="edge-17"][data-selected="true"]'),
+  ).toHaveCount(0)
+  const way = page.getByTestId('inspector-way-up')
+  await expect(way).toContainText(/Connected to EDGE-17 port \d+/)
+  await expect(way).toContainText("then EDGE-17's way up: ")
+
+  // Show on map selects EDGE-17 (a server is on no tree).
+  await page.getByRole('button', { name: 'Show on map: SRV-01' }).click()
+  await expect(page.locator('[data-view="hierarchy"]')).toBeVisible()
+  await expect(page.locator('[data-card-switch="edge-17"]')).toHaveAttribute(
+    'data-selected',
+    'true',
+  )
+
+  // An uncabled server stays where it is and says why in the status line.
+  await selectEquipment(page, 'SRV-09')
+  await expect(page.getByTestId('inspector-way-up')).toHaveText(
+    'Not cabled: a Problem in the Inventory',
+  )
+  await page.getByRole('button', { name: 'Show on map: SRV-09' }).click()
+  await expect(page.locator('.status-line')).toContainText(
+    "SRV-09 is not cabled, so it is on no network's tree.",
+  )
+  // Its card stays (the owner's call 4).
+  await expect(page.locator('.dock-head h2')).toHaveText('SRV-09')
+  await expect(page.getByTestId('inspector-card')).toBeVisible()
+
+  // Find AGG / BB from SRV-01 stops at EDGE-17, then opens EDGE-17's own trace.
+  await findAggBb(page, 'SRV-01')
+  const list = page.getByTestId('trace-list')
+  await expect(list.getByTestId('trace-reached')).toContainText(
+    /Reaches EDGE-17 port \d+ \(a switch\)\. A server stops at the first active device\./,
+  )
+  await list.getByRole('button', { name: "Open EDGE-17's trace" }).click()
+  await expect(traceRoutes(page).filter({ hasText: 'AGG-03' })).not.toHaveCount(
+    0,
+  )
+  await expect(list.getByTestId('trace-reached')).toHaveCount(0)
+})
+
+test('AD-08 Networks… on RTR-01: untick Network B, tick Network C, Change networks; the tree of Network C has RTR-01 at the top', async ({
+  page,
+  request,
+}) => {
+  const netC = `Network C ${unique('AD08')}`
+  const made = await request.post('/api/networks', { data: { name: netC } })
+  expect(made.status()).toBe(201)
+  const netCId = (await made.json()).id as string
+  const id = await newPlan(request, unique('Active'))
+  try {
+    const added = await addActiveDevices(request, id)
+    await page.goto(`/?plan=${id}`)
+    await fitted(page)
+    await openEquipmentPage(page, 'RTR-01')
+    await chooseMore(page, 'Networks…')
+
+    const form = page.getByRole('form', { name: 'Networks of RTR-01' })
+    await expect(form).toBeVisible()
+    await expect(form).toContainText(
+      "Router RTR-01 is on the tree of each network ticked, at the top. It keeps the router's ports and cables, and goes into this plan's Changes.",
+    )
+    await expect(form).toContainText(
+      'To make it another kind of device, delete it and add it again.',
+    )
+    const ticks = form.getByRole('group', {
+      name: 'Networks (at least one, all equal)',
+    })
+    const save = form.getByRole('button', { name: 'Change networks' })
+    // Unchanged ticks: nothing to save.
+    await expect(ticks.getByLabel('Network A')).toBeChecked()
+    await expect(ticks.getByLabel('Network B')).toBeChecked()
+    await expect(save).toBeDisabled()
+    // Nothing ticked: the error, and nothing to save.
+    await ticks.getByLabel('Network A').uncheck()
+    await ticks.getByLabel('Network B').uncheck()
+    await expect(form.getByRole('alert')).toContainText(
+      'Tick at least one network.',
+    )
+    await expect(save).toBeDisabled()
+    await ticks.getByLabel('Network A').check()
+    await ticks.getByLabel(netC).check()
+    await save.click()
+    await expect(form).toHaveCount(0)
+
+    // RTR-01 is added by this draft, so its addition carries the networks
+    // (no networkChanges entry, so no "Changed networks:" line).
+    const plan = await getPlan(request, id)
+    expect(
+      plan.equipment.find((e: { id: string }) => e.id === added.router),
+    ).toMatchObject({ networkId: 'net-a' })
+    expect(plan.equipmentNetworks).toEqual([
+      { equipmentId: added.router, networkId: netCId },
+    ])
+    expect(plan.networkChanges ?? []).toEqual([])
+
+    // The tree of Network C has RTR-01 at the top.
+    await page.getByRole('button', { name: 'Conceptual', exact: true }).click()
+    await page
+      .getByRole('combobox', { name: 'Show network' })
+      .selectOption({ label: netC })
+    const root = page.locator('[data-view="hierarchy"]')
+    await expect(root).toHaveAttribute('data-network', netCId)
+    await expect(
+      page.locator(`[data-card-key="${added.router}"]`),
+    ).toContainText('RTR-01')
+  } finally {
+    // Network C can be removed only once no draft uses it.
+    await request.delete(`/api/plans/${id}`)
+    await request.delete(`/api/networks/${netCId}`)
+  }
+})
+
+test('AD-11 Problems lists SRV-09 not cabled and SRV-04 in another network; deleting EDGE-17 names SRV-01; What it is is edited', async ({
+  page,
+  request,
+}) => {
+  const id = await newPlan(request, unique('Active'))
+  await addActiveDevices(request, id)
+  await page.goto(`/?plan=${id}`)
+  await fitted(page)
+  const inventory = async () => {
+    await page
+      .getByRole('group', { name: 'View' })
+      .getByRole('button', { name: 'Inventory', exact: true })
+      .click()
+    await expect(page.locator('[data-inventory-list]')).toBeVisible()
+  }
+  const chooseList = async (name: string, list: string) => {
+    await page
+      .getByRole('navigation', { name: 'Inventory lists' })
+      .getByRole('button', { name: new RegExp(`^${name}`) })
+      .click()
+    await expect(page.locator('[data-inventory-list]')).toHaveAttribute(
+      'data-inventory-list',
+      list,
+    )
+  }
+  const table = page.getByRole('table')
+  const row = (name: string) =>
+    table.getByRole('row', { name: new RegExp(`(^|\\s)${name}(\\s|$)`) })
+
+  // Problems: SRV-09 has no cable; SRV-04 is cabled into EDGE-22 (Network B).
+  await inventory()
+  await chooseList('Problems', 'problems')
+  // Each server also has the "no serial number" row: narrow by the problem.
+  const notCabled = (name: string) =>
+    table
+      .getByRole('row')
+      .filter({ hasText: 'Not cabled' })
+      .filter({ hasText: name })
+  await expect(notCabled('SRV-09')).toHaveCount(1)
+  await expect(notCabled('SRV-09')).toContainText('Server SRV-09')
+  const cabledInto = table
+    .getByRole('row')
+    .filter({ hasText: 'Cabled into' })
+    .filter({ hasText: 'SRV-04' })
+  await expect(cabledInto).toHaveCount(1)
+  await expect(cabledInto).toContainText(
+    'Cabled into EDGE-22, a Network B switch; SRV-04 is in Network A',
+  )
+  await expect(
+    table
+      .getByRole('row')
+      .filter({ hasText: /Not cabled|Cabled into/ })
+      .filter({ hasText: 'SRV-01' }),
+  ).toHaveCount(0)
+
+  // Deleting EDGE-17 leaves SRV-01 (cabled only to it) with no way up.
+  await openEquipmentPage(page, 'EDGE-17')
+  await chooseMore(page, 'Delete…')
+  const confirm = page.getByRole('group', { name: 'Confirm delete' })
+  await expect(confirm.getByTestId('cut-off-devices')).toHaveText(
+    'Leaves 1 device with no way up: Server SRV-01.',
+  )
+  await page.keyboard.press('Escape')
+  await expect(confirm).toHaveCount(0)
+
+  // What it is of WLC-01 (an Other device), saved in the plan.
+  await openEquipmentPage(page, 'WLC-01')
+  const form = page.getByTestId('details-form')
+  await page
+    .getByTestId('equipment-details')
+    .getByRole('button', { name: 'Edit details' })
+    .click()
+  const what = form.getByLabel('What it is')
+  await expect(what).toHaveValue('Wireless controller')
+  await what.fill(' ')
+  await form.getByRole('button', { name: 'Save in plan' }).click()
+  await expect(form.getByRole('alert')).toContainText('What it is is required.')
+  await what.fill('Access point controller')
+  await form.getByRole('button', { name: 'Save in plan' }).click()
+  await expect(form).toHaveCount(0)
+
+  await inventory()
+  await chooseList('Equipment', 'equipment')
+  await expect(row('WLC-01')).toContainText('Access point controller')
 })

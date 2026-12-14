@@ -277,6 +277,42 @@ func TestBK01CampusBatchOf500CablesIsFast(t *testing.T) {
 	}
 }
 
+// A cable after other commands sees what they freed or took, also when cables
+// came before them in the same batch.
+func TestBatchCablesSeeTheCommandsBetweenThem(t *testing.T) {
+	start := v2Plan()
+	got, err := planning.ExecuteBatch(acceptance.Installed(), start, batchOf(start.Revision,
+		plain(cableOf("agg-15:p2", "edge-17:p4")),
+		plain(target("disconnect_cable", "cable-a12")),
+		plain(cableOf("bb-01:p1", "agg-15:p3")), // the port the previous command freed
+		plain(switchAt("SW-ONE", "rack-sm01", 8)),
+		plain(cableOf("agg-15:p4", "bb-01:p2")),
+	), []string{"c1", "", "c2", "eq-1", "c3"})
+	if err != nil || len(got.Links) != 3 {
+		t.Fatalf("got %v %+v", err, got.Links)
+	}
+	_, err = planning.ExecuteBatch(acceptance.Installed(), start, batchOf(start.Revision,
+		plain(cableOf("agg-15:p2", "edge-17:p4")),
+		plain(cableOf("agg-15:p3", "edge-17:p4")), // the first command took it
+	), []string{"c1", "c2"})
+	if want := "invalid plan command: command 2 (add_cable): EDGE-17 · Port 4 is already cabled (c1)"; err == nil || err.Error() != want {
+		t.Fatalf("got %v\nwant %s", err, want)
+	}
+}
+
+// A cable after a rename in the same batch is refused in the new name.
+func TestBatchCableAfterARenameSpeaksTheNewName(t *testing.T) {
+	start := must(t, v2Plan(), switchWith("SW-NEW", 8, nil), "equipment-sw")
+	_, err := planning.ExecuteBatch(acceptance.Installed(), start, batchOf(start.Revision,
+		plain(cableOf("equipment-sw:p1", "agg-15:p2")),
+		plain(renameOf("", "equipment-sw", "SW-RENAMED")),
+		plain(cableOf("equipment-sw:p1", "edge-17:p4")), // the first command took it
+	), []string{"c1", "", "c2"})
+	if want := "invalid plan command: command 3 (add_cable): SW-RENAMED · Port 1 is already cabled (c1)"; err == nil || err.Error() != want {
+		t.Fatalf("got %v\nwant %s", err, want)
+	}
+}
+
 func TestBatchNamesASameEquipmentCable(t *testing.T) {
 	start := v2Plan()
 	got, err := planning.ExecuteBatch(acceptance.Installed(), start, batchOf(start.Revision,

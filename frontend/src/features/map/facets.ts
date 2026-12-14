@@ -44,3 +44,8 @@ export function facetLabel(lookup: EndpointLookup, p: Endpoint) {
   const sub = lookup.subpanels.get(p.subpanelId ?? '')
   return sub ? `${sub.row}${sub.column} / ${p.position}` : String(p.position)
 }
+
+/** A jack for after the word "port" ("EDGE-17 port 5"): `facetLabel` without a leading "Port ". */
+export function portText(lookup: EndpointLookup, p: Endpoint) {
+  return facetLabel(lookup, p).replace(/^port\s+(?=\S)/i, '')
+}

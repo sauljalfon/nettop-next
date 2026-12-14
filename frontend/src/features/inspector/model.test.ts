@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { acceptanceSnapshot } from '../map/acceptanceFixture'
+import { withEndDevices } from '../map/endDeviceFixture'
 import { buildHierarchies } from '../map/hierarchy'
 import { indexSnapshot } from '../map/snapshotIndex'
 import { piecesText } from '../../shared/textPieces'
 import {
   canFindFromDevice,
+  endDeviceWayUp,
   inspectorHeader,
   inspectorLocation,
   modelLine,
@@ -150,5 +152,65 @@ describe('D49 the card’s way up and model lines', () => {
       ),
     ).toBe('Cisco C9200 · SN X1')
     expect(piecesText(modelLine({ serialNumber: 'X1' })!)).toBe('SN X1')
+  })
+})
+
+describe('2b a server’s way up on the card', () => {
+  const snap = withEndDevices()
+  const idx = indexSnapshot(snap)
+  const hs = buildHierarchies(idx)
+  const up = (id: string) => {
+    const w = endDeviceWayUp(hs, idx, id)
+    if (w === undefined || w === 'not-cabled') return w
+    return {
+      links: piecesText(w.links),
+      then: w.then && piecesText(w.then),
+      firstSwitch: w.firstSwitch,
+    }
+  }
+
+  it('names the switch port it is cabled to, then that switch’s way up', () => {
+    expect(up('SRV-01')).toEqual({
+      links: 'Connected to EDGE-17 port 5',
+      then: "then EDGE-17's way up: 3 uplinks: AGG-03, AGG-08, BB-01",
+      firstSwitch: 'EDGE-17',
+    })
+  })
+
+  it('keeps names apart from the words', () => {
+    const w = endDeviceWayUp(hs, idx, 'SRV-01')
+    expect(w !== 'not-cabled' && w?.links).toEqual([
+      { text: 'Connected to ' },
+      { name: 'EDGE-17' },
+      { text: ' port ' },
+      { name: '5' },
+    ])
+  })
+
+  it('names every link of a server cabled to two switches and follows the first', () => {
+    const w = up('SRV-02')
+    expect(w).toMatchObject({
+      links: 'Connected to EDGE-17 port 6, EDGE-18 port 1',
+      firstSwitch: 'EDGE-17',
+    })
+    expect(w !== 'not-cabled' && w?.then).toMatch(/^then EDGE-17's way up: /)
+  })
+
+  it('has no then line behind a router', () => {
+    expect(up('SRV-R')).toEqual({
+      links: 'Connected to RTR-09 port 1',
+      then: undefined,
+      firstSwitch: 'RTR-09',
+    })
+  })
+
+  it('says a server cabled to nothing is not cabled', () => {
+    expect(up('SRV-09')).toBe('not-cabled')
+  })
+
+  it('is undefined for a switch, a panel or an unknown ID', () => {
+    expect(up('EDGE-17')).toBeUndefined()
+    expect(up('PANEL-A')).toBeUndefined()
+    expect(up('nothing')).toBeUndefined()
   })
 })

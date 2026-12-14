@@ -115,6 +115,7 @@ func ExecuteBatch(base topology.Snapshot, p Plan, c Command, ids []string) (Plan
 	}
 	next := p
 	var created []string
+	cables := &cableIndex{} // follows work while only add_cable commands change it
 	for i, cmd := range commands {
 		fail := func(reason string) (Plan, error) {
 			return invalid("command %d (%s): %s", i+1, cmd.Type, reason)
@@ -126,14 +127,21 @@ func ExecuteBatch(base topology.Snapshot, p Plan, c Command, ids []string) (Plan
 				}
 			}
 		}
-		changed, delta, err := applyCommand(base, work, next, cmd, ids[i])
+		changed, delta, err := applyCommand(base, work, next, cmd, ids[i], cables)
 		if err != nil {
 			return fail(strings.TrimPrefix(err.Error(), ErrInvalid.Error()+": "))
 		}
-		for _, s := range steps(delta) { // the working snapshot follows, incrementally
+		follow := cables
+		if cmd.Type != "add_cable" { // it may change more than cables: its steps get their own index
+			follow = &cableIndex{}
+		}
+		for _, s := range steps(delta, follow) { // the working snapshot follows, incrementally
 			if err := s.run(&work); err != nil {
 				return fail(strings.TrimPrefix(err.Error(), ErrInvalid.Error()+": "))
 			}
+		}
+		if cmd.Type != "add_cable" { // and the batch's index is built again from work
+			cables.reset()
 		}
 		next = changed
 		if IDPrefix(cmd.Type) != "" {

@@ -346,6 +346,19 @@ D59; [plan](plans/2026-12-08-active-devices.md). The specs add their own devices
 | AD-05 | Browser: Rack A03 shows SRV-01 and WLC-01 side by side; RTR-01's stripe has two colours; LC-01's face reads Front · copper and Rear · fiber | `active-devices` |
 | AD-06 | Browser: in a plan, a router from a model in Networks A and B through the add box, then a server on a free half; both in Changes and in the rack | `active-devices` |
 
+## Active devices, 2b part 2 (2026-12-14)
+
+D59; [plan](plans/2026-12-13-active-devices-part-2.md). `addActiveDevices` also adds SRV-09 (uncabled, U9 of Rack A03) and SRV-04 (Network A, U10 left, cabled into EDGE-22 of Network B). Tasks 5 and 6 are not built, so AD-09 and AD-10 do not exist yet.
+
+| ID | Proves | Where |
+| --- | --- | --- |
+| AD-07g | `set_networks` on an installed router or firewall, on one the plan adds (its addition rewritten), its refusals ("Only a router's or firewall's networks can be changed here.", "Tick at least one network.", "RTR-01 is already in Network A and Network B"), back to the installed networks drops the entry, Check names one whose router or ticked network is gone, `remove_change` and deleting the router drop it, a Part 1 plan applies unchanged; `Diff` lists a renetworked router and still refuses any other network change; recorded, the next snapshot has the networks, `plan_objects` lists `networks` (migration 014) and the network left can be removed; a server's port reaches the first active device (`reached_device`), straight to an AGG or a router it is an ordinary route or mismatch, on two switches each port names its own, a server cabled only to another server or other device reaches no device (`no_destination`), an access switch ending at another switch stays `no_destination`; the cable index answers as the scan did; over HTTP `networkIds` decodes strictly, on another command and inside a batch it is 422 | Go `planning`, `persistence`, `pathfinding`, `httpapi` |
+| AD-07f | `endDeviceWayUp` (links, then, not cabled), `firstActive` and `mapTarget` (a Lancast front before rear; none for a server cabled only to a server), `portText`, the Trace page's `reachedLines` (no trace button for a device the index lacks) and `stopsPhrase`, `networksForm`, the Changes and Work list lines of `networkChanges` and their count, the two server Problems, `cutOffEndDevices` and its line (also for Delete N…), What it is in Edit details and its required check | Vitest |
+| AD-07 | Browser: SRV-01's card reads "Connected to EDGE-17 port …" then EDGE-17's way up; choosing it selects nothing on the tree; Show on map selects EDGE-17; Show on map on SRV-09 stays on its card and the status line says it is not cabled; Find AGG / BB from SRV-01 reads "Reaches EDGE-17 port … (a switch)" and Open EDGE-17's trace lists its routes | `active-devices` |
+| AD-08 | Browser: Networks… on RTR-01 (added by the draft): its copy, Change networks off while unchanged, "Tick at least one network." with nothing ticked; Network A and C saved into its addition (no `networkChanges` entry); the tree of Network C has RTR-01 | `active-devices` |
+| AD-11 | Browser: Problems lists SRV-09 "Not cabled" and SRV-04 "Cabled into EDGE-22, a Network B switch; SRV-04 is in Network A", SRV-01 none; Delete… of EDGE-17 says "Leaves 1 device with no way up: Server SRV-01."; What it is of WLC-01 refuses a blank, then saves and the Inventory reads it | `active-devices` |
+| NETR-01 | Browser: Networks… on an installed router (recorded by the spec): `networkChanges` holds it, Changes lists "Changed networks: …" under Details changed, the tree of Network C has it at the top, and Undo puts it back on Networks A and B | `networks.recording` |
+
 ## M5d.4a, the Physical screens (2026-12-14)
 
 D61 and the owner's amendments of 2026-12-14; [plan](plans/2026-12-14-m5d-4a-physical.md). Halves come from `addActiveDevices` in a draft of the spec's own; the acceptance fixture is unchanged.

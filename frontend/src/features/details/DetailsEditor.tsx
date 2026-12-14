@@ -10,6 +10,7 @@ import './details.css'
 import {
   changedFix,
   hasChanges,
+  missingRequired,
   optionsFor,
   type FieldSpec,
   type Values,
@@ -103,6 +104,12 @@ export default function DetailsEditor({
           onClose()
           return
         }
+        // The server would refuse a blank required field: say so before sending.
+        const missing = missingRequired(shownFields, values)
+        if (missing) {
+          action.fail(missing)
+          return
+        }
         void action
           .run(async () => {
             await onSave(fix)
@@ -162,6 +169,7 @@ export default function DetailsEditor({
                   type="text"
                   className={f.mono ? 'mono' : undefined}
                   value={value}
+                  maxLength={f.maxLength}
                   list={f.suggestions ? `${fieldId}-list` : undefined}
                   autoComplete={f.suggestions ? 'off' : undefined}
                   onChange={(e) => set(e.target.value)}

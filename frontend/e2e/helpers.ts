@@ -338,11 +338,13 @@ export async function showNodeDetails(page: Page) {
 }
 
 /**
- * Adds the 2b devices to a draft of Rack A03 (acceptance data, free units 3 to 7), through
- * the API: RTR-01 (router, Networks A and B) U3, FW-01 (firewall, Network A) U4, SRV-01 on
- * the left and WLC-01 (other, "Wireless controller") on the right half of U5, SRV-02 full
- * width U6, LC-01 (Lancast, 1 converter) U7, and the cable SRV-01 port 1 to EDGE-17's first
- * free port. Returns their IDs and the cable's.
+ * Adds the 2b devices to a draft of Rack A03 (acceptance data, free units 3 to 7, 9 and 10),
+ * through the API: RTR-01 (router, Networks A and B) U3, FW-01 (firewall, Network A) U4,
+ * SRV-01 on the left and WLC-01 (other, "Wireless controller") on the right half of U5,
+ * SRV-02 full width U6, LC-01 (Lancast, 1 converter) U7, SRV-09 (Network A, uncabled) U9,
+ * SRV-04 (Network A) on U10's left half (its right half stays free); the cable SRV-01 port 1
+ * to EDGE-17's first free port (returned as `cable`), and SRV-04 port 1 to EDGE-22's
+ * (Network B) first free port. Returns their IDs and the cable's.
  */
 export async function addActiveDevices(
   request: APIRequestContext,
@@ -407,6 +409,24 @@ export async function addActiveDevices(
     unit: 7,
     portCount: 1,
   })
+  // Rack A03's last free units: SRV-09 uncabled at U9, SRV-04 on U10's left half.
+  const srv09 = await add({
+    name: 'SRV-09',
+    kind: 'switch',
+    deviceType: 'server',
+    networkId: 'net-a',
+    unit: 9,
+    portCount: 2,
+  })
+  const srv04 = await add({
+    name: 'SRV-04',
+    kind: 'switch',
+    deviceType: 'server',
+    networkId: 'net-a',
+    unit: 10,
+    half: 'left',
+    portCount: 2,
+  })
   const installed = await (
     await request.get('/api/topology?context=installed')
   ).json()
@@ -416,18 +436,37 @@ export async function addActiveDevices(
       .flatMap((l: { a: string; b: string }) => [l.a, l.b]),
   )
   const portNumber = (id: string) => Number(id.slice(id.lastIndexOf(':p') + 2))
-  const free = installed.endpoints
-    .filter((p: { equipmentId: string }) => p.equipmentId === 'edge-17')
-    .sort(
-      (a: { id: string }, b: { id: string }) =>
-        portNumber(a.id) - portNumber(b.id),
-    )
-    .find((p: { id: string }) => !cabled.has(p.id))
+  const firstFree = (equipmentId: string) =>
+    installed.endpoints
+      .filter((p: { equipmentId: string }) => p.equipmentId === equipmentId)
+      .sort(
+        (a: { id: string }, b: { id: string }) =>
+          portNumber(a.id) - portNumber(b.id),
+      )
+      .find((p: { id: string }) => !cabled.has(p.id))
+  const free = firstFree('edge-17')
   expect(free, 'EDGE-17 has a free port').toBeTruthy()
   const plan = await command(request, planId, {
     type: 'add_cable',
     cable: { a: `${srv01}:p1`, b: free.id },
   })
   const cable = plan.links.at(-1).id as string
-  return { router, firewall, srv01, wlc01, srv02, lc01, cable }
+  // SRV-04 (Network A) into EDGE-22 (Network B): Task 7's "Cabled into" Problem.
+  const free22 = firstFree('edge-22')
+  expect(free22, 'EDGE-22 has a free port').toBeTruthy()
+  await command(request, planId, {
+    type: 'add_cable',
+    cable: { a: `${srv04}:p1`, b: free22.id },
+  })
+  return {
+    router,
+    firewall,
+    srv01,
+    wlc01,
+    srv02,
+    lc01,
+    srv09,
+    srv04,
+    cable,
+  }
 }

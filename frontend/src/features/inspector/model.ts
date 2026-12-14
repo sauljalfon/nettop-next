@@ -1,6 +1,9 @@
+import { isEndDevice } from '../../shared/equipment'
 import { networksOf } from '../../shared/networks'
 import type { TextPiece } from '../../shared/textPieces'
 import type { Equipment, Snapshot } from '../../shared/types'
+import { endDevices } from '../map/endDevices'
+import { portText } from '../map/facets'
 import type { NetworkHierarchy } from '../map/hierarchy'
 import { passiveSentence, wayUp } from '../map/hierarchyDetails'
 import type { SnapshotIndex } from '../map/snapshotIndex'
@@ -90,6 +93,57 @@ export function wayUpLine(
     { text: `${circuits} ${circuits === 1 ? 'uplink' : 'uplinks'}: ` },
     ...names,
   ]
+}
+
+/**
+ * A server's or other device's way up on the card: `links` names every switch
+ * port it is cabled to ("Connected to EDGE-17 port 5, EDGE-18 port 1"); `then`
+ * is the first link's device's own way up ("then EDGE-17's way up: …"), none
+ * for a router, a firewall or a BB. `'not-cabled'` when no port reaches an
+ * active device; undefined for anything that is not a server or other device.
+ */
+export function endDeviceWayUp(
+  hierarchies: ReadonlyMap<string, NetworkHierarchy>,
+  index: SnapshotIndex,
+  id: string,
+):
+  | { links: TextPiece[]; then?: TextPiece[]; firstSwitch: string }
+  | 'not-cabled'
+  | undefined {
+  const equipment = index.equipment.get(id)
+  if (!equipment || !isEndDevice(equipment)) return undefined
+  const ups = endDevices(index).wayUp.get(id) ?? []
+  if (ups.length === 0) return 'not-cabled'
+  const nameOf = (eq: string) => index.equipment.get(eq)?.name ?? eq
+  const links: TextPiece[] = [{ text: 'Connected to ' }]
+  ups.forEach((l, i) => {
+    const p = index.lookup.endpoints.get(l.switchPort)
+    if (i) links.push({ text: ', ' })
+    links.push(
+      { name: nameOf(l.switchId) },
+      { text: ' port ' },
+      { name: p ? portText(index.lookup, p) : l.switchPort },
+    )
+  })
+  const first = index.equipment.get(ups[0].switchId)
+  const top =
+    !first ||
+    first.role === 'backbone' ||
+    first.deviceType === 'router' ||
+    first.deviceType === 'firewall'
+  const line = top ? undefined : wayUpLine(hierarchies, index, first.id)
+  return {
+    links,
+    ...(line && {
+      then: [
+        { text: 'then ' },
+        { name: first!.name },
+        { text: "'s way up: " },
+        ...line,
+      ],
+    }),
+    firstSwitch: ups[0].switchId,
+  }
 }
 
 /** The card's Model line: manufacturer and model, then the serial number; none when all are empty. */

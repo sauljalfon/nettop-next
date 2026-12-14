@@ -131,3 +131,13 @@
 .inspector .nowrap {
   white-space: nowrap;
 }
+
+/* A server's way up: the switch it is cabled to, then that switch's way up, muted. */
+.way-up-then {
+  display: block;
+  color: var(--text-muted);
+}
+
+.way-up-warn {
+  color: var(--warn-text);
+}

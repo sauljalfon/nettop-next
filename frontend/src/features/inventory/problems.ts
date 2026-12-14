@@ -1,7 +1,9 @@
 import { piecesText, type TextPiece } from '../../shared/textPieces'
-import { typeIsName, typeLabel } from '../../shared/equipment'
-import type { Snapshot } from '../../shared/types'
+import { isEndDevice, typeIsName, typeLabel } from '../../shared/equipment'
+import { networksOf } from '../../shared/networks'
+import type { Equipment, Snapshot } from '../../shared/types'
 import { cableNetwork, endpointNetwork } from '../map/circuitNetwork'
+import { endDevices } from '../map/endDevices'
 import { buildHierarchies } from '../map/hierarchy'
 import type { SnapshotIndex } from '../map/snapshotIndex'
 import type { InventoryRow } from './rows'
@@ -128,6 +130,41 @@ export function buildProblems(
           { text: 'Fill it in with Edit details' },
         ],
       )
+
+  // A server or other device with no cable to an active device, or cabled into
+  // a device that is not in its network: one row each, naming the first such link.
+  const { wayUp } = endDevices(index)
+  const typePiece = (e: Equipment): TextPiece =>
+    typeIsName(e) ? { name: typeLabel(e) } : { text: typeLabel(e) }
+  for (const e of snapshot.equipment) {
+    if (!isEndDevice(e)) continue
+    const links = wayUp.get(e.id) ?? []
+    if (links.length === 0) {
+      add(`end-uncabled:${e.id}`, e.id, 'Not cabled', [
+        typePiece(e),
+        { text: ' ' },
+        { name: e.name },
+      ])
+      continue
+    }
+    const own = e.networkId ?? ''
+    const wrong = links.find(
+      (l) => !networksOf(index, { id: l.switchId }).includes(own),
+    )
+    const far = wrong && index.equipment.get(wrong.switchId)
+    if (!far) continue
+    const farNetwork = networksOf(index, far)[0] ?? ''
+    add(`end-network:${e.id}`, e.id, 'Cabled into another network', [
+      { text: 'Cabled into ' },
+      { name: far.name },
+      { text: ', a ' },
+      { name: networkName.get(farNetwork) ?? farNetwork },
+      { text: ` ${typeLabel(far).toLowerCase()}; ` },
+      { name: e.name },
+      { text: ' is in ' },
+      { name: networkName.get(own) ?? own },
+    ])
+  }
 
   // An access switch the hierarchy marks, and an AGG with no BB: one row each, over every network.
   const names = (ids: string[]): TextPiece[] =>

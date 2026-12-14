@@ -2,8 +2,56 @@ import { describe, expect, it } from 'vitest'
 import { piecesText } from '../../shared/textPieces'
 import type { Snapshot } from '../../shared/types'
 import { acceptanceSnapshot } from '../map/acceptanceFixture'
+import { hierarchyFixture } from '../map/hierarchyFixture'
 import { indexSnapshot } from '../map/snapshotIndex'
 import { deleteSummary, disconnectSummary } from './manyPreview'
+
+describe('2b Part 2: Delete N… names the devices left with no way up', () => {
+  const f = hierarchyFixture()
+    .site('s1')
+    .node('n1', 's1')
+    .sw('AGG', 'aggregation', 'A', 'n1')
+    .sw('EDGE-17', 'access', 'A', 'n1')
+    .sw('EDGE-18', 'access', 'A', 'n1')
+    .sw('SRV-01', 'access', 'A', 'n1')
+    .type('SRV-01', 'server')
+    .sw('SRV-02', 'access', 'A', 'n1')
+    .type('SRV-02', 'server')
+  f.run('EDGE-17', 'AGG')
+  f.run('EDGE-18', 'AGG')
+  f.run('SRV-01', 'EDGE-17')
+  f.run('SRV-02', 'EDGE-17')
+  f.run('SRV-02', 'EDGE-18')
+  const t = f.snapshot()
+  const i = indexSnapshot(t)
+
+  it('over all the selected devices at once', () => {
+    expect(deleteSummary(t, i, ['EDGE-17']).cutOff).toEqual(['SRV-01'])
+    const both = deleteSummary(t, i, ['EDGE-17', 'EDGE-18'])
+    expect(both.cutOff).toEqual(['SRV-01', 'SRV-02'])
+    expect(piecesText(both.cutOffLine!)).toBe(
+      'Leaves 2 devices with no way up: Server SRV-01, Server SRV-02.',
+    )
+    expect(deleteSummary(t, i, ['EDGE-18']).cutOffLine).toBeUndefined()
+  })
+
+  it('names no one deleted in the same batch', () => {
+    const d = deleteSummary(t, i, ['EDGE-17', 'SRV-01'])
+    expect(d.cutOff).toEqual([])
+    expect(d.cutOffLine).toBeUndefined()
+  })
+
+  it('walks the end devices once for the batch, not once per selected row', async () => {
+    const preview = await import('../planning/deletePreview')
+    const one = preview.equipmentDeletePreview(t, i, 'EDGE-17', {
+      cutOff: false,
+    })!
+    expect(one.cutOff).toEqual([])
+    expect(preview.equipmentDeletePreview(t, i, 'EDGE-17')!.cutOff).toEqual([
+      'SRV-01',
+    ])
+  })
+})
 
 /** INV-13: what the Delete N… and Disconnect N… panes list. */
 const s: Snapshot = acceptanceSnapshot()

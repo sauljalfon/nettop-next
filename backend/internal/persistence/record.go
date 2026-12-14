@@ -105,15 +105,17 @@ func (s *Store) Record(ctx context.Context, id, expectedRevision, note, recorded
 	if err != nil {
 		return planning.Plan{}, "", fmt.Errorf("recorded topology is invalid: %w", err)
 	}
-	if rest, err := planning.Diff(after, proposed); err != nil || len(rest.AddedEquipment)+len(rest.RemovedEquipment)+len(rest.AddedLinks)+len(rest.RemovedLinks)+len(rest.Moved)+len(rest.AddedEndpoints)+len(rest.RemovedEndpoints)+len(rest.AddedEquipmentNetworks)+len(rest.RemovedEquipmentNetworks) != 0 {
+	if rest, err := planning.Diff(after, proposed); err != nil || len(rest.AddedEquipment)+len(rest.RemovedEquipment)+len(rest.AddedLinks)+len(rest.RemovedLinks)+len(rest.Moved)+len(rest.AddedEndpoints)+len(rest.RemovedEndpoints)+len(rest.AddedEquipmentNetworks)+len(rest.RemovedEquipmentNetworks)+len(rest.Renetworked) != 0 {
 		return planning.Plan{}, "", fmt.Errorf("recorded topology differs from the proposal: %v", err)
 	}
 	return recorded, revision, tx.Commit(ctx)
 }
 
 // writeDelta applies the delta in a foreign-key-safe order:
-//  1. deletes of links, occupancy (removed and moved equipment), endpoints,
-//     subpanels and equipment;
+//  1. deletes of links, occupancy (removed and moved equipment), extra networks
+//     taken away, then the new network_id of routers and firewalls whose
+//     networks changed (their added extra networks are inserted in 5), then
+//     deletes of endpoints, subpanels and equipment;
 //  2. new sites, nodes and racks (so moves can target them);
 //  3. placement moves (occupancy is rewritten around the equipment update);
 //  4. deletes of racks, nodes and sites, now empty (moves had to leave first;
@@ -139,6 +141,11 @@ func writeDelta(ctx context.Context, tx pgx.Tx, d planning.Delta) error {
 	}
 	for _, x := range d.RemovedEquipmentNetworks { // the equipment's own deletion would cascade; this is explicit
 		if err := exec(`DELETE FROM equipment_networks WHERE equipment_id=$1 AND network_id=$2`, x.EquipmentID, x.NetworkID); err != nil {
+			return err
+		}
+	}
+	for _, e := range d.Renetworked { // after the deletes above, before the inserts of the new rows
+		if err := exec(`UPDATE equipment SET network_id=$2 WHERE id=$1`, e.ID, e.NetworkID); err != nil {
 			return err
 		}
 	}
@@ -259,8 +266,9 @@ func (s *Store) Rebase(ctx context.Context, id, expectedRevision string) (planni
 }
 
 // writePlanObjects lists what the plan changed, so an object's history can find
-// the recorded plans that touched it. Endpoints, subpanels and bridges belong to
-// their equipment and are not listed; links are listed only when they are cables.
+// the recorded plans that touched it. An object is listed once per plan (the
+// table's key): equipment both moved and given new networks is listed as moved.
+// Endpoints, subpanels and bridges belong to their equipment and are not listed; links are listed only when they are cables.
 func writePlanObjects(ctx context.Context, tx pgx.Tx, planID string, d planning.Delta) error {
 	var kinds, ids, changes []string
 	add := func(kind, change string, objectIDs ...string) {
@@ -288,6 +296,15 @@ func writePlanObjects(ctx context.Context, tx pgx.Tx, planID string, d planning.
 	for _, x := range d.Moved {
 		add("equipment", "moved", x.ID)
 	}
+	moved := map[string]bool{}
+	for _, x := range d.Moved {
+		moved[x.ID] = true
+	}
+	for _, x := range d.Renetworked {
+		if !moved[x.ID] {
+			add("equipment", "networks", x.ID)
+		}
+	}
 	add("site", "removed", d.RemovedSites...)
 	add("node", "removed", d.RemovedNodes...)
 	add("rack", "removed", d.RemovedRacks...)
@@ -301,7 +318,8 @@ func writePlanObjects(ctx context.Context, tx pgx.Tx, planID string, d planning.
 }
 
 // RecordedPlansChanging lists the recorded plans that added, moved or removed
-// the object, newest first (History). Drafts never appear.
+// the object, or changed its networks (a router or firewall, set_networks),
+// newest first (History). Drafts never appear.
 func (s *Store) RecordedPlansChanging(ctx context.Context, objectID string) ([]planning.Plan, error) {
 	tx, err := s.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
 	if err != nil {

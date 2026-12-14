@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -229,6 +230,11 @@ func networkUsage(ctx context.Context, tx pgx.Tx, id string) (topology.Network, 
 		switches := 0 // active devices of the draft on the network, by any of their networks
 		for _, e := range p.Equipment {
 			if e.Kind == "switch" && (e.NetworkID == id || ticked[e.ID]) {
+				switches++
+			}
+		}
+		for _, nc := range p.NetworkChanges { // an installed router or firewall the draft puts on the network
+			if slices.Contains(nc.NetworkIDs, id) {
 				switches++
 			}
 		}

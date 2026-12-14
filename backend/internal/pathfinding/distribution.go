@@ -29,6 +29,13 @@ import (
 // unresolved, every reached destination is a route carrying its own network and
 // an empty sourceNetworkId, and the start outcome is unresolved_network.
 //
+// A server or other device (an end device) stops at the first active device: a
+// port of one that reaches no destination but an active port of a switch,
+// router or firewall (a device on the tree, never another server or other
+// device) has the outcome reached_device, naming that port (the first in
+// reachable order). It adds or removes no route or mismatch, and a switch start
+// never gets it.
+//
 // Results are ordered by destination role (aggregation first), start endpoint,
 // then destination endpoint, and capped at MaxRoutes.
 func traceDistribution(result Result, s topology.Snapshot, ports map[string]topology.Endpoint, devices map[string]topology.Equipment, adj map[string][]Hop, req Request) (Result, error) {
@@ -68,6 +75,8 @@ func traceDistribution(result Result, s topology.Snapshot, ports map[string]topo
 		starts = append(starts, p.ID)
 	}
 	sort.Strings(starts)
+	// A server or other device start may end at reached_device.
+	endDevice := !passive && isEndDevice(source)
 
 	// Every device's networks, once per search (NetworksOf scans all equipment).
 	networks := networkSets(s)
@@ -87,9 +96,15 @@ func traceDistribution(result Result, s topology.Snapshot, ports map[string]topo
 			sourceNetworks = []string{sourceNetwork}
 		}
 		found, mismatched, cabled := 0, 0, false
+		firstActive := "" // an end device start's first active port of another device
 		for _, end := range circuit {
 			cabled = cabled || slices.ContainsFunc(end.hops, func(h Hop) bool { return h.Kind == "cable" })
 			destination := devices[ports[end.id].EquipmentID]
+			// Only a device on the tree (a switch, router or firewall) is one;
+			// another server or other device never is (the frontend's isOnTree).
+			if endDevice && firstActive == "" && destination.Kind == "switch" && !isEndDevice(destination) && destination.ID != source.ID {
+				firstActive = end.id
+			}
 			if destination.ID == source.ID || (destination.Role != "aggregation" && destination.Role != "backbone") {
 				continue
 			}
@@ -129,12 +144,18 @@ func traceDistribution(result Result, s topology.Snapshot, ports map[string]topo
 			outcome = OutcomeReached
 		case mismatched > 0:
 			outcome = OutcomeMismatch
+		case firstActive != "":
+			outcome = OutcomeReachedDevice
 		}
 		counts[outcome]++
 		if found > 0 {
 			withRoutes++
 		}
-		result.Starts = append(result.Starts, StartOutcome{Endpoint: start, Outcome: outcome})
+		started := StartOutcome{Endpoint: start, Outcome: outcome}
+		if outcome == OutcomeReachedDevice {
+			started.Reached = firstActive
+		}
+		result.Starts = append(result.Starts, started)
 	}
 
 	role := func(r Route) int {
@@ -275,9 +296,23 @@ func distributionReason(r Result, counts map[string]int, withRoutes, searched in
 	add(counts[OutcomeUnresolvedNetwork], "port(s) have an unresolved source network (no single access device on their circuit) and reached no destination")
 	add(counts[OutcomeNoDestination], "port(s) end at a non-destination endpoint")
 	add(counts[OutcomeDisconnected], "port(s) disconnected (no external cable)")
-	reason := "No AGG or BB destination in the source network was reached: " + strings.Join(parts, ", ") + "."
+	reason := ""
+	if n := counts[OutcomeReachedDevice]; n > 0 {
+		// A server's or other device's search: say where its ports stop first.
+		reason = fmt.Sprintf("A server stops at the first active device: %d port(s) reach a switch.", n)
+		if len(parts) == 0 {
+			return reason
+		}
+		reason += " "
+	}
+	reason += "No AGG or BB destination in the source network was reached: " + strings.Join(parts, ", ") + "."
 	if r.Truncated {
 		reason += fmt.Sprintf(" Mismatches were truncated at %d.", MaxRoutes)
 	}
 	return reason
+}
+
+// isEndDevice is a server or other device: active, but never on the tree.
+func isEndDevice(e topology.Equipment) bool {
+	return e.Kind == "switch" && (e.DeviceType == "server" || e.DeviceType == "other")
 }

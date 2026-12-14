@@ -39,7 +39,7 @@ export function DeleteEquipmentConfirm({
   )
   const action = useAsyncAction()
   if (!preview) return null
-  const lines = deleteLines(preview, proposed)
+  const lines = deleteLines(preview, proposed, index)
   return (
     <ConfirmShell
       label="Confirm delete"
@@ -62,6 +62,11 @@ export function DeleteEquipmentConfirm({
             </li>
           ))}
         </ul>
+      )}
+      {lines.cutOff && (
+        <span className="cut" data-testid="cut-off-devices">
+          <Pieces pieces={lines.cutOff} />
+        </span>
       )}
       {lines.footer && <span className="quiet">{lines.footer}</span>}
       <EditError message={action.error} />

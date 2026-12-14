@@ -451,3 +451,60 @@ it('the Undo toast keeps a Hebrew name as its own piece', () => {
     { text: ' · access switch' },
   ])
 })
+
+describe('a Networks… change (set_networks)', () => {
+  // An installed router of its own (made up for this test) and a Network C.
+  const withRouter: Snapshot = {
+    ...installed,
+    networks: [
+      ...installed.networks,
+      { id: 'C', name: 'Network C', color: '#16834b' },
+    ],
+    equipment: [
+      ...installed.equipment,
+      {
+        id: 'rtr-01',
+        name: 'RTR-01',
+        kind: 'switch',
+        role: 'backbone',
+        deviceType: 'router',
+        networkId: 'A',
+        rackId: 'rack-a03',
+        unit: 40,
+        height: 1,
+      },
+    ],
+    equipmentNetworks: [{ equipmentId: 'rtr-01', networkId: 'B' }],
+  }
+  const change: Plan = {
+    ...empty,
+    networkChanges: [{ equipmentId: 'rtr-01', networkIds: ['A', 'C'] }],
+  }
+
+  it('reads "Changed networks:" with the router and each network, under Details changed', () => {
+    const l = lineForKey(planSummary(change, withRouter), 'set_networks:rtr-01')
+    expect(l?.group).toBe('Details changed')
+    expect(l?.text).toBe('Changed networks: RTR-01, Network A, Network C')
+    expect(l?.pieces).toEqual([
+      { text: 'Changed networks: ' },
+      { name: 'RTR-01' },
+      { text: ', ' },
+      { name: 'Network A' },
+      { text: ', ' },
+      { name: 'Network C' },
+    ])
+    expect(l?.go).toEqual({ kind: 'equipment', equipmentId: 'rtr-01' })
+  })
+
+  it('names what Installed no longer has from the plan’s labels, with no place to go', () => {
+    const l = lineForKey(
+      planSummary(
+        { ...change, labels: { 'rtr-01': 'RTR-01', C: 'Network C' } },
+        installed,
+      ),
+      'set_networks:rtr-01',
+    )
+    expect(l?.text).toBe('Changed networks: RTR-01, Network A, Network C')
+    expect(l?.go).toBeUndefined()
+  })
+})

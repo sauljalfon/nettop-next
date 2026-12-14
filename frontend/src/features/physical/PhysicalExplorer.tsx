@@ -28,6 +28,8 @@ import type { MenuItem } from './MoreMenu'
 import DeleteEquipment from '../planning/DeleteEquipment'
 import DuplicateEquipment from '../planning/DuplicateEquipment'
 import PlacementEditor from '../planning/PlacementEditor'
+import NetworksForm from '../planning/NetworksForm'
+import { hasNetworksForm } from '../planning/networksModel'
 import { locationTree } from '../patching/patching'
 import { hasPorts, sideLabel } from '../../shared/equipment'
 import { faceMarks, pageFace } from './equipmentModel'
@@ -255,7 +257,7 @@ export default function PhysicalExplorer({
       : undefined
   // The ⋯ menu's Duplicate… and Delete… open their box under the bar.
   const [ask, setAsk] = useState<{
-    kind: 'duplicate' | 'delete' | 'move'
+    kind: 'duplicate' | 'delete' | 'move' | 'networks'
     n: number
   }>()
   useEffect(() => setAsk(undefined), [location.equipmentId])
@@ -271,6 +273,15 @@ export default function PhysicalExplorer({
                 disabled: snapshot.context !== 'installed',
                 hint: 'Set model in Installed',
                 onSelect: () => setModelSession.open([equipment.id], menuKey),
+              },
+            ]
+          : []),
+        ...(edit && hasNetworksForm(equipment)
+          ? [
+              {
+                label: 'Networks…',
+                onSelect: () =>
+                  setAsk((a) => ({ kind: 'networks', n: (a?.n ?? 0) + 1 })),
               },
             ]
           : []),
@@ -465,6 +476,17 @@ export default function PhysicalExplorer({
                   startOpen={ask.n}
                   opener={menuKey}
                   onClosed={() => setAsk(undefined)}
+                />
+              )}
+              {edit && ask?.kind === 'networks' && (
+                <NetworksForm
+                  key={ask.n}
+                  snapshot={snapshot}
+                  index={index}
+                  equipmentId={equipment.id}
+                  edit={edit}
+                  openerKey={menuKey}
+                  onClose={() => setAsk(undefined)}
                 />
               )}
               {edit && ask?.kind === 'move' && (

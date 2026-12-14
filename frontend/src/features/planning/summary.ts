@@ -269,6 +269,23 @@ export function planSummary(plan: Plan, installed: Snapshot): ChangeLine[] {
           : undefined,
     })
   }
+  // Networks… of an installed router or firewall (one added by the plan carries
+  // its networks in its addition, so it has no line here).
+  const networkName = (id: string) =>
+    named(installed.networks.find((n) => n.id === id)?.name, id, 'a network')
+  for (const nc of plan.networkChanges ?? []) {
+    const e = equipment.get(nc.equipmentId)
+    add({
+      key: `set_networks:${nc.equipmentId}`,
+      group: 'Details changed',
+      ...parts(
+        'Changed networks: ',
+        named(e?.name, nc.equipmentId, 'equipment no longer in Installed'),
+        ...nc.networkIds.flatMap((id) => [', ', networkName(id)]),
+      ),
+      go: e ? { kind: 'equipment', equipmentId: nc.equipmentId } : undefined,
+    })
+  }
   const cablesOf = (equipmentId: string) => {
     const own = new Set(
       installed.endpoints

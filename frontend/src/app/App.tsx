@@ -98,6 +98,7 @@ import {
   indexSnapshot,
   type SnapshotIndex,
 } from '../features/map/snapshotIndex'
+import { mapTarget } from '../features/map/endDevices'
 import { changeCount } from '../features/planning/changeCount'
 import { draftGone } from '../features/planning/draftGone'
 import ChangesDrawer from '../features/planning/ChangesDrawer'
@@ -1037,13 +1038,25 @@ function Workspace({
   )
   // The one entry point to the tree (D40): select the equipment and show it on the
   // hierarchy. The canvas opens its node, lights its way up and what depends on it.
+  // A server, other device or Lancast is on no tree: its first active device is
+  // shown instead; with none, the status line says so and the view stays.
+  // Returns whether it moved to the tree.
   const showOnMap = useCallback(
-    (id: string) => {
-      setSelected(id)
+    (asked: string): boolean => {
+      const target = mapTarget(index, asked)
+      if ('none' in target) {
+        notify([
+          { name: index.equipment.get(asked)?.name ?? asked },
+          { text: " is not cabled, so it is on no network's tree." },
+        ])
+        return false
+      }
+      setSelected(target.id)
       onViewChange('conceptual')
-      mapSession.select({ kind: 'equipment', id })
+      mapSession.select({ kind: 'equipment', id: target.id })
+      return true
     },
-    [onViewChange],
+    [index, notify, onViewChange],
   )
   // A Find result opens in its own place from any view (D57).
   const openFound = useCallback(
@@ -1143,14 +1156,21 @@ function Workspace({
     (id: string) => {
       if (view === 'physical') return openEquipmentPhysical(id)
       if (view === 'inventory') return openFromInventory(id)
-      showOnMap(id)
+      // Explore chooses the equipment itself; only what is on a tree is selected
+      // there (a server, other device or Lancast is not: Show on map redirects).
+      setSelected(id)
+      onViewChange('conceptual')
+      const target = mapTarget(index, id)
+      if ('id' in target && !target.through)
+        mapSession.select({ kind: 'equipment', id })
       onSelectEquipment()
     },
     [
       view,
+      index,
       openEquipmentPhysical,
       openFromInventory,
-      showOnMap,
+      onViewChange,
       onSelectEquipment,
     ],
   )
@@ -1163,8 +1183,8 @@ function Workspace({
       onFindFromDevice={traceSelectedDevice}
       // Leaving the card for the map: Details shows the tree's node (D57: the one chosen last).
       onShowOnMap={(id) => {
-        showOnMap(id)
-        dockSession.showDetails('node')
+        // An uncabled server stays on its card (the status line says why).
+        if (showOnMap(id)) dockSession.showDetails('node')
       }}
       onShowInPhysical={showInPhysical}
       onOpenInInventory={openInInventory}
@@ -1357,6 +1377,7 @@ function Workspace({
             onBack={onBack}
             onOpen={showInPhysical}
             onShowOnMap={() => onViewChange('conceptual')}
+            onTraceDevice={findFromDevice}
             planName={plan?.name}
             note={routeFellBack ? ROUTE_NOT_HERE : undefined}
           />
