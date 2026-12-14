@@ -37,6 +37,7 @@ export default function BulkEditPane({
   installed,
   planName,
   edit,
+  hidden = 0,
   onFixed,
   onClose,
 }: {
@@ -48,6 +49,8 @@ export default function BulkEditPane({
   installed: boolean
   planName?: string
   edit?: PlanEdit
+  /** Ticked rows the filters hide: they are not edited, and the pane says so. */
+  hidden?: number
   onFixed: (message: readonly TextPiece[]) => Promise<void>
   onClose: () => void
 }) {
@@ -132,6 +135,13 @@ export default function BulkEditPane({
         )}
       </p>
       {refusal && <p className="inv-save-error">{refusal}</p>}
+      {hidden > 0 && (
+        <p className="inv-small-note" data-inventory-hidden={hidden}>
+          {hidden.toLocaleString('en')} more selected{' '}
+          {hidden === 1 ? 'row is' : 'rows are'} hidden by filters and not
+          edited.
+        </p>
+      )}
       <div className="inv-form">
         {fields.map((f) => {
           const value = input[f.key] ?? ''

@@ -203,8 +203,16 @@ test('D51-03 Set model from the Inventory: two switches selected, the one with a
   const off = page
     .getByRole('toolbar', { name: 'Commands' })
     .getByRole('button', { name: 'Set model…' })
-  await expect(off).toBeDisabled()
-  await expect(off).toHaveAttribute('title', 'Set model in Installed')
+  await expect(off).toHaveAttribute('aria-disabled', 'true')
+  await expect(off).toHaveAttribute(
+    'title',
+    'Set model is off: a model is set on Installed, as a direct fix. Switch to Installed.',
+  )
+  // Reachable by keyboard: focus shows its reason under the batch bar.
+  await off.focus()
+  await expect(page.locator('[data-inventory-why]')).toHaveText(
+    'Set model is off: a model is set on Installed, as a direct fix. Switch to Installed.',
+  )
 })
 
 test('D51-01 renaming a model offers to update the switches that say its old name; in a plan only the words', async ({

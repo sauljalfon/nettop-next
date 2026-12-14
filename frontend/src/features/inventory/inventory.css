@@ -551,7 +551,8 @@
   margin: var(--s-1) var(--s-2);
   background: var(--border);
 }
-.inv-cmdbar .btn.danger-outline:disabled {
+.inv-cmdbar .btn.danger-outline:disabled,
+.inv-cmdbar .btn.danger-outline[aria-disabled='true'] {
   color: var(--text-muted);
 }
 
@@ -902,4 +903,125 @@
 .inv-scroll th.inv-numeric button {
   justify-content: flex-end;
   margin-left: auto;
+}
+
+/* The frozen first column (and the checks before it) stays put when the table scrolls sideways (D64). */
+.inv-scroll td.inv-check,
+.inv-scroll td.inv-frozen {
+  position: sticky;
+  z-index: 1;
+  background: var(--surface);
+}
+.inv-scroll th.inv-check,
+.inv-scroll th.inv-frozen {
+  position: sticky;
+  z-index: 3;
+}
+.inv-scroll td.inv-check,
+.inv-scroll th.inv-check {
+  left: 0;
+}
+.inv-scroll td.inv-frozen,
+.inv-scroll th.inv-frozen {
+  left: var(--inv-check-w);
+  border-right: 1px solid var(--border-subtle);
+}
+/* Rows run under a sticky column: its edge says so. */
+.inv-scroll[data-under-left] .inv-frozen {
+  border-right-color: var(--border-strong);
+}
+.inv-scroll[data-under-right] .inv-more {
+  border-left-color: var(--border-strong);
+}
+/* A group's name stays in view too (its cell lets it, unclipped). */
+.inv-scroll tr.group-row td {
+  overflow: visible;
+}
+.inv-scroll .inv-group {
+  position: sticky;
+  left: var(--s-4);
+}
+
+/* The batch bar: "2 selected · Clear", the hidden count, and why a command is off. */
+.inv-batch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: var(--t-sm);
+  color: var(--text);
+  padding: 0 var(--s-2);
+}
+.inv-batch b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.inv-batch .inv-hidden-count {
+  color: var(--text-muted);
+}
+.inv-cmd {
+  display: inline-flex;
+}
+/* A batch command that is off stays focusable (aria-disabled) and looks like the shared disabled button. */
+.inv-cmd .btn[aria-disabled='true'],
+.inv-cmd .btn[aria-disabled='true']:hover {
+  background: transparent;
+  border-color: transparent;
+  color: var(--text-disabled);
+  cursor: default;
+}
+/* Its line keeps its height when empty, so hovering a command never moves the table. */
+.inv-why {
+  flex-basis: 100%;
+  min-height: calc(var(--t-sm) * 1.45 + var(--s-1));
+  margin: 0;
+  padding: var(--s-1) var(--s-2) 0;
+  font-size: var(--t-sm);
+  color: var(--text-muted);
+}
+
+/* Select all N matching: the line above the table. */
+.inv-selline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3);
+  margin: 0;
+  padding: var(--s-2) var(--s-4);
+  font-size: var(--t-sm);
+  color: var(--text);
+  background: var(--surface-sunk);
+  border-top: 1px solid var(--border-subtle);
+}
+.inv-selline .inv-link:disabled {
+  color: var(--text-muted);
+  text-decoration: none;
+  cursor: not-allowed;
+}
+
+/* A saved view that the page no longer matches: "· changed", Update and Save as new…. */
+.inv-view-changed {
+  flex: none;
+  font-size: var(--t-xs);
+  color: var(--text-muted);
+  padding-right: var(--s-2);
+}
+.inv-view-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  padding: var(--s-1) var(--s-3) var(--s-2);
+}
+.inv-menu .inv-view-acts > .btn {
+  width: auto;
+  max-width: 100%;
+  padding: var(--s-1) var(--s-3);
+  font-size: var(--t-xs);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: inline-block;
+}
+.inv-replace {
+  margin: 0;
+  color: var(--text);
 }

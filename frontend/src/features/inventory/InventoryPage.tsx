@@ -67,14 +67,24 @@ import { ColumnsPane, CsvPane, LIST_TITLES } from './Panes'
 import { applyQuery, valueOptions, type Query } from './query'
 import { buildRows, type InventoryRow } from './rows'
 import {
+  replaceQuestion,
   resolveView,
   savedViews,
+  viewNote,
+  viewState,
   withoutKind,
   type SavedView,
 } from './savedViews'
+import {
+  batchText,
+  hiddenSelected,
+  selectAllMatching,
+  selectionLine,
+} from './selection'
 import { buildWorkList } from './workList'
 import type { TextPiece } from '../../shared/textPieces'
 import { CommandIcon } from './RowMenu'
+import { whyLine } from './disabledReason'
 import RowMenu from './RowMenu'
 import ValuePicker from './ValuePicker'
 import './inventory.css'
@@ -268,8 +278,19 @@ export default function InventoryPage({
   )
   // The saved view in use, and what opening one left out or why it did not open.
   const [activeView, setActiveView] = useState<string>()
-  const [note, setNote] = useState<string>()
+  const [note, setNote] = useState<TextPiece[]>()
   const savedList = useSyncExternalStore(savedViews.subscribe, savedViews.list)
+  // The saved view in use while its list is shown, and whether the page still matches it (D64 call 5).
+  const activeSaved = savedList.find(
+    (v) => v.name === activeView && v.list === list,
+  )
+  const viewChanged =
+    !!activeSaved &&
+    viewState(inventorySession.viewOf(activeSaved.name), activeSaved) ===
+      'changed'
+  const [saveOpen, setSaveOpen] = useState(false)
+  // The batch command hovered or focused: its reason is the line under the bar.
+  const [pointed, setPointed] = useState<ManyCommandId>()
   // The open popover of the filter line: a pill's key, or ADD_MENU for + Filter's menu.
   const [pill, setPill] = useState<string | null>(null)
   const [shown, setShown] = useState(0)
@@ -313,12 +334,28 @@ export default function InventoryPage({
     installed: planName === undefined,
     canEdit,
   }
-  // Delete N… and Disconnect N… are for two or more rows; one keeps its confirm.
-  const many = manyCommands(context, chosen).filter(
+  // In a draft, Delete N… and Disconnect N… are for two or more rows; one keeps
+  // its confirm. Elsewhere Delete… stays, off, with its reason.
+  const many = manyCommands(context, chosen, result.total).filter(
     (c) =>
       (c.id !== 'deleteMany' && c.id !== 'disconnectMany') ||
+      !canEdit ||
       selectedCount >= 2,
   )
+  // Ticked rows the filters hide (rows gone altogether are not counted).
+  const listKeys = useMemo(() => new Set(rows.map((r) => r.key)), [rows])
+  const shownKeys = useMemo(
+    () => new Set(result.all.map((r) => r.key)),
+    [result],
+  )
+  const hiddenCount = hiddenSelected(q.selected, shownKeys, listKeys)
+  const batch = batchText(selectedCount, hiddenCount)
+  // Hover or focus shows any reason; by default only one the selection causes.
+  const why = whyLine(many, pointed)
+  // The line keeps its place while any command could show a reason, so hovering never moves the table.
+  const whyRoom = many.some((c) => c.reason)
+  const clearSelection = () =>
+    inventorySession.setSelected([...q.selected], false)
   const [menu, setMenu] = useState<{ row: InventoryRow; anchor: DOMRect }>()
   const closeMenu = useCallback(() => setMenu(undefined), [])
   // Another list, another result or a new pill: the row may be gone.
@@ -326,6 +363,14 @@ export default function InventoryPage({
   const pageKeys = (grouped ? result.all : result.rows).map((r) => r.key)
   const allSelected =
     pageKeys.length > 0 && pageKeys.every((k) => q.selected.has(k))
+  const someSelected = !allSelected && pageKeys.some((k) => q.selected.has(k))
+  const line = grouped
+    ? null
+    : selectionLine({
+        page: pageKeys,
+        matching: result.all,
+        selected: q.selected,
+      })
 
   const applyPill = (key: string, values: string[]) => {
     inventorySession.setFilter(key, values)
@@ -425,7 +470,7 @@ export default function InventoryPage({
     )
     const result = inventorySession.openView(resolved)
     if (!result.ok) {
-      setNote(result.reason)
+      setNote([{ text: result.reason }])
       return
     }
     setActiveView(view.name)
@@ -434,11 +479,7 @@ export default function InventoryPage({
       // Written back (guarded in the store): the notice is shown once.
       savedViews.save(withoutKind(view))
     }
-    setNote(
-      dropped.length
-        ? `Left out because they no longer exist: ${dropped.join(', ')}.`
-        : undefined,
-    )
+    setNote(dropped.length ? viewNote(dropped, resolved.list) : undefined)
     // The Network pill and the header are one choice (D37); a list with no
     // Network pill leaves the header alone.
     const net = inventorySession.networkOfPill()
@@ -484,7 +525,7 @@ export default function InventoryPage({
             {menuLists.map((l) => (
               <button
                 key={l}
-                aria-current={l === list && !activeView ? 'page' : undefined}
+                aria-current={l === list && !activeSaved ? 'page' : undefined}
                 onClick={() => {
                   setActiveView(undefined)
                   setNote(undefined)
@@ -517,29 +558,72 @@ export default function InventoryPage({
             {savedList.length === 0 && (
               <p className="inv-small-note">None yet.</p>
             )}
-            {savedList.map((v) => (
-              <div className="inv-view-row" key={v.name}>
-                <button
-                  aria-current={activeView === v.name ? 'page' : undefined}
-                  onClick={() => openView(v)}
-                >
-                  <Star size={14} aria-hidden="true" />
-                  <span>
-                    <Name text={v.name} />
-                  </span>
-                </button>
-                <button
-                  className="inv-x"
-                  aria-label={`Delete the view ${v.name}`}
-                  onClick={() => {
-                    savedViews.remove(v.name)
-                    if (activeView === v.name) setActiveView(undefined)
-                  }}
-                >
-                  ×
-                </button>
-              </div>
-            ))}
+            {savedList.map((v) => {
+              const active = activeSaved?.name === v.name
+              const changed = active && viewChanged
+              return (
+                <div key={v.name}>
+                  <div className="inv-view-row">
+                    <button
+                      aria-current={active ? 'page' : undefined}
+                      aria-describedby={
+                        changed ? 'inv-view-changed' : undefined
+                      }
+                      onClick={() => openView(v)}
+                    >
+                      <Star size={14} aria-hidden="true" />
+                      <span>
+                        <Name text={v.name} />
+                      </span>
+                    </button>
+                    {changed && (
+                      <em id="inv-view-changed" className="inv-view-changed">
+                        · changed
+                      </em>
+                    )}
+                    <button
+                      className="inv-x"
+                      aria-label={`Delete the view ${v.name}`}
+                      onClick={() => {
+                        savedViews.remove(v.name)
+                        if (activeView === v.name) setActiveView(undefined)
+                      }}
+                    >
+                      ×
+                    </button>
+                  </div>
+                  {changed && (
+                    <div className="inv-view-acts">
+                      <button
+                        className="btn"
+                        onClick={() => {
+                          const error = savedViews.update(
+                            v.name,
+                            inventorySession.viewOf(v.name),
+                          )
+                          if (error) return notify([{ text: error }])
+                          setNote(undefined)
+                          notify([
+                            { text: 'Updated the view ' },
+                            { name: v.name },
+                          ])
+                        }}
+                      >
+                        {'Update "'}
+                        <Name text={v.name} />
+                        {'"'}
+                      </button>
+                      <button
+                        className="btn quiet"
+                        onClick={() => setSaveOpen(true)}
+                      >
+                        Save as new…
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )
+            })}
             <p className="inv-small-note">Kept in this browser only.</p>
           </nav>
         </div>
@@ -599,29 +683,70 @@ export default function InventoryPage({
                 </button>
               ))}
             {many.length > 0 && <span className="inv-sep" aria-hidden="true" />}
+            <span role="status" className="sr-only">
+              {selectedCount > 0 || hiddenCount > 0 ? batch.count : ''}
+            </span>
+            {(selectedCount > 0 || hiddenCount > 0) && (
+              <span className="inv-batch" data-inventory-batch>
+                <b>{batch.count}</b>
+                <span aria-hidden="true">·</span>
+                <button className="inv-link" onClick={clearSelection}>
+                  Clear
+                </button>
+                {batch.hidden && (
+                  <span className="inv-hidden-count">{batch.hidden}</span>
+                )}
+              </span>
+            )}
             {many.map((c) => {
               const Icon = MANY_ICON[c.id]
               return (
-                <button
+                <span
                   key={c.id}
-                  className={`btn quiet${c.danger ? ' danger-outline' : ''}`}
-                  disabled={c.disabled !== undefined}
-                  title={c.disabled}
-                  {...{ [OPENER]: `many:${c.id}` }}
-                  onClick={() =>
-                    c.id === 'setModel'
-                      ? setModelSession.open(
+                  className="inv-cmd"
+                  onPointerEnter={() => setPointed(c.id)}
+                  onPointerLeave={() => setPointed(undefined)}
+                  onFocus={() => setPointed(c.id)}
+                  onBlur={() => setPointed(undefined)}
+                >
+                  {/* Off but focusable (aria-disabled), so focus shows its reason too. */}
+                  <button
+                    className={`btn quiet${c.danger ? ' danger-outline' : ''}`}
+                    aria-disabled={c.disabled !== undefined || undefined}
+                    title={c.disabled}
+                    aria-describedby={
+                      c.reason ? `inv-reason-${c.id}` : undefined
+                    }
+                    {...{ [OPENER]: `many:${c.id}` }}
+                    onClick={() => {
+                      if (c.disabled !== undefined) return
+                      if (c.id === 'setModel')
+                        setModelSession.open(
                           chosen.map((r) => r.equipmentId),
                           `many:${c.id}`,
                         )
-                      : setPane(c.id)
-                  }
-                >
-                  <Icon size={16} aria-hidden="true" />
-                  {c.label}
-                </button>
+                      else setPane(c.id)
+                    }}
+                  >
+                    <Icon size={16} aria-hidden="true" />
+                    {c.label}
+                  </button>
+                  {c.reason && (
+                    <span id={`inv-reason-${c.id}`} className="sr-only">
+                      <Pieces pieces={c.reason} />
+                    </span>
+                  )}
+                </span>
               )
             })}
+            {whyRoom && (
+              <p
+                className="inv-why"
+                data-inventory-why={why?.reason ? why.id : undefined}
+              >
+                {why?.reason && <Pieces pieces={why.reason} />}
+              </p>
+            )}
           </div>
           <div className="inv-filters">
             <label className="inv-search">
@@ -676,19 +801,21 @@ export default function InventoryPage({
           </div>
           {note && (
             <p className="inv-note" role="status">
-              <span>{note}</span>
+              <span>
+                <Pieces pieces={note} />
+              </span>
               <button className="btn quiet" onClick={() => setNote(undefined)}>
                 Dismiss
               </button>
             </p>
           )}
           <div className="inv-meta">
-            <span aria-live="polite">
-              {metaText(result)}
-              {selectedCount > 0 && <b> {selectedCount} selected.</b>}
-            </span>
+            <span aria-live="polite">{metaText(result)}</span>
             <span className="inv-grow" />
             <SaveView
+              open={saveOpen}
+              onOpen={setSaveOpen}
+              views={savedList}
               onSave={(name) => {
                 const error = savedViews.save(inventorySession.viewOf(name))
                 if (!error) {
@@ -714,6 +841,26 @@ export default function InventoryPage({
               ))}
             </select>
           </div>
+          <div role="status">
+            {line && (
+              <p className="inv-selline" data-inventory-selline>
+                <Pieces pieces={line.text} />
+                {line.action && (
+                  <button
+                    className="inv-link"
+                    disabled={line.action.disabled}
+                    onClick={() => {
+                      if (line.action?.kind === 'clear') return clearSelection()
+                      const all = selectAllMatching(result.all)
+                      if (all.ok) inventorySession.setSelected(all.keys, true)
+                    }}
+                  >
+                    {line.action.label}
+                  </button>
+                )}
+              </p>
+            )}
+          </div>
           <InventoryTable
             list={list}
             columns={columns}
@@ -721,6 +868,12 @@ export default function InventoryPage({
             sort={q.sort}
             selected={q.selected}
             allSelected={allSelected}
+            someSelected={someSelected}
+            checkLabel={
+              grouped
+                ? `Select all ${result.total.toLocaleString('en')} listed`
+                : 'Select all on this page'
+            }
             groupIsNetwork={q.group === 'net'}
             colors={colors}
             emptyMessage={
@@ -811,6 +964,7 @@ export default function InventoryPage({
           installed={!inPlan}
           planName={planName}
           edit={edit}
+          hidden={hiddenCount}
           onFixed={onFixed}
           onClose={() => setPane(null)}
         />
@@ -1059,13 +1213,22 @@ function AddFilterMenu({
   )
 }
 
-/** Save view…: a name field in a popover under the button, in the meta line. */
+/**
+ * Save view…: a name field in a popover under the button, in the meta line.
+ * Its open state is the page's, so Save as new… beside a changed view opens it
+ * too. A name that exists asks "Replace the saved view "X"?" first (D64 call 5).
+ */
 function SaveView({
+  open,
+  onOpen,
+  views,
   onSave,
 }: {
+  open: boolean
+  onOpen: (open: boolean) => void
+  views: readonly SavedView[]
   onSave: (name: string) => string | undefined
 }) {
-  const [open, setOpen] = useState(false)
   return (
     <div className="inv-pill-wrap">
       <button
@@ -1073,19 +1236,20 @@ function SaveView({
         aria-expanded={open}
         aria-haspopup="dialog"
         {...{ [OPENER]: 'save-view' }}
-        onClick={() => setOpen(!open)}
+        onClick={() => onOpen(!open)}
       >
         <Star size={16} aria-hidden="true" />
         Save view…
       </button>
       {open && (
         <SaveViewForm
+          views={views}
           onSave={(name) => {
             const error = onSave(name)
-            if (!error) setOpen(false)
+            if (!error) onOpen(false)
             return error
           }}
-          onCancel={() => setOpen(false)}
+          onCancel={() => onOpen(false)}
         />
       )}
     </div>
@@ -1093,16 +1257,24 @@ function SaveView({
 }
 
 function SaveViewForm({
+  views,
   onSave,
   onCancel,
 }: {
+  views: readonly SavedView[]
   onSave: (name: string) => string | undefined
   onCancel: () => void
 }) {
   const [name, setName] = useState('')
   const [error, setError] = useState<string>()
+  // The name exists: Replace or Cancel before it is saved over.
+  const [ask, setAsk] = useState<TextPiece[]>()
   const dialog = useInlineDialog<HTMLDivElement>(onCancel, 'save-view')
-  const submit = () => setError(onSave(name))
+  const submit = () => {
+    const question = replaceQuestion(name, views)
+    if (question && !ask) return setAsk(question)
+    setError(onSave(name))
+  }
   return (
     <div
       className="inv-pop right"
@@ -1121,21 +1293,32 @@ function SaveViewForm({
         aria-label="View name"
         placeholder="Name, e.g. Free ports on floor 2"
         value={name}
-        onChange={(e) => setName(e.target.value)}
+        onChange={(e) => {
+          setName(e.target.value)
+          setAsk(undefined)
+        }}
         onKeyDown={(e) => {
           if (e.key === 'Enter' && name.trim()) submit()
         }}
       />
       {error && <p className="inv-save-error">{error}</p>}
+      {ask && (
+        <p className="inv-replace" role="alert">
+          <Pieces pieces={ask} />
+        </p>
+      )}
       <div className="inv-pop-actions">
         <button
           className="btn primary"
           disabled={!name.trim()}
           onClick={submit}
         >
-          Save
+          {ask ? 'Replace' : 'Save'}
         </button>
-        <button className="btn" onClick={onCancel}>
+        <button
+          className="btn"
+          onClick={() => (ask ? setAsk(undefined) : onCancel())}
+        >
           Cancel
         </button>
       </div>

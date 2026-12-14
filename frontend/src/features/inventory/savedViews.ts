@@ -1,9 +1,11 @@
+import type { TextPiece } from '../../shared/textPieces'
 import {
   GROUPS,
   PILLS,
   COLUMNS,
   columnOf,
   defaultSort,
+  hasNetworkPill,
   sortable,
   type InventoryList,
 } from './columns'
@@ -63,6 +65,8 @@ export interface SavedViews {
   list(): readonly SavedView[]
   /** Replaces a view of the same name. Returns why it could not save, if so. */
   save(view: SavedView): string | undefined
+  /** Update "X": the named view takes this view's list, filters, sort, group and columns, in its place. */
+  update(name: string, view: SavedView): string | undefined
   remove(name: string): void
   subscribe(listener: () => void): () => void
 }
@@ -110,6 +114,12 @@ export function createSavedViews(
       )
       return undefined
     },
+    update(name, view) {
+      if (!views.some((v) => v.name === name))
+        return 'That saved view no longer exists.'
+      set(views.map((v) => (v.name === name ? { ...view, name } : v)))
+      return undefined
+    },
     remove: (name) => set(views.filter((v) => v.name !== name)),
     subscribe(listener) {
       listeners.add(listener)
@@ -120,6 +130,11 @@ export function createSavedViews(
 
 /** The views of the running app. */
 export const savedViews = createSavedViews()
+
+/** What opening a view left out because it no longer exists. */
+export type Dropped =
+  | { kind: 'column' | 'pill' | 'sort' | 'group'; key: string }
+  | { kind: 'value'; key: string; value: string }
 
 /**
  * A view as it can be opened now: columns, pills, values, sort and group that
@@ -132,9 +147,9 @@ export function resolveView(
   view: SavedView,
   valuesOf: (key: string) => readonly string[] | undefined,
   networkIds?: readonly string[],
-): { view: SavedView; dropped: string[]; notice?: string } {
+): { view: SavedView; dropped: Dropped[]; notice?: string } {
   const { list } = view
-  const dropped: string[] = []
+  const dropped: Dropped[] = []
   // The Equipment list's Kind became Type (2b): a view that used Kind opens
   // without it and the status line says so (`notice`), not the generic list.
   const kind = (key: string) => list === 'equipment' && key === 'kind'
@@ -145,7 +160,7 @@ export function resolveView(
       return false
     }
     const ok = !!columnOf(list, key) && !columnOf(list, key)?.first
-    if (!ok) dropped.push(`column ${key}`)
+    if (!ok) dropped.push({ kind: 'column', key })
     return ok
   })
   const pills = new Set(PILLS[list].map(([key]) => key))
@@ -158,7 +173,7 @@ export function resolveView(
     // A list with no Network pill follows no network: an old stored one goes quietly.
     if (key === 'net' && !pills.has(key)) continue
     if (!pills.has(key)) {
-      dropped.push(`filter ${key}`)
+      dropped.push({ kind: 'pill', key })
       continue
     }
     const known = new Set(
@@ -166,7 +181,7 @@ export function resolveView(
     )
     const kept = chosen.filter((v) => known.has(v))
     for (const v of chosen)
-      if (!known.has(v)) dropped.push(`${key} ${v || '(empty)'}`)
+      if (!known.has(v)) dropped.push({ kind: 'value', key, value: v })
     if (kept.length > 0) filters[key] = kept
     else if (key === 'net' && networkIds?.length) filters[key] = [networkIds[0]]
   }
@@ -174,12 +189,12 @@ export function resolveView(
     !!columnOf(list, view.sort.key) && sortable(list, view.sort.key)
   if (!sortOk)
     if (kind(view.sort.key)) usedKind = true
-    else dropped.push(`sort ${view.sort.key}`)
+    else dropped.push({ kind: 'sort', key: view.sort.key })
   const groupOk =
     view.group === undefined || GROUPS[list].some(([key]) => key === view.group)
   if (!groupOk)
     if (kind(view.group!)) usedKind = true
-    else dropped.push(`group ${view.group}`)
+    else dropped.push({ kind: 'group', key: view.group! })
   return {
     view: {
       ...view,
@@ -208,3 +223,87 @@ export function withoutKind(view: SavedView): SavedView {
 
 /** What the status line says when a saved view's Kind filter, column, sort or group is dropped. */
 export const KIND_DROPPED = "A saved view's Kind filter was dropped: use Type"
+
+/** A view's comparable form: empty pills, value and column order, and a network on a list with no Network pill do not count. */
+function comparable(v: SavedView) {
+  const filters = Object.entries(v.filters)
+    .filter(
+      ([key, values]) =>
+        values.length > 0 && (key !== 'net' || hasNetworkPill(v.list)),
+    )
+    .map(([key, values]) => [key, [...values].sort()] as const)
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+  return JSON.stringify([
+    v.list,
+    v.search,
+    filters,
+    v.sort.key,
+    v.sort.dir,
+    v.group ?? '',
+    [...v.hidden].sort(),
+  ])
+}
+
+/** Whether the page still shows the saved view, or it has "· changed" (D64 call 5). */
+export function viewState(
+  current: SavedView,
+  saved: SavedView,
+): 'same' | 'changed' {
+  return comparable(current) === comparable(saved) ? 'same' : 'changed'
+}
+
+/** Save as new… under a name that exists asks first: "Replace the saved view "X"?". */
+export function replaceQuestion(
+  name: string,
+  views: readonly SavedView[],
+): TextPiece[] | undefined {
+  const trimmed = name.trim()
+  if (!views.some((v) => v.name === trimmed)) return undefined
+  return [
+    { text: 'Replace the saved view "' },
+    { name: trimmed },
+    { text: '"?' },
+  ]
+}
+
+/** A column's or pill's words on this list; the stored key when it no longer has any. */
+function labelOf(list: InventoryList, key: string): string {
+  return (
+    PILLS[list].find(([k]) => k === key)?.[1] ??
+    columnOf(list, key)?.label ??
+    key
+  )
+}
+
+/**
+ * The note after opening a view that left something out (INV-34): column and
+ * pill words, and each value as its own name, never the stored keys.
+ */
+export function viewNote(
+  dropped: readonly Dropped[],
+  list: InventoryList,
+): TextPiece[] {
+  if (dropped.length === 0) return []
+  const items = dropped.map((d): TextPiece[] => {
+    const label = labelOf(list, d.key)
+    switch (d.kind) {
+      case 'column':
+        return [{ text: `the column ${label}` }]
+      case 'pill':
+        return [{ text: `the filter ${label}` }]
+      case 'sort':
+        return [{ text: `sorting by ${label}` }]
+      case 'group':
+        return [{ text: `grouping by ${label}` }]
+      case 'value':
+        if (d.key === 'net') return [{ text: `${label}: a removed network` }]
+        if (d.value === '') return [{ text: `${label}: (empty)` }]
+        return [{ text: `${label}: ` }, { name: d.value }]
+    }
+  })
+  return [
+    { text: 'Left out because they no longer exist: ' },
+    ...items.flatMap((item, i) => (i === 0 ? item : [{ text: ', ' }, ...item])),
+    { text: '.' },
+  ]
+}
