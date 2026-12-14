@@ -160,6 +160,8 @@ test('P2-1 a pick at node level asks for Site › Node › Rack, starting in tha
   const id = await newPlan(request, 'Node level check')
   await page.goto(`/?plan=${id}`)
   await page.getByRole('button', { name: 'Physical', exact: true }).click()
+  // Physical loads on first use: count the crumbs only once it is drawn.
+  await expect(page.locator('.physical-explorer')).toBeVisible()
   const sites = page
     .getByRole('navigation', { name: 'Breadcrumbs' })
     .getByRole('button', { name: 'Sites', exact: true })

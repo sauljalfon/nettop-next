@@ -245,6 +245,8 @@ export async function openRackInPhysical(
   rack: string,
 ) {
   await page.getByRole('button', { name: 'Physical', exact: true }).click()
+  // Physical loads on first use: count the crumbs only once it is drawn.
+  await expect(page.locator('.physical-explorer')).toBeVisible()
   const sites = page
     .getByRole('navigation', { name: 'Breadcrumbs' })
     .getByRole('button', { name: 'Sites', exact: true })
@@ -260,8 +262,10 @@ export async function openRackInPhysical(
 /** Shows the Trace page: opens it from the route chip when it is closed. */
 export async function expandResults(page: Page) {
   const tp = page.getByTestId('trace-page')
-  if (!(await tp.count()))
-    await page.getByTestId('route-chip').getByRole('button').first().click()
+  const chip = page.getByTestId('route-chip')
+  // The Trace page loads on first use: wait for it or the chip before choosing.
+  await expect(tp.or(chip).first()).toBeVisible()
+  if (!(await tp.count())) await chip.getByRole('button').first().click()
   await expect(tp).toBeVisible()
 }
 

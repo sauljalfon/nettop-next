@@ -33,6 +33,8 @@ const inspector = (page: Page) => page.locator('.dock:not([hidden])')
 
 async function openMainDistribution(page: Page) {
   await page.getByRole('button', { name: 'Physical', exact: true }).click()
+  // Physical loads on first use: count the crumbs only once it is drawn.
+  await expect(page.locator('.physical-explorer')).toBeVisible()
   const sites = page
     .getByRole('navigation', { name: 'Breadcrumbs' })
     .getByRole('button', { name: 'Sites', exact: true })

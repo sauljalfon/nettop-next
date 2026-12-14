@@ -528,6 +528,8 @@ test('VP-05 Physical: the site canvas, Rack A03 and HDF-01 have no text under 11
   page,
 }) => {
   await page.getByRole('button', { name: 'Physical', exact: true }).click()
+  // Physical loads on first use: count the crumbs only once it is drawn.
+  await expect(page.locator('.physical-explorer')).toBeVisible()
   const sites = page
     .getByRole('navigation', { name: 'Breadcrumbs' })
     .getByRole('button', { name: 'Sites', exact: true })
