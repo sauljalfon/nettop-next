@@ -40,6 +40,7 @@ import { hierarchyFit } from './hierarchyFit'
 import {
   emphasisMarks,
   hotCards,
+  lineClass,
   projectHierarchy,
   type HierarchyFlowNode,
   type HierarchyLabelNode,
@@ -83,14 +84,6 @@ function HierarchyLine(props: EdgeProps) {
     borderRadius: 0,
     centerX: data.bendX,
   })
-  const stroke =
-    data.onRoute || data.emphasis === 'lit'
-      ? 'var(--route)'
-      : data.proposed
-        ? 'var(--proposed)'
-        : 'var(--border-strong)'
-  const lit = data.onRoute
-  const chosen = data.emphasis === 'lit'
   return (
     <g
       data-line={props.id.replace(/^line:/, '')}
@@ -101,13 +94,7 @@ function HierarchyLine(props: EdgeProps) {
         id={props.id}
         path={path}
         interactionWidth={0}
-        style={{
-          stroke,
-          strokeWidth: lit || chosen ? 3 : 1.5,
-          opacity: data.emphasis === 'dim' ? 0.25 : undefined,
-          strokeLinecap: 'round',
-          strokeDasharray: data.proposed ? '6 4' : undefined,
-        }}
+        className={lineClass(data)}
       />
     </g>
   )

@@ -7,6 +7,7 @@ import { MARK_TEXT } from './hierarchyDetails'
 import type { Lit, Selection } from './hierarchySelection'
 import type { HierarchyLayout } from './hierarchyLayout'
 import { colorOf } from './networkColors'
+import { otherNetworks } from './otherNetworks'
 import type { SnapshotIndex } from './snapshotIndex'
 
 /**
@@ -71,6 +72,14 @@ export interface HierarchyCardRow {
   cutOff: boolean
 }
 
+/** A dot on a closed card: the node's switches on another network (Q3). */
+export interface HierarchyOtherNetwork {
+  networkId: string
+  networkName: string
+  color: string
+  switches: number
+}
+
 /** One part of an open card's quiet line: "2 on another AGG" or "3 on <Network B>". */
 export interface HierarchyElsewhere {
   /** On another card of this network. */
@@ -102,6 +111,8 @@ export interface HierarchyNodeData extends Record<string, unknown> {
   /** Only when open. */
   rows: HierarchyCardRow[]
   elsewhere: HierarchyElsewhere[]
+  /** Only when closed: a dot per other network, in network order. */
+  others: HierarchyOtherNetwork[]
 }
 
 /** A group's frame: its AGGs, or "Direct to BB" / "No AGG". */
@@ -143,8 +154,23 @@ export interface HierarchyLineData extends Record<string, unknown> {
   bendX: number
 }
 
-const ROUTE = 'var(--route)'
-const PROPOSED = 'var(--proposed)'
+/**
+ * A tree line's classes (map.css): the plain cable path, `lit` on the route or
+ * the selection's way up, `proposed` dashed, `dim` when a selection leaves it
+ * out. The key draws its lines with the same classes.
+ */
+export function lineClass(
+  data: Pick<HierarchyLineData, 'onRoute' | 'proposed' | 'emphasis'>,
+): string {
+  return [
+    'hline',
+    data.proposed && 'proposed',
+    (data.onRoute || data.emphasis === 'lit') && 'lit',
+    data.emphasis === 'dim' && 'dim',
+  ]
+    .filter(Boolean)
+    .join(' ')
+}
 
 /** The selected card, and for a node card the AGGs of its switches. */
 export function hotCards(
@@ -345,6 +371,14 @@ export function projectHierarchy(args: {
                 count: x.count,
               }))
             : [],
+          others: isOpen
+            ? []
+            : otherNetworks(index, c.nodeId, h.networkId).map((o) => ({
+                networkId: o.networkId,
+                networkName: index.networkNames.get(o.networkId) ?? o.networkId,
+                color: colorOf(args.colors, o.networkId),
+                switches: o.switches,
+              })),
         },
       })
     }
@@ -371,13 +405,9 @@ export function projectHierarchy(args: {
       className: classes.join(' ') || undefined,
       interactionWidth: 20,
       focusable: false,
+      // Never selected: xyflow's selected-edge stroke would cover lineClass's.
+      selectable: false,
       data,
-      style: {
-        // A hot line keeps its colour: the selection's teal way up shows it (owner, 2026-11-24).
-        stroke: data.onRoute ? ROUTE : data.proposed ? PROPOSED : color,
-        strokeWidth: 2 + (data.onRoute ? 2 : 0),
-        strokeLinecap: 'round' as const,
-      },
     })
   }
 

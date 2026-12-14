@@ -37,23 +37,11 @@ export interface ProblemStepping {
 
 const LINE = { width: 34, height: 10 }
 
-function Swatch({
-  className,
-  dash,
-  width = 1.5,
-}: {
-  className: string
-  dash?: string
-  width?: number
-}) {
+/** A line of the key, drawn with the tree's own line classes (`lineClass`). */
+function Swatch({ className }: { className: string }) {
   return (
     <svg {...LINE} aria-hidden="true">
-      <path
-        d={`M0 5H${LINE.width}`}
-        className={className}
-        strokeWidth={width}
-        strokeDasharray={dash}
-      />
+      <path d={`M0 5H${LINE.width}`} className={className} />
     </svg>
   )
 }
@@ -174,53 +162,62 @@ export default function HierarchyPanel({
       </button>
       {keyShown && (
         <div className="hierarchy-legend">
-          <div className="hierarchy-legend-row">
-            <Swatch className="legend-uplink" />a top to the AGGs of a frame,
-            and a frame to its nodes, from real cables through any panels
+          <div className="hierarchy-legend-row" data-key-mark="way-up">
+            <Swatch className="hline lit" />
+            The selected node&apos;s way up
           </div>
-          <div className="hierarchy-legend-row">
-            <Swatch className="legend-peer" width={3} />
-            the two AGGs of a frame are peers
+          <div className="hierarchy-legend-row" data-key-mark="cable">
+            <Swatch className="hline" />A cable path
           </div>
-          <div className="hierarchy-legend-row">
-            <Swatch className="legend-proposed" dash="6 4" width={2} />
-            proposed in this plan
+          <div className="hierarchy-legend-row" data-key-mark="proposed">
+            <Swatch className="hline proposed" />
+            Proposed in this plan
           </div>
-          <div className="hierarchy-legend-row">
+          <div className="hierarchy-legend-row" data-key-mark="cut-off">
+            <span className="hcard-warn" data-cut-off>
+              cut off
+            </span>
+            Cut off: no way up
+          </div>
+          <div className="hierarchy-legend-row" data-key-mark="no-bb">
             <span className="hcard-warn">no BB</span>
-            an AGG with no cable to a BB
+            An AGG that reaches no backbone
           </div>
-          <div className="hierarchy-legend-row">
-            <span className="hcard-badge">2↑ 1</span>
-            switches with two uplinks
+          <div className="hierarchy-legend-row" data-key-mark="peer">
+            <span className="hframe-peer" aria-hidden="true" />
+            The two AGGs of a frame are peers
           </div>
-          <div className="hierarchy-legend-row">
+          <div className="hierarchy-legend-row" data-key-mark="dimmed">
+            <span className="hcard legend-card" data-dim>
+              dimmed
+            </span>
+            Not part of the selection
+          </div>
+          <div className="hierarchy-legend-row" data-key-mark="other-networks">
+            <span className="hcard-nets" aria-hidden="true">
+              <span className="hcard-net legend-net">1</span>
+            </span>
+            Also on another network: its switches there
+          </div>
+          <div className="hierarchy-legend-row" data-key-mark="faults">
             <span className="hcard-warn">2</span>
-            switches on the card with a problem
+            Switches on the card with a problem
+          </div>
+          <div className="hierarchy-legend-row" data-key-mark="two-uplinks">
+            <span className="hcard-badge">2↑ 1</span>
+            Switches with two uplinks
           </div>
           <div className="hierarchy-legend-row" data-key-mark="no-uplink">
             <span className="hcard-warn">{MARK_TEXT['no-uplink']}</span>
-            no cable reaches an AGG or BB
+            No cable reaches an AGG or BB
           </div>
           <div className="hierarchy-legend-row" data-key-mark="chained">
             <span className="hcard-warn">{MARK_TEXT.chained}</span>
-            its way up is only through another switch
+            Its way up is only through another switch
           </div>
           <div className="hierarchy-legend-row" data-key-mark="other-network">
             <span className="hcard-warn">{MARK_TEXT['other-network']}</span>
-            it reaches only switches of another network
-          </div>
-          <div className="hierarchy-legend-row" data-key-mark="cut-off">
-            <span className="hcard-warn">cut off</span>a selected device would
-            leave it with no way up
-          </div>
-          <div className="hierarchy-legend-row" data-key-mark="way-up">
-            <Swatch className="legend-route" width={3} />
-            the selection&apos;s way up and what depends on it
-          </div>
-          <div className="hierarchy-legend-row" data-key-mark="dimmed">
-            <span className="legend-dimmed">dimmed</span>
-            not part of the selection
+            It reaches only switches of another network
           </div>
         </div>
       )}

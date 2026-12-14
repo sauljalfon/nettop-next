@@ -1,5 +1,6 @@
 import { expect, test, type Page } from './fixtures'
 import { fitted } from './helpers'
+import { command, freeUnit, newPlan, unique } from './plan-api'
 
 // M5d part 4b, the tree's screens (SC-…). The acceptance fixture's Network A:
 // its three AGGs reach no BB, its one switch is clean. Nothing here is saved.
@@ -98,4 +99,165 @@ test('SC-01 No BB keeps only those AGGs; › selects the next one and its drawer
   await noBB.click()
   await expect(noBB).toHaveAttribute('aria-pressed', 'false')
   await expect(card(page, BUILDING_A)).toBeVisible()
+})
+
+// Task 2: dimming keeps the text (Map-6), the other-network dots (Q3) and the key.
+
+/** Every opacity from the element up to the tree's root: all 1 when nothing is washed out. */
+const opacities = (page: Page, selector: string) =>
+  page
+    .locator(selector)
+    .first()
+    .evaluate((el) => {
+      const out: string[] = []
+      for (
+        let n: Element | null = el;
+        n && !n.matches('[data-view="hierarchy"]');
+        n = n.parentElement
+      )
+        out.push(getComputedStyle(n).opacity)
+      return out
+    })
+
+/** The contrast of an element's text on the first opaque background up the tree. */
+const textContrast = (page: Page, selector: string) =>
+  page
+    .locator(selector)
+    .first()
+    .evaluate((el) => {
+      const rgb = (c: string) => {
+        const m = /rgba?\(([^)]+)\)/.exec(c)
+        if (!m) throw new Error(`cannot read ${c}`)
+        const p = m[1]
+          .split(/[,/ ]+/)
+          .filter(Boolean)
+          .map(Number)
+        return { c: [p[0], p[1], p[2]], a: p[3] ?? 1 }
+      }
+      let bg = rgb('rgba(0, 0, 0, 0)')
+      for (let n: Element | null = el; n; n = n.parentElement) {
+        bg = rgb(getComputedStyle(n).backgroundColor)
+        if (bg.a === 1) break
+      }
+      const fg = rgb(getComputedStyle(el).color).c
+      const lum = (x: number[]) =>
+        x
+          .map((v) => v / 255)
+          .map((s) =>
+            s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4),
+          )
+          .reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0)
+      const [hi, lo] = [lum(fg), lum(bg.c)].sort((x, y) => y - x)
+      return (hi + 0.05) / (lo + 0.05)
+    })
+
+const AGG_15_NAME = '[data-card-key="agg-15"] .hframe-name'
+
+async function selectBuildingA(page: Page) {
+  await card(page, BUILDING_A).click()
+  await expect(card(page, BUILDING_A)).toHaveAttribute('data-selected', 'true')
+  await expect(card(page, 'agg-15')).toHaveAttribute('data-dim', 'true')
+}
+
+for (const scheme of ['light', 'dark'] as const)
+  test(`SC-03 (${scheme}) a dimmed AGG keeps its name readable: no opacity below 1, 4.5:1 on its fill`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: scheme })
+    await toTree(page)
+    await expect(page.locator('html')).toHaveAttribute('data-theme', scheme)
+    // A dimmed line: AGG-15 is not on Building A's group line, so selecting it
+    // dims that line by colour, never by opacity.
+    const groupLine = page.locator(`[data-line="group:${BUILDING_A}"]`)
+    const linePath = groupLine.locator('path.hline')
+    const stroke = () => linePath.evaluate((el) => getComputedStyle(el).stroke)
+    const undimmed = await stroke()
+    await card(page, 'agg-15').click()
+    await expect(groupLine).toHaveAttribute('data-dim', /.*/)
+    await expect(linePath).toHaveClass(/\bdim\b/)
+    await expect(linePath).toHaveCSS('opacity', '1')
+    expect(await stroke()).not.toBe(undimmed)
+    await selectBuildingA(page)
+    for (const o of await opacities(page, AGG_15_NAME)) expect(o).toBe('1')
+    expect(await textContrast(page, AGG_15_NAME)).toBeGreaterThanOrEqual(4.5)
+    // The dimmed frame is quieter by colour, not opacity.
+    await expect(frame(page, 'agg-15')).toHaveAttribute('data-dim', 'true')
+    await expect(frame(page, 'agg-15')).toHaveCSS('opacity', '1')
+  })
+
+test('SC-04 a node with a Network B switch shows a Network B dot on its closed card, named "Also on Network B: 1 switch"', async ({
+  page,
+  request,
+}) => {
+  const id = await newPlan(request, unique('Dots'))
+  await command(request, id, {
+    type: 'add_equipment',
+    equipment: {
+      name: unique('EDGE-B'),
+      kind: 'switch',
+      role: 'access',
+      networkId: 'net-b',
+      rackId: 'rack-a03',
+      unit: await freeUnit(request, 'rack-a03'),
+      height: 1,
+      portCount: 4,
+    },
+  })
+  await page.goto(`/?plan=${id}`)
+  await fitted(page)
+  await expect(root(page)).toHaveAttribute('data-network', 'net-a')
+  const building = card(page, BUILDING_A)
+  const dot = building.locator('[data-other-network="net-b"]')
+  await expect(dot).toBeVisible()
+  await expect(dot).toHaveAttribute('title', 'Also on Network B: 1 switch')
+  await expect(dot.locator('[aria-hidden="true"]')).toHaveText('1')
+  await expect(building).toHaveAccessibleName(/Also on Network B: 1 switch/)
+  // Open, the card lists it on its quiet line instead.
+  await building.click()
+  await expect(building).toHaveAttribute('data-open', 'true')
+  await expect(building.locator('[data-other-network]')).toHaveCount(0)
+  await expect(building.locator('.hcard-rest')).toContainText('1 on')
+  await expect(building.locator('.hcard-rest')).toContainText('Network B')
+  // Map-18: an open card's quiet line is not italic.
+  await expect(building.locator('.hcard-rest')).toHaveCSS(
+    'font-style',
+    'normal',
+  )
+})
+
+test('SC-05 the key has the demo’s rows, each drawn with the tree’s own classes', async ({
+  page,
+}) => {
+  await toTree(page)
+  await selectBuildingA(page)
+  await panel(page).getByRole('button', { name: 'Key', exact: true }).click()
+  const key = panel(page).locator('.hierarchy-legend')
+  for (const text of [
+    "The selected node's way up",
+    'A cable path',
+    'Proposed in this plan',
+    'Cut off: no way up',
+    'An AGG that reaches no backbone',
+  ])
+    await expect(key).toContainText(text)
+  const row = (mark: string) => key.locator(`[data-key-mark="${mark}"]`)
+  await expect(row('way-up').locator('path')).toHaveClass('hline lit')
+  await expect(row('cable').locator('path')).toHaveClass('hline')
+  await expect(row('proposed').locator('path')).toHaveClass('hline proposed')
+  await expect(row('no-bb').locator('.hcard-warn')).toHaveText('no BB')
+  await expect(row('cut-off').locator('.hcard-warn')).toHaveText('cut off')
+  // The key's way up is the tree's lit line, its dimmed card the tree's dimmed AGG.
+  const stroke = (l: ReturnType<Page['locator']>) =>
+    l.evaluate((el) => getComputedStyle(el).stroke)
+  expect(await stroke(row('way-up').locator('path'))).toBe(
+    await stroke(page.locator('[data-line][data-lit] path.hline').first()),
+  )
+  const dimmed = row('dimmed').locator('.hcard')
+  await expect(dimmed).toHaveAttribute('data-dim', 'true')
+  const look = (l: ReturnType<Page['locator']>) =>
+    l.evaluate((el) => {
+      const s = getComputedStyle(el)
+      return [s.color, s.backgroundColor, s.opacity]
+    })
+  expect(await look(dimmed)).toEqual(await look(card(page, 'agg-15')))
 })
