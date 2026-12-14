@@ -54,6 +54,8 @@ export function reviewState(input: {
   problems: number
   checking: boolean
   pending: boolean
+  /** The draft's changes; a draft with none has nothing to record. */
+  changes: number
 }) {
   const note = input.note.trim()
   const by = input.recordedBy.trim()
@@ -74,14 +76,32 @@ export function reviewState(input: {
       !noteError &&
       !byError &&
       input.problems === 0 &&
+      input.changes > 0 &&
       !input.checking &&
       !input.pending,
   }
 }
 
-/** "3 changes no longer fit the current Installed:". */
+/** The demo's words: "One change no longer fits:", "3 changes no longer fit:". */
 export const conflictsTitle = (n: number) =>
-  `${plural(n, 'change')} no longer fit${n === 1 ? 's' : ''} the current Installed:`
+  n === 1 ? 'One change no longer fits:' : `${n} changes no longer fit:`
+
+/** A draft with no conflict: "All 7 changes still fit." */
+export const stillFit = (n: number) =>
+  n === 0
+    ? 'No changes are left.'
+    : n === 1
+      ? 'The 1 change still fits.'
+      : `All ${n} changes still fit.`
+
+/** The Changes drawer's head: "7 changes. 1 needs your attention before it can be recorded." */
+export const changesHead = (changes: number, attention: number) =>
+  `${plural(changes, 'change')}.` +
+  (attention === 0
+    ? ''
+    : attention === 1
+      ? ' 1 needs your attention before it can be recorded.'
+      : ` ${attention} need your attention before they can be recorded.`)
 
 /** The toast after recording. */
 export function recordedMessage(

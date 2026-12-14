@@ -43,7 +43,7 @@ export function useUpdateDraft({
         const n = e.conflicts.length
         notify([
           {
-            text: `${plural(n, 'change')} no longer fit${n === 1 ? 's' : ''} the current Installed. The draft is unchanged.`,
+            text: `Installed changed after this draft was made. ${plural(n, 'change')} no longer fit${n === 1 ? 's' : ''}. The draft is unchanged.`,
           },
         ])
         onConflicts?.()

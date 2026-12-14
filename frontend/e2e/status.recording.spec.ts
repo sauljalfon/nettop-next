@@ -52,7 +52,7 @@ test('FR-25 dropping the conflicting change refreshes the conflicts count', asyn
     .getByRole('button', { name: 'Update draft' })
     .click()
   await page
-    .getByRole('button', { name: /^Drop:/ })
+    .getByRole('button', { name: /^Drop that change/ })
     .first()
     .click()
   await expect(page.getByTestId('status-conflicts')).toContainText(

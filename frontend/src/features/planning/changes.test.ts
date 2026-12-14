@@ -2,6 +2,7 @@ import { expect, it } from 'vitest'
 import type { Plan } from '../../shared/types'
 import { piecesText } from '../../shared/textPieces'
 import {
+  changesHead,
   conflictsTitle,
   draftsOf,
   isAlreadyRecorded,
@@ -13,6 +14,7 @@ import {
   recordedOf,
   rememberRecordedBy,
   reviewState,
+  stillFit,
   withoutKeys,
 } from './changes'
 import { createRebaseSession } from './rebaseSession'
@@ -84,6 +86,7 @@ it('RC-05 the review step enables Record only with a note, a name, no problems, 
     problems: 0,
     checking: false,
     pending: false,
+    changes: 2,
   }
   expect(reviewState(ok).canRecord).toBe(true)
   expect(reviewState({ ...ok, note: '  ' })).toMatchObject({
@@ -104,6 +107,8 @@ it('RC-05 the review step enables Record only with a note, a name, no problems, 
   expect(reviewState({ ...ok, problems: 1 }).canRecord).toBe(false)
   expect(reviewState({ ...ok, checking: true }).canRecord).toBe(false)
   expect(reviewState({ ...ok, pending: true }).canRecord).toBe(false)
+  // A draft whose last change was dropped has nothing to record.
+  expect(reviewState({ ...ok, changes: 0 }).canRecord).toBe(false)
 })
 
 it('RC-09 an "already recorded" 409 is recognized; other conflicts are not', () => {
@@ -132,12 +137,28 @@ it('the toasts count changes and the other drafts that now need Update draft', (
   expect(piecesText(recordedMessage('X', 1, 0))).toBe(
     'Recorded 1 change from “X”. Installed is updated.',
   )
-  expect(conflictsTitle(1)).toBe(
-    '1 change no longer fits the current Installed:',
+})
+
+it('Plan-2 the conflicts title is the demo sentence: "One change no longer fits:"', () => {
+  expect(conflictsTitle(1)).toBe('One change no longer fits:')
+  expect(conflictsTitle(2)).toBe('2 changes no longer fit:')
+})
+
+it('Plan-37 the drawer head counts the changes and those that need attention', () => {
+  expect(changesHead(7, 1)).toBe(
+    '7 changes. 1 needs your attention before it can be recorded.',
   )
-  expect(conflictsTitle(2)).toBe(
-    '2 changes no longer fit the current Installed:',
+  expect(changesHead(7, 2)).toBe(
+    '7 changes. 2 need your attention before they can be recorded.',
   )
+  expect(changesHead(7, 0)).toBe('7 changes.')
+  expect(changesHead(1, 0)).toBe('1 change.')
+})
+
+it('Plan-2 a draft with no conflict says all its changes still fit', () => {
+  expect(stillFit(7)).toBe('All 7 changes still fit.')
+  expect(stillFit(1)).toBe('The 1 change still fits.')
+  expect(stillFit(0)).toBe('No changes are left.')
 })
 
 it('RB-04 dropping a change removes it and its dependents from the conflict list', () => {
@@ -184,6 +205,23 @@ it('RB-03 the rebase session keeps conflicts per draft and tells listeners', () 
   off()
   s.set('p', [])
   expect(calls).toBe(2)
+})
+
+it('SC-21 a Drop trims the session and counts, so a check started before it is ignored', () => {
+  const s = createRebaseSession()
+  s.set('p', [
+    { change: 'add_cable:c', reason: 'taken' },
+    { change: 'add_site:s', reason: 'gone' },
+  ])
+  const before = s.drops('p')
+  s.drop('p', ['add_cable:c'])
+  expect(s.conflicts('p')).toEqual([{ change: 'add_site:s', reason: 'gone' }])
+  expect(s.drops('p')).not.toBe(before)
+  // A draft the session holds nothing for stays unknown, but the Drop counts.
+  const q = s.drops('q')
+  s.drop('q', ['add_site:s'])
+  expect(s.conflicts('q')).toBeUndefined()
+  expect(s.drops('q')).not.toBe(q)
 })
 
 it('the recorded line keeps who and the note as their own pieces', () => {
