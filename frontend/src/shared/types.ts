@@ -179,6 +179,14 @@ export interface Plan {
   renames?: Rename[]
   /** The networks beyond networkId of the routers and firewalls the plan adds (absent on plans saved before 2b). */
   equipmentNetworks?: { equipmentId: string; networkId: string }[]
+  /** set_networks entries of installed routers and firewalls (undo with remove_change key set_networks:<id>). */
+  networkChanges?: NetworkChange[]
+}
+
+/** The networks an installed router or firewall is on after the plan, in the networks' order. */
+export interface NetworkChange {
+  equipmentId: string
+  networkIds: string[]
 }
 
 export interface EquipmentInput {
@@ -297,6 +305,17 @@ export type PlanCommand =
       expectedRevision: string
       target: { id: string }
       name: string
+    }
+  /**
+   * The networks of a router or firewall (installed or added by the plan), in
+   * any order; the first in the networks' order becomes its networkId. Undo with
+   * remove_change key set_networks:<id>. Not allowed in a batch.
+   */
+  | {
+      type: 'set_networks'
+      expectedRevision: string
+      target: { id: string }
+      networkIds: string[]
     }
   /**
    * Removes one change of a draft by the key Check reports, with the changes

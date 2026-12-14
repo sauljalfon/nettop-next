@@ -134,6 +134,9 @@ type Command struct {
 	// Name is the new name in rename_equipment, with a target; no other command
 	// takes one.
 	Name *string `json:"name,omitempty"`
+	// NetworkIDs are the networks a router or firewall is on after set_networks,
+	// with a target; no other command takes them.
+	NetworkIDs []string `json:"networkIds,omitempty"`
 }
 
 // ChangeInput names one change of a draft by the key Check reports for it:
@@ -216,6 +219,9 @@ func applyCommand(base, current topology.Snapshot, p Plan, c Command, id string)
 	}
 	if c.Name != nil && c.Type != "rename_equipment" {
 		return invalid(c.Type + " takes its name inside its payload")
+	}
+	if c.NetworkIDs != nil && c.Type != "set_networks" {
+		return invalid(c.Type + " takes its networks inside its payload")
 	}
 	switch c.Type {
 	case "add_equipment":
@@ -475,6 +481,13 @@ func applyCommand(base, current topology.Snapshot, p Plan, c Command, id string)
 		if err := renameEquipment(&next, current, c.Target.ID, *c.Name, &delta); err != nil {
 			return Plan{}, Plan{}, err
 		}
+	case "set_networks":
+		if c.Target == nil || c.payloads() != 1 {
+			return invalid("set_networks requires a target and networkIds")
+		}
+		if err := setNetworks(&next, base, current, c.Target.ID, c.NetworkIDs, &delta); err != nil {
+			return Plan{}, Plan{}, err
+		}
 	case "delete_equipment", "disconnect_cable", "delete_rack", "delete_node", "delete_site":
 		if c.Target == nil || c.payloads() != 1 {
 			return invalid(c.Type + " requires only a target payload")
@@ -487,7 +500,7 @@ func applyCommand(base, current topology.Snapshot, p Plan, c Command, id string)
 		next = removed
 		delta.Removals = removal(kind, c.Target.ID)
 	default:
-		return invalid("supported commands are add_equipment, add_hdf, add_cable, move_equipment, add_site, add_node, add_rack, update_details, rename_equipment, delete_equipment, disconnect_cable, delete_rack, delete_node, delete_site, remove_change, and batch")
+		return invalid("supported commands are add_equipment, add_hdf, add_cable, move_equipment, add_site, add_node, add_rack, update_details, rename_equipment, set_networks, delete_equipment, disconnect_cable, delete_rack, delete_node, delete_site, remove_change, and batch")
 	}
 	// What was appended is what the command added.
 	delta.Sites, delta.Nodes, delta.Racks = next.Sites[min(was.sites, len(next.Sites)):], next.Nodes[min(was.nodes, len(next.Nodes)):], next.Racks[min(was.racks, len(next.Racks)):]

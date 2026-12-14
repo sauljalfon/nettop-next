@@ -24,6 +24,7 @@ import (
 //	add_site:S       the plan's nodes in S (each as add_node:N above)
 //
 // Every other key removes only its own entry: place_equipment:X (the placement),
+// set_networks:X (the Networks… change of an installed router or firewall),
 // add_cable:L, and remove_equipment|cable|rack|node|site:ID (undoing a removal).
 func RemoveChange(p Plan, key string) (Plan, []string, error) {
 	kind, id, _ := strings.Cut(key, ":")
@@ -144,6 +145,12 @@ func RemoveChange(p Plan, key string) (Plan, []string, error) {
 			return unknown()
 		}
 		dropRenames(&next, map[string]bool{id: true}, drop)
+	case "set_networks":
+		if !slices.ContainsFunc(next.NetworkChanges, func(n NetworkChange) bool { return n.EquipmentID == id }) {
+			return unknown()
+		}
+		drop(key)
+		next.NetworkChanges = dropNetworkChanges(next.NetworkChanges, id)
 	case "remove_equipment", "remove_cable", "remove_rack", "remove_node", "remove_site":
 		list := map[string]*[]string{"remove_equipment": &next.Removals.Equipment, "remove_cable": &next.Removals.Links, "remove_rack": &next.Removals.Racks, "remove_node": &next.Removals.Nodes, "remove_site": &next.Removals.Sites}[kind]
 		if !slices.Contains(*list, id) {

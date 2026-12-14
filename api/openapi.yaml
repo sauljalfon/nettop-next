@@ -694,6 +694,14 @@ components:
       properties:
         id: {type: string}
         name: {type: string, minLength: 1, maxLength: 100}
+    PlanNetworkChange:
+      type: object
+      additionalProperties: false
+      required: [equipmentId, networkIds]
+      description: The networks an installed router or firewall is on after the plan (set_networks).
+      properties:
+        equipmentId: {type: string}
+        networkIds: {type: array, minItems: 1, items: {type: string}, description: In the networks' order; the first is the equipment's networkId and the rest its extra networks.}
     Site:
       type: object
       required: [id, name]
@@ -775,6 +783,10 @@ components:
           type: array
           description: rename_equipment changes on equipment the plan adds, one entry per equipment, holding its proposed name (undo with remove_change rename_equipment:<id>). The equipment entry keeps the name it was added with. Omitted when empty.
           items: {$ref: '#/components/schemas/Rename'}
+        networkChanges:
+          type: array
+          description: set_networks changes on installed routers and firewalls, one entry per equipment, holding its networks after the plan (undo with remove_change set_networks:<id>; deleting the equipment drops it). A router or firewall the plan adds has its addition rewritten instead and makes no entry. Omitted when empty; a plan saved before this field has none and reads and applies unchanged.
+          items: {$ref: '#/components/schemas/PlanNetworkChange'}
         equipmentNetworks:
           type: array
           description: The networks beyond networkId of the routers and firewalls the plan adds (a router or firewall is on one or more networks, all equal; networkId is the first in the networks' order). Omitted when empty; a plan saved before this field has none and reads and applies unchanged.
@@ -1069,6 +1081,20 @@ components:
             name: {type: string}
         - type: object
           additionalProperties: false
+          required: [type, expectedRevision, target, networkIds]
+          description: "Sets the networks of a router or firewall (Networks…), one or more, in any order. For equipment the plan adds, its addition is rewritten (networkId is the first by the networks' order, the rest are its extra networks). For an installed one the plan keeps one set_networks entry (Plan.networkChanges), and setting it back to its installed networks removes the entry. Refused with 422 in words: other equipment ('Only a router's or firewall's networks can be changed here.'), an empty list ('Tick at least one network.'), an unknown network ('unknown network <id>'), unknown equipment ('unknown equipment <id>') and the set it already has ('RTR-01 is already in Network A and Network B'). Its change key is set_networks:<equipmentId>; remove_change undoes it, deleting the router drops it, and Check names it when the router or a network is gone after Update draft. Recording writes the networks and lists the equipment in its history as changed networks. Not allowed in a batch. A top-level networkIds on any other command is 422."
+          properties:
+            type: {const: set_networks}
+            expectedRevision: {type: string, minLength: 1}
+            target:
+              type: object
+              additionalProperties: false
+              required: [id]
+              properties:
+                id: {type: string}
+            networkIds: {type: array, items: {type: string}}
+        - type: object
+          additionalProperties: false
           required: [type, expectedRevision, batch]
           description: "Applies 1–500 commands in order, all or nothing, with one revision bump, one expectedRevision and nothing persisted on failure. Each inner command is one of add_equipment, add_hdf, add_cable, move_equipment, add_site, add_node, add_rack, update_details, rename_equipment, delete_equipment, disconnect_cable, delete_rack, delete_node, delete_site, without its own expectedRevision; batch itself (no nesting) and remove_change are refused. Each command is checked against the draft as the earlier commands left it, so later commands see their effect (a unit freed by a delete can be used). A command cannot refer to an object created earlier in the same batch: the IDs are allocated by the server and are only known from the response. 422 names the failing command by its 1-based position and the reason in names, for example: command 7 (add_cable): HDF-02 · 2B/3 rear is already cabled (cable-a04). Empty or more than 500 commands is 422; a stale revision or a recorded plan is 409. The response is {plan, ids}."
           properties:
@@ -1098,7 +1124,7 @@ components:
               properties:
                 key:
                   type: string
-                  description: "The \"<kind>:<id>\" key a conflict or the summary names: add_site, add_node, add_rack, add_equipment, place_equipment, add_cable, update_details, rename_equipment, remove_equipment, remove_cable, remove_rack, remove_node, remove_site. Dependents removed with it - add_equipment:X also its cables (add_cable) and placement; add_rack:R also the plan's equipment in R and placements into R; add_node:N its racks; add_site:S its nodes. Every other key removes only itself (undoing a removal restores the object)."
+                  description: "The \"<kind>:<id>\" key a conflict or the summary names: add_site, add_node, add_rack, add_equipment, place_equipment, add_cable, update_details, rename_equipment, set_networks, remove_equipment, remove_cable, remove_rack, remove_node, remove_site. Dependents removed with it - add_equipment:X also its cables (add_cable) and placement; add_rack:R also the plan's equipment in R and placements into R; add_node:N its racks; add_site:S its nodes. Every other key removes only itself (undoing a removal restores the object)."
         - type: object
           additionalProperties: false
           required: [type, expectedRevision, target]

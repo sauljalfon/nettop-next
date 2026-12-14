@@ -9,11 +9,11 @@ import (
 
 // refs are the IDs a plan names, by kind.
 type refs struct {
-	equipment, racks, nodes, sites, endpoints, links map[string]bool
+	equipment, racks, nodes, sites, endpoints, links, networks map[string]bool
 }
 
 func newRefs() refs {
-	return refs{map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{}}
+	return refs{map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{}}
 }
 
 // planRefs lists the objects the plan itself names: what it adds, moves, removes
@@ -58,6 +58,12 @@ func planRefs(p Plan) refs {
 	for _, rn := range p.Renames {
 		r.equipment[rn.ID] = true
 	}
+	for _, nc := range p.NetworkChanges {
+		r.equipment[nc.EquipmentID] = true
+		for _, id := range nc.NetworkIDs {
+			r.networks[id] = true
+		}
+	}
 	// An update names its object, whatever kind it is; the sets are matched
 	// against real objects of the right kind, so naming all of them is harmless.
 	for _, u := range p.Details {
@@ -67,7 +73,7 @@ func planRefs(p Plan) refs {
 }
 
 func (r refs) has(id string) bool {
-	return r.equipment[id] || r.racks[id] || r.nodes[id] || r.sites[id] || r.endpoints[id] || r.links[id]
+	return r.equipment[id] || r.racks[id] || r.nodes[id] || r.sites[id] || r.endpoints[id] || r.links[id] || r.networks[id]
 }
 
 // planLabels names the objects a plan touches, as the user knows them: equipment,
@@ -141,6 +147,12 @@ func planLabels(p Plan, lookups ...topology.Snapshot) map[string]string {
 			if want.sites[x.ID] && !seen["s"+x.ID] {
 				seen["s"+x.ID] = true
 				set(x.ID, x.Name)
+			}
+		}
+		for _, n := range s.Networks {
+			if want.networks[n.ID] && !seen["w"+n.ID] {
+				seen["w"+n.ID] = true
+				set(n.ID, n.Name)
 			}
 		}
 		for _, ep := range s.Endpoints {
