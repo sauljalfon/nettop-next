@@ -77,6 +77,8 @@ test('VP-01 Hebrew names sit in their own bdi, and a location reads site › nod
 
   // Physical: the rack list, then the rack with its breadcrumbs.
   await page.getByRole('button', { name: 'Physical', exact: true }).click()
+  // Physical loads on first use: count the crumbs only once it is drawn.
+  await expect(page.locator('.physical-explorer')).toBeVisible()
   const crumbs = page.getByRole('navigation', { name: 'Breadcrumbs' })
   const sites = crumbs.getByRole('button', { name: 'Sites', exact: true })
   if (await sites.count()) await sites.click()

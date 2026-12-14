@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest'
+import { buildAddress } from './appAddress'
+
+const base = {
+  view: 'conceptual' as const,
+  plan: undefined,
+  mapNetworkId: 'm',
+  networkId: 'h',
+  selection: undefined,
+  place: { level: 'sites' as const },
+  rackOf: () => undefined,
+  list: 'ports' as const,
+}
+
+describe('buildAddress', () => {
+  it("writes the map with the map's network", () => {
+    expect(buildAddress(base)).toEqual({ view: 'map', net: 'm' })
+  })
+  it("writes Physical with the header's network and the place", () => {
+    expect(
+      buildAddress({
+        ...base,
+        view: 'physical',
+        place: { level: 'rack', rackId: 'r1' },
+      }),
+    ).toEqual({
+      view: 'physical',
+      net: 'h',
+      place: { level: 'rack', id: 'r1' },
+    })
+  })
+  it('writes the plan, the selected equipment and the Inventory list', () => {
+    expect(
+      buildAddress({
+        ...base,
+        view: 'inventory',
+        plan: 'p',
+        networkId: undefined,
+        selection: { kind: 'equipment', id: 'e1' },
+      }),
+    ).toEqual({ view: 'inventory', plan: 'p', sel: 'e1', list: 'ports' })
+  })
+  it('writes no selection for a card', () => {
+    expect(
+      buildAddress({
+        ...base,
+        selection: { kind: 'card', networkId: 'n', key: 'k' },
+      }),
+    ).toEqual({ view: 'map', net: 'm' })
+  })
+})
