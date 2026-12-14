@@ -348,7 +348,7 @@ D59; [plan](plans/2026-12-08-active-devices.md). The specs add their own devices
 
 ## Active devices, 2b part 2 (2026-12-14)
 
-D59; [plan](plans/2026-12-13-active-devices-part-2.md). `addActiveDevices` also adds SRV-09 (uncabled, U9 of Rack A03) and SRV-04 (Network A, U10 left, cabled into EDGE-22 of Network B). Tasks 5 and 6 are not built, so AD-09 and AD-10 do not exist yet.
+D59; [plan](plans/2026-12-13-active-devices-part-2.md). `addActiveDevices` also adds SRV-09 (uncabled, U9 of Rack A03) and SRV-04 (Network A, U10 left, cabled into EDGE-22 of Network B).
 
 | ID | Proves | Where |
 | --- | --- | --- |
@@ -356,6 +356,8 @@ D59; [plan](plans/2026-12-13-active-devices-part-2.md). `addActiveDevices` also 
 | AD-07f | `endDeviceWayUp` (links, then, not cabled), `firstActive` and `mapTarget` (a Lancast front before rear; none for a server cabled only to a server), `portText`, the Trace page's `reachedLines` (no trace button for a device the index lacks) and `stopsPhrase`, `networksForm`, the Changes and Work list lines of `networkChanges` and their count, the two server Problems, `cutOffEndDevices` and its line (also for Delete N…), What it is in Edit details and its required check | Vitest |
 | AD-07 | Browser: SRV-01's card reads "Connected to EDGE-17 port …" then EDGE-17's way up; choosing it selects nothing on the tree; Show on map selects EDGE-17; Show on map on SRV-09 stays on its card and the status line says it is not cabled; Find AGG / BB from SRV-01 reads "Reaches EDGE-17 port … (a switch)" and Open EDGE-17's trace lists its routes | `active-devices` |
 | AD-08 | Browser: Networks… on RTR-01 (added by the draft): its copy, Change networks off while unchanged, "Tick at least one network." with nothing ticked; Network A and C saved into its addition (no `networkChanges` entry); the tree of Network C has RTR-01 | `active-devices` |
+| AD-09 | Browser: UPS-A03 (2U) dropped on U10's free right half is refused ("UPS-A03: only a 1U device can be on half a unit") and nothing moves; SRV-09 dragged there lands beside SRV-04; SRV-02 ⋯ Move to another rack… → Half width → To "U9 left half" → Move: SRV-02 on U9 left; the heading reads "10.5U used · 1.5U free". |
+| AD-10 | Browser: Duplicate… on SRV-04 ×1 puts SRV-05 on U10's free right half; Changes reads "SRV-05 · Server · Rack A03 U10 right". |
 | AD-11 | Browser: Problems lists SRV-09 "Not cabled" and SRV-04 "Cabled into EDGE-22, a Network B switch; SRV-04 is in Network A", SRV-01 none; Delete… of EDGE-17 says "Leaves 1 device with no way up: Server SRV-01."; What it is of WLC-01 refuses a blank, then saves and the Inventory reads it | `active-devices` |
 | NETR-01 | Browser: Networks… on an installed router (recorded by the spec): `networkChanges` holds it, Changes lists "Changed networks: …" under Details changed, the tree of Network C has it at the top, and Undo puts it back on Networks A and B | `networks.recording` |
 
