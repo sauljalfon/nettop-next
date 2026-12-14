@@ -11,6 +11,8 @@
   fonts are named and used only if installed).
   Tokens: block 1 is a copy of frontend/src/shared/theme.css (today = "Before").
   Block 2 holds only what the report's section 4 changes (= "After"); it ports 1:1.
+  Block 3 is the owner's amendment to D66 (the same day): a little more identity. Three accent
+  options (the Identity switch), one heading step and one inline-SVG icon set, all on top of After.
   Nothing here is product code.
 -->
 <style>
@@ -85,6 +87,78 @@
   --socket: #2c3239; --socket-ink: #dce3e8;
   --jack-off: #14171a; --select: #ffffff; --select-fill: #dce3e8; --select-ink: #0f1114;
 }
+
+/* ================= 3. IDENTITY (D66's amendment): one accent, a heading step, one icon set =================
+   Four new tokens an option: --accent (text, fills, the focus ring), --accent-strong (hover, pressed),
+   --accent-soft (the tint behind an accent icon), --on-accent (text on the fill). The accent is chrome only:
+   the mark, where you are (view tab, rail), the one action, focus, links, the page's tile. Never on data. */
+[data-theme='light'][data-identity='a'], [data-theme='light'] [data-ids='a'] { --accent: #0a4f66; --accent-strong: #073a4b; --accent-soft: #dbecf2; --on-accent: #ffffff; }
+[data-theme='dark'][data-identity='a'], [data-theme='dark'] [data-ids='a'] { --accent: #6cc9e0; --accent-strong: #a0dfee; --accent-soft: #11323d; --on-accent: #04262f; }
+[data-theme='light'][data-identity='b'], [data-theme='light'] [data-ids='b'] { --accent: #4034a8; --accent-strong: #2e2585; --accent-soft: #e6e4f7; --on-accent: #ffffff; }
+[data-theme='dark'][data-identity='b'], [data-theme='dark'] [data-ids='b'] { --accent: #aaa4ff; --accent-strong: #c9c5ff; --accent-soft: #262350; --on-accent: #14103d; }
+[data-theme='light'][data-identity='c'], [data-theme='light'] [data-ids='c'] { --accent: #742f78; --accent-strong: #57225a; --accent-soft: #f1e2f2; --on-accent: #ffffff; }
+[data-theme='dark'][data-identity='c'], [data-theme='dark'] [data-ids='c'] { --accent: #dba0e0; --accent-strong: #ecc4ef; --accent-soft: #361c38; --on-accent: #2a0f2c; }
+:root { --type-head: var(--type-section); --type-meta: var(--type-small); }
+/* .idon = an identity is on (the studio, or one option's card on screen 1) */
+.idon {
+  --type-page: 600 24px/30px var(--sans); --type-card: 600 18px/24px var(--sans); --type-head: 600 15px/20px var(--sans);
+  --type-meta: 500 11px/14px var(--sans);
+  --focus-ring: var(--accent); --focus: var(--accent);
+}
+/* icons: one set, 1.5px at 16 and at 20 */
+.idon svg.ic { stroke-width: 1.5; }
+.idon svg.ic * { vector-effect: non-scaling-stroke; }
+svg.ic.l { width: 20px; height: 20px; }
+.idon .rail button svg { width: 20px; height: 20px; }
+.idon .rail .badge { top: 1px; right: 2px; }
+/* the accent's six places */
+.brand .mark { width: 22px; height: 22px; display: grid; place-items: center; border-radius: var(--r-md); background: var(--accent); color: var(--on-accent); flex: none; }
+.brand .mark svg.ic { stroke-width: 2; }
+.idon .brand, .brand.idon { gap: 7px; letter-spacing: -0.01em; }
+.idon .seg.views button { display: inline-flex; align-items: center; gap: 6px; padding: 0 var(--s-3); }
+.idon .seg.views button[aria-pressed='true'] { box-shadow: var(--shadow-1), 0 0 0 1px var(--border), inset 0 -2px 0 var(--accent); }
+.idon .seg.views button[aria-pressed='true'] svg { color: var(--accent); }
+.idon .rail button[aria-pressed='true'], .idon .railsmp { color: var(--text); background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+.idon .rail button[aria-pressed='true'] svg, .idon .railsmp svg { color: var(--accent); }
+.idon .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.idon .btn.primary:hover { background: var(--accent-strong); border-color: var(--accent-strong); }
+.idon .btn.primary:disabled, .idon .btn.primary:disabled:hover { background: var(--g5, var(--g4)); color: var(--g9); border-color: transparent; }
+.idon u, .idon .crumbs u, .idon .tblfoot button.link { color: var(--accent); text-decoration-color: color-mix(in srgb, var(--accent) 50%, transparent); text-underline-offset: 3px; }
+.ttile { flex: none; width: 30px; height: 30px; display: grid; place-items: center; align-self: flex-start; border-radius: var(--r-md); background: var(--accent-soft); color: var(--accent); }
+.page-row > .ttile { margin-right: calc(var(--s-3) - var(--s-6)); }
+/* the heading step and the tighter meta */
+.idon .page-title { letter-spacing: -0.015em; }
+.idon .panel-h, .idon .panel > h3, .idon .samples h3, .idon .pt-made caption { font: var(--type-head); }
+.idon .facts dt, .idon .tcol, .idon .lists h3 { font: var(--type-meta); letter-spacing: 0.06em; text-transform: uppercase; }
+.idon .page-meta, .idon .panel-h .rest { font: var(--type-small); letter-spacing: var(--ls-label); }
+/* icons where they help scanning */
+.idon .tcard > svg.ic, .idon .tcard .hd > svg.ic, .idon .chg > svg.ic, .idon .nmcell > svg.ic, .kcell > svg.ic { color: var(--text-muted); }
+.idon .tcard.dim svg.ic { color: var(--text-disabled); }
+.tree .tcard svg.ic { position: static; flex: none; }
+.tree .tcard svg.ic path { stroke: currentColor; }
+.kcell { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+/* screen 1: the Identity section */
+.idlead { grid-column: 1 / -1; display: flex; align-items: baseline; gap: var(--s-4); font: var(--type-dense); color: var(--text-muted); }
+.idlead b { font: 600 15px/20px var(--sans); color: var(--text); }
+.idopt.on { outline: var(--select-w) solid var(--select); outline-offset: 2px; }
+.idopt .idhdr { display: flex; align-items: center; gap: var(--s-3); height: 40px; margin: 0 0 var(--s-3); padding: 0 var(--s-3) 0 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; }
+.idopt .idhdr .brand { width: auto; }
+.idopt .railsmp { width: 48px; height: 42px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font: 600 11px/12px var(--sans); flex: none; }
+.idopt .railsmp svg { width: 20px; height: 20px; }
+.idopt .idrow { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-3); margin-bottom: var(--s-3); min-width: 0; }
+.idopt .fx { outline: 2px solid var(--focus); outline-offset: 2px; }
+.idopt .swatch { width: 25%; flex: 1 1 0; min-width: 0; }
+.idopt .ratio td:first-child { width: auto; white-space: normal; }
+.idopt .ratio .smp { min-width: 0; font: var(--type-label); }
+.idopt .near { margin-top: var(--s-3); font: var(--type-small); color: var(--text-muted); }
+.idopt .near i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin: 0 3px 0 2px; vertical-align: -1px; }
+.icgroups { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-3) var(--s-5); }
+.icgroups h4 { margin: 0 0 var(--s-2); font: var(--type-meta); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-faint); }
+.icell { display: flex; align-items: center; gap: var(--s-3); height: 26px; font: var(--type-small); color: var(--text-muted); white-space: nowrap; }
+.icell svg { color: var(--text); }
+.steps { width: 100%; border-collapse: collapse; font: var(--type-dense); }
+.steps td { padding: 5px 6px 5px 0; border-bottom: 1px solid var(--border-subtle); vertical-align: baseline; }
+.steps td:last-child { color: var(--text-muted); font: var(--type-code-sm); white-space: nowrap; text-align: right; padding-right: 0; }
 
 /* Aliases (theme.css), on every themed element. */
 [data-theme] {
@@ -592,6 +666,8 @@ kbd { font: var(--type-code-sm); padding: 0 4px; border: 1px solid var(--border)
     <button type="button" data-set="width" data-val="1536">1536</button><button type="button" data-set="width" data-val="1280">1280</button></span>
   <span class="dseg" role="group" aria-label="Names"><span>Names</span>
     <button type="button" data-set="names" data-val="short">Short</button><button type="button" data-set="names" data-val="he">Hebrew</button></span>
+  <span class="dseg" role="group" aria-label="Identity" title="On top of After. Key I steps through them."><span>Identity</span>
+    <button type="button" data-set="id" data-val="none">None</button><button type="button" data-set="id" data-val="a">A</button><button type="button" data-set="id" data-val="b">B</button><button type="button" data-set="id" data-val="c">C</button></span>
   <span class="dseg" role="group" aria-label="State of this screen" id="scn"></span>
   <span class="grow"></span>
   <details class="demo-notes" id="notes"><summary id="notes-sum"></summary><div id="notes-body"></div></details>
@@ -600,11 +676,13 @@ kbd { font: var(--type-code-sm); padding: 0 4px; border: 1px solid var(--border)
 <script>
 'use strict';
 /* ---------------- state ---------------- */
-var S = { screen: 1, look: 'after', theme: 'light', width: 1536, names: 'short' };
+var S = { screen: 1, look: 'after', theme: 'light', width: 1536, names: 'short', id: 'none' };
+var IDN = { none: 'None', a: 'A · Petrol', b: 'B · Indigo', c: 'C · Plum' };
 var studio = document.getElementById('studio');
 var flash = '';
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 function after() { return S.look === 'after'; }
+function idOn() { return after() && S.id !== 'none'; } /* an identity sits on top of After only */
 
 /* ---------------- names: short, or long Hebrew-shaped ---------------- */
 var HE = {
@@ -631,7 +709,7 @@ function place(parts, sepChar) { return parts.map(function (p) { return nm(p); }
 
 /* ---------------- icons ---------------- */
 function svg(d) { return '<svg class="ic" viewBox="0 0 20 20" aria-hidden="true">' + d + '</svg>'; }
-var I = {
+var I_OLD = {
   plus: svg('<path d="M10 4v12M4 10h12"/>'), search: svg('<circle cx="9" cy="9" r="5"/><path d="m13 13 4 4"/>'),
   info: svg('<circle cx="10" cy="10" r="7"/><path d="M10 9v5M10 6.5v.1"/>'),
   layers: svg('<path d="m10 3 7 3.5-7 3.5-7-3.5zM3 10l7 3.5 7-3.5M3 13.5 10 17l7-3.5"/>'),
@@ -647,6 +725,81 @@ var I = {
   sw: svg('<rect x="2" y="7" width="16" height="6"/><path d="M5 10h.1M8 10h.1M11 10h.1M14 10h.1"/>')
 };
 
+I_OLD.explore = I_OLD.search; I_OLD.trace = I_OLD.branch;
+/* The identity's icon set: one hand, a 20 grid, 1.5px round strokes at 16 and at 20 (non-scaling), no fills but dots.
+   The keys of today's icons are kept, so every icon already on a screen is redrawn; the rest are new. */
+function rc(x, y, w, h, r) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + (r || 1.5) + '"/>'; }
+function ci(x, y, r) { return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '"/>'; }
+function pa(d) { return '<path d="' + d + '"/>'; }
+var I_NEW = {
+  /* the rail */
+  plus: svg(pa('M10 4.5v11M4.5 10h11')),
+  explore: svg(ci(10, 10, 7.25) + pa('m12.9 7.1-1.7 4.1-4.1 1.7 1.7-4.1z')),
+  info: svg(rc(3, 3.75, 14, 12.5, 1.75) + pa('M12 3.75v12.5M5.75 7.5h3.5M5.75 10.5h3.5')),
+  layers: svg(pa('M4 6.5h5M6.5 4v5M11 13.5h5M15.25 4.75l-10.5 10.5')),
+  gear: svg(pa('M3 6h6M13 6h4M3 14h2M9 14h8') + ci(11, 6, 2) + ci(7, 14, 2)),
+  /* the view switch */
+  conceptual: svg(rc(2.5, 8, 4, 4, 1) + rc(13.5, 3.5, 4, 4, 1) + rc(13.5, 12.5, 4, 4, 1) + pa('M6.5 10H10M13.5 5.5H10v9h3.5')),
+  rack: svg(rc(4.75, 2.75, 10.5, 14.5) + pa('M7.5 6.25h5M7.5 10h5M7.5 13.75h5')),
+  inventory: svg(rc(3, 3.75, 14, 12.5, 1.75) + pa('M3 8h14M3 12h14M8 8v8.25')),
+  /* actions */
+  edit: svg(pa('m4 16 .8-3.6 8.4-8.4 2.8 2.8-8.4 8.4zM11.6 5.6l2.8 2.8')),
+  connect: svg(rc(2.75, 3.75, 5, 5, 1.25) + rc(12.25, 11.25, 5, 5, 1.25) + pa('M5.25 8.75v2.5a2.5 2.5 0 0 0 2.5 2.5h4.5')),
+  undo: svg(pa('M7 5 3.5 8.5 7 12M3.5 8.5H12a4 4 0 0 1 0 8H9.5')),
+  search: svg(ci(9, 9, 5.25) + pa('m13 13 4 4')),
+  trace: svg(ci(4.75, 15.25, 1.75) + pa('M6.5 15.25H10a2.5 2.5 0 0 0 2.5-2.5v-8M9.25 7.5l3.25-3.25 3.25 3.25')),
+  open: svg(pa('M11.5 3.75h4.75V8.5M16.25 3.75 9.5 10.5M14.5 12v3.25a1 1 0 0 1-1 1H4.75a1 1 0 0 1-1-1V6.5a1 1 0 0 1 1-1H8')),
+  dots: svg('<g fill="currentColor" stroke="none">' + ci(5, 10, 1.15) + ci(10, 10, 1.15) + ci(15, 10, 1.15) + '</g>'),
+  /* kinds of equipment, and places */
+  sw: svg(rc(2.25, 6.25, 15.5, 7.5) + pa('M5.25 10h1.5M9.25 10h1.5M13.25 10h1.5')),
+  panel: svg(rc(2.25, 6.25, 15.5, 7.5) + pa('M5.5 10h.01M8.5 10h.01M11.5 10h.01M14.5 10h.01')),
+  hdf: svg(rc(3.75, 2.75, 12.5, 14.5) + pa('M10 2.75v14.5M3.75 10h12.5M6.9 6.4h.01M13.1 6.4h.01M6.9 13.6h.01M13.1 13.6h.01')),
+  router: svg(ci(10, 10, 7.25) + pa('M6 8h8M12 6l2 2-2 2M14 12H6M8 10l-2 2 2 2')),
+  server: svg(rc(3.75, 3, 12.5, 6) + rc(3.75, 11, 12.5, 6) + pa('M6.75 6h.01M6.75 14h.01M10 6h3.5M10 14h3.5')),
+  firewall: svg(pa('M10 2.75 16 5v4.5c0 3.6-2.4 6.3-6 7.75-3.6-1.45-6-4.15-6-7.75V5zM4.1 9.5h11.8M10 9.5v7.6')),
+  agg: svg(ci(10, 4.75, 1.75) + pa('M10 6.5V10M4.75 16.5v-3.25A3.25 3.25 0 0 1 8 10h4a3.25 3.25 0 0 1 3.25 3.25v3.25M10 10v6.5')),
+  bb: svg(pa('M10 2.75 16.25 6.4v7.2L10 17.25 3.75 13.6V6.4z') + ci(10, 10, 2.25)),
+  node: svg(pa('M3.75 16.5V8L10 3.5 16.25 8v8.5zM8 16.5V12h4v4.5')),
+  site: svg(pa('M10 17.5c3-3 5.5-5.9 5.5-9a5.5 5.5 0 0 0-11 0c0 3.1 2.5 6 5.5 9z') + ci(10, 8.5, 2)),
+  other: svg(rc(2.75, 6.25, 14.5, 7.5)),
+  /* the rest of today's icons, redrawn to the same rule */
+  branch: svg(ci(6, 5, 1.75) + ci(6, 15, 1.75) + ci(14, 7, 1.75) + pa('M6 6.75v6.5M14 8.75c0 3.5-8 1.5-8 4.5')),
+  x: svg(pa('m5.5 5.5 9 9M14.5 5.5l-9 9')), left: svg(pa('m12 5-5 5 5 5')), right: svg(pa('m8 5 5 5-5 5')),
+  trash: svg(pa('M4 6h12M8 6V4.25h4V6M5.75 6l.9 10.25h6.7L14.25 6')),
+  refresh: svg(pa('M16 10a6 6 0 1 1-2-4.5M16 4v3.25h-3.25')),
+  down: svg(pa('M10 3.5v9M6.5 9l3.5 3.5L13.5 9M4 16.5h12')),
+  cols: svg(rc(3, 3.75, 14, 12.5, 1.75) + pa('M7.75 3.75v12.5M12.25 3.75v12.5')),
+  pin: svg(ci(10, 10, 5.5) + pa('M10 2.5V6M10 14v3.5M2.5 10H6M14 10h3.5M10 10h.01')),
+  star: svg(pa('m10 3 2.2 4.5 5 .7-3.6 3.5.9 4.9L10 14.3l-4.5 2.3.9-4.9L2.8 8.2l5-.7z')),
+  /* the brand mark: an n drawn as a patch cable between two jacks (2px, on the accent) */
+  mark: '<svg class="ic" viewBox="0 0 20 20" aria-hidden="true">' + pa('M5.5 14.5V9a4.5 4.5 0 0 1 9 0v5.5') + '<g fill="currentColor" stroke="none">' + ci(5.5, 15, 1.6) + ci(14.5, 15, 1.6) + '</g></svg>'
+};
+I_NEW.net = I_NEW.conceptual;
+var I = I_OLD;
+var ICONSET = [
+  ['The rail', [['plus', 'Add'], ['explore', 'Explore'], ['info', 'Details'], ['layers', 'Changes'], ['gear', 'Settings']]],
+  ['Views and actions', [['conceptual', 'Conceptual'], ['rack', 'Physical'], ['inventory', 'Inventory'], ['edit', 'Edit'], ['connect', 'Connect'], ['undo', 'Undo'], ['search', 'Find'], ['trace', 'Trace'], ['open', 'Open'], ['dots', 'More']]],
+  ['Equipment', [['sw', 'Switch'], ['panel', 'Panel'], ['hdf', 'HDF'], ['router', 'Router'], ['server', 'Server'], ['firewall', 'Firewall'], ['agg', 'AGG'], ['bb', 'BB']]],
+  ['Places', [['rack', 'Rack'], ['node', 'Node'], ['site', 'Site']]]
+];
+function big(s) { return s.replace('class="ic"', 'class="ic l"'); }
+/* ki: an icon that only the identity adds (nothing in None) */
+function ki(k) { return idOn() ? I_NEW[k] : ''; }
+/* the kind's icon comes from the stored type and the explicit role, never from the name */
+function kindKey(type, role) {
+  if (role === 'Aggregation') return 'agg';
+  if (role === 'Backbone') return 'bb';
+  return { Switch: 'sw', Panel: 'panel', 'Patch panel': 'panel', HDF: 'hdf', Router: 'router', Server: 'server', Firewall: 'firewall' }[type.split(' · ')[0]] || 'other';
+}
+function kcell(type) { var t = type.split(' · ')[0]; return idOn() ? '<span class="kcell">' + I_NEW[kindKey(type)] + t + '</span>' : t; }
+function tile(k) { return idOn() ? '<span class="ttile">' + big(I_NEW[k]) + '</span>' : ''; }
+function brandHtml(force) { return force || idOn() ? '<span class="mark">' + I_NEW.mark + '</span>nettop' : I.net + 'nettop'; }
+function viewSeg(on, force) {
+  if (!force && !idOn()) return seg(['Conceptual', 'Physical', 'Inventory'], on);
+  return '<span class="seg views">' + [['Conceptual', 'conceptual'], ['Physical', 'rack'], ['Inventory', 'inventory']].map(function (v) {
+    return '<button type="button" aria-pressed="' + (v[0] === on) + '">' + I_NEW[v[1]] + v[0] + '</button>'; }).join('') + '</span>';
+}
+
 /* ---------------- shared pieces ---------------- */
 function seg(items, on, act) {
   return '<span class="seg">' + items.map(function (t) {
@@ -658,7 +811,7 @@ function frame(o) {
     return '<button type="button" aria-pressed="' + (o.rail === k) + '"' + (o.railAct && o.railAct[k] ? ' data-act="' + o.railAct[k] + '"' : '') + (extra || '') + '>' + icon + k + '</button>';
   };
   var h = '<header class="hdr' + (o.plan ? ' plan' : '') + '">' +
-    '<span class="brand">' + I.net + 'nettop</span>' + seg(['Conceptual', 'Physical', 'Inventory'], o.view) +
+    '<span class="brand">' + brandHtml() + '</span>' + viewSeg(o.view) +
     '<span class="netsel">Network <span class="fakesel">' + (o.net || 'All networks') + '</span></span>' +
     '<span class="find">' + I.search + 'Find equipment, a port, a cable label <kbd>Ctrl K</kbd></span>' +
     '<span class="ctx"><span class="seg"><button type="button" aria-pressed="' + !o.plan + '">Installed</button>' +
@@ -666,7 +819,7 @@ function frame(o) {
     '<span class="env">DEV</span></header>' +
     '<nav class="rail" aria-label="Tools">' +
     '<button type="button" aria-pressed="false"' + (o.plan ? '' : ' aria-disabled="true" title="Open a plan to add equipment"') + '>' + I.plus + 'Add</button>' +
-    railBtn('Explore', I.search) + railBtn('Details', I.info) +
+    railBtn('Explore', I.explore) + railBtn('Details', I.info) +
     railBtn('Changes', I.layers + (o.changes ? '<span class="badge">' + o.changes + '</span>' : '')) +
     '<button type="button" class="foot" aria-pressed="false">' + I.gear + 'Settings</button></nav>' +
     (o.dock || '') + '<main class="page">' + o.page + '</main>' +
@@ -747,23 +900,76 @@ function scrSamples() {
     rkRow('10', blk({ name: 'EDGE-40', type: 'Switch · 24 ports', ports: 24, used: 20, net: 'b', sw: 1 }, false, 'small')) +
     rkRow('', '<div class="rk-free">U7–9 · 3U free</div>') + '</div>';
   var page = '<div class="page-head"><div class="crumbs"><span class="demo-only">A page of samples: not a screen of the app</span></div>' +
-    '<div class="page-row"><h1 class="page-title">The palette and the selection rule</h1>' +
+    '<div class="page-row">' + tile('gear') + '<h1 class="page-title">The palette and the selection rule</h1>' +
     (after() ? facts([['7:1', 'text on a panel'], ['3:1', 'a state beside its neighbour'], ['1', 'mark for chosen']]) : '<span class="page-meta">Today · four ways to show a selection · coloured text under 7:1</span>') + '</div></div>' +
-    '<div class="page-scroll"><div class="samples">' +
+    '<div class="page-scroll"><div class="samples">' + (after() ? idSection() : '') +
     '<section class="panel c7"><h3>A face: every jack state <small>click a jack to choose it</small></h3>' + (after() ? face : '<div class="well">' + face + '</div>') +
     '<div class="statekey">' + key + '</div><h3 style="margin-top:22px">The greys and the hardware <small>' + S.look + ', ' + S.theme + '</small></h3><div class="sw-row">' + greys + '</div></section>' +
     '<section class="panel c5"><h3>Contrast, measured from the colours on this page</h3><table class="ratio">' + rows + '</table></section>' +
     '<section class="panel c4"><h3>Switches and the one action</h3><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">' +
     seg(['Tree', 'List'], 'Tree') + seg(['Front', 'Rear'], 'Front') + seg(['One at a time', 'Range'], 'One at a time') +
-    '<button class="btn primary" type="button">Connect</button><button class="btn" type="button">Undo last</button><button class="btn quiet" type="button">Done</button><button class="btn danger-outline" type="button">Delete…</button></div>' +
-    '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px">' + netChip('a') + '<span class="chip proposed">Proposed</span><span class="chip route">↑ reaches the AGG</span><span class="chip warn">No BB 1</span><span class="chip zero">Chained only 0</span><span class="chip role">Access</span></div></section>' +
+    '<button class="btn primary" type="button">' + ki('connect') + 'Connect</button><button class="btn" type="button">Undo last</button><button class="btn quiet" type="button">Done</button><button class="btn danger-outline" type="button">Delete…</button></div>' +
+    '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px">' + netChip('a') + '<span class="chip proposed">Proposed</span><span class="chip route">↑ reaches the AGG</span><span class="chip warn">No BB 1</span><span class="chip zero">Chained only 0</span><span class="chip role">' + ki('sw') + 'Access</span></div></section>' +
     '<section class="panel c4"><h3>Cards and rows</h3><div style="position:relative;height:96px">' +
-    '<button type="button" class="tcard" style="left:0;top:4px;width:230px;height:' + (after() ? 36 : 30) + 'px">' + cut('Building A') + '<span class="ct">3</span></button>' +
-    '<button type="button" class="tcard sel" style="left:0;top:54px;width:230px;height:' + (after() ? 36 : 30) + 'px">' + cut('Library') + '<span class="ct">2</span></button></div>' +
+    '<button type="button" class="tcard" style="left:0;top:4px;width:230px;height:' + (after() ? 36 : 30) + 'px">' + ki('node') + cut('Building A') + '<span class="ct">3</span></button>' +
+    '<button type="button" class="tcard sel" style="left:0;top:54px;width:230px;height:' + (after() ? 36 : 30) + 'px">' + ki('node') + cut('Library') + '<span class="ct">2</span></button></div>' +
     '<div class="rowsmp"><b>EDGE-17</b><span class="muted">Switch · Rack A03 U40</span></div><div class="rowsmp sel"><b>EDGE-22</b><span class="muted">Switch · Rack A03 U39</span></div><div class="rowsmp"><b>PANEL-A</b><span class="muted">Panel · Rack A03 U41</span></div></section>' +
     '<section class="panel c4"><h3>A rack: rim, shadow, a chosen unit' + (after() ? ', port dots' : '') + '</h3>' + rack + '</section>' +
     '</div></div>';
   return frame({ view: 'Physical', rail: '', page: page, status: 'Samples' });
+}
+/* ---- screen 1: the Identity section (three accents side by side, the icon set, the heading step) ---- */
+var NETS = ['#2f6fdb', '#00a3a3', '#c33e94', '#7f5bdd', '#017ab0', '#a252b9', '#1f3f7a', '#cddc39', '#f38fb7', '#c39def', '#373ba7', '#85204a']; /* the 12 default network colours */
+function oklab(hex) {
+  var m = /^#([0-9a-f]{6})/i.exec(hex); if (!m) return null;
+  var v = [0, 2, 4].map(function (i) { var c = parseInt(m[1].substr(i, 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); });
+  var l = Math.cbrt(0.4122214708 * v[0] + 0.5363325363 * v[1] + 0.0514459929 * v[2]), mm = Math.cbrt(0.2119034982 * v[0] + 0.6806995451 * v[1] + 0.1073969566 * v[2]), s = Math.cbrt(0.0883024619 * v[0] + 0.2817188376 * v[1] + 0.6299787005 * v[2]);
+  return [0.2104542553 * l + 0.793617785 * mm - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * mm + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * mm - 0.808675766 * s];
+}
+function dist(a, b) { var x = oklab(a), y = oklab(b); return x && y ? Math.round(100 * Math.sqrt(Math.pow(x[0] - y[0], 2) + Math.pow(x[1] - y[1], 2) + Math.pow(x[2] - y[2], 2))) : 0; }
+function idSection() {
+  var cards = ['a', 'b', 'c'].map(function (k) {
+    var on = S.id === k;
+    return '<section class="panel c4 idopt idon' + (on ? ' on' : '') + '" data-ids="' + k + '">' +
+      '<h3>' + IDN[k] + (on ? ' <small>on every screen now</small>' : '') + '<span style="flex:1"></span><button type="button" class="btn sm" data-act="setId" data-arg="' + k + '">' + (on ? 'Turn off' : 'Try it on every screen') + '</button></h3>' +
+      '<div class="idhdr"><span class="railsmp">' + I_NEW.info + 'Details</span><span class="brand">' + brandHtml(true) + '</span>' + viewSeg('Conceptual', true) + '</div>' +
+      '<div class="idrow"><span class="ttile">' + big(I_NEW.sw) + '</span><span style="font:var(--type-page);letter-spacing:-0.015em">EDGE-22</span><span style="flex:1"></span><span style="font:var(--type-small)"><u>Main Campus</u> › <u>Building A</u></span></div>' +
+      '<div class="idrow"><button type="button" class="btn primary">' + I_NEW.connect + 'Connect</button><button type="button" class="btn">' + I_NEW.undo + 'Undo last</button><button type="button" class="btn fx" title="How keyboard focus looks">Focus</button><u style="font:var(--type-dense)">3 empty columns: Show</u></div>' +
+      '<div class="idnums"></div></section>';
+  }).join('');
+  var icons = '<section class="panel c8 idon"><h3>The icon set <small>25 icons · inline SVG · 1.5px round strokes · each shown at 16 and 20</small></h3><div class="icgroups">' + ICONSET.map(function (g) {
+    return '<div><h4>' + g[0] + '</h4>' + g[1].map(function (i) { return '<div class="icell">' + I_NEW[i[0]] + big(I_NEW[i[0]]) + i[1] + '</div>'; }).join('') + '</div>';
+  }).join('') + '</div><p class="hint">Today\'s other icons (close, ‹ ›, delete, refresh, export, columns, show on map, save view, plan) are redrawn to the same rule. An icon never stands alone for a kind: the word stays beside it, or in its tooltip.</p></section>';
+  var stepRows = [['<span style="font:600 24px/30px var(--sans);letter-spacing:-0.015em">Page title</span>', '20/28 → 24/30 · 600'],
+    ['<span style="font:600 18px/24px var(--sans)">Card head, a fact\'s value</span>', '16/22 → 18/24 · 600'],
+    ['<span style="font:600 15px/20px var(--sans)">Section head</span>', '14/20 → 15/20 · 600'],
+    ['<span style="font:500 11px/14px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--text-faint)">A fact\'s label, a column\'s name</span>', '12/16 → 11/14 caps'],
+    ['<span style="font:var(--type-small);color:var(--text-muted)">Meta beside a head</span>', '13/18 → 12/16'],
+    ['<span style="font:var(--type-body)">Body, tables, controls</span>', 'unchanged']];
+  var steps = '<section class="panel c4"><h3>The heading step <small>same family, one step up</small></h3><table class="steps">' + stepRows.map(function (r) { return '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>'; }).join('') + '</table>' +
+    '<p class="hint">Three tokens change (<span class="mono">--type-page</span>, <span class="mono">--type-card</span>, a new <span class="mono">--type-head</span>) and one is new for the small caps (<span class="mono">--type-meta</span>).</p></section>';
+  return '<div class="idlead"><b>Identity</b><span>One accent, a heading step and one icon set, on top of After. The three cards are the three options; the Identity switch in the purple bar (or key I) puts one on all seven screens. The accent is never on data: jacks, network dots, the way up and the plan keep their colours.</span></div>' +
+    cards + icons + steps +
+    '<div class="idlead" style="margin-top:var(--s-3)"><b>The approved palette</b><span>Below: After as D66 took it. Only the primary button, the focus ring and the icons follow the Identity switch.</span></div>';
+}
+/* the numbers are measured from each card's own colours, after it is on the page */
+function idFill() {
+  Array.prototype.forEach.call(studio.querySelectorAll('.idopt'), function (el) {
+    var cs = getComputedStyle(el), t = function (n) { return cs.getPropertyValue(n).trim(); };
+    var sw = ['--accent', '--accent-strong', '--accent-soft', '--on-accent'].map(function (n) { return '<span class="swatch"><i style="background:var(' + n + ')"></i>' + n.slice(2) + '<br>' + t(n) + '</span>'; }).join('');
+    var rows = [['Text on the accent', '--on-accent', '--accent', 7], ['Text on the strong accent (hover)', '--on-accent', '--accent-strong', 7],
+      ['Accent text on a panel', '--accent', '--surface', 7], ['Accent text on the page', '--accent', '--surface-page', 7],
+      ['Accent icon on the soft accent', '--accent', '--accent-soft', 3], ['Focus ring by the steel plate', '--accent', '--steel-1', 3]].map(function (p) {
+      var r = ratio(t(p[1]), t(p[2]));
+      return '<tr><td>' + p[0] + '</td><td><span class="smp" style="color:var(' + p[1] + ');background:var(' + p[2] + ')">Aa 12</span></td><td class="mono">' + r.toFixed(2) + ':1</td><td>' + (r >= p[3] ? '<span class="ok">✓ ' + p[3] + ':1</span>' : '<span class="no">below ' + p[3] + ':1</span>') + '</td></tr>';
+    }).join('');
+    var acc = t('--accent');
+    var means = [['the plan', t('--proposed')], ['the plan\'s edge', t('--plan-edge')], ['the way up', t('--route')], ['route text', t('--route-text')], ['danger', t('--danger')], ['a warning', t('--warn-text')], ['today\'s focus blue', S.theme === 'dark' ? '#4da3ff' : '#1c5fc4']]
+      .map(function (m) { return [dist(acc, m[1]), m[0], m[1]]; }).sort(function (x, y) { return x[0] - y[0]; })[0];
+    var net = NETS.map(function (c) { return [dist(acc, c), c]; }).sort(function (x, y) { return x[0] - y[0]; })[0];
+    el.querySelector('.idnums').innerHTML = '<div class="sw-row" style="flex-wrap:nowrap">' + sw + '</div><table class="ratio" style="margin-top:8px">' + rows + '</table>' +
+      '<p class="near">Nearest meaning: <i style="background:' + means[2] + '"></i>' + means[1] + ', <b>' + means[0] + '</b> away. Nearest default network colour: <i style="background:' + net[1] + '"></i><span class="mono">' + net[1] + '</span>, <b>' + net[0] + '</b> away. (OKLab distance × 100: bigger is safer; under 5 reads as the same colour.)</p>';
+  });
 }
 function tok(t) { return getComputedStyle(studio).getPropertyValue(t).trim(); }
 function lum(hex) {
@@ -854,7 +1060,7 @@ function scrPatching() {
     ? '<span class="pt-chip">' + cut(d.from) + '<span class="port">· ' + fromTxt + '</span></span><i class="pt-wire"></i><span class="pt-chip to">' + cut(d.to) + '<span class="port">· ' + toTxt + '</span></span>'
     : '<span class="pt-chip none">' + (PT.mode === 'Range' ? 'Click the first and the last port on the left' : 'Choose a port on the left') + '</span>';
   var bar2 = '<div class="pt-bar">' + seg(['One at a time', 'Range'], PT.mode, 'ptMode') + '<div class="pt-pair">' + chips + '</div>' +
-    '<button type="button" class="btn primary" data-act="ptConnect"' + (p0 && (PT.mode !== 'Range' || d.r1 !== null) ? '' : ' disabled') + '>Connect' + (pairs.length > 1 ? ' ' + pairs.length : '') + ' <kbd style="color:inherit;border-color:currentColor;opacity:.75">⏎</kbd></button>' +
+    '<button type="button" class="btn primary" data-act="ptConnect"' + (p0 && (PT.mode !== 'Range' || d.r1 !== null) ? '' : ' disabled') + '>' + ki('connect') + 'Connect' + (pairs.length > 1 ? ' ' + pairs.length : '') + ' <kbd style="color:inherit;border-color:currentColor;opacity:.75">⏎</kbd></button>' +
     '<span style="flex:1"></span><button type="button" class="btn" data-act="ptUndoLast"' + (d.made.length ? '' : ' disabled') + '>' + I.undo + 'Undo last</button><button type="button" class="btn" data-act="ptDone">Done</button></div>';
   var colHead = function (k, name, rack, extra) {
     return '<div class="pt-colhead"><div class="who"><div class="k">' + k + '</div><div class="n">' + cut(name) + '</div><div class="rk name-cut" title="' + esc(['Main Campus', 'Building A', rack].map(full).join(' › ')) + '">' + nm(rack) + '</div></div>' + (extra || '') + '</div>';
@@ -895,7 +1101,7 @@ function pathCard(i) {
   }
   return '<section class="panel wide"><div class="panel-h">Path of Port ' + i + ' ' + netChip('a') +
     '<span class="rest name-cut" style="flex:1">' + (far.up ? '3 cables · 4 places' : '1 cable · 2 places') + (a ? '' : ' · ' + esc(full('EDGE-22')) + ' → ' + (far.up ? 'AGG-03' : esc(full('PANEL-A')))) + '</span>' +
-    '<button type="button" class="btn quiet sm">Open the Trace page</button><button type="button" class="btn quiet icon" data-act="eqClear" title="Close">' + I.x + '</button></div><div class="path">' + body + '</div></section>';
+    '<button type="button" class="btn quiet sm">' + ki('trace') + 'Open the Trace page</button><button type="button" class="btn quiet icon" data-act="eqClear" title="Close">' + I.x + '</button></div><div class="path">' + body + '</div></section>';
 }
 function portsTable(sel) {
   var rows = range(1, 48).map(function (i) {
@@ -920,7 +1126,7 @@ function connects(a) {
 function jackCard(i, a) {
   if (i === null) return '<section class="panel jcard"><p class="muted" style="font:var(--type-dense)">Select a jack on the face to see where it goes.</p></section>';
   var f = eqFar(i);
-  return '<section class="panel jcard"><h3>Port ' + i + '<span style="flex:1"></span><button type="button" class="btn quiet icon" title="Find AGG / BB from here">' + I.branch + '</button><button type="button" class="btn quiet icon" title="Show on map">' + I.pin + '</button><button type="button" class="btn quiet icon" data-act="eqClear" title="Close">' + I.x + '</button></h3>' +
+  return '<section class="panel jcard"><h3>Port ' + i + '<span style="flex:1"></span><button type="button" class="btn quiet icon" title="Find AGG / BB from here">' + I.trace + '</button><button type="button" class="btn quiet icon" title="Show on map">' + I.pin + '</button><button type="button" class="btn quiet icon" data-act="eqClear" title="Close">' + I.x + '</button></h3>' +
     (a ? '' : '<div style="overflow-wrap:anywhere;margin:2px 0 6px">' + nm('EDGE-22') + '</div>') +
     '<div style="margin-top:6px">' + (f ? netChip('a') : '<span class="chip">Free</span>') + '</div>' +
     (f ? '<button type="button" class="peer"><div class="k">Go to peer</div><div class="n ' + (a ? 'clamp2' : '') + '">' + nm(f.dev) + (a ? '</div><div class="n">' + f.port + '</div>' : ' · ' + f.port + '</div>') +
@@ -933,10 +1139,10 @@ function scrEquipment() {
   var a = after(), W = S.width, j = clamp(18, Math.floor((W - 48 - 48 - 340 - 14 - 32 - 26) / 24) - 2, 56);
   var path = ['Main Campus', 'Building A', 'Rack A03', 'EDGE-22'];
   var head = a
-    ? '<div class="page-head">' + crumbs(['Sites'].concat(path)) + '<div class="page-row"><h1 class="page-title clamp2">' + nm('EDGE-22') + '</h1>' +
+    ? '<div class="page-head">' + crumbs(['Sites'].concat(path)) + '<div class="page-row">' + tile('sw') + '<h1 class="page-title clamp2">' + nm('EDGE-22') + '</h1>' +
       facts([['48', 'ports'], ['36', 'free'], ['1U', 'height'], ['Access', 'role'], ['<i class="dot"></i>Network A', 'network']]) +
       '<div class="page-actions"><button type="button" class="btn icon" title="Previous in this rack: ' + esc(full('EDGE-17')) + '">' + I.left + '</button><button type="button" class="btn icon" title="Next in this rack: ' + esc(full('HDF-03')) + '">' + I.right + '</button>' +
-      '<button type="button" class="btn">' + I.edit + 'Edit details</button><button type="button" class="btn">Open in inventory</button><button type="button" class="btn icon" title="More">' + I.dots + '</button></div></div></div>'
+      '<button type="button" class="btn">' + I.edit + 'Edit details</button><button type="button" class="btn">' + ki('open') + 'Open in inventory</button><button type="button" class="btn icon" title="More">' + I.dots + '</button></div></div></div>'
     : '<div class="page-head">' + crumbs(['Sites'].concat(path)) + '<div class="page-row"><h1 class="page-title">' + nm('EDGE-22') + '</h1>' +
       '<div class="page-actions"><button type="button" class="btn">‹ ' + cut('EDGE-17') + '</button><button type="button" class="btn">' + cut('HDF-03') + ' ›</button><button type="button" class="btn">Open in inventory</button><button type="button" class="btn icon">' + I.dots + '</button></div></div>' +
       '<div class="page-meta" style="margin-top:6px">Switch · 48 ports · 1U · access · <b>Network A</b> · 36 free · ' + place(['Main Campus', 'Building A', 'Rack A03']) + ' · <u>Edit details</u></div></div>';
@@ -985,7 +1191,7 @@ function scrRack() {
     return '<button type="button" class="thumb' + (t[0] === 'Rack A03' ? ' cur' : '') + '" title="' + esc(full(t[0])) + '"><div class="nm ' + (a ? 'clamp2' : '') + '">' + nm(t[0]) + '</div><div class="mini">' + bars + '<span>' + t[1] + ' free</span></div></button>';
   }).join('') + '</div>';
   var names = '<span class="page-meta" style="display:flex;gap:10px;min-width:0">' + ['Rack A01', 'Rack A02'].map(function (r) { return '<u class="name-cut" style="max-width:120px">' + esc(full(r)) + '</u>'; }).join('') + '</span>';
-  var head = '<div class="page-head">' + crumbs(['Sites', 'Main Campus', 'Building A', 'Rack A03']) + '<div class="page-row"><h1 class="page-title' + (a ? ' clamp2' : '') + '">' + nm('Rack A03') + '</h1>' +
+  var head = '<div class="page-head">' + crumbs(['Sites', 'Main Campus', 'Building A', 'Rack A03']) + '<div class="page-row">' + tile('rack') + '<h1 class="page-title' + (a ? ' clamp2' : '') + '">' + nm('Rack A03') + '</h1>' +
     (a ? facts([['42U', 'height'], ['9U', 'used'], ['33U', 'free'], ['30U', 'largest gap (U3–32)']])
       : '<span class="page-meta">42U · 9U used · 33U free · largest gap 30U (U3–32) · Complete physical inventory. All networks are shown.</span>') +
     (sel ? names : '') + '<div class="page-actions"><button type="button" class="btn">Print sheet</button></div></div></div>';
@@ -993,7 +1199,7 @@ function scrRack() {
   if (!sel) {
     if (a) {
       var rows = RACK.filter(function (b) { return !b.free; }).map(function (b) {
-        return '<tr data-act="rkUnit" data-arg="' + RACK.indexOf(b) + '"><td class="mono">U' + b.u + '</td><td><b>' + nm(b.name) + '</b></td><td>' + b.type.split(' · ')[0] + '</td>' +
+        return '<tr data-act="rkUnit" data-arg="' + RACK.indexOf(b) + '"><td class="mono">U' + b.u + '</td><td><b>' + nm(b.name) + '</b></td><td>' + kcell(b.type) + '</td>' +
           '<td>' + (b.ports ? '<span class="meter"><i style="width:' + Math.round(100 * b.used / b.ports) + '%"></i></span>' + b.used + ' of ' + b.ports : '<span class="faint">—</span>') + '</td><td>' + (b.sw ? netCell(b.net) : '<span class="faint">—</span>') + '</td></tr>';
       }).join('');
       body = '<div class="rackpage">' + rackDraw(400) + '<section class="panel" style="flex:1;overflow:hidden"><div class="panel-h">In this rack <span class="rest">6 items, top unit first · a row chooses its unit</span></div>' +
@@ -1008,9 +1214,9 @@ function scrRack() {
     var face = !sel.ports ? '<p class="muted">' + sel.type + ': no ports.</p>'
       : sel.rows ? hdfFace({ j: clamp(18, Math.floor((avail - 94) / 12) - 2, 40), label: a ? 'HDF · 4 rows' : nm(sel.name), right: 'front', idp: 'rf', act: '', cls: function (k) { return k <= sel.used ? 'na' : ''; } })
         : swFace({ n: sel.ports, rows: sel.sw ? 2 : 1, j: clamp(18, Math.floor(avail / (sel.sw ? sel.ports / 2 : sel.ports)) - 2, 56), label: a ? sel.type : nm(sel.name), right: sel.ports + (sel.sw ? ' ports' : ' positions'), act: '', cls: function (i) { return i <= sel.used ? 'na' + (sel.sw && i <= 2 ? ' up' : '') : ''; } });
-    body = '<div class="rackpage">' + rackDraw(300) + '<div style="flex:1;min-width:0"><div class="unit-head"><h2 class="' + (a ? 'clamp2' : 'name-cut') + '">' + nm(sel.name) + '</h2>' +
+    body = '<div class="rackpage">' + rackDraw(300) + '<div style="flex:1;min-width:0"><div class="unit-head">' + tile(kindKey(sel.type)) + '<h2 class="' + (a ? 'clamp2' : 'name-cut') + '">' + nm(sel.name) + '</h2>' +
       '<span class="page-meta" style="white-space:nowrap">' + sel.type + ' · ' + (sel.h || 1) + 'U · U' + sel.u + '</span>' + (sel.sw ? netChip(sel.net) : '') +
-      '<span style="flex:1"></span><button type="button" class="btn quiet icon" data-act="rkClear" title="Show the rack alone (Esc)">' + I.x + '</button><button type="button" class="btn primary">Open page</button></div>' +
+      '<span style="flex:1"></span><button type="button" class="btn quiet icon" data-act="rkClear" title="Show the rack alone (Esc)">' + I.x + '</button><button type="button" class="btn primary">' + ki('open') + 'Open page</button></div>' +
       '<div style="display:grid;grid-template-columns:minmax(0,1fr) ' + (sel.ports ? 'var(--work-side)' : '') + ';gap:var(--work-gap);align-items:start">' +
       (a ? '<section class="panel facewrap">' + face + (sel.ports ? LEGEND : '') + '</section>' : '<section class="well">' + face + (sel.ports ? '<div style="margin-top:12px">' + LEGEND + '</div>' : '') + '</section>') +
       (sel.ports ? '<div style="display:grid;gap:var(--work-gap)">' + '<section class="panel connects"><div class="panel-h">Connects to <span class="rest">1 device · ' + sel.used + ' cables</span></div><ul><li><i class="dot"></i>' + cut(sel.name === 'PANEL-A' ? 'EDGE-17' : 'PANEL-A') + '<span class="ct">' + sel.used + '</span></li></ul></section>' + jackCard(null, a) + '</div>' : '') +
@@ -1049,13 +1255,13 @@ function treeArea(dockOpen) {
     var aw = Math.floor((X.agw - 12 - (f.aggs.length - 1) * 8) / f.aggs.length);
     f.aggs.forEach(function (g, i) {
       var way = sel && lit && sel !== g && trNode(sel) && (trNode(sel).sw.some(function (s) { return s[1] && s[1].indexOf(g) >= 0; }));
-      cards += card(g, X.ag + 6 + i * (aw + 8), fy, aw, Hc, cut(g) + (f.bb ? '' : '<span class="wm">⚠ no BB</span>'), (dimF ? 'dim' : '') + (way ? ' way' : ''));
+      cards += card(g, X.ag + 6 + i * (aw + 8), fy, aw, Hc, ki('agg') + cut(g) + (f.bb ? '' : '<span class="wm">⚠ no BB</span>'), (dimF ? 'dim' : '') + (way ? ' way' : ''));
     });
     if (f.bb) lines += line(X.bbw, bbY + Hc / 2, X.ag, fy + Hc / 2, sel && lit ? 'way' : sel ? 'dim' : '');
     f.nodes.forEach(function (n) {
       var open = sel === n.id, h = open ? Hc + n.sw.length * 20 + 14 : Hc;
       var isWay = sel && lit && (open || sel === 'BB-01' || f.aggs.indexOf(sel) >= 0);
-      var inner = '<span class="hd">' + cut(n.id) + (n.warn ? '<span class="wm">⚠ ' + n.warn + '</span>' : '') + '<span class="ct">' + (n.two ? '2↑ ' + n.two + ' · ' : '') + n.sw.length + '</span></span>' +
+      var inner = '<span class="hd">' + ki('node') + cut(n.id) + (n.warn ? '<span class="wm">⚠ ' + n.warn + '</span>' : '') + '<span class="ct">' + (n.two ? '2↑ ' + n.two + ' · ' : '') + n.sw.length + '</span></span>' +
         (open ? n.sw.map(function (s) { return '<span class="sw name-cut">' + esc(full(s[0])) + '</span>'; }).join('') : '');
       cards += card(n.id, X.nd, y, X.ndw, h, inner, (open ? 'open' : '') + (sel && !isWay ? ' dim' : ''));
       lines += line(X.ag + X.agw, fy + Hc / 2, X.nd, y + Hc / 2, isWay ? 'way' : sel ? 'dim' : '');
@@ -1063,7 +1269,7 @@ function treeArea(dockOpen) {
     });
     y += 14;
   });
-  cards += card('BB-01', 0, bbY, X.bbw, Hc, cut('BB-01') + '<span class="chip role" style="height:18px;margin-left:auto">BB</span>', sel && sel !== 'BB-01' && !(selF && selF.bb) ? 'dim' : (sel && sel !== 'BB-01' ? 'way' : ''));
+  cards += card('BB-01', 0, bbY, X.bbw, Hc, ki('bb') + cut('BB-01') + '<span class="chip role" style="height:18px;margin-left:auto">BB</span>', sel && sel !== 'BB-01' && !(selF && selF.bb) ? 'dim' : (sel && sel !== 'BB-01' ? 'way' : ''));
   var left = a ? (dockOpen ? 24 : Math.max(24, Math.round((cw - TW) / 2))) : (dockOpen ? Math.round(324 * W / 1536) : Math.round((cw - TW) / 2) + 40);
   var top = a ? 24 : Math.max(40, Math.round((ch - y) / 2));
   var tree = '<div class="tree" style="left:' + left + 'px;top:' + top + 'px;width:' + TW + 'px;height:' + y + 'px"><svg width="' + TW + '" height="' + y + '">' + lines + '</svg>' +
@@ -1090,7 +1296,7 @@ function detailsDock() {
   var a = after(), id = TR.sel, n = trNode(id), body, sub;
   if (n) {
     sub = (a ? '<span class="name-cut" title="' + esc(full('Main Campus')) + '">' + nm('Main Campus') + '</span>' : nm('Main Campus') + ' · ') + '<span><b style="color:var(--text)">Network A</b> · ' + n.sw.length + ' switches</span>';
-    body = '<h3 style="font:var(--type-section)">Switches and their uplinks</h3><ul class="dlist">' + n.sw.map(function (s) {
+    body = '<h3 style="font:var(--type-head)">Switches and their uplinks</h3><ul class="dlist">' + n.sw.map(function (s) {
       var up = s[1] ? '→ ' + s[1] : '<span style="color:var(--warn-text);font-weight:600">⚠ no uplink</span>';
       return a ? '<li><b class="clamp2">' + nm(s[0]) + '</b><div class="up">' + up + '</div></li>' : '<li><b>' + nm(s[0]) + '</b><span class="up">' + up + '</span></li>';
     }).join('') + '</ul><p class="muted" style="font:var(--type-dense)">Uplinks are the first active device each switch reaches over real cables, through any panels and HDFs. Click a switch for its ports and the way.</p>';
@@ -1098,11 +1304,11 @@ function detailsDock() {
     var f = trFrameOf(id);
     sub = '<span>Switch · ' + (id === 'BB-01' ? 'Backbone' : 'Aggregation') + ' · <b style="color:var(--text)">Network A</b></span>';
     body = '<p style="font:var(--type-dense)">' + (id === 'BB-01' ? 'BB-01 is the top of Network A. 2 AGGs and 7 switches depend on it.' : id + (f && f.bb ? ' reaches BB-01 over 1 cable.' : ' has no cable to a BB.') + ' ' + (f ? f.nodes.length : 0) + ' node' + (f && f.nodes.length === 1 ? ' depends' : 's depend') + ' on it.') + '</p>' +
-      '<div style="display:flex;gap:8px;margin-top:12px"><button type="button" class="btn sm">Inspector</button><button type="button" class="btn sm">Find AGG / BB</button></div>';
+      '<div style="display:flex;gap:8px;margin-top:12px"><button type="button" class="btn sm">Inspector</button><button type="button" class="btn sm">' + ki('trace') + 'Find AGG / BB</button></div>';
   }
-  return '<aside class="dock"><div class="dock-head"><h2 class="' + (a ? 'clamp2' : 'name-cut') + '">' + nm(id) + '</h2><span style="display:flex;gap:6px;align-items:start">' + (n ? '<span class="chip role">Node</span>' : '') +
+  return '<aside class="dock"><div class="dock-head"><h2 class="' + (a ? 'clamp2' : 'name-cut') + '">' + nm(id) + '</h2><span style="display:flex;gap:6px;align-items:start">' + (n ? '<span class="chip role">' + ki('node') + 'Node</span>' : '') +
     '<button type="button" class="btn quiet icon" data-act="trClear" title="Close (Esc)">' + I.x + '</button></span><div class="sub" style="' + (a ? 'display:grid;gap:2px' : '') + '">' + sub + '</div></div>' +
-    '<div class="dock-body">' + body + '</div><div class="dock-foot"><button type="button" class="btn primary">Show in Physical</button></div></aside>';
+    '<div class="dock-body">' + body + '</div><div class="dock-foot"><button type="button" class="btn primary">' + ki('rack') + 'Show in Physical</button></div></aside>';
 }
 function scrTree() {
   var open = TR.sel !== null;
@@ -1149,7 +1355,7 @@ function scrInventory() {
   var thead = '<th><input type="checkbox" class="cb" data-act="invAll"' + (n === ROWS.length ? ' checked' : '') + ' aria-label="Select all"></th>' + cols.map(function (c, i) { return '<th class="' + (c[2] ? 'num' : '') + '">' + c[0] + (i === 0 ? ' ↑' : ' <span class="faint">↑↓</span>') + '</th>'; }).join('') + '<th></th>';
   var body = ROWS.map(function (r) {
     var net = r[3] === 'ab' ? '<i class="dot"></i> <i class="dot b"></i> A, B' : netCell(r[3]).replace('<span class="faint">—</span>', dash);
-    var name = '<span class="nmcell">' + (r[1] === 'Switch' ? I.sw : I.rack) + '<a class="name-cut" dir="auto" title="' + esc(full(r[0])) + '">' + esc(full(r[0])) + '</a>' + (r[10] && chipFits ? '<span class="chip proposed">Proposed</span>' : '') + '</span>';
+    var name = '<span class="nmcell">' + (idOn() ? I_NEW[kindKey(r[1], r[2])] : r[1] === 'Switch' ? I.sw : I.rack) + '<a class="name-cut" dir="auto" title="' + esc(full(r[0])) + '">' + esc(full(r[0])) + '</a>' + (r[10] && chipFits ? '<span class="chip proposed">Proposed</span>' : '') + '</span>';
     var cells = a
       ? [name, r[1], r[2] || dash, net, '<div class="place-cut name-cut" title="' + esc([r[4], r[5], r[6]].map(full).join(' › ')) + '"><bdi dir="ltr">' + place([r[4], r[5], r[6]]) + '</bdi></div>', r[7], r[8] === null ? dash : r[8], r[9] === null ? dash : r[9]].concat(INV.showEmpty ? [dash, dash, dash] : [])
       : [name, r[1], r[2] || dash, net, '<b>' + nm(r[4]) + '</b>', '<b>' + nm(r[5]) + '</b>', '<b>' + nm(r[6]) + '</b>', r[7], r[8] === null ? dash : r[8], r[9] === null ? dash : r[9], dash, dash, dash];
@@ -1169,7 +1375,7 @@ function scrInventory() {
       (n ? '<span class="vr"></span>' + sel : '') + q(I.edit, 'Edit details…', n < 1) + q(I.sw, 'Set model…', true) + q(I.trash, 'Delete…', n < 1) + '</div>' +
       (n ? '<p class="offnote">' + why + '</p>' : '') + filter + meta + table + '<div class="tblfoot"><button type="button" class="btn sm" disabled>‹ Previous</button>Page 1 of 1<button type="button" class="btn sm" disabled>Next ›</button></div>';
   }
-  var head = '<div class="page-head"><div class="crumbs"><span class="cr">net-top</span><span>›</span><span class="cr"><strong>Inventory</strong></span></div><div class="page-row"><h1 class="page-title">Inventory</h1>' +
+  var head = '<div class="page-head"><div class="crumbs"><span class="cr">net-top</span><span>›</span><span class="cr"><strong>Inventory</strong></span></div><div class="page-row">' + tile('inventory') + '<h1 class="page-title">Inventory</h1>' +
     (a ? facts([['16', 'equipment'], ['2', 'proposed']]) : '') + '<span class="page-meta" style="min-width:0;display:flex;gap:4px;white-space:nowrap">Plan ' + cut('Expansion') + ' · proposed items are marked</span></div></div>';
   return frame({ view: 'Inventory', plan: 'Expansion', changes: 3, page: head + '<div class="inv">' + lists + '<section class="panel invmain">' + main + '</section></div>' });
 }
@@ -1186,7 +1392,7 @@ function chList(undo) {
   return CHANGES.map(function (g) {
     var rows = g[1].filter(function (c) { return !CH.gone[c[0] + c[1]]; });
     return rows.length ? '<div class="chg-group">▾ <b>' + g[0] + '</b> · ' + rows.length + '</div>' + rows.map(function (c) {
-      return '<div class="chg"><span class="what"><b class="' + (after() ? 'clamp2' : '') + '">' + nm(c[0]) + '</b><span class="rest" title="' + esc(c[1]) + '">' + (after() ? '' : ' · ') + c[1] + '</span></span>' +
+      return '<div class="chg">' + (idOn() ? I_NEW[g[0] === 'Cables connected' ? 'connect' : kindKey(c[1])] : '') + '<span class="what"><b class="' + (after() ? 'clamp2' : '') + '">' + nm(c[0]) + '</b><span class="rest" title="' + esc(c[1]) + '">' + (after() ? '' : ' · ') + c[1] + '</span></span>' +
         (undo ? (after() ? '<button type="button" class="btn quiet icon xs" data-act="chUndo" data-arg="' + esc(c[0] + c[1]) + '" title="Undo this change">' + I.undo + '</button>' : '<button type="button" class="btn quiet sm" data-act="chUndo" data-arg="' + esc(c[0] + c[1]) + '">Undo</button>') : '') + '</div>';
     }).join('') : '';
   }).join('');
@@ -1209,7 +1415,7 @@ function scrChanges() {
       '<div class="dock-foot"><button type="button" class="btn primary" style="flex:1;height:36px" data-act="chReview">Record as installed…</button><button type="button" class="btn icon danger-outline" title="Delete draft…">' + I.trash + '</button></div></aside>';
     if (CH.review) {
       page = '<div class="page-head"><div class="crumbs"><span class="back" data-act="chBack" style="cursor:pointer">← Back</span><span class="cr"><u>Changes</u></span><span>›</span><span class="cr"><strong>Review</strong></span></div>' +
-        '<div class="page-row"><h1 class="page-title clamp2">Record “' + nm(plan) + '” as installed</h1>' + facts([[n, 'changes'], ['0', 'conflicts'], ['<span class="mono" style="font-size:13px">acceptance-1</span>', 'base = installed revision']]) + '</div></div>' +
+        '<div class="page-row">' + tile('layers') + '<h1 class="page-title clamp2">Record “' + nm(plan) + '” as installed</h1>' + facts([[n, 'changes'], ['0', 'conflicts'], ['<span class="mono" style="font-size:13px">acceptance-1</span>', 'base = installed revision']]) + '</div></div>' +
         '<div class="review"><section class="panel left" data-keep="rvleft">' + ok + '<div class="in">' + chList(false) + '</div></section>' +
         '<section class="panel right">' + reviewForm(true) + '<button type="button" class="btn quiet" data-act="chBack">Back to the draft</button></section></div>';
       return frame({ view: 'Conceptual', net: 'Network A', plan: plan, changes: n, rail: '', railAct: { Changes: 'chBack' }, page: page });
@@ -1235,7 +1441,8 @@ var SCREENS = [
       '<b>R3, depth.</b> Racks and faces get a rim and a shadow; cards get a small shadow. The grey well behind a face is gone.',
       'Added while building: in dark the key is light, so its number needs a dark ink of its own (<code>--select-ink</code>). The report said <code>--text</code>, which would be light on light.',
       'Dark, After: three rows of the table stay under their target. The report accepts two: faint labels (5.60), and sockets that the rim, not the fill, sets apart. The third is new: <b>error text in dark is 5.62:1</b>. The report did not list it.'],
-    ask: ['R4: take the new colour values? Check light and dark. Should dark error text also go to 7:1?', 'R10: one ink mark for every selection?', 'R2: raised segments, black only for the one action?', 'R3: shadows on hardware and cards?'],
+    id: ['The <b>Identity</b> switch in the bar (None | A | B | C, key I) sits on top of After, on all seven screens, light and dark. None is the After that D66 took. The three cards at the top of this page show the options side by side with their tokens and measured contrast.', 'Each option is <b>one accent</b> in six places only: the mark, the view you are in (tab and rail), the one action, keyboard focus, links, and the page\'s tile. Never on data. All three share the <b>heading step</b> and the <b>icon set</b>.', '<b>I recommend A, Petrol.</b> It is the only one that stays clear of the default network colours in both themes: its nearest is 7 away in light and 15 in dark (Indigo: 2 and 4; Plum: 8 and 5). Its nearest meaning is 11 away (the dark green of route text; Plum is farther, at 16). It is a cool colour beside cool steel, so the app keeps its character and still gets a colour of its own. All three pass 7:1 for text in both themes, so contrast does not decide it.', '<b>B, Indigo</b> is handsome but sits next to Network A\'s blue and nearly on the default network indigo (<code>#373ba7</code>): a primary button beside blue jacks reads as "this network". <b>C, Plum</b> is the clearest against amber, green, red and blue, but it is the loudest, and close to the network pinks and purples.', 'Copper was tried and dropped: it is 4 away from the plan\'s amber text, so a copper button would look proposed.', 'Focus takes the accent, so blue is left to Network A alone. The selection rule (R10) does not change: chosen is ink, the way up is green.', 'Honest limit: with twelve default network colours no hue is free. The accent stays apart by being deep, and by never being on a jack, a dot or a line.'],
+    ask: ['R4: take the new colour values? Check light and dark. Should dark error text also go to 7:1?', 'R10: one ink mark for every selection?', 'R2: raised segments, black only for the one action?', 'R3: shadows on hardware and cards?', 'Identity: None, A, B or C? And may focus take the accent, or stay blue?'],
     scn: [] },
   { t: 'Patching', fn: scrPatching, r: 'R1',
     changed: ['The controls sit <b>above the faces</b>: the mode, the pending pair as two chips joined by an amber dashed line, then <b>Connect</b>. Undo last and Done are at the right.',
@@ -1244,6 +1451,7 @@ var SCREENS = [
       'A jack that already has a cable is pale and flat, so it cannot be confused with one you can click. The next To jack and the cables made here are amber: they are proposed.',
       'The column head is the name and the rack only. Try Names: Hebrew.',
       'Kept from today: a click on the right makes the cable at once (One at a time). In Range: click the first and the last port on the left; a click on the right sets where the range starts; the pairs are listed before Connect.'],
+    id: ['Identity switch (None | A | B | C): <b>Connect</b>, the one action, takes the accent and its icon. The plan\'s amber band, the amber To jack and the cables made here keep their colours.', 'Icons are redrawn (Undo, Close). The page has no rail and no title tile: it is a full-screen task.'],
     ask: ['R1: (a) keep today\'s layout and only fit the faces, (b) the bar on top but keep the side column, or (c) this screen?'],
     scn: [['24 ports → panel', function () { PT.pair = '24'; }, function () { return PT.pair === '24'; }], ['48 ports → 96 HDF', function () { PT.pair = '48'; }, function () { return PT.pair === '48'; }], ['Reset cables', function () { ptReset(); }, function () { return false; }]] },
   { t: 'Equipment', fn: scrEquipment, r: 'R5 · R7',
@@ -1251,6 +1459,7 @@ var SCREENS = [
       '<b>R7, the ports table.</b> With no jack chosen the page is no longer empty: every port, its cable and its far end. A row chooses its jack, and a jack marks its row.',
       'With a jack chosen the path card comes first and the table follows. Click port 1 or 2 for a path that reaches the AGG; 3 to 12 stop at the panel.',
       'The face\'s label says the model, not the name again. The jack\'s card drops the device\'s name; Go to peer is the name, the port, and the rack on one line.'],
+    id: ['Identity switch (None | A | B | C): the title is 24px with a <b>tile</b> showing the kind (a switch) in the accent; the breadcrumb\'s links take the accent; the facts\' labels become small caps and their values 18px.', 'Icons: the rail, the three views, Edit details, Open in inventory, Trace. Choose a jack to see the trace icons on its card and path.'],
     ask: ['R5: facts strip, or keep the sentence and only remove the place?', 'R7: the ports table under the face, or keep the one-line Path bar?'],
     scn: [['Nothing chosen', function () { EQ.jack = null; }, function () { return EQ.jack === null; }], ['A jack chosen', function () { EQ.jack = 1; }, function () { return EQ.jack !== null; }]] },
   { t: 'Rack', fn: scrRack, r: 'R6',
@@ -1259,6 +1468,7 @@ var SCREENS = [
       'Each block shows <b>one dot a port</b>: coloured when cabled, dark when free. You see how full a device is without opening it.',
       'The head is facts: 42U, 9U used, 33U free, the largest gap. The other racks of the node are 120 px wide with two-line names; the current one has the ink mark, not green.',
       'Changed from the report while building: beside a chosen unit the rack is 300 px, so the dots are 4 px there (5 px at 400), or the name would have no room.'],
+    id: ['Identity switch (None | A | B | C): the rack\'s tile and 24px title; the unit list\'s Type column gets the kind icons (switch, panel, HDF); with a unit chosen, <b>Open page</b> is the accent button and the unit has its own tile.', 'The rack drawing itself gets no icons and no accent: it is the data.'],
     ask: ['R6: the rack on the left with its list, or keep it centred?', 'Do the port dots help, or are they noise?'],
     scn: [['Rack alone', function () { RK.unit = null; }, function () { return RK.unit === null; }], ['A unit chosen', function () { RK.unit = 3; }, function () { return RK.unit !== null; }]] },
   { t: 'Tree', fn: scrTree, r: 'R11',
@@ -1268,6 +1478,7 @@ var SCREENS = [
       'When the dock opens the tree <b>slides</b> so its first column is beside the dock. Today the Nodes column leaves the screen.',
       'In Details a long name takes two lines, and each switch is two lines: the name, then its uplink.',
       'Changed from the report while building: at 1280 with the dock open the strip is too narrow for one line. It then says BB and AGG, and folds the zero kinds into one quiet chip.'],
+    id: ['Identity switch (None | A | B | C): each card starts with its kind icon: <b>BB</b>, <b>AGG</b>, node. The columns\' names become small caps. The accent is only in the frame (mark, Conceptual tab, the rail\'s Details when it is open) and on Show in Physical.', 'A chosen card is still ink and its way up still green: the accent takes no part in the tree.'],
     ask: ['R11: the strip, or keep the card?'],
     scn: [['Nothing chosen', function () { TR.sel = null; }, function () { return TR.sel === null; }], ['A node chosen', function () { TR.sel = 'Building A'; }, function () { return TR.sel !== null; }]] },
   { t: 'Inventory', fn: scrInventory, r: 'R8',
@@ -1277,6 +1488,7 @@ var SCREENS = [
       '<b>A proposed row</b> has a dashed amber bar and a soft amber name cell. The Proposed chip shows only when the name has room (it does at 1536, not at 1280).',
       'Rows are 32 px. The chosen list on the left is a light fill with an ink bar, not a black block.',
       'Not shown: Print labels… It belongs to the Cables list; the Equipment list has no such action today.'],
+    id: ['Identity switch (None | A | B | C): the Name column\'s icon follows the kind (switch, AGG, BB, panel, HDF, server, firewall; a plain plate for the rest), from the stored type and role, never from the name.', 'Names stay ink: a whole column in the accent would be colour on data. The accent is on the Inventory tab, the page\'s tile and the Show link under the table.'],
     ask: ['R8: (a) only the selection bar, or (b) also the Place column and hiding empty columns?'],
     scn: [['No rows ticked', function () { INV.ticked = {}; }, function () { return !Object.keys(INV.ticked).length; }], ['Two ticked', function () { INV.ticked = { 'AGG-03': 1, 'AGG-08': 1 }; }, function () { return Object.keys(INV.ticked).length > 0; }]] },
   { t: 'Changes', fn: scrChanges, r: 'R9',
@@ -1284,11 +1496,13 @@ var SCREENS = [
       '<b>A pinned foot</b>: Record as installed… is always on screen, with Delete draft… as a small button beside it. Today both are below the fold at ten changes.',
       '<b>Review is a page.</b> Click Record as installed…: the changes are on the left; the warning, the note, Recorded by and the Record button stay on the right, always visible. Today it is a five-part form in the dock and the button is never on screen without scrolling.',
       'Record stays off until the note is written, and says so.'],
+    id: ['Identity switch (None | A | B | C): each change starts with its kind icon (router, firewall, server, a cable), which makes ten lines quick to scan. <b>Record as installed…</b> is the accent button; the rail\'s Changes is the accent item.', 'The plan\'s amber band and the green "No problems" box are untouched.'],
     ask: ['R9: (a) keep Review in the dock, with the pinned foot, or (b) Review as a page?'],
     scn: [['The Changes list', function () { CH.review = false; }, function () { return !CH.review; }], ['Review', function () { CH.review = true; }, function () { return CH.review; }]] }
 ];
 var ACT = {
   smJack: function (i) { SM.jack = SM.jack === +i ? null : +i; },
+  setId: function (k) { S.id = S.id === k ? 'none' : k; },
   ptMode: function (m) { PT.mode = m; var d = pd(); d.r0 = d.r1 = null; d.ts = null; },
   ptSide: function (s) { PT.side = s; }, ptView: function (v) { PT.view = v; },
   ptFrom: function (i) { var d = pd(); i = +i; if (PT.mode === 'Range') { if (d.r0 === null || d.r1 !== null) { d.r0 = i; d.r1 = null; } else d.r1 = i; } else d.sel = i; },
@@ -1311,26 +1525,28 @@ var ACT = {
 };
 function render() {
   studio.setAttribute('data-theme', S.theme); studio.setAttribute('data-look', S.look);
+  studio.setAttribute('data-identity', idOn() ? S.id : 'none'); I = idOn() ? I_NEW : I_OLD;
   studio.style.setProperty('--frame-w', S.width + 'px'); studio.style.setProperty('--frame-h', (S.width === 1536 ? 864 : 720) + 'px');
   var keep = {}; Array.prototype.forEach.call(studio.querySelectorAll('[data-keep]'), function (e) { keep[e.getAttribute('data-keep')] = e.scrollTop; });
   var scr = SCREENS[S.screen - 1], r = scr.fn();
-  studio.className = 'studio ' + r.cls; studio.innerHTML = r.html;
+  studio.className = 'studio ' + r.cls + (idOn() ? ' idon' : ''); studio.innerHTML = r.html; idFill();
   Array.prototype.forEach.call(studio.querySelectorAll('[data-keep]'), function (e) { var v = keep[e.getAttribute('data-keep')]; if (v) e.scrollTop = v; });
   Array.prototype.forEach.call(studio.querySelectorAll('.face'), function (f) { f.classList.toggle('cut', f.scrollWidth > f.clientWidth + 1); });
   flash = '';
   Array.prototype.forEach.call(document.querySelectorAll('.demo-bar [data-set]'), function (b) { b.setAttribute('aria-pressed', String(S[b.getAttribute('data-set')]) === b.getAttribute('data-val')); });
   document.getElementById('scn').innerHTML = scr.scn.length ? '<span>This screen</span>' + scr.scn.map(function (s, i) { return '<button type="button" data-scn="' + i + '" aria-pressed="' + !!s[2]() + '">' + s[0] + '</button>'; }).join('') : '';
-  document.getElementById('notes-sum').textContent = 'Notes (key N) · screen ' + S.screen + ' of 7 · ' + scr.t + ' · ' + scr.r + ' · ' + (after() ? 'After' : 'Before');
+  document.getElementById('notes-sum').textContent = 'Notes (key N) · screen ' + S.screen + ' of 7 · ' + scr.t + ' · ' + scr.r + ' · ' + (after() ? 'After' : 'Before') + (idOn() ? ' · Identity ' + S.id.toUpperCase() : '');
   document.getElementById('notes-body').innerHTML = (after() ? '<h3>What changed</h3><ul>' + scr.changed.map(function (c) { return '<li>' + c + '</li>'; }).join('') + '</ul>'
     : '<p>This is <b>today\'s</b> screen, drawn from the 4c pictures (close, not exact). Press <b>After</b>, or the key <b>B</b>, to see the proposal in the same state.</p>') +
+    (after() ? '<h3>Identity' + (idOn() ? ': ' + IDN[S.id] : ' (off)') + '</h3><ul>' + scr.id.map(function (c) { return '<li>' + c + '</li>'; }).join('') + '</ul>' : '') +
     '<h3>The decision</h3><div class="ask">' + scr.ask.map(function (c) { return '<p>' + c + '</p>'; }).join('') + '</div>' +
     '<p style="margin:10px 0 0;color:#5a4a8a">The fonts are the app\'s (Saira Semi Condensed) only if they are installed on this computer; otherwise a close condensed face stands in. Names: Hebrew shows the long names.</p>';
-  try { history.replaceState(null, '', '#' + [S.screen, S.look, S.theme, S.width, S.names].join('-')); } catch (e) { /* file:// may refuse */ }
+  try { history.replaceState(null, '', '#' + [S.screen, S.look, S.theme, S.width, S.names].join('-') + (S.id !== 'none' ? '-id' + S.id.toUpperCase() : '')); } catch (e) { /* file:// may refuse */ }
 }
 document.getElementById('screens').innerHTML = SCREENS.map(function (s, i) { return '<button type="button" data-set="screen" data-val="' + (i + 1) + '">' + (i + 1) + ' ' + s.t + '</button>'; }).join('');
 document.querySelector('.demo-bar').addEventListener('click', function (e) {
   var b = e.target.closest('button'); if (!b) return;
-  if (b.hasAttribute('data-set')) { var k = b.getAttribute('data-set'), v = b.getAttribute('data-val'); S[k] = k === 'screen' || k === 'width' ? +v : v; }
+  if (b.hasAttribute('data-set')) { var k = b.getAttribute('data-set'), v = b.getAttribute('data-val'); S[k] = k === 'screen' || k === 'width' ? +v : v; if (k === 'id' && v !== 'none') S.look = 'after'; }
   else if (b.hasAttribute('data-scn')) SCREENS[S.screen - 1].scn[+b.getAttribute('data-scn')][1]();
   render();
 });
@@ -1356,14 +1572,16 @@ document.addEventListener('keydown', function (e) {
   if (e.key === 'b' || e.key === 'B') { S.look = after() ? 'before' : 'after'; render(); }
   else if (e.key === 'Escape') { EQ.jack = null; RK.unit = null; TR.sel = null; if (S.screen === 7) CH.review = false; render(); }
   else if (e.key === 'Enter' && S.screen === 2 && t.tagName !== 'BUTTON') { ACT.ptConnect(); render(); }
+  else if (e.key === 'i' || e.key === 'I') { S.id = ['none', 'a', 'b', 'c'][(['none', 'a', 'b', 'c'].indexOf(S.id) + 1) % 4]; if (S.id !== 'none') S.look = 'after'; render(); }
   else if (e.key === 'n' || e.key === 'N') { var nt = document.getElementById('notes'); nt.open = !nt.open; }
   else if (/^[1-7]$/.test(e.key)) { S.screen = +e.key; render(); }
 });
 window.addEventListener('resize', render);
 (function () {
-  var m = /^#([1-7])-(before|after)-(light|dark)-(1536|1280)-(short|he)(-x)?$/.exec(location.hash);
-  if (m) S = { screen: +m[1], look: m[2], theme: m[3], width: +m[4], names: m[5] };
-  if (/-x$/.test(location.hash) && SCREENS[S.screen - 1].scn[1]) SCREENS[S.screen - 1].scn[1][1]();
+  /* #screen-look-theme-width-names, then -idA|-idB|-idC (the identity) and -x (the screen's second state), e.g. #5-after-light-1536-short-idA-x */
+  var m = /^#([1-7])-(before|after)-(light|dark)-(1536|1280)-(short|he)((?:-id[nabc]|-x)*)$/i.exec(location.hash), idm = m && /-id([nabc])/i.exec(m[6]);
+  if (m) S = { screen: +m[1], look: m[2].toLowerCase(), theme: m[3].toLowerCase(), width: +m[4], names: m[5].toLowerCase(), id: idm && idm[1].toLowerCase() !== 'n' ? idm[1].toLowerCase() : 'none' };
+  if (m && /-x/i.test(m[6]) && SCREENS[S.screen - 1].scn[1]) SCREENS[S.screen - 1].scn[1][1]();
   render();
 })();
 </script>
