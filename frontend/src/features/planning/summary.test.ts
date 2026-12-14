@@ -337,9 +337,7 @@ it('VP-01 every line has pieces that read as its text, with each name its own pi
     'Lab switch',
   ]
   for (const line of lines) {
-    const joined = line.pieces
-      .map((p) => ('name' in p ? p.name : p.text))
-      .join('')
+    const joined = piecesText(line.pieces)
     expect(joined, line.key).toBe(line.text)
     const asNames = new Set(
       line.pieces.flatMap((p) => ('name' in p ? [p.name] : [])),

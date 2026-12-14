@@ -318,6 +318,14 @@ bdi {
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
 }
+/* A code in a sentence (D62: the `{ code }` piece, "U9–11", an IP): read
+   character by character (D55), always left to right, isolated. */
+.code {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
 :focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;

@@ -1,4 +1,4 @@
-import type { TextPiece } from '../../shared/textPieces'
+import { piecesText, type TextPiece } from '../../shared/textPieces'
 import type { Equipment, Placement, Plan, Snapshot } from '../../shared/types'
 import { typeIsName, typeLabel, unitText } from '../../shared/equipment'
 import { plural } from '../physical/text'
@@ -54,7 +54,7 @@ function parts(...list: Part[]): { text: string; pieces: TextPiece[] } {
     else pieces.push({ ...piece })
   }
   return {
-    text: pieces.map((p) => ('name' in p ? p.name : p.text)).join(''),
+    text: piecesText(pieces),
     pieces,
   }
 }

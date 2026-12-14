@@ -24,6 +24,20 @@
               : 'light'
         document.documentElement.setAttribute('data-theme', t)
       })()
+      /* The language too (D62): English until עברית is chosen in this browser;
+         Hebrew reads right to left. Keep in step with
+         src/shared/i18n/language.ts (readLanguage, dirOf and LANGUAGE_KEY). */
+      ;(function () {
+        var l = null
+        try {
+          l = localStorage.getItem('nettop-language')
+        } catch (e) {
+          l = null
+        }
+        if (l !== 'he') l = 'en'
+        document.documentElement.setAttribute('lang', l)
+        document.documentElement.setAttribute('dir', l === 'he' ? 'rtl' : 'ltr')
+      })()
     </script>
   </head>
   <body>

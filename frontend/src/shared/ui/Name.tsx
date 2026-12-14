@@ -1,3 +1,5 @@
+import { nameLang } from './nameDir'
+
 /**
  * A user-given name as page text: isolated, so Hebrew never reorders beside
  * digits or English. `dir="auto"` is on the element itself, so when it is the
@@ -9,6 +11,10 @@
  * `variant="chip"` and the surrounding hardware or card draws it. Everywhere
  * else (tables, lists, drawers, confirms, toasts) it is `plain`, the default:
  * bold text.
+ *
+ * `lang` follows the name's own letters (S6, D62), so a Hebrew name is read
+ * with a Hebrew voice inside English text and a Latin one with an English
+ * voice inside Hebrew.
  */
 export default function Name({
   text,
@@ -23,6 +29,7 @@ export default function Name({
   return (
     <bdi
       dir="auto"
+      lang={nameLang(text)}
       title={text}
       className={className ? `${base} ${className}` : base}
     >

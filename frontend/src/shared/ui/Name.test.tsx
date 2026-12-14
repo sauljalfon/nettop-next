@@ -25,3 +25,15 @@ describe('Name variants (D55)', () => {
     expect(html).not.toContain('name-plain')
   })
 })
+
+describe('Name lang (S6: a Hebrew name read with a Hebrew voice)', () => {
+  it('a Hebrew name is lang he, a Latin one lang en', () => {
+    expect(renderToStaticMarkup(<Name text={HEBREW} />)).toContain('lang="he"')
+    expect(renderToStaticMarkup(<Name text="EDGE-17" />)).toMatch(
+      /^<bdi dir="auto" lang="en"/,
+    )
+  })
+  it('a name with no letters (digits, marks) has no lang of its own', () => {
+    expect(renderToStaticMarkup(<Name text="03-17" />)).not.toContain('lang=')
+  })
+})

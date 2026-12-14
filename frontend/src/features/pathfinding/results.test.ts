@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { piecesText } from '../../shared/textPieces'
 import {
   destinationOf,
   mismatchLine,
@@ -155,10 +156,7 @@ describe('VP-03 routeOptionPieces', () => {
     destinationNetworkId: 'a',
     sourceNetworkId: 'a',
   })
-  const text = (route: Route) =>
-    routeOptionPieces(snapshot, route)
-      .map((x) => ('name' in x ? x.name : x.text))
-      .join('')
+  const text = (route: Route) => piecesText(routeOptionPieces(snapshot, route))
 
   it('joins to routeOptionLabel', () => {
     expect(text(agg)).toBe(routeOptionLabel(snapshot, agg))

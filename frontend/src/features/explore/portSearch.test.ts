@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { piecesText } from '../../shared/textPieces'
 import { acceptanceSnapshot } from '../map/acceptanceFixture'
 import { indexSnapshot } from '../map/snapshotIndex'
 import { buildSearchItems, searchExplore } from './portSearch'
@@ -88,8 +89,7 @@ describe('results are capped at 50 with the rest counted', () => {
 })
 
 describe('VP-03 search rows carry pieces', () => {
-  const text = (pieces: readonly ({ text: string } | { name: string })[]) =>
-    pieces.map((x) => ('name' in x ? x.name : x.text)).join('')
+  const text = piecesText
 
   it('a port row joins to its label, equipment and position as names', () => {
     const { ports } = searchExplore(items, 'HDF-01 3C/5')

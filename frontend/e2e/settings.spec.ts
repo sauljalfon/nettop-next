@@ -35,7 +35,7 @@ test.beforeEach(async ({ page }) => {
   await fitted(page)
 })
 
-test('ST-01 Settings has Theme (Light, Dark, Auto) and HDFs and panels (Pairs, Pigtails) as radio groups, and no Language row; the header has no Light | Dark', async ({
+test('ST-01 Settings has Theme (Light, Dark, Auto), Language (English, עברית) and HDFs and panels (Pairs, Pigtails) as radio groups; the header has no Light | Dark', async ({
   page,
 }) => {
   await openSettings(page)
@@ -51,7 +51,10 @@ test('ST-01 Settings has Theme (Light, Dark, Auto) and HDFs and panels (Pairs, P
     radio(page, name).evaluate((b) => getComputedStyle(b).backgroundColor)
   expect(await fill('Auto')).not.toBe(await fill('Light'))
   expect(await fill('Pairs')).not.toBe(await fill('Pigtails'))
-  await expect(dock).not.toContainText('Language')
+  // D62: the Language row, English until עברית is chosen.
+  const languages = dock.getByRole('radiogroup', { name: 'Language' })
+  await expect(languages.getByRole('radio')).toHaveText(['English', 'עברית'])
+  await expect(radio(page, 'English')).toHaveAttribute('aria-checked', 'true')
   await expect(dock).toContainText('Kept in this browser.')
   await expect(
     page.locator('.studio-header').getByRole('group', { name: 'Theme' }),

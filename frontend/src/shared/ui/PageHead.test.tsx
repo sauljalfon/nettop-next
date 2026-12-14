@@ -45,7 +45,7 @@ describe('PageHead', () => {
     expect(html.match(/aria-current="page"/g)).toHaveLength(1)
     expect(html).toMatch(/aria-current="page"[^>]*>Rack <bdi[^>]*>A03<\/bdi>/)
     expect(html).toContain(
-      '<bdi dir="auto" title="בניין הנדסה" class="name-plain">',
+      '<bdi dir="auto" lang="he" title="בניין הנדסה" class="name-plain">',
     )
   })
 

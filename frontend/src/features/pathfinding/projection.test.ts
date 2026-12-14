@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { piecesText } from '../../shared/textPieces'
 import {
   routeHighlight,
   endpointLabel,
@@ -77,9 +78,7 @@ describe('VP-03 endpointPieces keeps the equipment and the port as separate name
   it('joins to the endpointLabel string', () => {
     for (const p of snapshot.endpoints) {
       const pieces = endpointPieces(snapshot, p.id)
-      expect(pieces.map((x) => ('name' in x ? x.name : x.text)).join('')).toBe(
-        endpointLabel(snapshot, p.id),
-      )
+      expect(piecesText(pieces)).toBe(endpointLabel(snapshot, p.id))
       expect(pieces.filter((x) => 'name' in x)).toHaveLength(2)
     }
   })

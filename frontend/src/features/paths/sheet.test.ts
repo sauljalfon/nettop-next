@@ -9,7 +9,7 @@ import {
   notePieces,
   type Sheet,
 } from './sheet'
-import type { TextPiece } from '../../shared/textPieces'
+import { piecesText, type TextPiece } from '../../shared/textPieces'
 import { indexOf, withLinks, withoutLink } from './testSnapshots'
 
 const NETWORKS = [
@@ -17,8 +17,7 @@ const NETWORKS = [
   { id: 'B', name: 'Network B', color: '#9a4fc7' },
 ]
 
-const joined = (pieces: TextPiece[]) =>
-  pieces.map((p) => ('text' in p ? p.text : p.name)).join('')
+const joined = (pieces: TextPiece[]) => piecesText(pieces)
 const names = (pieces: TextPiece[]) =>
   pieces.flatMap((p) => ('name' in p ? [p.name] : []))
 const endText = (s: Sheet) => joined(endPieces(s))
