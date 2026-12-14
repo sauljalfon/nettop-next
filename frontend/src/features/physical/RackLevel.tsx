@@ -38,6 +38,7 @@ import Pieces from '../../shared/ui/Pieces'
 import Chip from '../../shared/ui/Chip'
 import type { RackPreview } from './explorerModel'
 import RoomStrip from './RoomStrip'
+import { stripMode } from './roomStripModel'
 
 /** The gap of `.rack-work`'s grid: between the work area and the path card. */
 const WORK_GAP = 14
@@ -321,6 +322,7 @@ export default function RackLevel({
         colors={colors}
         proposedIds={proposedRacks}
         onOpen={onOpenRack}
+        mode={stripMode(chosenId)}
       />
       <div className={`rack-work${chosenId ? '' : ' only'}`}>
         <RackElevation

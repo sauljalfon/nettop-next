@@ -591,6 +591,24 @@ button.mini-block {
 .room-rack .mini-rack {
   cursor: inherit;
 }
+/* While a unit is chosen: one slim line of rack names (the owner, 2026-12-14), so the face and the path card keep the room. */
+.room-strip.slim {
+  margin-bottom: var(--s-2);
+}
+.room-strip.slim .room-row {
+  align-items: center;
+}
+.room-strip.slim .room-rack {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--s-2);
+  width: auto;
+  padding: var(--s-1) var(--s-3);
+}
+.room-strip.slim .room-rack-marks {
+  flex-direction: row;
+  gap: var(--s-2);
+}
 /* The chosen unit's networks, as chips in its head (Phys-27). */
 .rack-pick-networks {
   display: inline-flex;

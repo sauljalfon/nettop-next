@@ -122,6 +122,56 @@ test('PS-10 a click on the next rack in the row opens it (Phys-14)', async ({
   ).toHaveAttribute('aria-current', 'page')
 })
 
+test('PS-10 while a unit is chosen the row is one slim line of rack names; with the rack alone the mini racks come back (the owner, 2026-12-14)', async ({
+  page,
+  request,
+}) => {
+  const id = await planWithRacks(request)
+  await page.goto(`/?plan=${id}`)
+  await fitted(page)
+  await openRackInPhysical(page, 'Main Campus', 'Building A', 'Rack A03')
+  const racks = strip(page).getByRole('button')
+  // The rack alone: mini racks.
+  await expect(strip(page)).toHaveAttribute('data-mode', 'racks')
+  await expect(strip(page).locator('.mini-rack')).toHaveCount(3)
+
+  // A unit chosen: names only, one slim line, the same marks and buttons.
+  await page.locator('.rack-block[data-equipment-id="edge-17"]').click()
+  await expect(page.getByTestId('rack-chosen')).toHaveCount(1)
+  await expect(strip(page)).toHaveAttribute('data-mode', 'names')
+  await expect(strip(page).locator('.mini-rack')).toHaveCount(0)
+  await expect(racks).toHaveCount(3)
+  await expect(racks.nth(0)).toHaveAccessibleName('Open Rack A03')
+  await expect(racks.nth(0)).toHaveText('Rack A03')
+  await expect(racks.nth(0)).toHaveAttribute('aria-current', 'page')
+  await expect(racks.nth(1)).toHaveAttribute('data-proposed', 'true')
+  await expect(racks.nth(1)).toHaveCSS('border-top-style', 'dashed')
+  await expect(racks.nth(1)).toContainText('Proposed')
+  const boxes = await racks.evaluateAll((els) =>
+    els.map((el) => el.getBoundingClientRect()),
+  )
+  // One line: every name on the same row, none taller than the theme's 32px.
+  for (const b of boxes) {
+    expect(Math.abs(b.top - boxes[0].top)).toBeLessThanOrEqual(1)
+    expect(b.height).toBeLessThanOrEqual(32)
+  }
+  const row = (await strip(page).boundingBox())!
+  const cabinet = (await page.locator('.rack-cabinet').boundingBox())!
+  expect(row.y + row.height).toBeLessThanOrEqual(cabinet.y)
+  // Still one Tab stop with the arrow keys, and a click still opens a rack.
+  await racks.nth(0).focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(racks.nth(1)).toBeFocused()
+  await expect(racks.nth(0)).toHaveAttribute('tabindex', '-1')
+
+  // The rack alone again (Esc): the mini racks come back.
+  await page.locator('.rack-block[data-equipment-id="edge-17"]').click()
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('rack-chosen')).toHaveCount(0)
+  await expect(strip(page)).toHaveAttribute('data-mode', 'racks')
+  await expect(strip(page).locator('.mini-rack')).toHaveCount(3)
+})
+
 test('PS-11 a mini rack names no 1U block and shows a long free run faintly', async ({
   page,
 }) => {

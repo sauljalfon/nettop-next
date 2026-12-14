@@ -6,6 +6,7 @@ import {
   roomStrip,
   showsStrip,
   stripKeyTarget,
+  stripMode,
   stripUnitPx,
 } from './roomStripModel'
 
@@ -88,5 +89,12 @@ describe('PS-11 what a mini rack writes', () => {
     expect(stripUnitPx(12)).toBe(6)
     expect(stripUnitPx(42) * 42).toBeCloseTo(96)
     expect(stripUnitPx(16) * 16).toBe(96)
+  })
+})
+
+describe('the strip while a unit is chosen (the owner, 2026-12-14)', () => {
+  it('shows the mini racks with the rack alone, one slim line of names once a unit is chosen', () => {
+    expect(stripMode(undefined)).toBe('racks')
+    expect(stripMode('edge-17')).toBe('names')
   })
 })

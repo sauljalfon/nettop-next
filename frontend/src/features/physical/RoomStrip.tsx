@@ -15,6 +15,7 @@ import {
   showsStrip,
   stripKeyTarget,
   stripUnitPx,
+  type StripMode,
 } from './roomStripModel'
 
 /**
@@ -22,7 +23,10 @@ import {
  * with its name, in name order, the current one marked and kept in view; a
  * draft-only rack dashed, a rack on the route marked. A click, Enter or Space
  * opens that rack. One Tab stop: ← → Home End move inside the row (roving,
- * like the rail). Not drawn for a node of one rack. The order is a drawing
+ * like the rail). Not drawn for a node of one rack. While a unit is chosen
+ * (`mode` 'names', the owner, 2026-12-14) it is one slim line of the racks'
+ * names with the same marks, so the face and the path card keep the room
+ * (D50, D61 Q1). The order is a drawing
  * aid, never data. Memoised: a jack chosen beside the rack redraws nothing here.
  */
 function RoomStrip({
@@ -32,6 +36,7 @@ function RoomStrip({
   colors,
   proposedIds,
   onOpen,
+  mode = 'racks',
 }: {
   nodeName: string
   previews: readonly RackPreview[]
@@ -40,6 +45,8 @@ function RoomStrip({
   /** Racks that are only in this plan. */
   proposedIds: ReadonlySet<string>
   onOpen: (rackId: string) => void
+  /** Mini racks, or one slim line of names while a unit is chosen (the owner, 2026-12-14). */
+  mode?: StripMode
 }) {
   const { racks, current } = useMemo(
     () => roomStrip(previews, rackId),
@@ -61,7 +68,7 @@ function RoomStrip({
     if (left < el.scrollLeft) el.scrollLeft = left
     else if (left + at.offsetWidth > el.scrollLeft + el.clientWidth)
       el.scrollLeft = left + at.offsetWidth - el.clientWidth
-  }, [current, racks.length])
+  }, [current, racks.length, mode])
   if (!showsStrip(racks)) return null
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const buttons = [
@@ -78,7 +85,8 @@ function RoomStrip({
   }
   return (
     <nav
-      className="room-strip"
+      className={`room-strip${mode === 'names' ? ' slim' : ''}`}
+      data-mode={mode}
       aria-label={`Racks in ${nodeName}`}
       data-testid="room-strip"
       data-racks={racks.map((r) => r.rackId).join(' ')}
@@ -112,11 +120,13 @@ function RoomStrip({
               <span className="room-rack-name">
                 <Name text={rack.name} className="name-cut" />
               </span>
-              <MiniRack
-                rack={rack}
-                unitPx={stripUnitPx(rack.units)}
-                colors={colors}
-              />
+              {mode === 'racks' && (
+                <MiniRack
+                  rack={rack}
+                  unitPx={stripUnitPx(rack.units)}
+                  colors={colors}
+                />
+              )}
               {marks.length > 0 && (
                 <span className="room-rack-marks" id={`${ids}-${rack.rackId}`}>
                   {rack.onRoute && (
