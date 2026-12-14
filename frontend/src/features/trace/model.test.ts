@@ -359,13 +359,19 @@ describe('portOutcomes', () => {
       no_destination: 2,
       disconnected: 1,
       unresolved_network: 1,
+      reached_device: 0,
     })
   })
 
   it('an empty result has no lines and zero counts', () => {
     expect(portOutcomes(indexOf(), empty())).toEqual({
       lines: [],
-      counts: { no_destination: 0, disconnected: 0, unresolved_network: 0 },
+      counts: {
+        no_destination: 0,
+        disconnected: 0,
+        unresolved_network: 0,
+        reached_device: 0,
+      },
     })
   })
 })

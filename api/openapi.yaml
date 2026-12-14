@@ -55,6 +55,8 @@ paths:
 
         A destination is an endpoint of an `aggregation` or `backbone` device other than the starting device. A destination on the source network is a **route**; one on another network is a **mismatch**, listed separately and never as a route. The source network of a device or device-port start is the device's network. For a panel/HDF start it is the network of the access device on the same circuit (either direction); it is never taken from the panel or a name. With no access device on the circuit (or access devices on different networks) it is unresolved: every reached destination is a route carrying its own network, `sourceNetworkId` is omitted, and the start outcome is `unresolved_network`.
 
+        A server or other device (`deviceType` `server` or `other`) stops at the first active device: a port of one whose circuit reaches no destination but an active port of another device has the outcome `reached_device`, and `reached` names that port (the first by endpoint ID). It adds or removes no route or mismatch; a start from any other device never gets it.
+
         Routes are ordered by destination role (`aggregation` before `backbone`), then start endpoint ID, then destination endpoint ID; mismatches by start then destination; `starts` by endpoint ID. Distinct start/destination pairs are never merged. At most 1,000 routes plus mismatches are returned (routes are kept first); `truncated` is true only when results were dropped, and a limit is never reported as unreachable. `status` is `reached` when any route exists, otherwise `unreachable`, with a `reason` derived from the start outcomes.
 
         Malformed JSON, unknown fields, and extra JSON values return 400. Invalid requests for a mode return 422 with a stable message: unknown or non-switch device, unknown endpoint, both or neither of `device`/`start`, `end` given to `distribution`, or an unsupported mode. The `aggregation` mode no longer exists and returns 422.
@@ -1383,8 +1385,11 @@ components:
         outcome:
           type: string
           description: |
-            `reached`: at least one route. `mismatch`: only destinations on another network. `no_destination`: connected, but the circuit ends at a non-destination endpoint or a passive dead end. `disconnected`: the circuit has no external cable. `unresolved_network`: a passive start whose source network cannot be resolved (results are still returned).
-          enum: [reached, mismatch, no_destination, disconnected, unresolved_network]
+            `reached`: at least one route. `mismatch`: only destinations on another network. `no_destination`: connected, but the circuit ends at a non-destination endpoint or a passive dead end. `disconnected`: the circuit has no external cable. `unresolved_network`: a passive start whose source network cannot be resolved (results are still returned). `reached_device`: a server's or other device's port that reaches no destination but stops at another device's active port, named in `reached`.
+          enum: [reached, mismatch, no_destination, disconnected, unresolved_network, reached_device]
+        reached:
+          type: string
+          description: Only with `reached_device`. The endpoint ID of the first active port of another device on the circuit.
     TraceResult:
       type: object
       required: [context, revision, mode, status, reason, routes, mismatches, starts, truncated]

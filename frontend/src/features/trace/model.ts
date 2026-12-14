@@ -198,7 +198,12 @@ export function portOutcomes(
     reached: firstRoute(result.routes),
     mismatch: firstRoute(result.mismatches),
   }
-  const counts = { no_destination: 0, disconnected: 0, unresolved_network: 0 }
+  const counts = {
+    no_destination: 0,
+    disconnected: 0,
+    unresolved_network: 0,
+    reached_device: 0,
+  }
   const lines: PortOutcomeLine[] = []
   for (const s of result.starts) {
     if (s.outcome !== 'reached' && s.outcome !== 'mismatch') {

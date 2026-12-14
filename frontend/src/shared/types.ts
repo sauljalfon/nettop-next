@@ -488,9 +488,12 @@ export type StartOutcomeName =
   | 'no_destination'
   | 'disconnected'
   | 'unresolved_network'
+  | 'reached_device'
 export interface StartOutcome {
   endpoint: string
   outcome: StartOutcomeName
+  /** Only with `reached_device`: the first active port of another device on a server's or other device's circuit. */
+  reached?: string
 }
 export interface TraceResult {
   context: Context
