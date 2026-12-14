@@ -229,7 +229,7 @@ paths:
     post:
       operationId: recordPlan
       summary: Record a draft as installed
-      description: In one transaction, locks the installed topology and then the draft, requires a draft (not recorded) whose revision equals expectedRevision and whose base is the current installed revision, applies the overlay, and writes the difference (by ID) to the installed tables. The installed revision changes once, to a new opaque value. The plan becomes read-only with its time and note kept as the record. Any failure leaves installed and the draft unchanged. A recorded plan refuses commands, record and rebase with 409.
+      description: In one transaction, locks the installed topology and then the draft, requires a draft (not recorded) whose revision equals expectedRevision and whose base is the current installed revision, applies the overlay, and writes the difference (by ID) to the installed tables. The installed revision changes once, to a new opaque value. The plan becomes read-only with its time and note kept as the record. Recorded by is the signed-in account (Plan.recordedBy its display name, recordedByUser the account); the body takes no name, and an old client's recordedBy is 400 like any unknown field. An Editor records a requested draft, their own, or one from before accounts; another's plain draft is 403 record_not_requested. Recording clears the approval state and keeps the requester of a requested draft. Any failure leaves installed and the draft unchanged. A recorded plan refuses commands, record and rebase with 409 (code recorded).
       parameters:
         - $ref: '#/components/parameters/NetTop'
       requestBody:
@@ -239,11 +239,10 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: [expectedRevision, note, recordedBy]
+              required: [expectedRevision, note]
               properties:
                 expectedRevision: {type: string, minLength: 1}
                 note: {type: string, minLength: 1, maxLength: 500, description: Trimmed; says what was physically done.}
-                recordedBy: {type: string, minLength: 1, maxLength: 100, description: "Trimmed free-text name until identities exist (M7). Stored with the plan."}
       responses:
         '200':
           description: The recorded plan and the new installed revision
@@ -262,6 +261,123 @@ paths:
         '500': {$ref: '#/components/responses/Error'}
         '401': {$ref: '#/components/responses/Error'}
         '403': {$ref: '#/components/responses/Error'}
+  /plans/{id}/request:
+    parameters:
+      - $ref: '#/components/parameters/PlanPathID'
+    post:
+      operationId: requestApproval
+      summary: Request approval of one's own draft (Planner)
+      description: 'The owner asks the Editors to record the draft as it is at expectedRevision (a draft from before accounts takes the requester as its owner). Refused: another''s draft 403 draft_owner {owner}; already requested 409 already_requested; an empty draft 422 draft_empty; a stale draft 409 draft_stale; a different revision 409. Audited (approval, request).'
+      parameters:
+        - $ref: '#/components/parameters/NetTop'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [expectedRevision]
+              properties:
+                expectedRevision: {type: string, minLength: 1}
+                note: {type: string, maxLength: 500, description: 'Optional, trimmed: a note for the Editors.'}
+      responses:
+        '200':
+          description: The requested draft
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Plan'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
+  /plans/{id}/withdraw:
+    parameters:
+      - $ref: '#/components/parameters/PlanPathID'
+    post:
+      operationId: withdrawRequest
+      summary: Withdraw one's own approval request (Planner)
+      description: 'The draft becomes plain. Only its owner withdraws (403 draft_owner {owner}); a draft that is not waiting is 409 not_requested. Audited (approval, withdraw).'
+      parameters:
+        - $ref: '#/components/parameters/NetTop'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, additionalProperties: false}
+      responses:
+        '200':
+          description: The plain draft
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Plan'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
+  /plans/{id}/send-back:
+    parameters:
+      - $ref: '#/components/parameters/PlanPathID'
+    post:
+      operationId: sendBackPlan
+      summary: Send a requested draft back to its owner with a note (Editor)
+      description: 'Nothing is recorded; approval becomes sent_back with the Editor and the note. A draft that is not waiting is 409 not_requested; a blank note is 422 note_required. Audited (approval, send_back).'
+      parameters:
+        - $ref: '#/components/parameters/NetTop'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [note]
+              properties:
+                note: {type: string, maxLength: 500, description: 'Trimmed, 1–500 characters: what needs to change.'}
+      responses:
+        '200':
+          description: The sent-back draft
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Plan'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
+  /plans/{id}/take-over:
+    parameters:
+      - $ref: '#/components/parameters/PlanPathID'
+    post:
+      operationId: takeOverPlan
+      summary: Take over a draft whose owner lapsed (Editor)
+      description: 'Allowed only when the owner''s account is deactivated or no longer a Planner: the caller becomes the owner and the draft becomes plain (any request or send-back is cleared). An active owner is 409 owner_active {owner}; a draft from before accounts is 409 no_owner. Audited (approval, take_over {from, fromName}).'
+      parameters:
+        - $ref: '#/components/parameters/NetTop'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, additionalProperties: false}
+      responses:
+        '200':
+          description: The draft, now the caller's
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Plan'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
   /plans/{id}/check:
     parameters:
       - $ref: '#/components/parameters/PlanPathID'
@@ -960,12 +1076,13 @@ components:
               error: {type: string, description: The English sentence.}
               code:
                 type: string
-                description: 'A stable code for a refusal the screens word themselves (M7: 401 signed_out, session_expired, bad_credentials; 403 deactivated, csrf, password_change_required, role; 429 locked; 409 last_admin, self_deactivate, username_taken; 422 password_short, password_long, password_wrong, password_same, username_invalid, name_required, name_long).'
-                enum: [signed_out, session_expired, bad_credentials, deactivated, locked, csrf, password_change_required, role, last_admin, self_deactivate, username_taken, password_short, password_long, password_wrong, password_same, username_invalid, name_required, name_long]
+                description: 'A stable code for a refusal the screens word themselves (M7: 401 signed_out, session_expired, bad_credentials; 403 deactivated, csrf, password_change_required, role, draft_waiting, draft_owner, record_not_requested; 429 locked; 409 last_admin, self_deactivate, username_taken, not_requested, already_requested, draft_stale, recorded, owner_active, no_owner; 422 password_short, password_long, password_wrong, password_same, username_invalid, name_required, name_long, note_required, draft_empty). recorded: the plan is recorded and read-only (commands, record, rebase, delete and every approval step).'
+                enum: [signed_out, session_expired, bad_credentials, deactivated, locked, csrf, password_change_required, role, last_admin, self_deactivate, username_taken, password_short, password_long, password_wrong, password_same, username_invalid, name_required, name_long, draft_waiting, draft_owner, record_not_requested, not_requested, already_requested, draft_stale, recorded, owner_active, no_owner, note_required, draft_empty]
               fields:
                 type: object
-                description: 'The names and numbers the sentence names: role {need, group}, username_taken {username}, password_short {count}.'
+                description: 'The names and numbers the sentence names: role {need, group}, username_taken {username}, password_short {count}, draft_waiting, draft_owner and owner_active {owner}.'
                 properties:
+                  owner: {type: string, description: The owner's display name.}
                   need: {type: string, enum: [planner, editor, admin]}
                   group: {type: string, enum: [users, audit, networks, models]}
                   username: {type: string}
@@ -1011,6 +1128,10 @@ components:
         oldValue: {type: string}
         newValue: {type: string, description: Empty when the field was cleared.}
         note: {type: string}
+        user:
+          description: Who made the fix; absent for a fix from before accounts or by the server command.
+          allOf:
+            - $ref: '#/components/schemas/UserRef'
     Details:
       type: object
       additionalProperties: false
@@ -1087,7 +1208,24 @@ components:
           description: A recorded plan is read-only; it stays listed as the record of the change.
         recordedAt: {type: string, format: date-time, description: Present only when recorded.}
         recordNote: {type: string, description: Present only when recorded.}
-        recordedBy: {type: string, description: Present only when recorded.}
+        recordedBy: {type: string, description: 'Present only when recorded: the name shown as Recorded by, typed before accounts (M7), the recording account''s display name since ("Server command" for cmd/db).'}
+        createdBy:
+          description: The draft's owner; absent on a plan from before accounts.
+          allOf:
+            - $ref: '#/components/schemas/UserRef'
+        approval:
+          description: A draft's approval state; absent on a plain draft and on every recorded plan.
+          allOf:
+            - $ref: '#/components/schemas/Approval'
+        requestedBy:
+          description: Who requested approval; kept after recording.
+          allOf:
+            - $ref: '#/components/schemas/UserRef'
+        recordedByUser:
+          description: The account that recorded the plan; absent before accounts and for the server command.
+          allOf:
+            - $ref: '#/components/schemas/UserRef'
+        allowed: {$ref: '#/components/schemas/PlanAllowed'}
         labels:
           type: object
           additionalProperties: {type: string}
@@ -1149,6 +1287,52 @@ components:
             properties:
               equipmentId: {type: string}
               networkId: {type: string}
+    UserRef:
+      type: object
+      required: [id, displayName]
+      properties:
+        id: {type: string}
+        displayName: {type: string, description: The account's current display name.}
+    Approval:
+      type: object
+      required: [state]
+      properties:
+        state: {type: string, enum: [requested, sent_back]}
+        requestedAt: {type: string, format: date-time}
+        requestNote: {type: string}
+        sentBackBy: {$ref: '#/components/schemas/UserRef'}
+        sentBackAt: {type: string, format: date-time}
+        sentBackNote: {type: string}
+    PlanAllowed:
+      type: object
+      description: 'What the signed-in user may do with this plan, computed per request and never stored.'
+      required: [edit, rebase, request, withdraw, sendBack, record, delete, takeOver, reasons]
+      properties:
+        edit: {type: boolean}
+        rebase: {type: boolean}
+        request: {type: boolean}
+        withdraw: {type: boolean}
+        sendBack: {type: boolean}
+        record: {type: boolean}
+        delete: {type: boolean}
+        takeOver: {type: boolean}
+        reason:
+          type: string
+          description: 'The code of the first refused of the actions that matter most to this user, in order: for a Viewer or a Planner edit, then request; for an Editor or an Admin record, then edit, then request. Absent when none of those is refused. It need not explain the first button: an Editor on another''s requested draft may record, and gets draft_waiting (why edit is off). For a button''s own reason, read reasons.'
+        reasons:
+          type: object
+          description: 'One entry per action that is off, keyed by the same names as the flags (edit, rebase, request, withdraw, sendBack, record, delete, takeOver); an allowed action has none.'
+          additionalProperties: {$ref: '#/components/schemas/PlanRefusal'}
+    PlanRefusal:
+      type: object
+      required: [code, message]
+      properties:
+        code: {type: string, description: 'One of Error.code''s values (role, recorded, draft_waiting, draft_owner, …).'}
+        message: {type: string, description: The English sentence.}
+        fields:
+          type: object
+          description: 'The names the sentence carries: owner (draft_waiting, draft_owner, owner_active) or need (role).'
+          additionalProperties: {type: string}
     HDFInput:
       type: object
       additionalProperties: false
@@ -1827,7 +2011,7 @@ components:
                 id: {type: string}
                 displayName: {type: string}
         kind: {type: string, enum: [fix, approval, record, network, model, user]}
-        action: {type: string, description: 'What was done within the kind, e.g. user: create, role, rename, reset_password, deactivate, reactivate, change_password, create_admin.'}
+        action: {type: string, description: 'What was done within the kind, e.g. user: create, role, rename, reset_password, deactivate, reactivate, change_password, create_admin; approval: request, withdraw, send_back, delete_draft, take_over; record: record.'}
         objectKind: {type: string}
         objectId: {type: string}
         objectLabel: {type: string, description: The object's name when the change was made.}

@@ -133,7 +133,7 @@ func TestFixThenRecordKeepsTheFix(t *testing.T) {
 	if _, err := s.Fix(ctx, fixes.Fix{Kind: fixes.Equipment, ID: "agg-15", Name: ptr("AGG-15X")}); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := s.Record(ctx, "expansion", "1", "EDGE-18 installed", "Tester"); err != nil {
+	if _, _, err := s.Record(ctx, "expansion", "1", "EDGE-18 installed"); err != nil {
 		t.Fatalf("record after a fix: %v", err)
 	}
 	if got := installedEquipment(t, s, "agg-15").Name; got != "AGG-15X" {

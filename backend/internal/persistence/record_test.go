@@ -92,7 +92,7 @@ func TestRC01RecordingTheExpansionDraftMakesItInstalled(t *testing.T) {
 	s, url := seeded(t, expansionDraft())
 	ctx := serverCtx()
 	proposed := snapshotOf(t, s, "expansion")
-	recorded, revision, err := s.Record(ctx, "expansion", "1", "  Installed EDGE-18 on 9 Oct  ", "Tester")
+	recorded, revision, err := s.Record(ctx, "expansion", "1", "  Installed EDGE-18 on 9 Oct  ")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -175,7 +175,7 @@ func TestRC01RecordingMixedChangesMatchesApply(t *testing.T) {
 	ctx := serverCtx()
 	p := mixedPlan(t, s)
 	proposed := snapshotOf(t, s, p.ID)
-	if _, _, err := s.Record(ctx, p.ID, p.Revision, "Mixed work", "Tester"); err != nil {
+	if _, _, err := s.Record(ctx, p.ID, p.Revision, "Mixed work"); err != nil {
 		t.Fatal(err)
 	}
 	got, err := s.Installed(ctx)
@@ -197,19 +197,19 @@ func TestRC01RecordingMixedChangesMatchesApply(t *testing.T) {
 func TestRC02StaleBaseAndMissingNoteChangeNothing(t *testing.T) {
 	s, _ := seeded(t, expansionDraft(), otherDraft())
 	ctx := serverCtx()
-	if _, _, err := s.Record(ctx, "other", "1", "first", "Tester"); err != nil {
+	if _, _, err := s.Record(ctx, "other", "1", "first"); err != nil {
 		t.Fatal(err)
 	}
 	after := installedRevision(t, s)
 	before, _ := s.Plan(ctx, "expansion")
-	_, _, err := s.Record(ctx, "expansion", "1", "late", "Tester")
+	_, _, err := s.Record(ctx, "expansion", "1", "late")
 	if !errors.Is(err, planning.ErrConflict) || !strings.Contains(err.Error(), "Installed changed since this draft; update the draft first") {
 		t.Fatalf("want the stale-base conflict, got %v", err)
 	}
 	if again, _ := s.Plan(ctx, "expansion"); !reflect.DeepEqual(before, again) || installedRevision(t, s) != after {
 		t.Fatal("a refused record changed something")
 	}
-	if _, _, err := s.Record(ctx, "missing", "1", "x", "Tester"); !errors.Is(err, planning.ErrNotFound) {
+	if _, _, err := s.Record(ctx, "missing", "1", "x"); !errors.Is(err, planning.ErrNotFound) {
 		t.Fatalf("unknown plan: %v", err)
 	}
 
@@ -218,11 +218,11 @@ func TestRC02StaleBaseAndMissingNoteChangeNothing(t *testing.T) {
 	for name, c := range map[string]struct{ revision, note string }{
 		"no note": {"1", ""}, "blank note": {"1", "  \n "}, "501 characters": {"1", strings.Repeat("x", 501)},
 	} {
-		if _, _, err := s2.Record(ctx, "expansion", c.revision, c.note, "Tester"); !errors.Is(err, planning.ErrInvalid) {
+		if _, _, err := s2.Record(ctx, "expansion", c.revision, c.note); !errors.Is(err, planning.ErrInvalid) {
 			t.Fatalf("%s: want ErrInvalid, got %v", name, err)
 		}
 	}
-	if _, _, err := s2.Record(ctx, "expansion", "9", "stale plan revision", "Tester"); !errors.Is(err, planning.ErrConflict) {
+	if _, _, err := s2.Record(ctx, "expansion", "9", "stale plan revision"); !errors.Is(err, planning.ErrConflict) {
 		t.Fatalf("wrong plan revision: %v", err)
 	}
 	if plan, _ := s2.Plan(ctx, "expansion"); plan.Status != "draft" || installedRevision(t, s2) != rev {
@@ -242,7 +242,7 @@ func TestRC02ConcurrentRecordsOnlyOneWins(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			<-start
-			_, _, errs[i] = s.Record(ctx, id, "1", "concurrent", "Tester")
+			_, _, errs[i] = s.Record(ctx, id, "1", "concurrent")
 		}()
 	}
 	close(start)
@@ -278,14 +278,14 @@ func TestRC02ConcurrentRecordsOnlyOneWins(t *testing.T) {
 func TestRC03RecordedPlanIsReadOnly(t *testing.T) {
 	s, _ := seeded(t, expansionDraft())
 	ctx := serverCtx()
-	if _, _, err := s.Record(ctx, "expansion", "1", "done", "Tester"); err != nil {
+	if _, _, err := s.Record(ctx, "expansion", "1", "done"); err != nil {
 		t.Fatal(err)
 	}
 	before, _ := s.Plan(ctx, "expansion")
 	if _, err := s.Command(ctx, "expansion", planning.Command{Type: "add_site", ExpectedRevision: before.Revision, Site: &planning.SiteInput{Name: "X"}}); !errors.Is(err, planning.ErrConflict) || !strings.Contains(err.Error(), "recorded and read-only") {
 		t.Fatalf("command: %v", err)
 	}
-	if _, _, err := s.Record(ctx, "expansion", before.Revision, "again", "Tester"); !errors.Is(err, planning.ErrConflict) {
+	if _, _, err := s.Record(ctx, "expansion", before.Revision, "again"); !errors.Is(err, planning.ErrConflict) {
 		t.Fatalf("record: %v", err)
 	}
 	if _, err := s.Rebase(ctx, "expansion", before.Revision); !errors.Is(err, planning.ErrConflict) {
@@ -300,7 +300,7 @@ func TestRC03RecordedPlanIsReadOnly(t *testing.T) {
 func TestRB01CleanDraftRebasesToTheNewRevision(t *testing.T) {
 	s, _ := seeded(t, expansionDraft(), otherDraft())
 	ctx := serverCtx()
-	if _, _, err := s.Record(ctx, "other", "1", "first", "Tester"); err != nil {
+	if _, _, err := s.Record(ctx, "other", "1", "first"); err != nil {
 		t.Fatal(err)
 	}
 	current := installedRevision(t, s)
@@ -340,7 +340,7 @@ func TestRB02ConflictingDraftGetsItsConflictListAndIsUnchanged(t *testing.T) {
 	}
 	s, _ := seeded(t, deleter, toucher)
 	ctx := serverCtx()
-	if _, _, err := s.Record(ctx, "deleter", "1", "PANEL-A removed", "Tester"); err != nil {
+	if _, _, err := s.Record(ctx, "deleter", "1", "PANEL-A removed"); err != nil {
 		t.Fatal(err)
 	}
 	before, _ := s.Plan(ctx, "toucher")
@@ -397,7 +397,7 @@ func TestRI05RecordedRackItemRoundTrips(t *testing.T) {
 		t.Fatal(err)
 	}
 	s, _ := seeded(t, draft)
-	if _, _, err = s.Record(ctx, "ri", draft.Revision, "installed", "Tester"); err != nil {
+	if _, _, err = s.Record(ctx, "ri", draft.Revision, "installed"); err != nil {
 		t.Fatal(err)
 	}
 	e := installedEquipment(t, s, "ri-1")

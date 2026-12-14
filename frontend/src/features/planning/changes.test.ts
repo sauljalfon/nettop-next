@@ -6,12 +6,10 @@ import {
   draftsOf,
   isAlreadyRecorded,
   isStale,
-  lastRecordedBy,
   planOption,
   recordedLine,
   recordedMessage,
   recordedOf,
-  rememberRecordedBy,
   reviewState,
   withoutKeys,
 } from './changes'
@@ -146,28 +144,6 @@ it('RB-04 dropping a change removes it and its dependents from the conflict list
     { change: 'place_equipment:e1', reason: 'gone' },
   ]
   expect(withoutKeys(list, ['place_equipment:e1', 'x'])).toEqual([list[0]])
-})
-
-it('Recorded by is remembered per browser, and storage that throws is ignored', () => {
-  const data = new Map<string, string>()
-  const store = {
-    getItem: (k: string) => data.get(k) ?? null,
-    setItem: (k: string, v: string) => void data.set(k, v),
-  }
-  expect(lastRecordedBy(store)).toBe('')
-  rememberRecordedBy('  Dana Cohen ', store)
-  expect(lastRecordedBy(store)).toBe('Dana Cohen')
-  const broken = {
-    getItem: () => {
-      throw new Error('blocked')
-    },
-    setItem: () => {
-      throw new Error('blocked')
-    },
-  }
-  expect(lastRecordedBy(broken)).toBe('')
-  expect(() => rememberRecordedBy('x', broken)).not.toThrow()
-  expect(lastRecordedBy(undefined)).toBe('')
 })
 
 it('RB-03 the rebase session keeps conflicts per draft and tells listeners', () => {

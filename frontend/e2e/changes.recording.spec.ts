@@ -134,7 +134,7 @@ test('RC-05 the review step checks first, needs a note and Recorded by, records,
   const plan = await getPlan(request, d.id)
   expect(plan).toMatchObject({
     status: 'recorded',
-    // M7: the signed-in account's name is recorded; the typed one is ignored.
+    // M7: the signed-in account's name is recorded; the typed one is not sent.
     recordedBy: 'Ada Admin',
     recordNote: 'Installed the room and patched the two switches',
   })
@@ -166,7 +166,7 @@ test('RC-05 the review step checks first, needs a note and Recorded by, records,
     `Cables connected · SW-`,
   )
 
-  // Recorded by is remembered in this browser.
+  // The typed Recorded by is no longer remembered (M7: it is the account).
   const next = await newPlan(request, `Next ${label}`)
   await command(request, next, {
     type: 'add_site',
@@ -176,9 +176,7 @@ test('RC-05 the review step checks first, needs a note and Recorded by, records,
   await fitted(page)
   await openChanges(page)
   await page.getByRole('button', { name: 'Record as installed…' }).click()
-  await expect(review(page).getByLabel(/^Recorded by/)).toHaveValue(
-    'Dana Cohen',
-  )
+  await expect(review(page).getByLabel(/^Recorded by/)).toHaveValue('')
 })
 
 test('RC-05 a problem found by the check is listed first and keeps Record off', async ({
@@ -249,10 +247,12 @@ test('RC-09 a double click records once and shows the recorded plan', async ({
   ).toHaveLength(1)
   // A repeated request is a 409 that says "recorded", not a second record.
   const again = await request.post(`/api/plans/${id}/record`, {
-    data: { expectedRevision: '2', note: 'again', recordedBy: 'Dana' },
+    data: { expectedRevision: '2', note: 'again' },
   })
   expect(again.status()).toBe(409)
-  expect((await again.json()).error).toContain('recorded and read-only')
+  const refusal = await again.json()
+  expect(refusal.error).toContain('recorded and read-only')
+  expect(refusal.code).toBe('recorded')
 })
 
 test('RC-09 a record that finds the plan already recorded shows it as recorded, not as an error', async ({
@@ -270,7 +270,7 @@ test('RC-09 a record that finds the plan already recorded shows it as recorded, 
   await openChanges(page)
   await page.getByRole('button', { name: 'Record as installed…' }).click()
   await fillReview(page, 'Recorded in another window', 'Dana Cohen')
-  await record(request, id, 'Recorded in another window', 'Eli') // the other window
+  await record(request, id, 'Recorded in another window') // the other window
   await recordButton(page).click()
   await expect(
     page.getByRole('button', { name: 'Installed', exact: true }),

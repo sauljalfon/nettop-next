@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"nettop.local/backend/internal/identity"
 	"nettop.local/backend/internal/planning"
 	"nettop.local/backend/internal/topology"
 	"nettop.local/backend/migrations"
@@ -354,7 +355,8 @@ func loadPlan(ctx context.Context, tx pgx.Tx, id string, lock bool) (planning.Pl
 	// current display name; never from the additions.
 	query := `SELECT p.id,p.name,p.base_revision,p.revision::text,p.additions,p.status,p.recorded_at,p.record_note,p.recorded_by,
 		p.created_by,cu.display_name,p.approval,p.requested_by,ru.display_name,p.requested_at,p.request_note,
-		p.sent_back_by,su.display_name,p.sent_back_at,p.send_back_note,p.recorded_by_user,bu.display_name
+		p.sent_back_by,su.display_name,p.sent_back_at,p.send_back_note,p.recorded_by_user,bu.display_name,
+		cu.active,cu.role
 		FROM plans p
 		LEFT JOIN users cu ON cu.id=p.created_by
 		LEFT JOIN users ru ON ru.id=p.requested_by
@@ -367,9 +369,11 @@ func loadPlan(ctx context.Context, tx pgx.Tx, id string, lock bool) (planning.Pl
 	var note, by, approval, requestNote, sentBackNote *string
 	var createdBy, createdName, requestedBy, requestedName, sentBackBy, sentBackName, recordedUser, recordedName *string
 	var requestedAt, sentBackAt *time.Time
+	var ownerActive *bool
+	var ownerRole *string
 	err := tx.QueryRow(ctx, query, id).Scan(&p.ID, &p.Name, &p.BaseRevision, &p.Revision, &body, &p.Status, &p.RecordedAt, &note, &by,
 		&createdBy, &createdName, &approval, &requestedBy, &requestedName, &requestedAt, &requestNote,
-		&sentBackBy, &sentBackName, &sentBackAt, &sentBackNote, &recordedUser, &recordedName)
+		&sentBackBy, &sentBackName, &sentBackAt, &sentBackNote, &recordedUser, &recordedName, &ownerActive, &ownerRole)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return p, planning.ErrNotFound
 	}
@@ -377,9 +381,15 @@ func loadPlan(ctx context.Context, tx pgx.Tx, id string, lock bool) (planning.Pl
 		return p, err
 	}
 	p.CreatedBy = userRef(createdBy, createdName)
+	if createdBy != nil {
+		p.OwnerLapsed = ownerLapsed(ownerActive, ownerRole)
+	}
 	p.RequestedBy = userRef(requestedBy, requestedName)
 	p.RecordedByUser = userRef(recordedUser, recordedName)
-	if approval != nil {
+	// A recorded plan has no approval state, even if its row still says
+	// 'requested' (the previous version may record a requested draft during a
+	// rollback): only drafts wait for approval.
+	if approval != nil && p.Status != "recorded" {
 		p.Approval = &planning.Approval{State: *approval, RequestedAt: requestedAt, SentBackBy: userRef(sentBackBy, sentBackName), SentBackAt: sentBackAt}
 		if requestNote != nil {
 			p.Approval.RequestNote = *requestNote
@@ -422,6 +432,16 @@ func loadPlan(ctx context.Context, tx pgx.Tx, id string, lock bool) (planning.Pl
 	p.EquipmentNetworks = additions.EquipmentNetworks // none on a plan saved before 2b
 	p.NetworkChanges = additions.NetworkChanges       // none on a plan saved before 2b part 2
 	return p, nil
+}
+
+// ownerLapsed tells whether a draft's owner can no longer work on it: the
+// account is deactivated or below Planner (an unknown role is below every
+// role). A missing row counts as lapsed.
+func ownerLapsed(active *bool, role *string) bool {
+	if active == nil || role == nil {
+		return true
+	}
+	return !*active || !identity.Role(*role).AtLeast(identity.Planner)
 }
 
 // userRef is the account of a nullable user column, nil for none.

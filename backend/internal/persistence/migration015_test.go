@@ -83,12 +83,12 @@ func TestMigration015KeepsTodaysDataAndThePreviousRecord(t *testing.T) {
 		t.Fatalf("recorded: %q %q %v", status, by, err)
 	}
 	// Today's Record reads a draft from before accounts as ownerless; the
-	// server command records it with the typed name.
+	// server command records it (as "Server command").
 	old, err := s.Plan(ctx, "old-draft-2")
 	if err != nil || old.CreatedBy != nil || old.Approval != nil {
 		t.Fatalf("old draft: %+v %v", old, err)
 	}
-	if _, _, err := s.Record(serverCtx(), "old-draft-2", "1", "Recorded now", "Rina"); err != nil {
+	if _, _, err := s.Record(serverCtx(), "old-draft-2", "1", "Recorded now"); err != nil {
 		t.Fatalf("today's Record of an old draft: %v", err)
 	}
 

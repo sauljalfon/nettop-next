@@ -12,7 +12,8 @@
 // owner (answer 3): any Planner may request one, becoming its owner, and any
 // Editor may record one directly. Update draft on a requested draft is allowed
 // to its owner and to any Editor (answer 4). Deleting needs a Planner, and a
-// requested draft only by its owner (answer 5).
+// requested draft only by its owner (answer 5). An Editor takes over a draft
+// whose owner was deactivated or is no longer a Planner (answer 2B).
 //
 // The server command (identity.ServerCommand exactly; any other actor with no
 // ID is refused everything) is not bound by roles but owns nothing, and cannot
@@ -38,27 +39,48 @@ type Refusal struct {
 
 func (r *Refusal) Error() string { return r.Message }
 
-// Allowed is what the actor may do with a plan; Reason is the code of the
-// first refusal (in the order of the fields), "" when everything is allowed.
+// Allowed is what the actor may do with a plan.
+//
+// Refusals holds, for each action that is off, its refusal, keyed by the
+// action's name (edit, rebase, request, withdraw, sendBack, record, delete,
+// takeOver); an allowed action has none. Reason is the code of the first
+// refused among the actions that matter most to the actor, in this order:
+// for a Viewer or a Planner, edit then request; for an Editor or an Admin,
+// record, then edit, then request. "" when none of those is refused. It is
+// not necessarily the reason for the first button: an Editor on a requested
+// draft may record, and gets draft_waiting, why Edit is off.
 type Allowed struct {
-	Edit, Rebase, Request, Withdraw, SendBack, Record, Delete bool
-	Reason                                                    string
+	Edit, Rebase, Request, Withdraw, SendBack, Record, Delete, TakeOver bool
+	Reason                                                              string
+	Refusals                                                            map[string]*Refusal
 }
 
 // For runs every check.
 func For(actor identity.Actor, p planning.Plan) Allowed {
-	var a Allowed
+	a := Allowed{Refusals: map[string]*Refusal{}}
 	for _, c := range []struct {
+		name  string
 		ok    *bool
 		check func(identity.Actor, planning.Plan) *Refusal
 	}{
-		{&a.Edit, CanEdit}, {&a.Rebase, CanRebase}, {&a.Request, CanRequest}, {&a.Withdraw, CanWithdraw},
-		{&a.SendBack, CanSendBack}, {&a.Record, CanRecord}, {&a.Delete, CanDelete},
+		{"edit", &a.Edit, CanEdit}, {"rebase", &a.Rebase, CanRebase}, {"request", &a.Request, CanRequest},
+		{"withdraw", &a.Withdraw, CanWithdraw}, {"sendBack", &a.SendBack, CanSendBack}, {"record", &a.Record, CanRecord},
+		{"delete", &a.Delete, CanDelete}, {"takeOver", &a.TakeOver, CanTakeOver},
 	} {
 		r := c.check(actor, p)
 		*c.ok = r == nil
-		if r != nil && a.Reason == "" {
+		if r != nil {
+			a.Refusals[c.name] = r
+		}
+	}
+	order := []string{"edit", "request"}
+	if isEditor(actor) {
+		order = []string{"record", "edit", "request"}
+	}
+	for _, name := range order {
+		if r := a.Refusals[name]; r != nil {
 			a.Reason = r.Code
+			break
 		}
 	}
 	return a
@@ -153,6 +175,27 @@ func CanRecord(actor identity.Actor, p planning.Plan) *Refusal {
 // CanDelete: any Planner deletes a draft; a requested one only its owner.
 func CanDelete(actor identity.Actor, p planning.Plan) *Refusal {
 	return CanEdit(actor, p)
+}
+
+// CanTakeOver (answer 2B): an Editor makes a draft their own when its owner's
+// account was deactivated or is no longer a Planner (p.OwnerLapsed). A draft
+// from before accounts needs no taking over (answer 3), and the server command
+// owns nothing.
+func CanTakeOver(actor identity.Actor, p planning.Plan) *Refusal {
+	if r := common(actor, p, identity.Editor); r != nil {
+		return r
+	}
+	if actor.IsServerCommand() {
+		return needsAccount()
+	}
+	if p.CreatedBy == nil {
+		return &Refusal{Status: http.StatusConflict, Code: "no_owner", Message: "This draft has no owner. Any Planner can request approval of it."}
+	}
+	if !p.OwnerLapsed || owns(actor, p) {
+		o := ownerName(p)
+		return &Refusal{Status: http.StatusConflict, Code: "owner_active", Message: fmt.Sprintf("%s can still work on this draft.", o), Fields: map[string]string{"owner": o}}
+	}
+	return nil
 }
 
 // Stale is the refusal of a request on a draft whose base is not Installed.

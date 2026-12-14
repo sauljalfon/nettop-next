@@ -2,6 +2,7 @@ package persistence
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"unicode/utf8"
@@ -58,7 +59,18 @@ func (s *Store) lockDraft(ctx context.Context, id string) (pgx.Tx, identity.Acto
 		tx.Rollback(ctx)
 		return nil, actor, planning.Plan{}, "", err
 	}
-	p, err := loadPlan(ctx, tx, id, true)
+	// The plan's row lock first, then the plan read in its own statement, so
+	// every joined name (owner, requester) is the one after any write that
+	// held the lock before us.
+	var one int
+	err = tx.QueryRow(ctx, `SELECT 1 FROM plans WHERE id=$1 FOR UPDATE`, id).Scan(&one)
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = planning.ErrNotFound
+	}
+	var p planning.Plan
+	if err == nil {
+		p, err = loadPlan(ctx, tx, id, false)
+	}
 	if err == nil && p.Status == "recorded" {
 		err = planning.ErrRecorded
 	}
@@ -153,6 +165,81 @@ func (s *Store) SendBack(ctx context.Context, id, note string) (planning.Plan, e
 		details["to"], details["toName"] = to.ID, to.DisplayName
 	}
 	if err = writeAudit(ctx, tx, AuditEntry{Kind: "approval", Action: "send_back", ObjectKind: "plan", ObjectID: id, ObjectLabel: p.Name, Details: details}); err != nil {
+		return planning.Plan{}, err
+	}
+	return s.reloadAndCommit(ctx, tx, id)
+}
+
+// TakeOver (answer 2B) makes the actor, an Editor, the owner of a draft whose
+// owner's account was deactivated or is no longer a Planner. The draft becomes
+// plain (any request or send-back of the previous owner is cleared); the
+// audit row names the previous owner.
+func (s *Store) TakeOver(ctx context.Context, id string) (planning.Plan, error) {
+	tx, actor, p, _, err := s.lockDraft(ctx, id)
+	if err != nil {
+		return planning.Plan{}, err
+	}
+	defer tx.Rollback(ctx)
+	if p.CreatedBy != nil && actor.ID != "" {
+		// The owner's state, read again under a share lock. The owner's and
+		// the actor's rows are locked together, in id order, before anything
+		// else here touches users (the created_by update and the audit insert
+		// key-share the actor's row): lockUsers takes every user FOR UPDATE in
+		// that same order, so neither can wait on the other in a cycle. A
+		// reactivation or a role change either commits before this check or
+		// waits for the take-over to commit.
+		rows, err := tx.Query(ctx, `SELECT id, active, role, display_name FROM users WHERE id = ANY($1) ORDER BY id FOR SHARE`,
+			[]string{p.CreatedBy.ID, actor.ID})
+		if err != nil {
+			return planning.Plan{}, err
+		}
+		found := false
+		for rows.Next() {
+			var id, role, name string
+			var active bool
+			if err = rows.Scan(&id, &active, &role, &name); err != nil {
+				rows.Close()
+				return planning.Plan{}, err
+			}
+			if id == p.CreatedBy.ID {
+				found = true
+				p.CreatedBy.DisplayName = name
+				p.OwnerLapsed = ownerLapsed(&active, &role)
+			}
+		}
+		rows.Close()
+		if err = rows.Err(); err != nil {
+			return planning.Plan{}, err
+		}
+		if !found {
+			p.OwnerLapsed = ownerLapsed(nil, nil)
+		}
+	}
+	if refusal := governance.CanTakeOver(actor, p); refusal != nil {
+		return planning.Plan{}, refusal
+	}
+	if err = clearApproval(ctx, tx, id); err != nil {
+		return planning.Plan{}, err
+	}
+	if _, err = tx.Exec(ctx, `UPDATE plans SET created_by=$2 WHERE id=$1`, id, actor.ID); err != nil {
+		return planning.Plan{}, err
+	}
+	// The audit row says what the take-over cleared, since no withdraw row does.
+	details := map[string]any{"from": p.CreatedBy.ID, "fromName": p.CreatedBy.DisplayName}
+	if p.Approval != nil {
+		details["cleared"] = p.Approval.State
+		if p.RequestedBy != nil {
+			details["requestedBy"], details["requestedByName"] = p.RequestedBy.ID, p.RequestedBy.DisplayName
+		}
+		if p.Approval.RequestNote != "" {
+			details["requestNote"] = p.Approval.RequestNote
+		}
+		if p.Approval.SentBackNote != "" {
+			details["sentBackNote"] = p.Approval.SentBackNote
+		}
+	}
+	if err = writeAudit(ctx, tx, AuditEntry{Kind: "approval", Action: "take_over", ObjectKind: "plan", ObjectID: id, ObjectLabel: p.Name,
+		Details: details}); err != nil {
 		return planning.Plan{}, err
 	}
 	return s.reloadAndCommit(ctx, tx, id)

@@ -130,7 +130,7 @@ func TestNetworkRemoveRefusedByADraftEvenStaleUntilDeleted(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err = s.Record(ctx, other.ID, other.Revision, "done", "Tester"); err != nil {
+	if _, _, err = s.Record(ctx, other.ID, other.Revision, "done"); err != nil {
 		t.Fatal(err)
 	}
 	e = inUse(t, s.DeleteNetwork(ctx, n.ID))
@@ -195,7 +195,7 @@ func TestRecordedPlanAddingToARemovedNetworkStillLists(t *testing.T) {
 	ctx := serverCtx()
 	n := newNet(t, s, "Network C")
 	p1 := draftWithSwitch(t, s, "Add", n.ID, "NEW-1", 7)
-	if _, _, err := s.Record(ctx, p1.ID, p1.Revision, "added", "Tester"); err != nil {
+	if _, _, err := s.Record(ctx, p1.ID, p1.Revision, "added"); err != nil {
 		t.Fatal(err)
 	}
 	if e := inUse(t, s.DeleteNetwork(ctx, n.ID)); e.Usage.Installed != 1 || len(e.Usage.Drafts) != 0 {
@@ -216,7 +216,7 @@ func TestRecordedPlanAddingToARemovedNetworkStillLists(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err = s.Record(ctx, p2.ID, p2.Revision, "removed", "Tester"); err != nil {
+	if _, _, err = s.Record(ctx, p2.ID, p2.Revision, "removed"); err != nil {
 		t.Fatal(err)
 	}
 	if err = s.DeleteNetwork(ctx, n.ID); err != nil {

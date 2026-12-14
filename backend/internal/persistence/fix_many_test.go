@@ -115,7 +115,7 @@ func TestFixManyThenRecordKeepsTheFixes(t *testing.T) {
 	}, "before recording"); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := s.Record(ctx, "expansion", "1", "EDGE-18 installed", "Tester"); err != nil {
+	if _, _, err := s.Record(ctx, "expansion", "1", "EDGE-18 installed"); err != nil {
 		t.Fatalf("record after fixes: %v", err)
 	}
 	if got := installedEquipment(t, s, "agg-15").Model; got != "M1" {

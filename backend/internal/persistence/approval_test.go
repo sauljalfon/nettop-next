@@ -133,7 +133,7 @@ func TestAP01RequestApproval(t *testing.T) {
 
 	// Stale: Installed moves on (an Editor records the other draft).
 	edCtx, _ := asUser(t, s, identity.Editor)
-	if _, _, err = s.Record(edCtx, "other", "1", "done", ""); err != nil {
+	if _, _, err = s.Record(edCtx, "other", "1", "done"); err != nil {
 		t.Fatal(err)
 	}
 	own(t, s, "expansion", ruth)
@@ -315,9 +315,9 @@ func TestAP04RecordARequestedDraft(t *testing.T) {
 	if _, err := s.RequestApproval(ruthCtx, "expansion", "1", ""); err != nil {
 		t.Fatal(err)
 	}
-	_, _, err := s.Record(ruthCtx, "expansion", "1", "done", "")
+	_, _, err := s.Record(ruthCtx, "expansion", "1", "done")
 	wantRefusal(t, err, "role")
-	p, revision, err := s.Record(edCtx, "expansion", "1", "Installed on site", "Someone typed")
+	p, revision, err := s.Record(edCtx, "expansion", "1", "Installed on site")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -349,9 +349,9 @@ func TestAP05RecordOwnNotOthers(t *testing.T) {
 	_, dan := asUser(t, s, identity.Planner, "Dan Levi")
 	own(t, s, "expansion", eli)
 	own(t, s, "other", dan)
-	_, _, err := s.Record(edCtx, "other", "1", "done", "")
+	_, _, err := s.Record(edCtx, "other", "1", "done")
 	wantRefusal(t, err, "record_not_requested")
-	p, _, err := s.Record(edCtx, "expansion", "1", "done", "")
+	p, _, err := s.Record(edCtx, "expansion", "1", "done")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -379,7 +379,7 @@ func TestAP06OwnerlessDrafts(t *testing.T) {
 	if p.CreatedBy == nil || p.CreatedBy.ID != dan.ID {
 		t.Fatalf("owner after request: %+v", p.CreatedBy)
 	}
-	if _, _, err = s.Record(edCtx, "other", "1", "done", ""); err != nil {
+	if _, _, err = s.Record(edCtx, "other", "1", "done"); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -395,7 +395,7 @@ func TestAP07UpdateDraftKeepsTheRequest(t *testing.T) {
 	if _, err := s.RequestApproval(ruthCtx, "expansion", "1", ""); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := s.Record(edCtx, "other", "1", "done", ""); err != nil {
+	if _, _, err := s.Record(edCtx, "other", "1", "done"); err != nil {
 		t.Fatal(err)
 	}
 	_, err := s.Rebase(danCtx, "expansion", "1")
@@ -470,6 +470,12 @@ func TestAP09DeleteDraft(t *testing.T) {
 // outside the lock would then see the state from before the other write.
 func raceUnderLock(t *testing.T, s *Store, planID string, a, b func() error) (error, error) {
 	t.Helper()
+	return raceUnderRowLock(t, s, `SELECT 1 FROM plans WHERE id=$1 FOR UPDATE`, planID, a, b)
+}
+
+// raceUnderRowLock is raceUnderLock with another row held: lockSQL takes it.
+func raceUnderRowLock(t *testing.T, s *Store, lockSQL, id string, a, b func() error) (error, error) {
+	t.Helper()
 	ctx := context.Background()
 	holder, err := s.pool.Begin(ctx)
 	if err != nil {
@@ -480,7 +486,7 @@ func raceUnderLock(t *testing.T, s *Store, planID string, a, b func() error) (er
 	if err = holder.QueryRow(ctx, `SELECT pg_backend_pid()`).Scan(&pid); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = holder.Exec(ctx, `SELECT 1 FROM plans WHERE id=$1 FOR UPDATE`, planID); err != nil {
+	if _, err = holder.Exec(ctx, lockSQL, id); err != nil {
 		t.Fatal(err)
 	}
 	var wg sync.WaitGroup
@@ -506,7 +512,7 @@ func raceUnderLock(t *testing.T, s *Store, planID string, a, b func() error) (er
 		if time.Now().After(deadline) {
 			holder.Rollback(ctx)
 			wg.Wait()
-			t.Fatalf("the two writes never both waited on the plan's lock (%d waiting): %v, %v", waiting, ea, eb)
+			t.Fatalf("the two writes never both waited on the held lock (%d waiting): %v, %v", waiting, ea, eb)
 		}
 		time.Sleep(2 * time.Millisecond)
 	}
@@ -532,6 +538,27 @@ func requestedExpansion(t *testing.T) (s *Store, url string, ruthCtx, ed1Ctx, ed
 	return
 }
 
+// lapsedExpansion is requestedExpansion with Ruth deactivated: her requested
+// draft may be taken over.
+func lapsedExpansion(t *testing.T) (s *Store, url string, ruthCtx, ed1Ctx, ed2Ctx context.Context) {
+	t.Helper()
+	s, url, ruthCtx, ed1Ctx, ed2Ctx = requestedExpansion(t)
+	if _, err := s.pool.Exec(context.Background(), `UPDATE users SET active=false WHERE display_name='Ruth Katz'`); err != nil {
+		t.Fatal(err)
+	}
+	return
+}
+
+// ownerID is the expansion draft's owner.
+func ownerID(t *testing.T, s *Store) string {
+	t.Helper()
+	var id string
+	if err := s.pool.QueryRow(context.Background(), `SELECT coalesce(created_by,'') FROM plans WHERE id='expansion'`).Scan(&id); err != nil {
+		t.Fatal(err)
+	}
+	return id
+}
+
 func isRefusal(err error, code string) bool {
 	var r *governance.Refusal
 	return errors.As(err, &r) && r.Code == code
@@ -551,7 +578,7 @@ func planStatus(t *testing.T, url string) string {
 // loser is refused for the state the winner left.
 func TestAP10Races(t *testing.T) {
 	record := func(s *Store, ctx context.Context) func() error {
-		return func() error { _, _, err := s.Record(ctx, "expansion", "1", "done", ""); return err }
+		return func() error { _, _, err := s.Record(ctx, "expansion", "1", "done"); return err }
 	}
 	recordFirst := func(t *testing.T, url string, recErr, otherErr error, otherLoses, recLoses func(error) bool) {
 		t.Helper()
@@ -603,6 +630,56 @@ func TestAP10Races(t *testing.T) {
 				t.Fatal("not recorded exactly once")
 			}
 		})
+		t.Run("two take-overs", func(t *testing.T) {
+			s, url, _, ed1Ctx, ed2Ctx := lapsedExpansion(t)
+			take := func(ctx context.Context) func() error {
+				return func() error { _, err := s.TakeOver(ctx, "expansion"); return err }
+			}
+			e1, e2 := raceUnderLock(t, s, "expansion", take(ed1Ctx), take(ed2Ctx))
+			if (e1 == nil) == (e2 == nil) {
+				t.Fatalf("two take-overs: %v, %v", e1, e2)
+			}
+			winner, loser := ed1Ctx, e2
+			if e1 != nil {
+				winner, loser = ed2Ctx, e1
+			}
+			w, _ := identity.ActorFrom(winner)
+			var r *governance.Refusal
+			if !errors.As(loser, &r) || r.Code != "owner_active" || r.Fields["owner"] != w.DisplayName {
+				t.Fatalf("the loser: %v (winner %s)", loser, w.DisplayName)
+			}
+			if countRows(t, url, `SELECT count(*) FROM audit_log WHERE action='take_over'`) != 1 ||
+				countRows(t, url, `SELECT count(*) FROM plans WHERE id='expansion' AND created_by=$1`, w.ID) != 1 {
+				t.Fatal("not taken over exactly once, by the winner")
+			}
+		})
+		t.Run("take-over vs the owner's reactivation", func(t *testing.T) {
+			s, url, _, edCtx, _ := lapsedExpansion(t)
+			adminCtx, _ := asUser(t, s, identity.Admin)
+			ruthID := ownerID(t, s)
+			active := true
+			takeErr, reErr := raceUnderRowLock(t, s, `SELECT 1 FROM users WHERE id=$1 FOR UPDATE`, ruthID,
+				func() error { _, err := s.TakeOver(edCtx, "expansion"); return err },
+				func() error { _, err := s.UpdateUser(adminCtx, ruthID, UserChange{Active: &active}); return err })
+			if reErr != nil {
+				t.Fatalf("reactivation: %v", reErr)
+			}
+			// Either order is a valid history; the audit trail tells it as it
+			// happened: never "reactivated" before a take-over that succeeded.
+			order := countRows(t, url, `SELECT count(*) FROM audit_log t JOIN audit_log r ON r.action='reactivate' AND t.action='take_over' AND t.id < r.id`)
+			switch {
+			case takeErr == nil:
+				if order != 1 || ownerID(t, s) == ruthID {
+					t.Fatalf("taken over: audit order %d, owner %s", order, ownerID(t, s))
+				}
+			case isRefusal(takeErr, "owner_active"):
+				if ownerID(t, s) != ruthID || countRows(t, url, `SELECT count(*) FROM audit_log WHERE action='take_over'`) != 0 {
+					t.Fatal("refused, yet the draft changed hands")
+				}
+			default:
+				t.Fatalf("take-over: %v", takeErr)
+			}
+		})
 		t.Run("send back vs withdraw", func(t *testing.T) {
 			s, _, ruthCtx, edCtx, _ := requestedExpansion(t)
 			sendErr, withdrawErr := raceUnderLock(t, s, "expansion",
@@ -637,11 +714,11 @@ func TestServerCommandOnARequestedDraft(t *testing.T) {
 	if p, err := s.Rebase(sc, "expansion", "1"); err != nil || p.Approval == nil || p.Approval.State != planning.ApprovalRequested {
 		t.Fatalf("update draft: %v %+v", err, p.Approval)
 	}
-	p, _, err := s.Record(sc, "expansion", "1", "done", "Typed Name")
+	p, _, err := s.Record(sc, "expansion", "1", "done")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if p.RecordedBy != "Typed Name" || p.RecordedByUser != nil || p.RequestedBy == nil || p.RequestedBy.ID != ruth.ID {
+	if p.RecordedBy != "Server command" || p.RecordedByUser != nil || p.RequestedBy == nil || p.RequestedBy.ID != ruth.ID {
 		t.Fatalf("recorded: %q %+v %+v", p.RecordedBy, p.RecordedByUser, p.RequestedBy)
 	}
 	if n := countRows(t, url, `SELECT count(*) FROM audit_log WHERE action='record' AND actor_id IS NULL`); n != 1 {
@@ -693,10 +770,11 @@ func ap11(t *testing.T, s *Store, url string, bare context.Context) {
 		},
 		"Rebase":          func() error { _, err := s.Rebase(bare, "expansion", "1"); return err },
 		"DeletePlan":      func() error { return s.DeletePlan(bare, "expansion") },
-		"Record":          func() error { _, _, err := s.Record(bare, "expansion", "1", "done", "Typed"); return err },
+		"Record":          func() error { _, _, err := s.Record(bare, "expansion", "1", "done"); return err },
 		"RequestApproval": func() error { _, err := s.RequestApproval(bare, "expansion", "1", ""); return err },
 		"WithdrawRequest": func() error { _, err := s.WithdrawRequest(bare, "expansion"); return err },
 		"SendBack":        func() error { _, err := s.SendBack(bare, "expansion", "No"); return err },
+		"TakeOver":        func() error { _, err := s.TakeOver(bare, "expansion"); return err },
 		"Fix": func() error {
 			_, err := s.Fix(bare, fixes.Fix{Kind: fixes.Equipment, ID: "agg-15", Name: &name})
 			return err
@@ -836,4 +914,128 @@ func containsKey(body []byte, key string) bool {
 	_ = json.Unmarshal(body, &m)
 	_, ok := m[key]
 	return ok
+}
+
+// AP-12 (answer 2B): an Editor takes over a draft whose owner was deactivated
+// or demoted below Planner; the caller becomes the owner, the approval state
+// is cleared, and the audit row names the previous owner. An active owner's
+// draft, and an ownerless one, are refused; a Planner cannot take over.
+func TestAP12TakeOver(t *testing.T) {
+	s, url := seeded(t, expansionDraft(), otherDraft())
+	ruthCtx, ruth := asUser(t, s, identity.Planner, "Ruth Katz")
+	_, dan := asUser(t, s, identity.Planner, "Dan Levi")
+	plannerCtx, _ := asUser(t, s, identity.Planner)
+	edCtx, eli := asUser(t, s, identity.Editor, "Eli Editor")
+	own(t, s, "expansion", ruth)
+	own(t, s, "other", dan)
+	if _, err := s.RequestApproval(ruthCtx, "expansion", "1", "please"); err != nil {
+		t.Fatal(err)
+	}
+	if p, err := s.Plan(context.Background(), "expansion"); err != nil || p.OwnerLapsed {
+		t.Fatalf("an active owner is not lapsed: %v %v", err, p.OwnerLapsed)
+	}
+	_, err := s.TakeOver(edCtx, "expansion")
+	wantRefusal(t, err, "owner_active")
+	_, err = s.TakeOver(edCtx, "missing")
+	if !errors.Is(err, planning.ErrNotFound) {
+		t.Fatalf("missing: %v", err)
+	}
+
+	// Ruth is deactivated; Dan is demoted to Viewer.
+	if _, err = s.pool.Exec(context.Background(), `UPDATE users SET active=false WHERE id=$1`, ruth.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = s.pool.Exec(context.Background(), `UPDATE users SET role='viewer' WHERE id=$1`, dan.ID); err != nil {
+		t.Fatal(err)
+	}
+	if p, _ := s.Plan(context.Background(), "expansion"); !p.OwnerLapsed {
+		t.Fatal("a deactivated owner is lapsed")
+	}
+	_, err = s.TakeOver(plannerCtx, "expansion")
+	wantRefusal(t, err, "role")
+	p, err := s.TakeOver(edCtx, "expansion")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.CreatedBy == nil || p.CreatedBy.ID != eli.ID || p.Approval != nil || p.RequestedBy != nil || p.OwnerLapsed || p.Revision != "1" {
+		t.Fatalf("taken over: %+v %+v %+v", p.CreatedBy, p.Approval, p.RequestedBy)
+	}
+	if _, err = s.TakeOver(edCtx, "other"); err != nil {
+		t.Fatalf("a demoted owner's draft: %v", err)
+	}
+	var takes []auditRow
+	for _, r := range auditRows(t, s) {
+		if r.Action == "take_over" {
+			takes = append(takes, r)
+		}
+	}
+	if len(takes) != 2 || takes[0].Actor != eli.ID || takes[0].Kind != "approval" || takes[0].ObjectID != "expansion" ||
+		takes[0].Details["from"] != ruth.ID || takes[0].Details["fromName"] != "Ruth Katz" || takes[1].Details["fromName"] != "Dan Levi" {
+		t.Fatalf("audit: %+v", takes)
+	}
+	// What the take-over cleared is in its row (no withdraw row says it).
+	if d := takes[0].Details; d["cleared"] != "requested" || d["requestedBy"] != ruth.ID || d["requestedByName"] != "Ruth Katz" || d["requestNote"] != "please" {
+		t.Fatalf("cleared: %+v", d)
+	}
+	if _, ok := takes[1].Details["cleared"]; ok {
+		t.Fatalf("a plain draft had nothing to clear: %+v", takes[1].Details)
+	}
+	// Ownerless: nothing to take over.
+	if _, err = s.pool.Exec(context.Background(), `UPDATE plans SET created_by=NULL WHERE id='other'`); err != nil {
+		t.Fatal(err)
+	}
+	_, err = s.TakeOver(edCtx, "other")
+	wantRefusal(t, err, "no_owner")
+	if n := countRows(t, url, `SELECT count(*) FROM audit_log WHERE action='take_over'`); n != 2 {
+		t.Fatalf("a refused take-over was audited: %d", n)
+	}
+	if _, err = s.TakeOver(context.Background(), "expansion"); !errors.Is(err, identity.ErrNoActor) {
+		t.Fatalf("no actor: %v", err)
+	}
+}
+
+// AP-13: a recorded plan has no approval state, even when its row still says
+// 'requested' (the previous version recorded it during a rollback): no list
+// of requested drafts may count it.
+func TestAP13ARecordedPlanIsNeverRequested(t *testing.T) {
+	s, _ := seeded(t, expansionDraft())
+	_, ruth := asUser(t, s, identity.Planner, "Ruth Katz")
+	if _, err := s.pool.Exec(context.Background(), `UPDATE plans SET status='recorded', recorded_at=now(), record_note='x', recorded_by='Rina',
+		approval='requested', requested_by=$1, requested_at=now() WHERE id='expansion'`, ruth.ID); err != nil {
+		t.Fatal(err)
+	}
+	p, err := s.Plan(context.Background(), "expansion")
+	if err != nil || p.Approval != nil || p.RequestedBy == nil {
+		t.Fatalf("recorded: %v approval %+v requested by %+v", err, p.Approval, p.RequestedBy)
+	}
+	list, err := s.Plans(context.Background())
+	if err != nil || len(list) != 1 || list[0].Approval != nil {
+		t.Fatalf("list: %v %+v", err, list)
+	}
+}
+
+// AP-14: a take-over and a user write (lockUsers: every user, in id order,
+// FOR UPDATE) never deadlock, with the taking Editor's id sorting before the
+// owner's. Both are forced to wait on the owner's row; both must finish.
+func TestAP14TakeOverAndUserWritesNeverDeadlock(t *testing.T) {
+	for i := 0; i < 6; i++ {
+		s, url, _, edCtx, _ := lapsedExpansion(t)
+		adminCtx, _ := asUser(t, s, identity.Admin)
+		_, other := asUser(t, s, identity.Viewer)
+		owner := ownerID(t, s)
+		ed, _ := identity.ActorFrom(edCtx)
+		if !(ed.ID < owner) {
+			t.Fatalf("the test needs the actor's id (%s) before the owner's (%s)", ed.ID, owner)
+		}
+		name := fmt.Sprintf("Renamed %d", i)
+		takeErr, userErr := raceUnderRowLock(t, s, `SELECT 1 FROM users WHERE id=$1 FOR UPDATE`, owner,
+			func() error { _, err := s.TakeOver(edCtx, "expansion"); return err },
+			func() error { _, err := s.UpdateUser(adminCtx, other.ID, UserChange{DisplayName: &name}); return err })
+		if takeErr != nil || userErr != nil {
+			t.Fatalf("round %d: take-over %v, user write %v", i, takeErr, userErr)
+		}
+		if ownerID(t, s) != ed.ID || countRows(t, url, `SELECT count(*) FROM users WHERE id=$1 AND display_name=$2`, other.ID, name) != 1 {
+			t.Fatalf("round %d: not both applied", i)
+		}
+	}
 }

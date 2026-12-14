@@ -41,6 +41,10 @@ type Plan struct {
 	// RequestedBy is who requested approval; it is kept after recording.
 	RequestedBy    *UserRef `json:"requestedBy,omitempty"`
 	RecordedByUser *UserRef `json:"recordedByUser,omitempty"`
+	// OwnerLapsed is true when CreatedBy's account is deactivated or no longer
+	// a Planner (so an Editor may take the draft over, answer 2B). loadPlan
+	// fills it; it is never sent nor stored.
+	OwnerLapsed bool `json:"-"`
 	// Labels name every object the plan touches (equipment, racks, nodes, sites,
 	// endpoints, removed cables) by ID, as the user knows them. Commands fill them,
 	// so a draft whose objects were removed by someone else, and a recorded plan,

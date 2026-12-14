@@ -16,6 +16,8 @@ import (
 	"unicode/utf8"
 
 	"nettop.local/backend/internal/fixes"
+	"nettop.local/backend/internal/governance"
+	"nettop.local/backend/internal/identity"
 	"nettop.local/backend/internal/pathfinding"
 	"nettop.local/backend/internal/planning"
 	"nettop.local/backend/internal/topology"
@@ -29,9 +31,17 @@ type Repository interface {
 	CreatePlan(context.Context, string, string) (planning.Plan, error)
 	Command(context.Context, string, planning.Command) (planning.Plan, error)
 	// Record installs a draft and returns it, recorded, with the new installed
-	// revision. Rebase ("Update draft") moves a draft to the current installed
-	// revision or fails with a *planning.ConflictsError.
-	Record(ctx context.Context, id, expectedRevision, note, recordedBy string) (planning.Plan, string, error)
+	// revision; Recorded by is the signed-in account. Rebase ("Update draft")
+	// moves a draft to the current installed revision or fails with a
+	// *planning.ConflictsError.
+	Record(ctx context.Context, id, expectedRevision, note string) (planning.Plan, string, error)
+	// The approval steps (M7): each refuses with a *governance.Refusal.
+	RequestApproval(ctx context.Context, id, expectedRevision, note string) (planning.Plan, error)
+	WithdrawRequest(ctx context.Context, id string) (planning.Plan, error)
+	SendBack(ctx context.Context, id, note string) (planning.Plan, error)
+	// TakeOver makes the signed-in Editor the owner of a draft whose owner
+	// lapsed (deactivated, or no longer a Planner; answer 2B).
+	TakeOver(ctx context.Context, id string) (planning.Plan, error)
 	// RemoveChange runs a remove_change command (the one command a stale draft
 	// accepts) and returns the plan with the keys removed.
 	RemoveChange(ctx context.Context, id string, command planning.Command) (planning.Plan, []string, error)
@@ -144,10 +154,26 @@ func problem(w http.ResponseWriter, code int, message string) {
 	respond(w, code, map[string]string{"error": message})
 }
 func repositoryError(w http.ResponseWriter, err error) {
+	var refusal *governance.Refusal
 	switch {
 	case errors.Is(err, context.Canceled):
 		// Navigation aborts obsolete reads; the client has already disconnected.
 		return
+	case errors.As(err, &refusal):
+		var fields map[string]any
+		if len(refusal.Fields) > 0 {
+			fields = map[string]any{}
+			for k, v := range refusal.Fields {
+				fields[k] = v
+			}
+		}
+		refuse(w, refusal.Status, refusal.Code, refusal.Message, fields)
+	case errors.Is(err, planning.ErrRecorded):
+		// The same code as governance's refusal of a recorded plan.
+		refuse(w, 409, "recorded", err.Error(), nil)
+	case errors.Is(err, identity.ErrNoActor):
+		// Never behind the guard; fail closed as signed out.
+		refuse(w, 401, "signed_out", msgSignedOut, nil)
 	case errors.As(err, new(*planning.ConflictsError)):
 		var c *planning.ConflictsError
 		errors.As(err, &c)
@@ -181,6 +207,8 @@ func repositoryError(w http.ResponseWriter, err error) {
 		problem(w, 409, err.Error())
 	case errors.Is(err, topology.ErrInvalidInput):
 		problem(w, 422, err.Error())
+	case answerAccountError(w, err):
+		// An account error, answered with its code.
 	default:
 		slog.Error("repository operation failed", "error", err)
 		problem(w, 500, "Database operation failed. Check the API logs.")
@@ -305,7 +333,7 @@ func New(repo Repository, accounts Accounts, environment string, options Options
 			repositoryError(w, err)
 			return
 		}
-		respond(w, 200, plans)
+		respond(w, 200, withAllowedAll(r, plans))
 	})
 	s.handle("GET /api/plans/{id}", viewer, func(w http.ResponseWriter, r *http.Request) {
 		p, err := repo.Plan(r.Context(), r.PathValue("id"))
@@ -313,12 +341,12 @@ func New(repo Repository, accounts Accounts, environment string, options Options
 			repositoryError(w, err)
 			return
 		}
-		respond(w, 200, p)
+		respond(w, 200, withAllowed(r, p))
 	})
 	s.handle("DELETE /api/plans/{id}", planner, func(w http.ResponseWriter, r *http.Request) {
 		if err := repo.DeletePlan(r.Context(), r.PathValue("id")); err != nil {
 			if errors.Is(err, planning.ErrRecorded) {
-				problem(w, 409, "A recorded plan is history and is never deleted")
+				refuse(w, 409, "recorded", "A recorded plan is history and is never deleted", nil)
 				return
 			}
 			repositoryError(w, err)
@@ -340,7 +368,7 @@ func New(repo Repository, accounts Accounts, environment string, options Options
 			repositoryError(w, err)
 			return
 		}
-		respond(w, 201, p)
+		respond(w, 201, withAllowed(r, p))
 	})
 	s.handle("POST /api/plans/{id}/commands", planner, func(w http.ResponseWriter, r *http.Request) {
 		var command planning.Command
@@ -353,7 +381,7 @@ func New(repo Repository, accounts Accounts, environment string, options Options
 				repositoryError(w, err)
 				return
 			}
-			respond(w, 200, map[string]any{"plan": p, "ids": ids})
+			respond(w, 200, map[string]any{"plan": withAllowed(r, p), "ids": ids})
 			return
 		}
 		if command.Type == "remove_change" {
@@ -362,7 +390,7 @@ func New(repo Repository, accounts Accounts, environment string, options Options
 				repositoryError(w, err)
 				return
 			}
-			respond(w, 200, map[string]any{"plan": p, "removed": removed})
+			respond(w, 200, map[string]any{"plan": withAllowed(r, p), "removed": removed})
 			return
 		}
 		p, err := repo.Command(r.Context(), r.PathValue("id"), command)
@@ -370,23 +398,22 @@ func New(repo Repository, accounts Accounts, environment string, options Options
 			repositoryError(w, err)
 			return
 		}
-		respond(w, 200, p)
+		respond(w, 200, withAllowed(r, p))
 	})
 	s.handle("POST /api/plans/{id}/record", editor, func(w http.ResponseWriter, r *http.Request) {
 		var input struct {
 			ExpectedRevision string `json:"expectedRevision"`
 			Note             string `json:"note"`
-			RecordedBy       string `json:"recordedBy"`
 		}
 		if !decode(w, r, &input) {
 			return
 		}
-		p, revision, err := repo.Record(r.Context(), r.PathValue("id"), input.ExpectedRevision, input.Note, input.RecordedBy)
+		p, revision, err := repo.Record(r.Context(), r.PathValue("id"), input.ExpectedRevision, input.Note)
 		if err != nil {
 			repositoryError(w, err)
 			return
 		}
-		respond(w, 200, map[string]any{"plan": p, "installedRevision": revision})
+		respond(w, 200, map[string]any{"plan": withAllowed(r, p), "installedRevision": revision})
 	})
 	s.handle("POST /api/plans/{id}/check", viewer, func(w http.ResponseWriter, r *http.Request) {
 		stale, conflicts, err := repo.CheckPlan(r.Context(), r.PathValue("id"))
@@ -408,7 +435,7 @@ func New(repo Repository, accounts Accounts, environment string, options Options
 			repositoryError(w, err)
 			return
 		}
-		respond(w, 200, p)
+		respond(w, 200, withAllowed(r, p))
 	})
 	s.handle("GET /api/sites/{siteId}/layout", viewer, func(w http.ResponseWriter, r *http.Request) {
 		layout, err := repo.SiteLayout(r.Context(), r.PathValue("siteId"))
@@ -643,6 +670,7 @@ func New(repo Repository, accounts Accounts, environment string, options Options
 		}
 		respond(w, 200, entries)
 	})
+	s.approvalRoutes()
 	s.usersRoutes()
 	s.auditRoutes()
 	return s

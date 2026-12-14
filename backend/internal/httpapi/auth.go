@@ -207,12 +207,21 @@ func (s *server) guard(rt route, h http.HandlerFunc) http.Handler {
 // accountError answers an account error with its code. It never logs a
 // request body, a password or a token: unknown errors by their message only.
 func accountError(w http.ResponseWriter, err error) {
+	if !answerAccountError(w, err) {
+		slog.Error("account operation failed", "error", err.Error())
+		problem(w, 500, "Database operation failed. Check the API logs.")
+	}
+}
+
+// answerAccountError answers err if it is an account error (the one list of
+// them, also used by repositoryError) and tells whether it did.
+func answerAccountError(w http.ResponseWriter, err error) bool {
 	var short *identity.PasswordShortError
 	var locked *persistence.LockedError
 	var taken *persistence.UsernameTakenError
 	switch {
 	case errors.Is(err, context.Canceled):
-		return
+		return true
 	case errors.Is(err, persistence.ErrBadCredentials):
 		refuse(w, 401, "bad_credentials", "The username or the password is wrong.", nil)
 	case errors.Is(err, persistence.ErrDeactivated):
@@ -222,6 +231,8 @@ func accountError(w http.ResponseWriter, err error) {
 		refuse(w, 429, "locked", "Too many wrong passwords. Try again in 15 minutes, or ask an Admin to reset the password.", nil)
 	case errors.Is(err, persistence.ErrSignedOut):
 		refuse(w, 401, "signed_out", msgSignedOut, nil)
+	case errors.Is(err, persistence.ErrSessionExpired):
+		refuse(w, 401, "session_expired", msgSessionExpired, nil)
 	case errors.Is(err, persistence.ErrLastAdmin):
 		refuse(w, 409, "last_admin", "There must always be at least one active Admin.", nil)
 	case errors.Is(err, persistence.ErrNotAdmin):
@@ -252,7 +263,7 @@ func accountError(w http.ResponseWriter, err error) {
 	case errors.Is(err, persistence.ErrUserNotFound):
 		problem(w, 404, "User not found")
 	default:
-		slog.Error("account operation failed", "error", err.Error())
-		problem(w, 500, "Database operation failed. Check the API logs.")
+		return false
 	}
+	return true
 }

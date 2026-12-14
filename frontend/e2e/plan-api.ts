@@ -39,12 +39,12 @@ export async function record(
   request: APIRequestContext,
   planId: string,
   note = 'Recorded through the API',
-  recordedBy = 'API test',
 ) {
+  // Recorded by is the signed-in account (M7): no name is sent.
   const plan = await getPlan(request, planId)
   const response = await request.post(`/api/plans/${planId}/record`, {
     headers: APP_HEADERS,
-    data: { expectedRevision: plan.revision, note, recordedBy },
+    data: { expectedRevision: plan.revision, note },
   })
   expect(response.status(), await response.text()).toBe(200)
   return response.json()

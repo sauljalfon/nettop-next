@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"nettop.local/backend/internal/acceptance"
+	"nettop.local/backend/internal/identity"
 	"nettop.local/backend/internal/pathfinding"
 	"nettop.local/backend/internal/planning"
 	"nettop.local/backend/internal/topology"
@@ -133,7 +134,7 @@ func TestED07DisconnectA03CutsTheTraceInThePlanContextOnly(t *testing.T) {
 }
 
 // Record and Rebase run the real planning code on the in-memory topology.
-func (m *memoryRepo) Record(_ context.Context, id, expectedRevision, note, recordedBy string) (planning.Plan, string, error) {
+func (m *memoryRepo) Record(ctx context.Context, id, expectedRevision, note string) (planning.Plan, string, error) {
 	if id != m.plan.ID {
 		return planning.Plan{}, "", planning.ErrNotFound
 	}
@@ -144,9 +145,10 @@ func (m *memoryRepo) Record(_ context.Context, id, expectedRevision, note, recor
 		return planning.Plan{}, "", fmt.Errorf("%w: this draft changed; refresh before trying again", planning.ErrConflict)
 	case m.plan.BaseRevision != m.base().Revision:
 		return planning.Plan{}, "", fmt.Errorf("%w: Installed changed since this draft; update the draft first", planning.ErrConflict)
-	case strings.TrimSpace(note) == "" || strings.TrimSpace(recordedBy) == "":
-		return planning.Plan{}, "", fmt.Errorf("%w: a note and recordedBy are required", planning.ErrInvalid)
+	case strings.TrimSpace(note) == "":
+		return planning.Plan{}, "", fmt.Errorf("%w: a note is required", planning.ErrInvalid)
 	}
+	actor, _ := identity.ActorFrom(ctx)
 	proposed, err := planning.Apply(m.base(), m.plan)
 	if err != nil {
 		return planning.Plan{}, "", err
@@ -154,7 +156,7 @@ func (m *memoryRepo) Record(_ context.Context, id, expectedRevision, note, recor
 	proposed.Context, proposed.Revision = "installed", "rec-1"
 	m.installed = &proposed
 	now := time.Now()
-	m.plan.Status, m.plan.RecordedAt, m.plan.RecordNote, m.plan.RecordedBy, m.plan.Revision = "recorded", &now, strings.TrimSpace(note), strings.TrimSpace(recordedBy), "2"
+	m.plan.Status, m.plan.RecordedAt, m.plan.RecordNote, m.plan.RecordedBy, m.plan.Revision = "recorded", &now, strings.TrimSpace(note), actor.DisplayName, "2"
 	return m.plan, "rec-1", nil
 }
 func (m *memoryRepo) Rebase(_ context.Context, id, expectedRevision string) (planning.Plan, error) {
@@ -183,30 +185,29 @@ func TestRecordEndpointContractOverHTTP(t *testing.T) {
 	call := newCaller(t, newTestServer(repo, "dev"))
 	path := "/api/plans/p/record"
 	call("POST", path, `{"expectedRevision":"1"}`, 422)
-	call("POST", path, `{"expectedRevision":"1","note":"  ","recordedBy":"Dana"}`, 422)
-	call("POST", path, `{"expectedRevision":"1","note":"done"}`, 422) // RC-07: recordedBy is required
-	call("POST", path, `{"expectedRevision":"1","note":"done","recordedBy":" "}`, 422)
-	call("POST", path, `{"expectedRevision":"1","note":"x","recordedBy":"D","extra":1}`, 400)
+	call("POST", path, `{"expectedRevision":"1","note":"  "}`, 422)
+	call("POST", path, `{"expectedRevision":"1","note":"done","recordedBy":"Dana"}`, 400) // M7: Recorded by is the account
+	call("POST", path, `{"expectedRevision":"1","note":"x","extra":1}`, 400)
 	call("POST", path, `{"note":`, 400)
-	call("POST", path, `{"expectedRevision":"5","note":"done","recordedBy":"Dana"}`, 409)
-	call("POST", "/api/plans/missing/record", `{"expectedRevision":"1","note":"done","recordedBy":"Dana"}`, 404)
+	call("POST", path, `{"expectedRevision":"5","note":"done"}`, 409)
+	call("POST", "/api/plans/missing/record", `{"expectedRevision":"1","note":"done"}`, 404)
 	var out struct {
 		Plan              planning.Plan `json:"plan"`
 		InstalledRevision string        `json:"installedRevision"`
 	}
-	w := call("POST", path, `{"expectedRevision":"1","note":"Installed the annex","recordedBy":"Dana Cohen"}`, 200)
+	w := call("POST", path, `{"expectedRevision":"1","note":"Installed the annex"}`, 200)
 	if err := json.Unmarshal(w.Body.Bytes(), &out); err != nil {
 		t.Fatal(err)
 	}
-	if out.Plan.Status != "recorded" || out.Plan.RecordNote != "Installed the annex" || out.Plan.RecordedBy != "Dana Cohen" || out.Plan.RecordedAt == nil || out.InstalledRevision != "rec-1" {
+	if out.Plan.Status != "recorded" || out.Plan.RecordNote != "Installed the annex" || out.Plan.RecordedBy != "Ada Admin" || out.Plan.RecordedAt == nil || out.InstalledRevision != "rec-1" {
 		t.Fatalf("record response wrong: %s", w.Body.String())
 	}
 	// Recorded: read-only for commands, record and rebase.
 	call("POST", "/api/plans/p/commands", `{"type":"add_site","expectedRevision":"2","site":{"name":"More"}}`, 409)
-	call("POST", path, `{"expectedRevision":"2","note":"again","recordedBy":"Dana"}`, 409)
+	call("POST", path, `{"expectedRevision":"2","note":"again"}`, 409)
 	call("POST", "/api/plans/p/rebase", `{"expectedRevision":"2"}`, 409)
 	got := call("GET", "/api/plans/p", "", 200).Body.String()
-	for _, key := range []string{`"status":"recorded"`, `"recordedAt"`, `"recordNote":"Installed the annex"`, `"recordedBy":"Dana Cohen"`} {
+	for _, key := range []string{`"status":"recorded"`, `"recordedAt"`, `"recordNote":"Installed the annex"`, `"recordedBy":"Ada Admin"`} {
 		if !strings.Contains(got, key) {
 			t.Fatalf("GET plan lacks %s: %s", key, got)
 		}
@@ -360,9 +361,9 @@ func TestRC08PlansByObjectOverHTTP(t *testing.T) {
 	if body := call("GET", "/api/plans?objectId=site-new", "", 200).Body.String(); strings.TrimSpace(body) != "[]" {
 		t.Fatalf("a draft is not history: %s", body)
 	}
-	call("POST", "/api/plans/p/record", `{"expectedRevision":"1","note":"n","recordedBy":"Dana"}`, 200)
+	call("POST", "/api/plans/p/record", `{"expectedRevision":"1","note":"n"}`, 200)
 	var plans []planning.Plan
-	if err := json.Unmarshal(call("GET", "/api/plans?objectId=site-new", "", 200).Body.Bytes(), &plans); err != nil || len(plans) != 1 || plans[0].RecordedBy != "Dana" {
+	if err := json.Unmarshal(call("GET", "/api/plans?objectId=site-new", "", 200).Body.Bytes(), &plans); err != nil || len(plans) != 1 || plans[0].RecordedBy != "Ada Admin" {
 		t.Fatalf("history: %v %+v", err, plans)
 	}
 	if body := call("GET", "/api/plans?objectId=other", "", 200).Body.String(); strings.TrimSpace(body) != "[]" {

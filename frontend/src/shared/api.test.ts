@@ -194,21 +194,52 @@ it('ED-06 client: sends the new container and delete commands unchanged', async 
   )
 })
 
-it('RC-01 client: records a plan with the expected revision and a note', async () => {
+it('RC-01 client: records a plan with the expected revision and a note only (M7: Recorded by is the account)', async () => {
   const fetchMock = vi.fn().mockResolvedValue({
     ok: true,
     json: async () => ({ plan: { id: 'p/1' }, installedRevision: 'rec-2' }),
   })
   vi.stubGlobal('fetch', fetchMock)
-  const result = await recordPlan('p/1', '3', 'Installed on site', 'Dana Cohen')
+  const result = await recordPlan('p/1', '3', 'Installed on site')
   expect(fetchMock.mock.calls[0][0]).toBe('/api/plans/p%2F1/record')
   expect(fetchMock.mock.calls[0][1].method).toBe('POST')
   expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
     expectedRevision: '3',
     note: 'Installed on site',
-    recordedBy: 'Dana Cohen',
   })
   expect(result.installedRevision).toBe('rec-2')
+})
+
+it('M7 client: the approval steps post their bodies with the header, and answer the plan', async () => {
+  const fetchMock = vi.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({ id: 'p/1', allowed: { withdraw: true } }),
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  const plan = await client.requestApproval('p/1', '3', 'Please look')
+  await client.requestApproval('p/1', '3')
+  await client.withdrawRequest('p/1')
+  await client.sendBack('p/1', 'Label the ports')
+  await client.takeOver('p/1')
+  expect(plan.allowed?.withdraw).toBe(true)
+  const calls = fetchMock.mock.calls.map(([url, init]) => [
+    url,
+    init.method,
+    init.headers['X-Net-Top'],
+    JSON.parse(init.body),
+  ])
+  expect(calls).toEqual([
+    [
+      '/api/plans/p%2F1/request',
+      'POST',
+      '1',
+      { expectedRevision: '3', note: 'Please look' },
+    ],
+    ['/api/plans/p%2F1/request', 'POST', '1', { expectedRevision: '3' }],
+    ['/api/plans/p%2F1/withdraw', 'POST', '1', {}],
+    ['/api/plans/p%2F1/send-back', 'POST', '1', { note: 'Label the ports' }],
+    ['/api/plans/p%2F1/take-over', 'POST', '1', {}],
+  ])
 })
 
 it('RC-02 client: a stale record is an APIError with the server message', async () => {
@@ -222,7 +253,7 @@ it('RC-02 client: a stale record is an APIError with the server message', async 
       }),
     }),
   )
-  await expect(recordPlan('p', '1', 'x', 'Dana')).rejects.toMatchObject({
+  await expect(recordPlan('p', '1', 'x')).rejects.toMatchObject({
     status: 409,
     message: 'Installed changed since this draft; update the draft first',
   })

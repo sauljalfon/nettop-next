@@ -154,7 +154,7 @@ func TestFD01DetailFieldsRoundTripInInstalledPlansAndRecord(t *testing.T) {
 	proposed := snapshotOf(t, s, plan.ID)
 
 	// Record writes them into Installed.
-	if _, _, err = s.Record(ctx, plan.ID, plan.Revision, "details", "Tester"); err != nil {
+	if _, _, err = s.Record(ctx, plan.ID, plan.Revision, "details"); err != nil {
 		t.Fatal(err)
 	}
 	s.Close()
@@ -224,10 +224,10 @@ func TestFD02RefusalsInCommandsBatchesRecordAndTheDatabase(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err = s.Record(ctx, o.ID, o.Revision, "first", "Tester"); err != nil {
+	if _, _, err = s.Record(ctx, o.ID, o.Revision, "first"); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err = s.Record(ctx, ok.ID, ok.Revision, "second", "Tester"); !errors.Is(err, planning.ErrConflict) {
+	if _, _, err = s.Record(ctx, ok.ID, ok.Revision, "second"); !errors.Is(err, planning.ErrConflict) {
 		t.Fatalf("recording on a stale base must be refused: %v", err)
 	}
 	_, err = s.Rebase(ctx, ok.ID, ok.Revision)
@@ -301,7 +301,7 @@ func TestPG01GroupedSwitchRoundTripsThroughRecord(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err = s.Record(ctx, plan.ID, plan.Revision, "grouped", "Tester"); err != nil {
+	if _, _, err = s.Record(ctx, plan.ID, plan.Revision, "grouped"); err != nil {
 		t.Fatal(err)
 	}
 	s.Close()

@@ -55,7 +55,7 @@ func TestAD02StoredOverlayFromBefore2bOpensChecksRebasesAndRecords(t *testing.T)
 		t.Fatalf("check: stale %v conflicts %+v err %v", stale, conflicts, err)
 	}
 	// Record another draft first, so "old" is stale and must be rebased.
-	if _, _, err := s.Record(ctx, "other", "1", "first", "Tester"); err != nil {
+	if _, _, err := s.Record(ctx, "other", "1", "first"); err != nil {
 		t.Fatal(err)
 	}
 	if stale, conflicts, err := s.CheckPlan(ctx, "old"); err != nil || !stale || len(conflicts) != 0 {
@@ -65,7 +65,7 @@ func TestAD02StoredOverlayFromBefore2bOpensChecksRebasesAndRecords(t *testing.T)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := s.Record(ctx, "old", rebased.Revision, "old draft", "Tester"); err != nil {
+	if _, _, err := s.Record(ctx, "old", rebased.Revision, "old draft"); err != nil {
 		t.Fatal(err)
 	}
 	got, err := s.Installed(ctx)
@@ -113,7 +113,7 @@ func TestAD02RecordRouterNetworksAndHalfPair(t *testing.T) {
 		p = send(t, s, p, addCmd(p.Revision, in))
 	}
 	proposed := snapshotOf(t, s, p.ID)
-	if _, _, err := s.Record(ctx, p.ID, p.Revision, "router and halves", "Tester"); err != nil {
+	if _, _, err := s.Record(ctx, p.ID, p.Revision, "router and halves"); err != nil {
 		t.Fatal(err)
 	}
 	got, err := s.Installed(ctx)
@@ -149,7 +149,7 @@ func TestAD02RecordRouterNetworksAndHalfPair(t *testing.T) {
 	q2 := newDraft(t, s, "Move and delete")
 	q2 = send(t, s, q2, planning.Command{Type: "move_equipment", Placement: &planning.PlacementInput{EquipmentID: byName["WLC-01"].ID, RackID: "rack-a03", Unit: 6, Half: "left"}})
 	q2 = send(t, s, q2, planning.Command{Type: "delete_equipment", Target: &planning.TargetInput{ID: r.ID}})
-	if _, _, err := s.Record(ctx, q2.ID, q2.Revision, "moved a half, deleted the router", "Tester"); err != nil {
+	if _, _, err := s.Record(ctx, q2.ID, q2.Revision, "moved a half, deleted the router"); err != nil {
 		t.Fatal(err)
 	}
 	after, err := s.Installed(ctx)
@@ -180,7 +180,7 @@ func TestAD02MoveOntoATakenHalfIsANamedError(t *testing.T) {
 	wlc.Name, wlc.Half = "SRV-02", "right"
 	p = send(t, s, p, addCmd(p.Revision, srv))
 	p = send(t, s, p, addCmd(p.Revision, wlc))
-	if _, _, err := s.Record(ctx, p.ID, p.Revision, "halves", "Tester"); err != nil {
+	if _, _, err := s.Record(ctx, p.ID, p.Revision, "halves"); err != nil {
 		t.Fatal(err)
 	}
 	snap, _ := s.Installed(ctx)

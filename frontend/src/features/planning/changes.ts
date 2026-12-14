@@ -112,33 +112,3 @@ export const withoutKeys = (
 /** The conflict a server answered "this plan is already recorded" with. */
 export const isAlreadyRecorded = (status: number, message: string) =>
   status === 409 && /recorded and read-only/.test(message)
-
-const KEY = 'nettop.recordedBy'
-type Store = Pick<Storage, 'getItem' | 'setItem'>
-const browser = (): Store | undefined => {
-  try {
-    return globalThis.localStorage
-  } catch {
-    return undefined
-  }
-}
-
-/** The name last used to record in this browser; empty when storage is unavailable. */
-export function lastRecordedBy(store: Store | undefined = browser()): string {
-  try {
-    return store?.getItem(KEY) ?? ''
-  } catch {
-    return ''
-  }
-}
-
-export function rememberRecordedBy(
-  name: string,
-  store: Store | undefined = browser(),
-) {
-  try {
-    store?.setItem(KEY, name.trim())
-  } catch {
-    // Storage may be blocked or full: the name just is not remembered.
-  }
-}

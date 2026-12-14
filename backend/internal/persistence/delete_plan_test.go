@@ -68,7 +68,7 @@ func TestDP01DeletingADraftRemovesItAndLeavesTheRest(t *testing.T) {
 func TestDP02ARecordedPlanIsNeverDeleted(t *testing.T) {
 	s, url := seeded(t, expansionDraft())
 	ctx := serverCtx()
-	if _, _, err := s.Record(ctx, "expansion", "1", "done", "Tester"); err != nil {
+	if _, _, err := s.Record(ctx, "expansion", "1", "done"); err != nil {
 		t.Fatal(err)
 	}
 	objects := countRows(t, url, `SELECT count(*) FROM plan_objects WHERE plan_id=$1`, "expansion")
@@ -97,7 +97,7 @@ func TestDP03UnknownPlanIsNotFound(t *testing.T) {
 func TestDP04AStaleDraftCanBeDeleted(t *testing.T) {
 	s, _ := seeded(t, expansionDraft(), otherDraft())
 	ctx := serverCtx()
-	if _, _, err := s.Record(ctx, "other", "1", "done", "Tester"); err != nil {
+	if _, _, err := s.Record(ctx, "other", "1", "done"); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.DeletePlan(ctx, "expansion"); err != nil {

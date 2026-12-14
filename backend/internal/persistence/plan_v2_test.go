@@ -111,7 +111,7 @@ func TestRenameSurvivesReconnectAndRecordWritesTheNewName(t *testing.T) {
 	if !reflect.DeepEqual(loaded.Renames, []planning.Rename{{ID: id, Name: "EDGE-41"}}) || loaded.Labels[id] != "EDGE-41" {
 		t.Fatalf("rename through PostgreSQL: %+v labels %v", loaded.Renames, loaded.Labels)
 	}
-	if _, _, err := s.Record(ctx, p.ID, loaded.Revision, "renamed", "test"); err != nil {
+	if _, _, err := s.Record(ctx, p.ID, loaded.Revision, "renamed"); err != nil {
 		t.Fatal(err)
 	}
 	installed, err := s.Installed(ctx)

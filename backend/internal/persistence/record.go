@@ -34,19 +34,17 @@ func newInstalledRevision() string { return newRevision("rec-") }
 // installed (FOR UPDATE) then the plan, so concurrent records serialize and the
 // second sees the first's new revision. Any failure rolls everything back.
 //
-// With a signed-in actor, recordedBy is ignored: Recorded by is the account's
-// display name and recorded_by_user the account (the server command keeps the
-// typed name). The draft rules apply (governance.CanRecord) under the plan's
+// Recorded by is the actor's display name ("Server command" for cmd/db and
+// tests) and recorded_by_user the account (none for the server command); no
+// typed name is taken any more (M7 Task 4). The draft rules apply (governance.CanRecord) under the plan's
 // lock; recording clears the approval state, keeps the requester of a
 // requested draft, and writes the record audit row.
-func (s *Store) Record(ctx context.Context, id, expectedRevision, note, recordedBy string) (planning.Plan, string, error) {
+func (s *Store) Record(ctx context.Context, id, expectedRevision, note string) (planning.Plan, string, error) {
 	actor, err := actorOf(ctx)
 	if err != nil {
 		return planning.Plan{}, "", err
 	}
-	if actor.ID != "" {
-		recordedBy = actor.DisplayName
-	}
+	recordedBy := actor.DisplayName
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return planning.Plan{}, "", err
@@ -81,7 +79,7 @@ func (s *Store) Record(ctx context.Context, id, expectedRevision, note, recorded
 	}
 	recordedBy = strings.TrimSpace(recordedBy)
 	if n := len([]rune(recordedBy)); n < 1 || n > MaxRecordedBy {
-		return planning.Plan{}, "", fmt.Errorf("%w: recordedBy of 1–%d characters is required", planning.ErrInvalid, MaxRecordedBy)
+		return planning.Plan{}, "", fmt.Errorf("%w: the recording account needs a display name of 1–%d characters", planning.ErrInvalid, MaxRecordedBy)
 	}
 	proposed, err := planning.Apply(installed, p)
 	if err != nil {

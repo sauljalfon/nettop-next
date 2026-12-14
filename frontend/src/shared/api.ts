@@ -107,20 +107,43 @@ export const sendPlanCommand = (id: string, command: PlanCommand) =>
     body: JSON.stringify(command),
   })
 /**
- * Record a draft as installed. `note` (1–500 characters) and `recordedBy`
- * (1–100 characters, free text until identities exist) are required.
+ * Record a draft as installed. `note` (1–500 characters) is required; Recorded
+ * by is the signed-in account (M7), so no name is sent.
  */
 export const recordPlan = (
   id: string,
   expectedRevision: string,
   note: string,
-  recordedBy: string,
 ) =>
   request<RecordResult>(`/plans/${encodeURIComponent(id)}/record`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ expectedRevision, note, recordedBy }),
+    body: JSON.stringify({ expectedRevision, note }),
   })
+const planStep = (id: string, step: string, body: object) =>
+  request<Plan>(`/plans/${encodeURIComponent(id)}/${step}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+/** Request approval of one's own draft as it is at `expectedRevision` (M7). */
+export const requestApproval = (
+  id: string,
+  expectedRevision: string,
+  note?: string,
+) =>
+  planStep(
+    id,
+    'request',
+    note === undefined ? { expectedRevision } : { expectedRevision, note },
+  )
+/** Withdraw one's own approval request (M7). */
+export const withdrawRequest = (id: string) => planStep(id, 'withdraw', {})
+/** Send a requested draft back to its owner with a note (an Editor, M7). */
+export const sendBack = (id: string, note: string) =>
+  planStep(id, 'send-back', { note })
+/** Take over a draft whose owner was deactivated or is no longer a Planner (an Editor, M7). */
+export const takeOver = (id: string) => planStep(id, 'take-over', {})
 /**
  * Undo or drop one change of a draft, named by a conflict's `change` key or a
  * summary line's key. Allowed on a stale draft.

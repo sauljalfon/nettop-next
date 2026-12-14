@@ -49,7 +49,7 @@ func TestNetworksChangeIsRecordedAndTheLeftNetworkCanGo(t *testing.T) {
 		t.Fatal("a network a draft ticks must not be removed")
 	}
 	beforeB := usageOf(t, s, "net-b").Installed
-	if _, _, err := s.Record(ctx, p.ID, p.Revision, "router now in A and C", "Tester"); err != nil {
+	if _, _, err := s.Record(ctx, p.ID, p.Revision, "router now in A and C"); err != nil {
 		t.Fatal(err)
 	}
 	got, err := s.Installed(ctx)
@@ -94,7 +94,7 @@ func TestNetworksChangeWithAMoveInTheSamePlan(t *testing.T) {
 	p = send(t, s, p, setNetworksCmd("rtr-01", "net-c"))
 	move := planning.Command{Type: "move_equipment", Placement: &planning.PlacementInput{EquipmentID: "rtr-01", RackID: "rack-a03", Unit: 10}}
 	p = send(t, s, p, move)
-	if _, _, err := s.Record(ctx, p.ID, p.Revision, "both", "Tester"); err != nil {
+	if _, _, err := s.Record(ctx, p.ID, p.Revision, "both"); err != nil {
 		t.Fatal(err)
 	}
 	got, err := s.Installed(ctx)

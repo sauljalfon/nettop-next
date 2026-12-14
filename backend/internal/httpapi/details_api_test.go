@@ -1,11 +1,14 @@
 package httpapi
 
 import (
+	"context"
 	"encoding/json"
 	"strings"
 	"testing"
+	"time"
 
 	"nettop.local/backend/internal/acceptance"
+	"nettop.local/backend/internal/fixes"
 	"nettop.local/backend/internal/planning"
 	"nettop.local/backend/internal/topology"
 )
@@ -80,5 +83,33 @@ func TestFD03TraceIgnoresPortState(t *testing.T) {
 	}
 	if got := trace(&memoryRepo{installed: &marked}); got != want {
 		t.Fatalf("port state changed a trace:\n%s\nvs\n%s", got, want)
+	}
+}
+
+// changeLogRepo answers GET /api/change-log with one entry by a user and one
+// from before accounts.
+type changeLogRepo struct{ stubRepo }
+
+func (changeLogRepo) ChangeLog(context.Context, string, string, bool) ([]fixes.Entry, error) {
+	at := time.Date(2026, 12, 14, 9, 0, 0, 0, time.UTC)
+	return []fixes.Entry{
+		{ID: 2, At: at, EntityKind: "equipment", EntityID: "edge-17", Field: "name", OldValue: "A", NewValue: "B", User: &planning.UserRef{ID: "user-planner", DisplayName: "Pat Planner"}},
+		{ID: 1, At: at, EntityKind: "equipment", EntityID: "edge-17", Field: "name", OldValue: "", NewValue: "A"},
+	}, nil
+}
+
+// History entries name their user ({id, displayName}), or none before accounts.
+func TestChangeLogNamesTheUser(t *testing.T) {
+	w := newCaller(t, newTestServer(changeLogRepo{}, "dev"))("GET", "/api/change-log?entityKind=equipment&entityId=edge-17", "", 200)
+	var entries []map[string]any
+	if err := json.Unmarshal(w.Body.Bytes(), &entries); err != nil || len(entries) != 2 {
+		t.Fatalf("%v %s", err, w.Body.String())
+	}
+	user, _ := entries[0]["user"].(map[string]any)
+	if user["id"] != "user-planner" || user["displayName"] != "Pat Planner" {
+		t.Fatalf("user: %v", entries[0])
+	}
+	if _, ok := entries[1]["user"]; ok {
+		t.Fatalf("before accounts: %v", entries[1])
 	}
 }

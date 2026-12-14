@@ -32,8 +32,20 @@ func (stubRepo) CreatePlan(context.Context, string, string) (planning.Plan, erro
 func (stubRepo) Command(context.Context, string, planning.Command) (planning.Plan, error) {
 	return planning.Plan{}, errStub
 }
-func (stubRepo) Record(context.Context, string, string, string, string) (planning.Plan, string, error) {
+func (stubRepo) Record(context.Context, string, string, string) (planning.Plan, string, error) {
 	return planning.Plan{}, "", errStub
+}
+func (stubRepo) RequestApproval(context.Context, string, string, string) (planning.Plan, error) {
+	return planning.Plan{}, errStub
+}
+func (stubRepo) WithdrawRequest(context.Context, string) (planning.Plan, error) {
+	return planning.Plan{}, errStub
+}
+func (stubRepo) SendBack(context.Context, string, string) (planning.Plan, error) {
+	return planning.Plan{}, errStub
+}
+func (stubRepo) TakeOver(context.Context, string) (planning.Plan, error) {
+	return planning.Plan{}, errStub
 }
 func (stubRepo) RemoveChange(context.Context, string, planning.Command) (planning.Plan, []string, error) {
 	return planning.Plan{}, nil, errStub
@@ -114,6 +126,10 @@ var wantNeeds = map[string]need{
 	"PATCH /api/installed/{kind}/{id}":              planner,
 	"POST /api/installed/fixes":                     planner,
 	"POST /api/plans/{id}/record":                   editor,
+	"POST /api/plans/{id}/request":                  planner,
+	"POST /api/plans/{id}/withdraw":                 planner,
+	"POST /api/plans/{id}/send-back":                editor,
+	"POST /api/plans/{id}/take-over":                editor,
 	"POST /api/networks":                            admin,
 	"PATCH /api/networks/{id}":                      admin,
 	"DELETE /api/networks/{id}":                     admin,

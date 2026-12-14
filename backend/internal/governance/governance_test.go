@@ -123,21 +123,110 @@ func TestDraftRules(t *testing.T) {
 		if strings.Join(got, " ") != strings.Join(want, " ") {
 			t.Errorf("%s owner=%v %s:\n got %v\nwant %v", r.role, r.owner, r.state, got, want)
 		}
-		// For matches the single checks, its reason the first refusal.
+		// For matches the single checks (its reason: TestForReason).
 		a := For(actor, p)
 		allowed := []bool{a.Edit, a.Rebase, a.Request, a.Withdraw, a.SendBack, a.Record, a.Delete}
-		reason := ""
 		for i, code := range got {
 			if allowed[i] != (code == "ok") {
 				t.Errorf("%s owner=%v %s: For.%s = %v, check %s", r.role, r.owner, r.state, checks[i].name, allowed[i], code)
 			}
-			if code != "ok" && reason == "" {
-				reason = code
+			// Each off action has its own refusal; an allowed one has none.
+			ref, has := a.Refusals[checks[i].name]
+			if has != (code != "ok") || (has && ref.Code != code) {
+				t.Errorf("%s owner=%v %s: Refusals[%s] = %+v, check %s", r.role, r.owner, r.state, checks[i].name, ref, code)
 			}
 		}
-		if a.Reason != reason {
-			t.Errorf("%s owner=%v %s: For.Reason = %q, want %q", r.role, r.owner, r.state, a.Reason, reason)
+	}
+}
+
+// For's one reason is the refusal of the action that matters most to the
+// actor: for a Viewer or a Planner, editing and then requesting approval; for
+// an Editor, recording first, then editing and requesting. Withdraw and Send
+// back being off on a plain draft needs no explaining, so they never give it.
+func TestForReason(t *testing.T) {
+	for _, c := range []struct {
+		role  identity.Role
+		owner bool
+		state string
+		want  string
+	}{
+		{identity.Viewer, false, "plain", "role"},
+		{identity.Viewer, true, "requested", "role"},
+		{identity.Viewer, false, "recorded", "role"},
+		{identity.Planner, true, "plain", ""},
+		{identity.Planner, false, "plain", "draft_owner"},
+		{identity.Planner, true, "requested", "already_requested"},
+		{identity.Planner, false, "requested", "draft_waiting"},
+		{identity.Planner, true, "sent_back", ""},
+		{identity.Planner, false, "sent_back", "draft_owner"},
+		{identity.Planner, false, "ownerless", ""},
+		{identity.Planner, true, "recorded", "recorded"},
+		{identity.Editor, true, "plain", ""},
+		{identity.Editor, false, "plain", "record_not_requested"},
+		{identity.Editor, true, "requested", "already_requested"},
+		{identity.Editor, false, "requested", "draft_waiting"},
+		{identity.Editor, false, "sent_back", "record_not_requested"},
+		{identity.Editor, false, "ownerless", ""},
+		{identity.Admin, false, "plain", "record_not_requested"},
+		{identity.Admin, false, "recorded", "recorded"},
+	} {
+		actor := dan
+		if c.owner {
+			actor = ruth
 		}
+		actor.Role = c.role
+		if got := For(actor, plan(c.state)).Reason; got != c.want {
+			t.Errorf("%s owner=%v %s: reason %q, want %q", c.role, c.owner, c.state, got, c.want)
+		}
+	}
+	// An empty draft of one's own: Request approval is off because it is empty.
+	empty := planning.Plan{CreatedBy: &planning.UserRef{ID: ruth.ID, DisplayName: ruth.DisplayName}}
+	if got := For(withRole(ruth, identity.Planner), empty).Reason; got != "draft_empty" {
+		t.Errorf("empty draft: %q", got)
+	}
+}
+
+// Answer 2B: an Editor takes over a draft whose owner was deactivated or is
+// no longer a Planner; never an ownerless one, nor one whose owner can still
+// work on it.
+func TestTakeOver(t *testing.T) {
+	lapsed := func(state string) planning.Plan { p := plan(state); p.OwnerLapsed = true; return p }
+	ed := withRole(dan, identity.Editor)
+	for _, c := range []struct {
+		name  string
+		actor identity.Actor
+		p     planning.Plan
+		want  string
+	}{
+		{"editor, lapsed owner, plain", ed, lapsed("plain"), "ok"},
+		{"editor, lapsed owner, requested", ed, lapsed("requested"), "ok"},
+		{"admin, lapsed owner, sent back", withRole(dan, identity.Admin), lapsed("sent_back"), "ok"},
+		{"editor, active owner", ed, plan("plain"), "owner_active"},
+		{"editor, ownerless", ed, plan("ownerless"), "no_owner"},
+		{"planner, lapsed owner", withRole(dan, identity.Planner), lapsed("plain"), "role"},
+		{"editor, recorded", ed, lapsed("recorded"), "recorded"},
+		{"server command", identity.ServerCommand, lapsed("plain"), "role"},
+		{"zero actor", identity.Actor{}, lapsed("plain"), "role"},
+	} {
+		got := "ok"
+		if r := CanTakeOver(c.actor, c.p); r != nil {
+			got = r.Code
+		}
+		if got != c.want {
+			t.Errorf("%s: %s, want %s", c.name, got, c.want)
+		}
+		if a := For(c.actor, c.p); a.TakeOver != (got == "ok") {
+			t.Errorf("%s: For.TakeOver = %v", c.name, a.TakeOver)
+		}
+	}
+	r := CanTakeOver(ed, plan("plain"))
+	if r == nil || r.Status != 409 || r.Fields["owner"] != "Ruth Katz" ||
+		r.Message != "Ruth Katz can still work on this draft." {
+		t.Errorf("owner_active: %+v", r)
+	}
+	r = CanTakeOver(ed, plan("ownerless"))
+	if r == nil || r.Status != 409 || r.Message != "This draft has no owner. Any Planner can request approval of it." {
+		t.Errorf("no_owner: %+v", r)
 	}
 }
 

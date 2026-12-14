@@ -7,8 +7,6 @@ import {
   MAX_RECORDED_BY,
   conflictsTitle,
   isAlreadyRecorded,
-  lastRecordedBy,
-  rememberRecordedBy,
   reviewState,
 } from './changes'
 import { errorMessage } from './editing'
@@ -59,7 +57,9 @@ export default function ReviewStep({
 }) {
   const update = useUpdateDraft({ plan, onSaved, notify })
   const [note, setNote] = useState('')
-  const [by, setBy] = useState(() => lastRecordedBy())
+  // Kept on screen until M7 Task 7 rewords it; never sent nor remembered:
+  // Recorded by is the signed-in account.
+  const [by, setBy] = useState('')
   const [check, setCheck] = useState<CheckResult>()
   const [checkError, setCheckError] = useState('')
   const [pending, setPending] = useState(false)
@@ -111,13 +111,7 @@ export default function ReviewStep({
     setPending(true)
     setError('')
     try {
-      const result = await recordPlan(
-        plan.id,
-        plan.revision,
-        note.trim(),
-        by.trim(),
-      )
-      rememberRecordedBy(by)
+      const result = await recordPlan(plan.id, plan.revision, note.trim())
       await onRecorded({ plan: result.plan, changes: lines.length })
     } catch (e) {
       if (e instanceof APIError && isAlreadyRecorded(e.status, e.message)) {

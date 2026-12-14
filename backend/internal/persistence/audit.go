@@ -13,7 +13,7 @@ import (
 // AuditEntry is one line of the audit trail (audit_log, migration 015).
 // Kind is one of fix, approval, record, network, model, user; Action names
 // what was done within it (e.g. approval: request, withdraw, send_back,
-// delete_draft; user: create, role, rename, reset_password, deactivate,
+// delete_draft, take_over; user: create, role, rename, reset_password, deactivate,
 // reactivate, change_password, create_admin). ObjectLabel and Details keep the
 // names as they are now, so the line still reads after a rename or removal.
 type AuditEntry struct {
