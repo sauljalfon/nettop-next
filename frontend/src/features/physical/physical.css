@@ -890,6 +890,32 @@ button.mini-block {
   grid-column: 2;
 }
 /* end hardware geometry */
+/* a free unit in a plan shows its two halves (D61 Q3): a thin line down the middle, the zone under the pointer lit */
+.rack-slot.free[data-drop-target='true'] {
+  cursor: pointer;
+}
+/* the slot's own hover fill goes, so only the lit half stands out */
+.rack-slot.free[data-halves='true']:hover {
+  background: transparent;
+}
+/* hardware geometry: the halves fill the unit row and the middle line is one hairline */
+.rack-cabinet .rack-slot.free[data-halves='true'] {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 0;
+}
+.free-half {
+  min-width: 0;
+  pointer-events: none;
+}
+.free-half[data-half='left'] {
+  border-right: 1px solid var(--steel-4);
+}
+.free-half[data-lit='true'] {
+  background: var(--steel-2);
+  box-shadow: inset 0 0 0 1px var(--route);
+}
+/* end hardware geometry */
 /* a unit row */
 /* hardware geometry */
 .rack-block {

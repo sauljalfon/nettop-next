@@ -51,6 +51,20 @@ describe('a move says where it lands', () => {
     expect(p).toEqual({ equipmentId: 'SW', rackId: 'r2', unit: 4 })
     expect('half' in p!).toBe(false)
   })
+  it('M5d 4a a drop on a free half puts the device on that half', () => {
+    expect(movePlacement(snapshot, 'SW', 'r2', 4, 'right')).toEqual({
+      equipmentId: 'SW',
+      rackId: 'r2',
+      unit: 4,
+      half: 'right',
+    })
+    expect(movePlacement(snapshot, 'SRV-01', 'r2', 4, 'right')).toEqual({
+      equipmentId: 'SRV-01',
+      rackId: 'r2',
+      unit: 4,
+      half: 'right',
+    })
+  })
   it('has nothing for an unknown equipment or rack', () => {
     expect(movePlacement(snapshot, 'gone', 'r2')).toBeUndefined()
     expect(movePlacement(snapshot, 'SW', 'gone')).toBeUndefined()

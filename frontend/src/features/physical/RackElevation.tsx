@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   type DragEvent,
+  type MouseEvent,
 } from 'react'
 import type { Snapshot } from '../../shared/types'
 import { networksOf } from '../../shared/networks'
@@ -20,7 +21,16 @@ import {
 import { blockFacts, blockLines, blockName } from './blockLines'
 import { DRAG_TYPE, dropInto, type DropHandlers } from './drops'
 import { unitOpener } from '../planning/AddBox'
-import { addSession } from '../planning/addSession'
+import { addSession, useAddSession } from '../planning/addSession'
+import { canTakeHalf } from '../planning/placement'
+import {
+  halfZone,
+  landing,
+  litHalves,
+  showHalves,
+  type BoxPreview,
+  type Zone,
+} from './halfZones'
 import type { NewItem } from '../planning/boxModel'
 import {
   compactRack,
@@ -60,8 +70,8 @@ interface Props extends DropHandlers {
   keepBelow?: number
   /** A library entry picked by a click: the free units are its targets. */
   picked?: NewItem
-  /** The units the open add box will take. */
-  preview?: ReadonlySet<number>
+  /** The units the open add box will take, and its half when Half width is on. */
+  preview?: BoxPreview
   /** A click on a unit: shows it beside the rack. */
   onPick?: (equipmentId: string) => void
   /** A double-click on a unit: opens its page. */
@@ -106,6 +116,16 @@ export default function RackElevation({
   const cabinetBox = useRef<HTMLDivElement>(null)
   const hintBox = useRef<HTMLParagraphElement>(null)
   const [room, setRoom] = useState(600)
+  // The free unit under the pointer (or a drag) and the zone of it (D61 Q3); a drawing aid only.
+  const [hot, setHot] = useState<{ unit: number; zone: Zone }>()
+  const { dragging, pickedCanHalf, box } = useAddSession()
+  const lastBox = useRef<{ unit: number; half?: 'left' | 'right' }>(null)
+  // A drag that ends (dropped or let go anywhere) leaves no unit lit; the next pointer move lights it again.
+  const wasDragging = useRef(false)
+  useLayoutEffect(() => {
+    if (wasDragging.current && !dragging) setHot(undefined)
+    wasDragging.current = !!dragging
+  }, [dragging])
   const shown: RackRow[] = useMemo(
     // The printed sheet folds free runs as Installed does (D61); the rack level only outside a plan.
     () => compactRack(rows, compact ? !canEdit : true),
@@ -189,20 +209,79 @@ export default function RackElevation({
   const gap = 2
   const unitPx = compact ? compactUnitPx(room, total) : (fixedUnitPx ?? 26)
   const every = compact ? 1 : labelEvery(unitPx)
+  // Whether the free unit shows its halves, the pointer over it or not.
+  const halvesAt = (unit: number, hover: boolean) => {
+    const boxHere = box?.rackId === rackId && box.unit === unit && !!preview
+    return showHalves({
+      canEdit,
+      hover,
+      dragging,
+      picked: picked ? { canHalf: pickedCanHalf ?? true } : undefined,
+      box: boxHere ? { canHalf: preview.canHalf } : undefined,
+    })
+  }
+  const zoneOf = (event: MouseEvent<HTMLElement>): Zone => {
+    const r = event.currentTarget.getBoundingClientRect()
+    return halfZone(event.clientX - r.left, r.width)
+  }
+  // The half a click or a drop lands on: what is lit, none for the whole unit.
+  const halfAt = (unit: number, zone: Zone) => {
+    const lands = landing(zone, dragging)
+    return halvesAt(unit, true) && lands !== 'whole' ? lands : undefined
+  }
+  // The unit and half the box was last opened at here: focus goes back to that
+  // mark after the box (and so `box`) is gone.
+  if (box?.rackId === rackId && box.unit !== undefined)
+    lastBox.current = { unit: box.unit, half: box.half }
+  const hover = (unit: number, zone: Zone | undefined) =>
+    setHot((h) =>
+      zone === undefined
+        ? h?.unit === unit
+          ? undefined
+          : h
+        : h?.unit === unit && h.zone === zone
+          ? h
+          : { unit, zone },
+    )
   const slotDrop = (unit: number) => ({
-    onDragOver: (event: DragEvent) => {
+    onDragEnter: (event: DragEvent<HTMLElement>) => {
+      if (canEdit) hover(unit, zoneOf(event))
+    },
+    onDragOver: (event: DragEvent<HTMLElement>) => {
       if (!canEdit) return
       event.preventDefault()
       event.dataTransfer.dropEffect = 'copy'
+      hover(unit, zoneOf(event))
     },
-    onDrop: (event: DragEvent) => {
+    onDragLeave: (event: DragEvent<HTMLElement>) => {
+      if (!event.currentTarget.contains(event.relatedTarget as Node | null))
+        hover(unit, undefined)
+    },
+    onDrop: (event: DragEvent<HTMLElement>) => {
       if (!canEdit) return
+      const half = halfAt(unit, zoneOf(event))
+      hover(unit, undefined)
+      addSession.endDrag()
       if (
-        dropInto(event.dataTransfer.getData(DRAG_TYPE), rackId, unit, handlers)
+        dropInto(
+          event.dataTransfer.getData(DRAG_TYPE),
+          rackId,
+          unit,
+          handlers,
+          half,
+        )
       )
         event.preventDefault()
     },
   })
+  // A click or Enter on a free unit (a plan): the picked entry goes there at
+  // once, else the add box opens there; a click on a lit half opens it on that half.
+  const addAt = (unit: number, half?: 'left' | 'right') => {
+    if (picked) {
+      if (half) onCreateEquipment?.(picked, rackId, unit, half)
+      else onCreateEquipment?.(picked, rackId, unit)
+    } else addSession.openAt(rackId, unit, half)
+  }
   // Where each row starts in the grid (compact: top down by what is drawn; full: by unit).
   let cursor = 1
   const cabinetRows = shown.map((row) => {
@@ -273,7 +352,12 @@ export default function RackElevation({
         onDragStart={(event) => {
           event.dataTransfer.setData(DRAG_TYPE, `equipment:${e.id}`)
           event.dataTransfer.effectAllowed = 'copyMove'
+          addSession.startDrag({
+            canHalf: canTakeHalf(e),
+            ...(e.half ? { half: e.half } : {}),
+          })
         }}
+        onDragEnd={() => addSession.endDrag()}
         onClick={() => onPick?.(e.id)}
         onDoubleClick={() => onOpen?.(e.id)}
         onKeyDown={(event) => {
@@ -389,7 +473,21 @@ export default function RackElevation({
                 </div>
               </Fragment>
             )
-          if (row.kind === 'free')
+          if (row.kind === 'free') {
+            const hovered = hot?.unit === row.unit
+            const halves = halvesAt(row.unit, hovered)
+            const boxHere =
+              box?.rackId === rackId && box.unit === row.unit && !!preview
+            // The box lights its own choice; else the zone under the pointer.
+            const lit = litHalves(
+              !halves
+                ? undefined
+                : boxHere && !dragging
+                  ? (preview.half ?? 'whole')
+                  : hovered
+                    ? landing(hot.zone, dragging)
+                    : undefined,
+            )
             return (
               <Fragment key={`free-${row.unit}`}>
                 {compact && (
@@ -405,26 +503,71 @@ export default function RackElevation({
                   data-testid={`rack-slot-${rackId}-${row.unit}`}
                   data-drop-target={canEdit}
                   data-pick-target={canEdit && !!picked}
-                  data-preview={preview?.has(row.unit) ? 'true' : undefined}
+                  data-preview={
+                    preview?.units.has(row.unit) ? 'true' : undefined
+                  }
+                  data-halves={halves ? 'true' : undefined}
+                  data-zone={halves && hovered ? hot.zone : undefined}
                   tabIndex={canEdit ? 0 : undefined}
-                  {...(canEdit && { [OPENER]: unitOpener(rackId, row.unit) })}
+                  {...(canEdit && {
+                    role: 'button',
+                    'aria-label': `Add at ${unitText({ unit: row.unit })}`,
+                    // Focus comes back here when the box closes, from the half it was opened on too.
+                    [OPENER]: unitOpener(
+                      rackId,
+                      row.unit,
+                      lastBox.current?.unit === row.unit
+                        ? lastBox.current.half
+                        : undefined,
+                    ),
+                  })}
                   style={{ gridColumn: 2, gridRow: start }}
-                  onClick={() => {
-                    if (canEdit && picked)
-                      onCreateEquipment?.(picked, rackId, row.unit)
+                  onPointerMove={(event) => {
+                    if (canEdit) hover(row.unit, zoneOf(event))
+                  }}
+                  onPointerLeave={() => hover(row.unit, undefined)}
+                  onClick={(event) => {
+                    if (!canEdit) return
+                    // A click from the keyboard (detail 0) is the whole unit.
+                    addAt(
+                      row.unit,
+                      event.detail === 0
+                        ? undefined
+                        : halfAt(row.unit, zoneOf(event)),
+                    )
                   }}
                   onKeyDown={(event) => {
-                    if (event.key === 'Enter' && canEdit && picked) {
-                      event.preventDefault()
-                      onCreateEquipment?.(picked, rackId, row.unit)
-                    }
+                    // Enter or Space opens the box for the whole unit (Phys-15); Half width is one button there.
+                    if (
+                      !canEdit ||
+                      event.target !== event.currentTarget ||
+                      (event.key !== 'Enter' && event.key !== ' ')
+                    )
+                      return
+                    event.preventDefault()
+                    if (!event.repeat) addAt(row.unit)
                   }}
                   {...slotDrop(row.unit)}
                 >
-                  {!compact && unitPx >= 18 && freeText(row.unit, row.unit)}
+                  {halves &&
+                    (['left', 'right'] as const).map((half) => (
+                      <span
+                        key={half}
+                        className="free-half"
+                        data-testid={`rack-free-half-${rackId}-${row.unit}-${half}`}
+                        data-half={half}
+                        data-lit={lit[half] ? 'true' : undefined}
+                        aria-hidden
+                      />
+                    ))}
+                  {!halves &&
+                    !compact &&
+                    unitPx >= 18 &&
+                    freeText(row.unit, row.unit)}
                 </div>
               </Fragment>
             )
+          }
           if (row.kind === 'shared')
             return (
               <Fragment key={`shared-${row.unit}`}>
@@ -508,7 +651,9 @@ export default function RackElevation({
       <div className="rack-column" data-testid="rack-column">
         {figure}
         <p className="rack-hint" data-testid="rack-hint" ref={hintBox}>
-          Double-click a unit to open its page.
+          {canEdit && !rows.some((r) => r.kind !== 'free')
+            ? 'Click a free unit, or drag from the library.'
+            : 'Double-click a unit to open its page.'}
         </p>
       </div>
     )

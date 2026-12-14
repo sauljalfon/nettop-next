@@ -145,7 +145,7 @@ test('D51-05 click to pick a 12-position panel and an HDF with 12 rows and 4U', 
   await box.getByLabel('Name').fill('HDF-NEW')
   await box.getByLabel('Rows').fill('12')
   await box.getByLabel('Height (U)').fill('4')
-  await expect(box).toContainText('at U7 down to U4')
+  await expect(box).toContainText('at U4–7')
   await boxAdd(page).click()
   await expect(addBox(page)).toHaveCount(0)
   saved = await getPlan(request, plan)
@@ -287,7 +287,7 @@ test('D51-09 an HDF opens at the height that fits its unit, refuses in words abo
   const box = addBox(page)
   await expect(box.getByLabel('Height (U)')).toHaveValue('3')
   await expect(box.getByTestId('add-box-refusal')).toHaveCount(0)
-  await expect(box).toContainText('at U5 down to U3')
+  await expect(box).toContainText('at U3–5')
   await box.getByLabel('Height (U)').fill('4')
   await expect(box.getByTestId('add-box-refusal')).toHaveText(
     'Not enough free units below U5 for 4U. Choose a lower height or a higher unit.',

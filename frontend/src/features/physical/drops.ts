@@ -48,7 +48,13 @@ export function parseDrop(payload: string): Drop | undefined {
 }
 
 export interface DropHandlers {
-  onMoveEquipment?: (equipmentId: string, rackId: string, unit?: number) => void
+  onMoveEquipment?: (
+    equipmentId: string,
+    rackId: string,
+    unit?: number,
+    /** A drop on a free half (M5d 4a): the device goes on that half. */
+    half?: 'left' | 'right',
+  ) => void
   onCreateEquipment?: (
     item: NewItem,
     rackId: string,
@@ -61,18 +67,23 @@ export interface DropHandlers {
 /**
  * Applies a drop on a rack (and a unit, when dropped on one). A move goes to
  * the handler at once; a new item opens the add box there (without a unit, at
- * the first one that fits). Returns whether the payload was one of ours.
+ * the first one that fits). A drop on a free half passes `half`. Returns
+ * whether the payload was one of ours.
  */
 export function dropInto(
   payload: string,
   rackId: string,
   unit: number | undefined,
   handlers: DropHandlers,
+  half?: 'left' | 'right',
 ): boolean {
   const drop = parseDrop(payload)
   if (!drop) return false
+  // The half only when there is one, so a whole-unit drop calls as before.
   if (drop.type === 'move')
-    handlers.onMoveEquipment?.(drop.equipmentId, rackId, unit)
+    if (half) handlers.onMoveEquipment?.(drop.equipmentId, rackId, unit, half)
+    else handlers.onMoveEquipment?.(drop.equipmentId, rackId, unit)
+  else if (half) handlers.onCreateEquipment?.(drop.item, rackId, unit, half)
   else handlers.onCreateEquipment?.(drop.item, rackId, unit)
   return true
 }

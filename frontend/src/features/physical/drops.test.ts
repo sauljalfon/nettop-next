@@ -85,6 +85,18 @@ describe('PHY-06 a drop calls the same handlers with the rack and the unit', () 
     ])
   })
 
+  it('M5d 4a a drop on a free half passes the half: a move and a library item', () => {
+    calls.length = 0
+    expect(dropInto('equipment:srv-09', 'rack-a03', 7, handlers, 'right')).toBe(
+      true,
+    )
+    expect(dropInto('new:panel', 'rack-a03', 8, handlers, 'left')).toBe(true)
+    expect(calls).toEqual([
+      ['move', 'srv-09', 'rack-a03', 7, 'right'],
+      ['create', { type: 'panel' }, 'rack-a03', 8, 'left'],
+    ])
+  })
+
   it('does nothing for a payload it does not know', () => {
     calls.length = 0
     expect(dropInto('nope', 'r', 1, handlers)).toBe(false)

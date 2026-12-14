@@ -37,6 +37,7 @@ import type { TextPiece } from '../../shared/textPieces'
 import Pieces from '../../shared/ui/Pieces'
 import Chip from '../../shared/ui/Chip'
 import type { RackPreview } from './explorerModel'
+import type { BoxPreview } from './halfZones'
 import RoomStrip from './RoomStrip'
 import { stripMode } from './roomStripModel'
 
@@ -210,7 +211,7 @@ export default function RackLevel({
 
   // The library's pick (free units are its targets) and the open box with the units it will take.
   const { picked, box } = useAddSession()
-  const [preview, setPreview] = useState<ReadonlySet<number>>()
+  const [preview, setPreview] = useState<BoxPreview>()
   const pick = (id: string) => session.chooseUnit(rackId, id)
   // The first click of a double-click on a unit of the rack alone moves the rack
   // aside (the unit appears beside it), so the second click lands off the block.

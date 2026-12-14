@@ -78,8 +78,18 @@ interface Props {
   onFixed: (message: readonly TextPiece[]) => Promise<void>
   /** Installed sites, nodes and racks; any other container is proposed (marked in a plan). */
   installedContainerIds: ReadonlySet<string>
-  onMoveEquipment: (equipmentId: string, rackId: string, unit?: number) => void
-  onCreateEquipment: (item: NewItem, rackId: string, unit?: number) => void
+  onMoveEquipment: (
+    equipmentId: string,
+    rackId: string,
+    unit?: number,
+    half?: 'left' | 'right',
+  ) => void
+  onCreateEquipment: (
+    item: NewItem,
+    rackId: string,
+    unit?: number,
+    half?: 'left' | 'right',
+  ) => void
   /** The add box at a unit: its Manage networks… hint. */
   onManageNetworks: () => void
   /** Equipment was added through the box: the Add drawer is done. */

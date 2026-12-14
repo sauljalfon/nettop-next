@@ -65,17 +65,26 @@ export function firstFit(
   return undefined
 }
 
-/** `U10`, or `U10 down to U8` for a stack: where the devices will go. */
+/**
+ * Where the devices will go, from each one's lowest unit, in the one unit
+ * format (`unitText`, D61 Q6): "U10", "U7–10", "U7 right"; a stack is one span
+ * low to high ("U8–10"), two halves of one unit the unit ("U7").
+ */
 export function whereText(
-  tops: readonly number[],
+  lowest: readonly number[],
   height: number,
+  halves?: readonly Side[],
 ): string | undefined {
-  if (!tops.length) return undefined
-  const first = tops[0] + height - 1
-  const last = tops[tops.length - 1]
-  return tops.length === 1 && height === 1
-    ? unitText({ unit: first })
-    : `${unitText({ unit: first })} down to ${unitText({ unit: last })}`
+  if (!lowest.length) return undefined
+  if (lowest.length === 1)
+    return unitText({
+      unit: lowest[0],
+      height,
+      ...(halves?.[0] ? { half: halves[0] } : {}),
+    })
+  const low = Math.min(...lowest)
+  const high = Math.max(...lowest) + height - 1
+  return unitText({ unit: low, height: high - low + 1 })
 }
 
 export type Side = 'left' | 'right'
@@ -294,6 +303,20 @@ export const howMany = (item: NewItem, count: string): number =>
 /** Whether Half width is offered: a 1U item that is not an HDF. */
 export const canHalf = (item: NewItem, height: number): boolean =>
   item.type !== 'hdf' && height === 1
+
+/** Whether a library entry can be half width at the height it starts with (a model's, a rack item's default). */
+export function libraryCanHalf(
+  item: NewItem,
+  models: readonly Pick<SwitchModel, 'id' | 'height'>[] | undefined,
+): boolean {
+  const height =
+    item.type === 'model'
+      ? models?.find((m) => m.id === item.modelId)?.height
+      : item.type === 'rack_item'
+        ? defaultRackItemHeight(item.itemType)
+        : 1
+  return height !== undefined && canHalf(item, height)
+}
 
 export interface BoxBuild {
   commands: BatchCommand[]

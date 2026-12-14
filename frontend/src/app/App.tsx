@@ -1014,10 +1014,10 @@ function Workspace({
     [canEdit, showPlace],
   )
   const move = useCallback(
-    (id: string, rackID: string, unit?: number) => {
+    (id: string, rackID: string, unit?: number, half?: 'left' | 'right') => {
       if (!plan) return
-      // Says where it lands: the unit, and the device's current half.
-      const next = movePlacement(snapshot, id, rackID, unit)
+      // Says where it lands: the unit, and the half dropped on (else the device's current half).
+      const next = movePlacement(snapshot, id, rackID, unit, half)
       if (next) placement.mutate(next)
     },
     [plan, snapshot],

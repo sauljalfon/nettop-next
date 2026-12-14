@@ -46,6 +46,7 @@ import {
   type SwitchRole,
 } from './boxModel'
 import { addSession, type BoxRequest } from './addSession'
+import type { BoxPreview } from '../physical/halfZones'
 import { EditError } from './ConfirmShell'
 import { HDF_MAX_ROWS, hdfPositions } from './containers'
 import { useLastEdit, type PlanEdit } from './editing'
@@ -116,8 +117,8 @@ export default function AddBox({
   onClose: () => void
   onAdded: (plan: Plan, names: string[]) => void
   onManageNetworks: () => void
-  /** The units the new equipment will take, for the rack to mark. */
-  onPreview: (units: ReadonlySet<number> | undefined) => void
+  /** The units the new equipment will take (and its half), for the rack to mark. */
+  onPreview: (preview: BoxPreview | undefined) => void
 }) {
   const { rackId } = request
   // Opened with nothing picked, the box lets the user choose what to add.
@@ -240,15 +241,27 @@ export default function AddBox({
     action.clear()
   }
   // While it does not fit, the header still says where it was opened.
+  const fitHalves =
+    'halves' in fit ? (fit as { halves: Side[] }).halves : undefined
   const placed =
-    whereText(lowest, height) ??
+    whereText(lowest, height, fitHalves) ??
     (top !== undefined ? unitText({ unit: top }) : undefined)
+  // One device on one half lights that half on the rack (two fill the unit).
+  const previewHalf = fitHalves?.length === 1 ? fitHalves[0] : undefined
   useEffect(() => {
-    onPreview(lowest.length ? new Set(takenUnits(lowest, height)) : undefined)
+    onPreview(
+      lowest.length
+        ? {
+            units: new Set(takenUnits(lowest, height)),
+            canHalf: halfOffered,
+            ...(previewHalf ? { half: previewHalf } : {}),
+          }
+        : undefined,
+    )
     return () => onPreview(undefined)
     // The units, not the array identity.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lowest.join(','), height])
+  }, [lowest.join(','), height, halfOffered, previewHalf])
   const turnHalfOn = () => {
     const choice = halfChoice(halves)
     set({
@@ -713,7 +726,8 @@ export default function AddBox({
               </span>
               Half width
             </button>
-            {halved && !fixedHalf && !halves.left && !halves.right && (
+            {/* A wholly free unit opened from one of its halves keeps Half width on, and shows the side chosen. */}
+            {halved && !halves.left && !halves.right && (
               <span className="seg" role="group" aria-label="Which half">
                 {(['left', 'right'] as Side[]).map((side) => (
                   <button
@@ -729,7 +743,7 @@ export default function AddBox({
             )}
           </span>
           <span className="hint" data-testid="add-box-half-hint">
-            {halved && fixedHalf
+            {halved && fixedHalf && (halves.left || halves.right)
               ? 'This unit has one free half, so the device takes it.'
               : halved
                 ? 'Half width: 1U, and the other half stays free for one more device.'

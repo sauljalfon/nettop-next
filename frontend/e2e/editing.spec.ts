@@ -377,7 +377,7 @@ test('ED-11 the HDF box adds a 4-row HDF in a rack, refuses a clash in words, an
   await box.getByLabel('Name').fill('HDF-NEW')
   await box.getByLabel('Rows').fill('4')
   await box.getByLabel('Height (U)').fill('3')
-  await expect(box).toContainText('at U10 down to U8')
+  await expect(box).toContainText('at U8–10')
   await boxAdd(page).click()
   await expectRevision(request, id, '2')
 

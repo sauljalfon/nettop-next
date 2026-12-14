@@ -5,6 +5,7 @@ import {
   buildBox,
   firstFit,
   halfChoice,
+  libraryCanHalf,
   maxHowMany,
   unitHalves,
   startHeight,
@@ -101,11 +102,33 @@ describe('where the box puts things', () => {
     expect(startHeight(new Set([5]), rack, 5, 4)).toBe(1)
   })
 
-  it('whereText names the units', () => {
+  it('whereText names the units, low to high with one U (D61 Q6)', () => {
     expect(whereText([10], 1)).toBe('U10')
-    expect(whereText([10, 9, 8], 1)).toBe('U10 down to U8')
-    expect(whereText([7], 4)).toBe('U10 down to U7')
+    expect(whereText([10, 9, 8], 1)).toBe('U8–10')
+    expect(whereText([7], 4)).toBe('U7–10')
+    expect(whereText([5, 3], 2)).toBe('U3–6')
     expect(whereText([], 1)).toBeUndefined()
+  })
+  it('M5d 4a whereText names the half', () => {
+    expect(whereText([7], 1, ['right'])).toBe('U7 right')
+    expect(whereText([7, 7], 1, ['left', 'right'])).toBe('U7')
+  })
+  it('M5d 4a libraryCanHalf: a 1U entry that is not an HDF', () => {
+    const models = [
+      { id: 'm1', height: 1 },
+      { id: 'm2', height: 2 },
+    ] as never
+    expect(libraryCanHalf({ type: 'panel' }, models)).toBe(true)
+    expect(libraryCanHalf({ type: 'lancast' }, models)).toBe(true)
+    expect(libraryCanHalf({ type: 'hdf' }, models)).toBe(false)
+    expect(libraryCanHalf({ type: 'model', modelId: 'm1' }, models)).toBe(true)
+    expect(libraryCanHalf({ type: 'model', modelId: 'm2' }, models)).toBe(false)
+    expect(libraryCanHalf({ type: 'rack_item', itemType: 'ups' }, models)).toBe(
+      false,
+    )
+    expect(
+      libraryCanHalf({ type: 'rack_item', itemType: 'shelf' }, models),
+    ).toBe(true)
   })
 })
 

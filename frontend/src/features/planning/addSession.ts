@@ -22,7 +22,17 @@ export interface BoxRequest {
 
 interface State {
   picked?: NewItem
+  /** Whether the picked entry can be half width (1U, not an HDF): a free unit shows its halves on hover. */
+  pickedCanHalf?: boolean
   box?: BoxRequest
+  /** Something is being dragged (a library entry or an equipment block), from drag start to drag end or drop. */
+  dragging?: Dragging
+}
+
+/** What is dragged: whether it can take a half, and the side of a half device (it keeps it on a whole-unit drop). */
+export interface Dragging {
+  canHalf: boolean
+  half?: 'left' | 'right'
 }
 
 let state: State = {}
@@ -42,8 +52,20 @@ export const addSession = {
   },
   get: () => state,
   /** A click on a library entry, or undefined to let the pick go (the caller compares with `sameItem`). */
-  pick(item: NewItem | undefined) {
-    set({ picked: item })
+  pick(item: NewItem | undefined, canHalf?: boolean) {
+    set(
+      item && canHalf !== undefined
+        ? { picked: item, pickedCanHalf: canHalf }
+        : { picked: item },
+    )
+  },
+  /** A drag starts: whether what is dragged can take a half. */
+  startDrag(dragging: Dragging) {
+    set({ ...state, dragging })
+  },
+  /** The drag ends (a drop, or let go anywhere). */
+  endDrag() {
+    if (state.dragging) set({ ...state, dragging: undefined })
   },
   openBox(request: Omit<BoxRequest, 'token'>) {
     set({ box: { ...request, token: nextToken++ } })

@@ -26,10 +26,10 @@ test('RI-13 a rack item is dragged in from the library, moved, recorded, and del
   await page.goto(`/?plan=${id}`)
   await fitted(page)
   await openRackInPhysical(page, 'Main Campus', 'Building A', 'Rack A03')
-  // A UPS is 2U: dropped on U5 it takes U5 down to U4.
+  // A UPS is 2U: dropped on U5 it takes U4–5.
   await dragAndOpenBox(page, 'UPS', 'rack-a03', 5)
   const box = addBox(page)
-  await expect(box).toContainText('at U5 down to U4')
+  await expect(box).toContainText('at U4–5')
   await expect(box.getByLabel('Height (U)')).toHaveValue('2')
   await expect(box.getByLabel('Name')).toHaveValue('UPS Building A Rack A03 U4')
   await box.getByLabel('Name').fill('UPS-RI13')

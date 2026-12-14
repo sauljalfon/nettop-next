@@ -3,6 +3,8 @@ import { unitText } from '../../shared/equipment'
 import Name from '../../shared/ui/Name'
 import { stripeBackground, stripeOf } from '../map/networkColors'
 import { DRAG_TYPE } from './drops'
+import { addSession } from '../planning/addSession'
+import { canTakeHalf } from '../planning/placement'
 import type { RackBlock, RackPreview } from './explorerModel'
 import { freeRunLabel, miniShowsName } from './roomStripModel'
 
@@ -75,7 +77,12 @@ export default function MiniRack({
         onDragStart={(event) => {
           event.dataTransfer.setData(DRAG_TYPE, `equipment:${b.equipmentId}`)
           event.dataTransfer.effectAllowed = 'copyMove'
+          addSession.startDrag({
+            canHalf: canTakeHalf(b),
+            ...(b.half ? { half: b.half } : {}),
+          })
         }}
+        onDragEnd={() => addSession.endDrag()}
         onClick={(event: MouseEvent) => {
           event.stopPropagation()
           onOpenEquipment(b.equipmentId)

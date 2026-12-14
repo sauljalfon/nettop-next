@@ -52,6 +52,31 @@ describe('addSession', () => {
     stop()
   })
 
+  it('M5d 4a sets what is being dragged at drag start and clears it at drag end', () => {
+    expect(addSession.get().dragging).toBeUndefined()
+    addSession.startDrag({ canHalf: true })
+    expect(addSession.get().dragging).toEqual({ canHalf: true })
+    addSession.endDrag()
+    expect(addSession.get().dragging).toBeUndefined()
+    addSession.startDrag({ canHalf: true, half: 'left' })
+    expect(addSession.get().dragging).toEqual({ canHalf: true, half: 'left' })
+  })
+
+  it('M5d 4a keeps the pick while something is dragged', () => {
+    addSession.pick({ type: 'panel' })
+    addSession.startDrag({ canHalf: false })
+    expect(addSession.get().picked).toEqual({ type: 'panel' })
+    addSession.endDrag()
+    expect(addSession.get().picked).toEqual({ type: 'panel' })
+  })
+
+  it('M5d 4a remembers whether the picked entry can be half width', () => {
+    addSession.pick({ type: 'hdf' }, false)
+    expect(addSession.get().pickedCanHalf).toBe(false)
+    addSession.pick({ type: 'panel' }, true)
+    expect(addSession.get().pickedCanHalf).toBe(true)
+  })
+
   it('remembers the last panel and HDF', () => {
     addSession.rememberPanel(12)
     addSession.rememberHdf(8, 3)

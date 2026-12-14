@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { lowestFreeUnit } from './placement'
+import { canTakeHalf, lowestFreeUnit } from './placement'
+
+describe('M5d 4a what can take a half', () => {
+  const e = (over: Record<string, unknown>) =>
+    ({ kind: 'switch', height: 1, ...over }) as never
+  it('a 1U device that is not an HDF', () => {
+    expect(canTakeHalf(e({}))).toBe(true)
+    expect(canTakeHalf(e({ kind: 'panel' }))).toBe(true)
+    expect(canTakeHalf(e({ kind: 'rack_item' }))).toBe(true)
+  })
+  it('never a 2U device or an HDF', () => {
+    expect(canTakeHalf(e({ height: 2 }))).toBe(false)
+    expect(canTakeHalf(e({ kind: 'hdf' }))).toBe(false)
+  })
+})
 
 const racks = [
   { id: 'r1', units: 6 },
