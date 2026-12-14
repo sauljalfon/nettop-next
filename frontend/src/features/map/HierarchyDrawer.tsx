@@ -22,6 +22,7 @@ import {
   hierarchyOf,
   MARK_TEXT,
   markHeading,
+  NOT_IN_NODE_TEXT,
   nodeRows,
   passiveSentence,
   switchWalks,
@@ -302,7 +303,7 @@ function NodeBody({
     <>
       <Head
         dot={color}
-        title={nodeName ? <Name text={nodeName} /> : 'Not in a node'}
+        title={nodeName ? <Name text={nodeName} /> : NOT_IN_NODE_TEXT}
         chip="Node"
       >
         {siteName && (

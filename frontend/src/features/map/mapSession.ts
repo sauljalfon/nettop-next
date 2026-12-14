@@ -8,10 +8,16 @@ export interface Viewport {
   zoom: number
 }
 
+/** The tree drawn as the canvas, or as an indented list (Q2). */
+export type TreeAs = 'tree' | 'list'
+
+/** The one localStorage key the Tree | List choice lives under. */
+export const TREE_AS_KEY = 'net-top-next.tree-as'
+
 /**
- * Session-only state of the conceptual map: the hierarchy's viewport, the shown
- * network, the problem filter, open nodes, the selection.
- * Nothing here is persisted to the server or fed to traversal.
+ * State of the conceptual map: the hierarchy's viewport, the shown network, the
+ * problem filter, open nodes, the selection (all session-only), and Tree | List
+ * (kept per browser). Nothing here is persisted to the server or fed to traversal.
  */
 export interface MapSession {
   /** The hierarchy's viewport; it fits once per session. */
@@ -35,6 +41,9 @@ export interface MapSession {
   /** The tree's legend (the Key button on its panel) is shown; hidden at first. */
   keyShown(): boolean
   setKeyShown(on: boolean): void
+  /** Tree | List; kept per browser, a tree at first. Switching keeps the selection. */
+  treeAs(): TreeAs
+  setTreeAs(as: TreeAs): void
   /** Node cards that are open (listing their equipment). Replaced on every change. */
   openNodes(): ReadonlySet<string>
   toggleNode(id: string): void
@@ -63,7 +72,16 @@ export function shownNetworks(
   return id === undefined ? [] : [id]
 }
 
-export function createMapSession(): MapSession {
+/** `storage` is read once; with storage blocked the choice lasts for the session. */
+export function createMapSession(
+  storage: () => Storage = () => globalThis.localStorage,
+): MapSession {
+  let treeAs: TreeAs = 'tree'
+  try {
+    if (storage().getItem(TREE_AS_KEY) === 'list') treeAs = 'list'
+  } catch {
+    // Blocked or absent: a tree.
+  }
   let hierarchyViewport: Viewport | undefined
   let networks: readonly string[] = []
   let problemKind: ProblemFilter = null
@@ -96,6 +114,17 @@ export function createMapSession(): MapSession {
     setKeyShown(on) {
       if (on === keyShown) return
       keyShown = on
+      notify()
+    },
+    treeAs: () => treeAs,
+    setTreeAs(as) {
+      if (as === treeAs) return
+      treeAs = as
+      try {
+        storage().setItem(TREE_AS_KEY, as)
+      } catch {
+        // The choice still holds for this session.
+      }
       notify()
     },
     openNodes: () => openNodes,

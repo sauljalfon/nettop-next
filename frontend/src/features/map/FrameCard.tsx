@@ -3,6 +3,7 @@ import { memo, useContext } from 'react'
 import Name from '../../shared/ui/Name'
 import { OPENER } from '../planning/useInlineDialog'
 import { HierarchyActions } from './hierarchyActions'
+import { directText, NO_AGG_TEXT, NO_BB_TEXT } from './hierarchyDetails'
 import { emphasisMarks, type HierarchyFrameNode } from './hierarchyFlow'
 import { HierarchyHandle } from './TierCard'
 
@@ -26,12 +27,8 @@ export default memo(function FrameCard({
         data-frame-kind={data.kind}
         {...emphasisMarks(data.emphasis)}
       >
-        {data.kind === 'top' && (
-          <span>
-            {data.topKind === 'backbone' ? 'Direct to BB' : 'Direct to Top AGG'}
-          </span>
-        )}
-        {data.kind === 'none' && <span>No AGG</span>}
+        {data.kind === 'top' && <span>{directText(data.topKind)}</span>}
+        {data.kind === 'none' && <span>{NO_AGG_TEXT}</span>}
         {data.aggs.map((a, i) => (
           <span key={a.id} className="hframe-item">
             {i > 0 && <span className="hframe-peer" title="Peer link" />}
@@ -54,7 +51,7 @@ export default memo(function FrameCard({
               <span className="hframe-name">
                 <Name variant="chip" text={a.name} />
               </span>
-              {a.noTop && <span className="hcard-warn">no BB</span>}
+              {a.noTop && <span className="hcard-warn">{NO_BB_TEXT}</span>}
             </button>
           </span>
         ))}

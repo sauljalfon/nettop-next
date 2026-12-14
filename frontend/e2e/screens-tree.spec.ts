@@ -261,3 +261,109 @@ test('SC-05 the key has the demo’s rows, each drawn with the tree’s own clas
     })
   expect(await look(dimmed)).toEqual(await look(card(page, 'agg-15')))
 })
+
+// Task 3: Tree | List (Q2), the same tree as a keyboard list, kept per browser.
+
+test('SC-06 List: ↓ to Building A, Enter selects it as a click does and its drawer opens; back to Tree keeps it selected', async ({
+  page,
+}) => {
+  await toTree(page)
+  const show = (name: 'Tree' | 'List') =>
+    panel(page)
+      .getByRole('group', { name: 'Show as' })
+      .getByRole('button', { name, exact: true })
+  await expect(show('Tree')).toHaveAttribute('aria-pressed', 'true')
+  await show('List').click()
+  await expect(show('List')).toHaveAttribute('aria-pressed', 'true')
+  await expect(root(page)).toHaveAttribute('data-as', 'list')
+  const list = page.getByRole('tree', { name: 'Network A as a list' })
+  await expect(list).toBeVisible()
+  await expect(card(page, BUILDING_A)).toBeHidden()
+  // The canvas stays mounted but nothing on it shows or takes the focus.
+  await expect(page.locator('.react-flow__node:visible')).toHaveCount(0)
+  await card(page, BUILDING_A).evaluate((el: HTMLElement) => el.focus())
+  await expect(card(page, BUILDING_A)).not.toBeFocused()
+  const item = (key: string) =>
+    list.locator(`[role="treeitem"][data-row-key="${key}"]`)
+
+  // One tab stop: the first row. The three AGGs reach no BB, so their frames
+  // are outer rows after BB-01, as the tree draws them; the pair's row only
+  // opens, with a row per AGG under it, each with its own "no BB".
+  await expect(list.locator('[role="treeitem"][tabindex="0"]')).toHaveCount(1)
+  await expect(item('bb-01')).toHaveAttribute('aria-level', '1')
+  const pair = item('frame:agg-03+agg-08')
+  await expect(pair).toContainText('AGG-03 and AGG-08')
+  await expect(pair).not.toContainText('no BB')
+  for (const agg of ['agg-03', 'agg-08']) {
+    await expect(item(agg)).toHaveAttribute('aria-level', '2')
+    await expect(item(agg)).toContainText('no BB')
+  }
+  await expect(item(BUILDING_A)).toHaveAttribute('aria-level', '2')
+  await expect(item(BUILDING_A)).toHaveAttribute('aria-expanded', 'false')
+
+  await item('bb-01').focus()
+  await page.keyboard.press('End')
+  await expect(item('frame:agg-15')).toBeFocused()
+  await page.keyboard.press('Home')
+  await expect(item('bb-01')).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(pair).toBeFocused()
+  // Enter on the pair opens and closes it; it selects nothing.
+  await page.keyboard.press('Enter')
+  await expect(pair).toHaveAttribute('aria-expanded', 'false')
+  await expect(item('agg-03')).toHaveCount(0)
+  await page.keyboard.press('Enter')
+  await expect(pair).toHaveAttribute('aria-expanded', 'true')
+  await expect(drawer(page)).toHaveCount(0)
+  await page.keyboard.press('ArrowDown')
+  await expect(item('agg-03')).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(item('agg-08')).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(item(BUILDING_A)).toBeFocused()
+  // → opens the node, → again moves to its switch; ← goes back to the node,
+  // ← again closes it.
+  await page.keyboard.press('ArrowRight')
+  await expect(item(BUILDING_A)).toHaveAttribute('aria-expanded', 'true')
+  await expect(item('edge-17')).toHaveAttribute('aria-level', '3')
+  await page.keyboard.press('ArrowRight')
+  await expect(item('edge-17')).toBeFocused()
+  await page.keyboard.press('ArrowLeft')
+  await expect(item(BUILDING_A)).toBeFocused()
+  await page.keyboard.press('ArrowLeft')
+  await expect(item(BUILDING_A)).toHaveAttribute('aria-expanded', 'false')
+
+  await page.keyboard.press('Enter')
+  await expect(item(BUILDING_A)).toHaveAttribute('aria-selected', 'true')
+  await expect(drawer(page).getByRole('heading', { level: 2 })).toHaveText(
+    'Building A',
+  )
+
+  await show('Tree').click()
+  await expect(root(page)).toHaveAttribute('data-as', 'tree')
+  await expect(list).toHaveCount(0)
+  await expect(card(page, BUILDING_A)).toHaveAttribute('data-selected', 'true')
+  await expect(drawer(page).getByRole('heading', { level: 2 })).toHaveText(
+    'Building A',
+  )
+})
+
+test('SC-07 List is kept per browser and honours the problem filter', async ({
+  page,
+}) => {
+  await toTree(page)
+  await panel(page)
+    .getByRole('group', { name: 'Show as' })
+    .getByRole('button', { name: 'List', exact: true })
+    .click()
+  await page.reload()
+  await fitted(page)
+  const list = page.getByRole('tree', { name: 'Network A as a list' })
+  await expect(list).toBeVisible()
+  // No BB keeps only the AGGs' frames, as on the tree: Building A goes.
+  await count(page, 'No BB 3').click()
+  await expect(list.locator(`[data-row-key="${BUILDING_A}"]`)).toHaveCount(0)
+  await expect(list.locator('[data-row-key="frame:agg-15"]')).toBeVisible()
+  await count(page, 'No BB 3').click()
+  await expect(list.locator(`[data-row-key="${BUILDING_A}"]`)).toBeVisible()
+})

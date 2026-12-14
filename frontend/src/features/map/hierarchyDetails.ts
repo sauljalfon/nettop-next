@@ -24,6 +24,13 @@ export const MARK_TEXT: Record<UplinkMark, string> = {
 export const markHeading = (text: string) =>
   text.charAt(0).toUpperCase() + text.slice(1)
 
+/** The tree's other words, one table for the canvas and the List. */
+export const NO_BB_TEXT = 'no BB'
+export const NOT_IN_NODE_TEXT = 'Not in a node'
+export const NO_AGG_TEXT = 'No AGG'
+export const directText = (topKind: string) =>
+  topKind === 'backbone' ? 'Direct to BB' : 'Direct to Top AGG'
+
 /** The card a key stands for: a node card, or a tier card (a top or a mid AGG). */
 export type CardRef =
   { kind: 'node'; card: HierarchyNodeCard } | { kind: 'tier'; id: string }

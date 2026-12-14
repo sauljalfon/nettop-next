@@ -1,6 +1,7 @@
 import { Panel } from '@xyflow/react'
 import type { NetworkHierarchy } from './hierarchy'
-import { MARK_TEXT } from './hierarchyDetails'
+import { MARK_TEXT, NO_BB_TEXT } from './hierarchyDetails'
+import type { TreeAs } from './mapSession'
 import NetworkBadge from './NetworkBadge'
 import {
   PROBLEM_KINDS,
@@ -63,6 +64,8 @@ export default function HierarchyPanel({
   nothing,
   keyShown,
   onKey,
+  treeAs,
+  onTreeAs,
 }: {
   network: { name: string; color: string }
   counts?: NetworkHierarchy['counts']
@@ -78,6 +81,9 @@ export default function HierarchyPanel({
   /** The legend is shown (closed by default; session-only). */
   keyShown: boolean
   onKey: (on: boolean) => void
+  /** Tree | List (Q2): the canvas, or the same tree as an indented list. */
+  treeAs: TreeAs
+  onTreeAs: (as: TreeAs) => void
 }) {
   const byKind = problemCounts(problems)
   const total = new Set(problems.map((p) => p.key)).size
@@ -152,14 +158,28 @@ export default function HierarchyPanel({
         ))}
       </div>
       {nothing && <p className="hierarchy-meta">No problems here</p>}
-      <button
-        type="button"
-        className="btn quiet hierarchy-key"
-        aria-expanded={keyShown}
-        onClick={() => onKey(!keyShown)}
-      >
-        {keyShown ? 'Hide key' : 'Key'}
-      </button>
+      <div className="hierarchy-tools">
+        <button
+          type="button"
+          className="btn quiet hierarchy-key"
+          aria-expanded={keyShown}
+          onClick={() => onKey(!keyShown)}
+        >
+          {keyShown ? 'Hide key' : 'Key'}
+        </button>
+        <div className="seg hierarchy-as" role="group" aria-label="Show as">
+          {(['tree', 'list'] as const).map((as) => (
+            <button
+              key={as}
+              type="button"
+              aria-pressed={treeAs === as}
+              onClick={() => onTreeAs(as)}
+            >
+              {as === 'tree' ? 'Tree' : 'List'}
+            </button>
+          ))}
+        </div>
+      </div>
       {keyShown && (
         <div className="hierarchy-legend">
           <div className="hierarchy-legend-row" data-key-mark="way-up">
@@ -180,7 +200,7 @@ export default function HierarchyPanel({
             Cut off: no way up
           </div>
           <div className="hierarchy-legend-row" data-key-mark="no-bb">
-            <span className="hcard-warn">no BB</span>
+            <span className="hcard-warn">{NO_BB_TEXT}</span>
             An AGG that reaches no backbone
           </div>
           <div className="hierarchy-legend-row" data-key-mark="peer">
