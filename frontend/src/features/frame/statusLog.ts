@@ -27,6 +27,11 @@ function createStatusLog() {
       log = pushEntry(log, { pieces, tone, at: Date.now() })
       listeners.forEach((l) => l())
     },
+    /** Empties the log (a sign-out: the next user does not read the last one's lines). */
+    clear() {
+      log = []
+      listeners.forEach((l) => l())
+    },
     /** Newest first. The same array until the next push (for useSyncExternalStore). */
     entries: (): readonly StatusEntry[] => log,
     subscribe(l: Listener) {

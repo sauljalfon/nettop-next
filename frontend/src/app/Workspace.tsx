@@ -16,7 +16,11 @@ import { CableActions } from '../features/paths/cableActions'
 import { physicalSession } from '../features/physical/physicalSession'
 import { traceSession } from '../features/pathfinding/traceSession'
 import { mapSession, shownNetworks } from '../features/map/mapSession'
-import type { MapView, PageView } from '../features/map/MapControls'
+import {
+  isAccountPage,
+  type MapView,
+  type PageView,
+} from '../features/map/MapControls'
 import RouteChip from '../features/trace/RouteChip'
 import SetModelHost from '../features/models/SetModelHost'
 import { locationTree } from '../features/patching/patching'
@@ -25,7 +29,15 @@ import { indexSnapshot } from '../features/map/snapshotIndex'
 import { containerIds } from '../features/planning/containers'
 import PatchingHost from '../features/patching/PatchingHost'
 import { resolveLocation } from '../features/physical/location'
-import { InventoryView, ModelsView, PhysicalView, TraceView } from './lazyViews'
+import {
+  AuditView,
+  InventoryView,
+  ModelsView,
+  PhysicalView,
+  RequestsView,
+  TraceView,
+  UsersView,
+} from './lazyViews'
 import { useWorkspaceTrace } from './useWorkspaceTrace'
 import { usePlanEdit } from './usePlanEdit'
 import { useWorkspaceOpeners } from './useWorkspaceOpeners'
@@ -67,7 +79,7 @@ interface WorkspaceProps {
   onViewChange: (view: MapView) => void
   /** Opens the Trace page (the dock's Open full page, a jack's path, a Way up chip); `dockBefore` is the dock ← Back returns to. */
   onOpenPage: (dockBefore?: DockState) => void
-  /** ← Back on the Trace page or the Device models page. */
+  /** ← Back on a full page (Trace, Device models, M7's pages). */
   onBack: () => void
   /** Opens the Device models page (D51); true starts on a new model. */
   onOpenModels: (startNew?: boolean) => void
@@ -103,10 +115,11 @@ export default function Workspace({
   networkId,
 }: WorkspaceProps) {
   const dock = useDock()
-  // On a full page (Trace, Device models) the view underneath is the one it came from.
+  // On a full page (Trace, Device models, M7's pages) the view underneath is the one it came from.
   const onTracePage = viewState === 'trace'
   const onModelsPage = viewState === 'models'
-  const onPage = onTracePage || onModelsPage
+  const accountPage = isAccountPage(viewState) ? viewState : undefined
+  const onPage = onTracePage || onModelsPage || !!accountPage
   const view = onPage ? pageBack : viewState
   const [selected, setSelected] = useState(snapshot.equipment[0]?.id ?? '')
   const [physicalError, setPhysicalError] = useState('')
@@ -401,6 +414,9 @@ export default function Workspace({
             onFixed={onFixed}
           />
         )}
+        {accountPage === 'requests' && <RequestsView onBack={onBack} />}
+        {accountPage === 'users' && <UsersView onBack={onBack} />}
+        {accountPage === 'audit' && <AuditView onBack={onBack} />}
         {placement.error &&
           !(
             dock.open &&

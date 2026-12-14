@@ -6,7 +6,9 @@ import { addressLocation } from '../features/frame/address'
 import { inventorySession } from '../features/inventory/inventorySession'
 import { mapSession } from '../features/map/mapSession'
 import {
+  isAccountPage,
   isPage,
+  type AccountPage,
   type MapView,
   type PageView,
 } from '../features/map/MapControls'
@@ -23,6 +25,7 @@ export function useAppAddress({
   view,
   pageBack,
   setView,
+  openPage,
   mapNetworkId,
   networkId,
   setNetworkChoice,
@@ -34,6 +37,8 @@ export function useAppAddress({
   view: MapView
   pageBack: Exclude<MapView, PageView>
   setView: (view: MapView) => void
+  /** Opens an account page over the view shown. */
+  openPage: (page: AccountPage) => void
   mapNetworkId: string | undefined
   networkId: string | undefined
   setNetworkChoice: (id: string | undefined) => void
@@ -61,6 +66,7 @@ export function useAppAddress({
     mapSession.selection,
   )
   const addressView = isPage(view) ? pageBack : view
+  const page = isAccountPage(view) ? view : undefined
   const shownPlan = context === 'planned' ? selectedPlan?.id : undefined
   const rackOf = useCallback(
     (equipmentId: string) =>
@@ -78,8 +84,10 @@ export function useAppAddress({
         place: physicalAt,
         rackOf,
         list: inventoryList,
+        page,
       }),
     [
+      page,
       addressView,
       shownPlan,
       mapNetworkId,
@@ -113,6 +121,12 @@ export function useAppAddress({
       }
     },
     apply: (a, snap, initial) => {
+      // A page named by the address opens over the view shown (the Map at
+      // first); the view under it, its network and place stay as they are.
+      if (isAccountPage(a.view)) {
+        openPage(a.view)
+        return
+      }
       setView(a.view === 'map' ? 'conceptual' : a.view)
       setNetworkChoice(a.net)
       if (a.view === 'map' && a.net) mapSession.showNetwork(a.net)

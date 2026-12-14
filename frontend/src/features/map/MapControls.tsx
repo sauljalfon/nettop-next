@@ -4,12 +4,22 @@ import { MANAGE_NETWORKS } from '../networks/model'
 
 /** The header's views, and the full pages while they replace them. */
 export type MapView =
-  'conceptual' | 'physical' | 'inventory' | 'trace' | 'models'
+  'conceptual' | 'physical' | 'inventory' | 'trace' | 'models' | AccountPage
 
-/** The full pages that replace the views while open (D46 Trace, D51 Device models): none of the three views is pressed. */
-export type PageView = 'trace' | 'models'
+/** The pages of accounts and approval (M7), opened from the account and Plan menus; the address names them. */
+export type AccountPage = 'requests' | 'users' | 'audit'
+export const ACCOUNT_PAGES: readonly AccountPage[] = [
+  'requests',
+  'users',
+  'audit',
+]
+export const isAccountPage = (view: unknown): view is AccountPage =>
+  ACCOUNT_PAGES.includes(view as AccountPage)
+
+/** The full pages that replace the views while open (D46 Trace, D51 Device models, M7's pages): none of the three views is pressed. */
+export type PageView = 'trace' | 'models' | AccountPage
 export const isPage = (view: MapView): view is PageView =>
-  view === 'trace' || view === 'models'
+  view === 'trace' || view === 'models' || isAccountPage(view)
 
 const VIEW_LABEL: Record<Exclude<MapView, PageView>, string> = {
   conceptual: 'Conceptual',

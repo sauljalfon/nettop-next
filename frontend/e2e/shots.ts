@@ -7,7 +7,7 @@
 // never a failing test. Delete e2e-shots/4c/ before a fresh run: the indexes
 // are appended to.
 import { appendFileSync, existsSync, mkdirSync } from 'node:fs'
-import { expect, type Page } from './fixtures'
+import { expect, useAccountTheme, type Page } from './fixtures'
 
 export const SIZES: readonly [number, number][] = [
   [1536, 864],
@@ -46,6 +46,8 @@ export async function prepare(
       /* private window */
     }
   }, theme)
+  // The account's theme is put over the browser's at load (M7).
+  await useAccountTheme(page, theme)
   await page.setViewportSize({ width: size[0], height: size[1] })
 }
 

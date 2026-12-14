@@ -1,6 +1,11 @@
 // First: the stylesheets in their cascade order (styleOrder).
 import './styleOrder'
 import { useCallback, useEffect, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import NewPasswordPage from '../features/account/NewPasswordPage'
+import SignInPage from '../features/account/SignInPage'
+import { session, useSession } from '../features/account/session'
+import { en as accountWords } from '../features/account/strings'
 import Dock, { DockBody, DockProvider } from '../features/frame/DockView'
 import { startThemeSync } from '../shared/themeMode'
 import Rail from '../features/frame/Rail'
@@ -31,7 +36,42 @@ import {
   useArranging,
 } from '../features/physical/arrangeSession'
 
+/**
+ * The gate (M7): nobody signed in → the sign-in page in place of the frame (the
+ * address is kept, so the frame opens where it was); a new password required →
+ * the new-password page; else the frame. The session is read at the start and
+ * checked in the background every minute.
+ */
 export default function App() {
+  const state = useSession()
+  const client = useQueryClient()
+  // Auto follows the system, and a theme chosen in another tab reaches this one.
+  useEffect(() => startThemeSync(), [])
+  useEffect(() => {
+    void session.load()
+    return session.startCheck()
+  }, [])
+  // What the last account read is not kept for the next one: on the sign-in
+  // page every query but the server's health goes.
+  useEffect(() => {
+    if (state.state === 'signed-out')
+      client.removeQueries({ predicate: (q) => q.queryKey[0] !== 'health' })
+  }, [state.state, client])
+  if (state.state === 'loading')
+    return (
+      <div className="workspace-message" role="status">
+        {accountWords.signIn.loading}
+      </div>
+    )
+  if (state.state === 'signed-out')
+    return <SignInPage note={state.note} unreachable={state.unreachable} />
+  if (state.session.user.mustChangePassword)
+    return <NewPasswordPage username={state.session.user.username} />
+  return <Frame />
+}
+
+/** The frame: header, rail, dock, page, status line, wired from the hooks. */
+function Frame() {
   const dock = useDock()
   const refreshing = useRefreshMark()
   // Arranging a node's racks (C2): the rest of the frame is dimmed and inert, its
@@ -47,6 +87,7 @@ export default function App() {
     modelsNew,
     openTracePage,
     openModelsPage,
+    openPage,
     closeTracePage,
   } = usePages()
   const data = usePlanData()
@@ -62,8 +103,6 @@ export default function App() {
     error,
     ready,
   } = data
-  // Auto follows the system, and a theme chosen in another tab reaches this one.
-  useEffect(() => startThemeSync(), [])
   const {
     notify,
     refresh,
@@ -96,6 +135,7 @@ export default function App() {
     view,
     pageBack,
     setView,
+    openPage,
     mapNetworkId,
     networkId,
     setNetworkChoice,
@@ -130,6 +170,14 @@ export default function App() {
           onMode={(next) => guarded(() => setMode(next))}
           selectedPlan={selectedPlan}
           inert={arranging}
+          onSettings={() =>
+            guarded(() => {
+              if (isPage(view)) closeTracePage(false)
+              dockSession.open('settings')
+            })
+          }
+          onAccountPage={(page) => guarded(() => openPage(page))}
+          onModels={() => guarded(() => openModelsPage())}
         />
         {refreshing && (
           <div

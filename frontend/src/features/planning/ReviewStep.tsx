@@ -87,7 +87,7 @@ export default function ReviewStep({
   // hidden page and never starts a second fetch over one in flight), and at
   // once on a new revision (its key).
   const query = useQuery({
-    ...planCheckQuery(plan, installedRevision),
+    ...planCheckQuery(plan, installedRevision, undefined, true),
     refetchOnMount: 'always',
     refetchInterval: CHECK_EVERY_MS,
   })

@@ -1,6 +1,10 @@
 import { placeAddress, type Address } from '../features/frame/address'
 import type { Selection } from '../features/map/hierarchySelection'
-import type { MapView, PageView } from '../features/map/MapControls'
+import type {
+  AccountPage,
+  MapView,
+  PageView,
+} from '../features/map/MapControls'
 import type { InventoryList } from '../features/inventory/columns'
 import type { PhysicalLocation } from '../features/physical/location'
 
@@ -17,8 +21,12 @@ export function buildAddress(input: {
   place: PhysicalLocation
   rackOf: (equipmentId: string) => string | undefined
   list: InventoryList
+  /** An account page open over the view: the address names the page as its view (with the plan), nothing of the view under it. */
+  page?: AccountPage
 }): Address {
   const { view } = input
+  if (input.page)
+    return { view: input.page, ...(input.plan ? { plan: input.plan } : {}) }
   const net = view === 'conceptual' ? input.mapNetworkId : input.networkId
   return {
     view: view === 'conceptual' ? 'map' : view,

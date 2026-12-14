@@ -61,3 +61,23 @@ describe('the one plan check a stale draft shares (status line and Changes)', ()
     expect(answer.result.conflicts).toHaveLength(1)
   })
 })
+
+describe('M7: Review’s timer-driven check keeps no session alive', () => {
+  it('asks with the background header only when told', async () => {
+    const api = await import('../../shared/api')
+    const check = vi.mocked(api.checkPlan)
+    check.mockClear()
+    const session = createRebaseSession()
+    void planCheckQuery({ id: 'p1', revision: '3' }, '42', session).queryFn()
+    void planCheckQuery(
+      { id: 'p1', revision: '3' },
+      '42',
+      session,
+      true,
+    ).queryFn()
+    expect(check.mock.calls).toEqual([
+      ['p1', false],
+      ['p1', true],
+    ])
+  })
+})

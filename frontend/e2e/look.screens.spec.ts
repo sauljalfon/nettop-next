@@ -2,7 +2,7 @@
 // dock closed and open, with long Hebrew names. Nothing is asserted beyond the
 // views opening. Run: `SHOTS=1 npm run test:e2e:remote -- e2e/look.screens.spec.ts`
 // (pictures land in e2e-shots/, copied back to frontend/e2e-shots/, untracked).
-import { expect, test } from './fixtures'
+import { expect, test, useAccountTheme } from './fixtures'
 import {
   addActiveDevices,
   freeUnits9And10,
@@ -37,6 +37,7 @@ for (const theme of ['light', 'dark'] as const)
           /* private window */
         }
       }, theme)
+      await useAccountTheme(page, theme)
       await page.setViewportSize({ width: w, height: h })
       const plan = await newPlan(request, 'תכנית בדיקה ארוכה')
       const room = await addRoom(request, plan, HE)

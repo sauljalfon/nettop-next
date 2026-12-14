@@ -5,6 +5,7 @@ import {
   type QueryClient,
 } from '@tanstack/react-query'
 import type {
+  AccountSettings,
   BatchCommand,
   BatchResult,
   ChangeLogEntry,
@@ -26,13 +27,26 @@ import type {
   NetworkUsage,
   RecordResult,
   RemoveChangeResult,
+  Session,
   Snapshot,
   SiteLayout,
   TraceRequest,
   TraceResult,
 } from './types'
 
+/** The names and numbers a refusal's sentence names (D62), for logic only. */
+export interface ErrorFields {
+  owner?: string
+  need?: 'planner' | 'editor' | 'admin'
+  group?: 'users' | 'audit' | 'networks' | 'models'
+  username?: string
+  count?: number
+}
+
 export class APIError extends Error {
+  /** The stable code of a refusal (M7): for logic only, never to word the message. */
+  code?: string
+  fields?: ErrorFields
   constructor(
     public status: number,
     message: string,
@@ -44,6 +58,9 @@ export class APIError extends Error {
     super(message)
   }
 }
+
+/** Marks a timer-driven call: it does not keep the session alive (M7). */
+const BACKGROUND = { 'X-Net-Top-Background': '1' }
 
 /**
  * Every call to the API carries `X-Net-Top: 1`: the server refuses a change
@@ -59,19 +76,62 @@ function apiFetch(path: string, init?: RequestInit) {
   })
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await apiFetch(path, init)
-  if (!response.ok) {
-    const body = await response.json().catch(() => null)
-    throw new APIError(
-      response.status,
-      body?.error ??
-        `API request failed (${response.status}). Check the Go server is running.`,
-      Array.isArray(body?.conflicts) ? body.conflicts : undefined,
-      body?.usage && typeof body.usage === 'object' ? body.usage : undefined,
-    )
+let refusalListener: ((error: APIError, stale: boolean) => void) | undefined
+/** Counts sign-ins on this page: a refusal of a request sent before the latest one is stale. */
+let epoch = 0
+/** A sign-in happened: requests still in flight belong to the old session. */
+export function newEpoch(): void {
+  epoch++
+}
+
+/**
+ * Hears every refusal the API answers (the session store: a 401 signs out, a
+ * 403 for the role goes to the status line). Returns the function that stops it.
+ */
+export function setRefusalListener(
+  listener: (error: APIError, stale: boolean) => void,
+): () => void {
+  refusalListener = listener
+  return () => {
+    if (refusalListener === listener) refusalListener = undefined
   }
+}
+
+/** The APIError of a failed answer, with the server's sentence, code and fields. */
+async function failure(response: Response, sent: number): Promise<APIError> {
+  const body = await response.json().catch(() => null)
+  const error = new APIError(
+    response.status,
+    body?.error ??
+      `API request failed (${response.status}). Check the Go server is running.`,
+    Array.isArray(body?.conflicts) ? body.conflicts : undefined,
+    body?.usage && typeof body.usage === 'object' ? body.usage : undefined,
+  )
+  if (typeof body?.code === 'string') error.code = body.code
+  if (body?.fields && typeof body.fields === 'object')
+    error.fields = body.fields
+  refusalListener?.(error, sent !== epoch)
+  return error
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const sent = epoch
+  const response = await apiFetch(path, init)
+  if (!response.ok) throw await failure(response, sent)
   return response.json() as Promise<T>
+}
+
+const json = (method: string, body: unknown): RequestInit => ({
+  method,
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(body),
+})
+
+/** A call answered with no body (204). */
+async function noContent(path: string, init?: RequestInit): Promise<void> {
+  const sent = epoch
+  const response = await apiFetch(path, init)
+  if (!response.ok) throw await failure(response, sent)
 }
 
 function contextQuery(context: Context, planID?: string, revision?: string) {
@@ -80,6 +140,26 @@ function contextQuery(context: Context, planID?: string, revision?: string) {
   if (revision) query.set('expectedRevision', revision)
   return query.toString()
 }
+/** Who is signed in (M7); `background` for the minute's check, so it keeps no session alive. */
+export const getSession = (background = false, signal?: AbortSignal) =>
+  request<Session>('/session', {
+    signal,
+    ...(background ? { headers: BACKGROUND } : {}),
+  })
+/** Sign in; the answer sets the session cookie. A wrong password is 401 `bad_credentials`. */
+export const signIn = (username: string, password: string) =>
+  request<Session>('/session', json('POST', { username, password }))
+export const signOut = () => noContent('/session', { method: 'DELETE' })
+/** One's own password; `current` may be left out only while a new one is required. */
+export const changePassword = (password: string, current?: string) =>
+  noContent(
+    '/session/password',
+    json('PUT', current === undefined ? { password } : { password, current }),
+  )
+/** Merges the fields sent into the account's settings; answers them all. */
+export const saveSettings = (settings: AccountSettings) =>
+  request<AccountSettings>('/session/settings', json('PUT', settings))
+
 /** The API's health and environment; the header reads the environment once. */
 export const getHealth = (signal?: AbortSignal) =>
   request<Health>('/health', { signal })
@@ -191,9 +271,10 @@ export const sendBatch = (
     }),
   })
 /** Read-only check of a draft against the current installed topology. */
-export const checkPlan = (id: string) =>
+export const checkPlan = (id: string, background = false) =>
   request<CheckResult>(`/plans/${encodeURIComponent(id)}/check`, {
     method: 'POST',
+    ...(background ? { headers: BACKGROUND } : {}),
   })
 /** Recorded plans that added, moved or removed an object, newest first. */
 export const recordedPlansFor = (objectId: string, signal?: AbortSignal) =>
@@ -205,12 +286,6 @@ export const rebasePlan = (id: string, expectedRevision: string) =>
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ expectedRevision }),
   })
-
-const json = (method: string, body: unknown): RequestInit => ({
-  method,
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify(body),
-})
 
 export const getSiteLayout = (siteID: string, signal?: AbortSignal) =>
   request<SiteLayout>(`/sites/${encodeURIComponent(siteID)}/layout`, {
@@ -226,19 +301,8 @@ export const saveNodePosition = (
     `/sites/${encodeURIComponent(siteID)}/layout/nodes/${encodeURIComponent(nodeID)}`,
     json('PUT', position),
   )
-export const resetSiteLayout = async (siteID: string) => {
-  const response = await apiFetch(
-    `/sites/${encodeURIComponent(siteID)}/layout`,
-    { method: 'DELETE' },
-  )
-  if (!response.ok) {
-    const body = await response.json().catch(() => null)
-    throw new APIError(
-      response.status,
-      body?.error ?? `API request failed (${response.status}).`,
-    )
-  }
-}
+export const resetSiteLayout = (siteID: string) =>
+  noContent(`/sites/${encodeURIComponent(siteID)}/layout`, { method: 'DELETE' })
 
 export const nodeRackLayoutKey = (nodeID: string) =>
   ['node-rack-layout', nodeID] as const
@@ -251,17 +315,10 @@ export const saveNodeRackLayout = async (
   nodeID: string,
   places: RackPlace[],
 ) => {
-  const response = await apiFetch(
+  await noContent(
     `/nodes/${encodeURIComponent(nodeID)}/rack-layout`,
     json('PUT', { nodeId: nodeID, places }),
   )
-  if (!response.ok) {
-    const body = await response.json().catch(() => null)
-    throw new APIError(
-      response.status,
-      body?.error ?? `API request failed (${response.status}).`,
-    )
-  }
 }
 /** After a save, the node's places are read again. */
 export const rackLayoutSaved = (client: QueryClient, nodeID: string) =>
@@ -284,16 +341,7 @@ export const useSaveNodeRackLayout = (nodeID: string) => {
 
 /** Deletes a draft (204); a recorded plan answers 409, an unknown one 404. */
 export async function deletePlan(id: string): Promise<void> {
-  const response = await apiFetch(`/plans/${encodeURIComponent(id)}`, {
-    method: 'DELETE',
-  })
-  if (!response.ok) {
-    const body = await response.json().catch(() => null)
-    throw new APIError(
-      response.status,
-      body?.error ?? `API request failed (${response.status}).`,
-    )
-  }
+  await noContent(`/plans/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }
 
 /** What uses a network: installed switches and switches added by drafts. */
@@ -302,18 +350,7 @@ export const networkUsage = (id: string) =>
 
 /** Removes an unused network (204); in use answers 409 with `error.usage`. */
 export async function deleteNetwork(id: string): Promise<void> {
-  const response = await apiFetch(`/networks/${encodeURIComponent(id)}`, {
-    method: 'DELETE',
-  })
-  if (!response.ok) {
-    const body = await response.json().catch(() => null)
-    throw new APIError(
-      response.status,
-      body?.error ?? `API request failed (${response.status}).`,
-      undefined,
-      body?.usage && typeof body.usage === 'object' ? body.usage : undefined,
-    )
-  }
+  await noContent(`/networks/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }
 
 export const createNetwork = (name: string, color?: string) =>
@@ -337,16 +374,9 @@ export const updateSwitchModel = (id: string, input: SwitchModelInput) =>
     json('PUT', input),
   )
 export async function deleteSwitchModel(id: string): Promise<void> {
-  const response = await apiFetch(`/switch-models/${encodeURIComponent(id)}`, {
+  await noContent(`/switch-models/${encodeURIComponent(id)}`, {
     method: 'DELETE',
   })
-  if (!response.ok) {
-    const body = await response.json().catch(() => null)
-    throw new APIError(
-      response.status,
-      body?.error ?? `API request failed (${response.status}).`,
-    )
-  }
 }
 
 const FIX_PATH: Record<ChangeLogKind, string> = {

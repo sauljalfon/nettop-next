@@ -5,7 +5,7 @@ import { planCheckQuery } from '../planning/planCheck'
 import Pieces from '../../shared/ui/Pieces'
 import Name from '../../shared/ui/Name'
 import { statusLog } from './statusLog'
-import { environmentLabel } from '../environment/environmentLabel'
+import { serverText } from '../environment/environmentLabel'
 import './statusline.css'
 
 /**
@@ -69,9 +69,7 @@ export default function StatusLine({
       window.removeEventListener('mousedown', onDown)
     }
   }, [listed])
-  const server =
-    environmentLabel(health.data?.environment)?.text ??
-    (health.data ? 'Production' : undefined)
+  const server = serverText(health.data)
   return (
     <footer className="status-line" ref={root}>
       <div className="status-message" role="status">

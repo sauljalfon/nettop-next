@@ -10,3 +10,14 @@ it('PR-05 labels dev and test, and nothing for prod, while loading or an unknown
   expect(environmentLabel(undefined)).toBeUndefined()
   expect(environmentLabel('staging')).toBeUndefined()
 })
+
+it('M7 the status line’s server part: the environment, and HTTPS, self-signed when the API says so', async () => {
+  const { serverText } = await import('./environmentLabel')
+  expect(serverText(undefined)).toBeUndefined()
+  expect(serverText({ environment: 'test' })).toBe('TEST')
+  expect(serverText({ environment: 'prod' })).toBe('Production')
+  expect(serverText({ environment: 'test', tls: 'self-signed' })).toBe(
+    'TEST · HTTPS, self-signed',
+  )
+  expect(serverText({ environment: 'test', tls: 'acme' })).toBe('TEST')
+})

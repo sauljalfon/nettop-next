@@ -1,4 +1,5 @@
 import type { InventoryList } from '../inventory/columns'
+import { ACCOUNT_PAGES, type AccountPage } from '../map/MapControls'
 import type { Snapshot } from '../../shared/types'
 import type { TextPiece } from '../../shared/textPieces'
 import type { PhysicalLocation, PhysicalLevel } from '../physical/location'
@@ -8,7 +9,8 @@ import type { PhysicalLocation, PhysicalLevel } from '../physical/location'
  * Only the deepest place is written; `resolveLocation` fills the rest.
  */
 export interface Address {
-  view: 'map' | 'physical' | 'inventory'
+  /** A view, or one of M7's pages (Requested drafts, Users, Audit), which the address names as views. */
+  view: 'map' | 'physical' | 'inventory' | AccountPage
   plan?: string
   net?: string
   /** The tree's selected equipment. */
@@ -24,7 +26,7 @@ export interface Address {
   list?: InventoryList
 }
 
-const VIEWS = ['map', 'physical', 'inventory'] as const
+const VIEWS = ['map', 'physical', 'inventory', ...ACCOUNT_PAGES] as const
 const LISTS: readonly InventoryList[] = [
   'equipment',
   'ports',

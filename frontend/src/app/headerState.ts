@@ -18,13 +18,19 @@ export function chosenNetwork(
 
 /** The view's word in the browser tab's title. */
 export function tabTitleView(view: MapView): TitleView {
-  return view === 'trace'
-    ? 'Trace'
-    : view === 'models'
-      ? 'Device models'
-      : view === 'physical'
-        ? 'Physical'
-        : view === 'inventory'
-          ? 'Inventory'
-          : 'Map'
+  return view === 'requests'
+    ? 'Requested drafts'
+    : view === 'users'
+      ? 'Users'
+      : view === 'audit'
+        ? 'Audit'
+        : view === 'trace'
+          ? 'Trace'
+          : view === 'models'
+            ? 'Device models'
+            : view === 'physical'
+              ? 'Physical'
+              : view === 'inventory'
+                ? 'Inventory'
+                : 'Map'
 }

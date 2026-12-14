@@ -4,7 +4,7 @@
 // is asserted beyond the screens opening; nothing is recorded.
 // Run: `SHOTS=1 npm run test:e2e:remote -- e2e/screens.screens.spec.ts`
 // (pictures land in e2e-shots/4b-<screen>-<theme>.png, untracked).
-import { expect, test, type Page } from './fixtures'
+import { expect, test, useAccountTheme, type Page } from './fixtures'
 import { fitted } from './helpers'
 import { pickOnly } from './inventory-filters'
 import { command, newPlan, unique } from './plan-api'
@@ -21,6 +21,7 @@ async function open(page: Page, theme: string, url: string) {
       /* private window */
     }
   }, theme)
+  await useAccountTheme(page, theme as 'light' | 'dark')
   await page.setViewportSize({ width: 1536, height: 864 })
   await page.goto(url)
   await fitted(page)

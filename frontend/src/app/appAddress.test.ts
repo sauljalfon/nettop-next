@@ -49,3 +49,18 @@ describe('buildAddress', () => {
     ).toEqual({ view: 'map', net: 'm' })
   })
 })
+
+describe('buildAddress with an account page', () => {
+  it('names the page as the view, keeps the plan, and nothing of the view under it', () => {
+    for (const page of ['requests', 'users', 'audit'] as const)
+      expect(
+        buildAddress({
+          ...base,
+          view: 'physical',
+          plan: 'p',
+          place: { level: 'rack', rackId: 'r1' },
+          page,
+        }),
+      ).toEqual({ view: page, plan: 'p' })
+  })
+})

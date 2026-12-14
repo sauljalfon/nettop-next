@@ -372,6 +372,7 @@ bdi {
 }
 select,
 input[type='text'],
+input[type='password'],
 input[type='number'] {
   height: var(--h-input);
   border: 1px solid var(--border-field);

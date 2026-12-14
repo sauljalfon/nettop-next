@@ -52,7 +52,9 @@ test('ST-01 Settings has Theme (Light, Dark, Auto) and HDFs and panels (Pairs, P
   expect(await fill('Auto')).not.toBe(await fill('Light'))
   expect(await fill('Pairs')).not.toBe(await fill('Pigtails'))
   await expect(dock).not.toContainText('Language')
-  await expect(dock).toContainText('Kept in this browser.')
+  await expect(dock).toContainText(
+    'Saved to your account. They follow you to any browser.',
+  )
   await expect(
     page.locator('.studio-header').getByRole('group', { name: 'Theme' }),
   ).toHaveCount(0)

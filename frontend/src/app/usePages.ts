@@ -2,21 +2,32 @@ import { useCallback, useRef, useState } from 'react'
 import { dockSession, type DockState } from '../features/frame/dock'
 import { fromSearch } from '../features/frame/address'
 import {
+  isAccountPage,
   isPage,
+  type AccountPage,
   type MapView,
   type PageView,
 } from '../features/map/MapControls'
 import { traceSession } from '../features/pathfinding/traceSession'
 
-/** The view shown, and the full pages (Trace, Device models) opened over it and closed with ← Back. */
+type BaseView = Exclude<MapView, PageView>
+
+/** The view an address names (the map is Conceptual). */
+const baseOf = (view: 'map' | BaseView): BaseView =>
+  view === 'map' ? 'conceptual' : view
+
+/** The view shown, and the full pages (Trace, Device models, M7's pages) opened over it and closed with ← Back. */
 export function usePages() {
   const [view, setView] = useState<MapView>(() => {
     const first = fromSearch(location.search).view
-    return first === 'map' ? 'conceptual' : first
+    return isAccountPage(first) ? first : baseOf(first)
   })
   // The view a full page (Trace, Device models) was opened from: ← Back returns to it, still mounted.
-  const [pageBack, setPageBack] =
-    useState<Exclude<MapView, PageView>>('conceptual')
+  // A page named by the address opens over the Map.
+  const [pageBack, setPageBack] = useState<BaseView>(() => {
+    const first = fromSearch(location.search).view
+    return isAccountPage(first) ? 'conceptual' : baseOf(first)
+  })
   // The Device models page starts on a new model (the library's + New model…).
   const [modelsNew, setModelsNew] = useState(false)
   // The dock as it was when the page opened: ← Back puts it back (the page itself has no dock).
@@ -46,6 +57,20 @@ export function usePages() {
     },
     [view],
   )
+  // M7's pages (Requested drafts, Users, Audit), from the menus or the address;
+  // `under` is the view the address puts under the page.
+  const openPage = useCallback(
+    (page: AccountPage, under?: BaseView) => {
+      if (under) setPageBack(under)
+      else if (!isPage(view)) {
+        setPageBack(view)
+        dockBefore.current = dockSession.get()
+      }
+      dockSession.close()
+      setView(page)
+    },
+    [view],
+  )
   const closeTracePage = useCallback(
     (restoreDock = true) => {
       setView(pageBack)
@@ -62,6 +87,7 @@ export function usePages() {
     modelsNew,
     openTracePage,
     openModelsPage,
+    openPage,
     closeTracePage,
   }
 }
