@@ -1,4 +1,5 @@
 import type { HierarchyGroup, NetworkHierarchy } from './hierarchy'
+import { cardHasKind, type ProblemFilter } from './problemIndex'
 
 /**
  * The demo's columns and sizes (conceptual-demo.html): tops, frames, node cards.
@@ -48,8 +49,8 @@ export interface HierarchyLayout {
   /** The column heads. */
   labels: HierarchyLabel[]
   size: { width: number; height: number }
-  /** Only cards with a problem were laid out. */
-  onlyProblems: boolean
+  /** Which problems were laid out: one kind, all ('all'), or everything (null). */
+  problemKind: ProblemFilter
 }
 
 /** The height of a card: one row closed; open, its head, a row per switch and the quiet line. */
@@ -67,12 +68,13 @@ export const cardHeight = (
  * left, a frame per group in the middle, each centred on its node cards, and the
  * node cards in a column on the right. An open card is taller and pushes the
  * cards below it down. Pure and deterministic; computed, never saved. With
- * `onlyProblems`, only the cards with a mark are laid out, and a frame stays
- * when it has such a card or an AGG with no BB.
+ * `problemKind` 'all', only the cards with a mark are laid out, and a frame
+ * stays when it has such a card or an AGG with no BB; with one kind, only the
+ * cards of that kind (for No BB, no card: only the frames with such an AGG).
  */
 export function hierarchyLayout(
   h: NetworkHierarchy,
-  opts: { onlyProblems: boolean; open: ReadonlySet<string> },
+  opts: { problemKind: ProblemFilter; open: ReadonlySet<string> },
 ): HierarchyLayout {
   const boxes = new Map<string, Box>()
   const frames = new Map<string, Box>()
@@ -82,19 +84,28 @@ export function hierarchyLayout(
     frames,
     labels,
     size: { width: 0, height: 0 },
-    onlyProblems: opts.onlyProblems,
+    problemKind: opts.problemKind,
   }
   if (h.topIds.length === 0 && h.groups.length === 0) return empty
 
+  // null or undefined (a caller outside the types) shows everything.
+  const kind = opts.problemKind ?? null
   const shown = (g: HierarchyGroup) =>
-    opts.onlyProblems ? g.nodes.filter((c) => c.problem) : g.nodes
+    kind === null
+      ? g.nodes
+      : kind === 'all'
+        ? g.nodes.filter((c) => c.problem)
+        : kind === 'no-bb'
+          ? []
+          : g.nodes.filter((c) => cardHasKind(h, c, kind))
+  const noBB = (g: HierarchyGroup) => g.aggIds.some((id) => h.noTop.has(id))
   const kept = h.groups
     .map((g) => ({ g, cards: shown(g) }))
     .filter(
       ({ g, cards }) =>
-        !opts.onlyProblems ||
+        kind === null ||
         cards.length > 0 ||
-        g.aggIds.some((id) => h.noTop.has(id)),
+        ((kind === 'all' || kind === 'no-bb') && noBB(g)),
     )
 
   let y = FIRST_ROW_Y

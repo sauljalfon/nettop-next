@@ -101,7 +101,7 @@
   pointer-events: none;
 }
 
-/* The panel at the top left: the network, Only problems and the legend. */
+/* The panel at the top left: the network, its problems and the legend. */
 .hierarchy-surface .hierarchy-panel {
   display: grid;
   gap: var(--s-3);
@@ -125,12 +125,60 @@
   font-size: var(--t-xs);
   color: var(--text-muted);
 }
-.hierarchy-toggle {
+/* "3 problems" and ‹ 1 of 3 ›; under them one count per kind. */
+.hierarchy-problems {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: var(--s-3);
+}
+.hierarchy-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+.hierarchy-panel .hierarchy-count {
+  height: auto;
+  min-height: 24px;
+  padding: 0 var(--s-3);
+  font-size: var(--t-xs);
+  color: var(--text);
+  border-color: var(--border);
+}
+.hierarchy-panel .hierarchy-count.all {
   font-size: var(--t-sm);
-  cursor: pointer;
+  font-weight: 600;
+}
+.hierarchy-count .n {
+  font-variant-numeric: tabular-nums;
+  color: var(--warn-text);
+}
+/* A kind with 0 is greyed (colour, never opacity). */
+.hierarchy-panel .hierarchy-count:disabled,
+.hierarchy-panel .hierarchy-count:disabled .n {
+  color: var(--text-disabled);
+  border-color: var(--border-subtle);
+}
+.hierarchy-panel .hierarchy-count[aria-pressed='true'] {
+  color: var(--on-ink);
+  background: var(--g12);
+  border-color: var(--g12);
+}
+.hierarchy-panel .hierarchy-count[aria-pressed='true'] .n {
+  color: var(--on-ink);
+}
+.hierarchy-step {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  font-size: var(--t-xs);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.hierarchy-panel .hierarchy-step-btn {
+  height: 24px;
+  padding: 0 var(--s-3);
+  font-size: var(--t-md);
 }
 .hierarchy-legend {
   display: grid;

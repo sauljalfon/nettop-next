@@ -1,5 +1,6 @@
 import type { Network } from '../../shared/types'
 import type { Selection } from './hierarchySelection'
+import { readProblemKind, type ProblemFilter } from './problemIndex'
 
 export interface Viewport {
   x: number
@@ -9,7 +10,7 @@ export interface Viewport {
 
 /**
  * Session-only state of the conceptual map: the hierarchy's viewport, the shown
- * network, Only problems, open nodes, the selection.
+ * network, the problem filter, open nodes, the selection.
  * Nothing here is persisted to the server or fed to traversal.
  */
 export interface MapSession {
@@ -25,9 +26,12 @@ export interface MapSession {
   networks(): readonly string[]
   /** Phase 1 shows one network: the list becomes `[id]`. */
   showNetwork(id: string): void
-  /** Only nodes with problems are drawn. */
-  onlyProblems(): boolean
-  setOnlyProblems(on: boolean): void
+  /**
+   * Which problems the tree keeps: one kind, every problem ('all'), or
+   * everything (null, at first). A stored `true` (Only problems) reads as 'all'.
+   */
+  problemKind(): ProblemFilter
+  setProblemKind(kind: ProblemFilter | boolean): void
   /** The tree's legend (the Key button on its panel) is shown; hidden at first. */
   keyShown(): boolean
   setKeyShown(on: boolean): void
@@ -62,7 +66,7 @@ export function shownNetworks(
 export function createMapSession(): MapSession {
   let hierarchyViewport: Viewport | undefined
   let networks: readonly string[] = []
-  let onlyProblems = false
+  let problemKind: ProblemFilter = null
   let keyShown = false
   let openNodes: ReadonlySet<string> = new Set()
   let selection: Selection | undefined
@@ -81,10 +85,11 @@ export function createMapSession(): MapSession {
       networks = [id]
       notify()
     },
-    onlyProblems: () => onlyProblems,
-    setOnlyProblems(on) {
-      if (on === onlyProblems) return
-      onlyProblems = on
+    problemKind: () => problemKind,
+    setProblemKind(kind) {
+      const next = readProblemKind(kind)
+      if (next === problemKind) return
+      problemKind = next
       notify()
     },
     keyShown: () => keyShown,

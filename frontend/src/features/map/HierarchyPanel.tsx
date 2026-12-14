@@ -1,21 +1,38 @@
 import { Panel } from '@xyflow/react'
-import Name from '../../shared/ui/Name'
 import type { NetworkHierarchy } from './hierarchy'
 import { MARK_TEXT } from './hierarchyDetails'
+import NetworkBadge from './NetworkBadge'
+import {
+  PROBLEM_KINDS,
+  problemCounts,
+  problemLabel,
+  type Problem,
+  type ProblemFilter,
+} from './problemIndex'
 
 const plural = (n: number, one: string, many = `${one}s`) =>
   `${n} ${n === 1 ? one : many}`
 
-/** "1 BB · 3 AGG · 1 node · 1 switch"; the BB only when there is one. */
+/** "Backbone 1 · Aggregation 3 · Nodes 4 · Switches 9"; the Backbone only when there is one. */
 export function summaryText(counts: NetworkHierarchy['counts']): string {
   return [
-    counts.bb > 0 ? `${counts.bb} BB` : undefined,
-    `${counts.agg} AGG`,
-    plural(counts.nodes, 'node'),
-    plural(counts.switches, 'switch', 'switches'),
+    counts.bb > 0 ? `Backbone ${counts.bb}` : undefined,
+    `Aggregation ${counts.agg}`,
+    `Nodes ${counts.nodes}`,
+    `Switches ${counts.switches}`,
   ]
     .filter(Boolean)
     .join(' · ')
+}
+
+/** Where ‹ › stand and where each goes, with the name of the problem it selects. */
+export interface ProblemStepping {
+  /** The shown problems. */
+  total: number
+  /** The position of the selection among them; undefined when it is none of them. */
+  at?: number
+  previous?: { key: string; name: string }
+  next?: { key: string; name: string }
 }
 
 const LINE = { width: 34, height: 10 }
@@ -42,43 +59,110 @@ function Swatch({
 }
 
 /**
- * The top-left panel of the hierarchy: the network's name and counts, Only
- * nodes with problems, and what the lines mean. It moves right of an open
- * left drawer (CSS).
+ * The top-left panel of the hierarchy: the network and its totals, the
+ * problems ("3 problems" keeps every problem, a kind's count keeps only that
+ * kind, a second click shows everything again), ‹ › through the problems shown,
+ * and what the lines mean. It moves right of an open left drawer (CSS).
  */
 export default function HierarchyPanel({
-  networkName,
+  network,
   counts,
-  onlyProblems,
-  onOnlyProblems,
+  problems,
+  problemKind,
+  onProblemKind,
+  stepping,
+  onStep,
   nothing,
   keyShown,
   onKey,
 }: {
-  networkName: string
+  network: { name: string; color: string }
   counts?: NetworkHierarchy['counts']
-  onlyProblems: boolean
-  onOnlyProblems: (on: boolean) => void
-  /** Only problems is on and nothing is left to draw. */
+  /** The tree's problems in its order (`problemIndex`). */
+  problems: readonly Problem[]
+  problemKind: ProblemFilter
+  onProblemKind: (kind: ProblemFilter) => void
+  stepping: ProblemStepping
+  /** Selects this problem, as a click on it would. */
+  onStep: (key: string) => void
+  /** A problem filter is on and nothing is left to draw. */
   nothing?: boolean
   /** The legend is shown (closed by default; session-only). */
   keyShown: boolean
   onKey: (on: boolean) => void
 }) {
+  const byKind = problemCounts(problems)
+  const total = new Set(problems.map((p) => p.key)).size
+  const toggle = (kind: Exclude<ProblemFilter, null>) =>
+    onProblemKind(problemKind === kind ? null : kind)
   return (
     <Panel position="top-left" className="hierarchy-panel">
       <h2>
-        <Name text={networkName} />
+        <NetworkBadge name={network.name} color={network.color} />
       </h2>
       {counts && <p className="hierarchy-meta">{summaryText(counts)}</p>}
-      <label className="hierarchy-toggle">
-        <input
-          type="checkbox"
-          checked={onlyProblems}
-          onChange={(e) => onOnlyProblems(e.target.checked)}
-        />
-        Only nodes with problems
-      </label>
+      <div className="hierarchy-problems">
+        <button
+          type="button"
+          className="btn quiet hierarchy-count all"
+          aria-pressed={problemKind === 'all'}
+          disabled={total === 0 && problemKind !== 'all'}
+          onClick={() => toggle('all')}
+        >
+          {plural(total, 'problem')}
+        </button>
+        <span className="hierarchy-step">
+          <button
+            type="button"
+            className="btn quiet hierarchy-step-btn"
+            aria-label={
+              stepping.previous
+                ? `Previous problem: ${stepping.previous.name}`
+                : 'Previous problem'
+            }
+            disabled={!stepping.previous}
+            onClick={() => stepping.previous && onStep(stepping.previous.key)}
+          >
+            ‹
+          </button>
+          <span className="hierarchy-step-at" aria-live="polite">
+            {stepping.at === undefined ? '–' : stepping.at + 1} of{' '}
+            {stepping.total}
+          </span>
+          <button
+            type="button"
+            className="btn quiet hierarchy-step-btn"
+            aria-label={
+              stepping.next
+                ? `Next problem: ${stepping.next.name}`
+                : 'Next problem'
+            }
+            disabled={!stepping.next}
+            onClick={() => stepping.next && onStep(stepping.next.key)}
+          >
+            ›
+          </button>
+        </span>
+      </div>
+      <div
+        className="hierarchy-kinds"
+        role="group"
+        aria-label="Problems by kind"
+      >
+        {PROBLEM_KINDS.map((kind) => (
+          <button
+            key={kind}
+            type="button"
+            className="btn quiet hierarchy-count"
+            data-problem-kind={kind}
+            aria-pressed={problemKind === kind}
+            disabled={byKind[kind] === 0 && problemKind !== kind}
+            onClick={() => toggle(kind)}
+          >
+            {problemLabel(kind)} <span className="n">{byKind[kind]}</span>
+          </button>
+        ))}
+      </div>
       {nothing && <p className="hierarchy-meta">No problems here</p>}
       <button
         type="button"
