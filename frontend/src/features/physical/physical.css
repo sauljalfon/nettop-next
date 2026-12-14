@@ -1943,12 +1943,15 @@ button.mini-block {
   width: min(var(--work-side), 100%);
   /* Never past the face: the path card stays in the window. */
   max-height: 100%;
-  overflow-y: auto;
+  overflow: hidden;
   border-radius: var(--r-lg);
   box-shadow: var(--shadow-2);
 }
+/* Each card is bounded by the overlay and scrolls inside itself, so its own box never leaves the face. */
 .work-overlay > * {
-  flex: none;
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
 }
 .work-overlay-connects:focus-visible {
   outline-offset: -2px;
