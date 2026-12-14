@@ -1,7 +1,8 @@
-import { FACE_COLUMNS, fiberPair, hdfJackText, layoutPlate } from './faces'
+import { FACE_COLUMNS, fiberPair, layoutPlate } from './faces'
 import { useNumberingFor } from './hdfNumbering'
 import NumberingSwitch from './NumberingSwitch'
 import {
+  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -20,7 +21,7 @@ import {
   type Face,
 } from './equipmentModel'
 import { moveFocus, navCells } from './faceNav'
-import { bandRows, hdfHead } from './faceFit'
+import { bandRows, hdfHead, jackText } from './faceFit'
 import { useFaceFit, type FaceFit } from './useFaceFit'
 import type { FaceEndpoint } from './faces'
 import Name from '../../shared/ui/Name'
@@ -149,6 +150,15 @@ interface Props {
    * printed sheet): the fixed sizes.
    */
   fit?: FaceFit
+  /** Move the focus to this jack once the face is drawn and fitted (Go to peer). */
+  focusRequest?: FocusRequest
+  /** Called once the requested jack has the focus: the owner drops the request. */
+  onFocused?: () => void
+}
+
+/** A request to focus one jack (Go to peer); a new object asks again. */
+export interface FocusRequest {
+  endpointId: string
 }
 
 /**
@@ -184,6 +194,8 @@ export default function FaceView({
   bare,
   headless,
   fit,
+  focusRequest,
+  onFocused,
 }: Props) {
   const numbering = useNumberingFor(equipment.id)
   const networkName = (id?: string) => networks.find((n) => n.id === id)?.name
@@ -202,6 +214,21 @@ export default function FaceView({
     ? { 'data-fit': fitted.bands, style: fitted.style }
     : undefined
   const [focusId, setFocusId] = useState<string>()
+  // Go to peer: focus the far jack once it is drawn and the fit has settled
+  // (a fit run redraws the jacks). Runs after every commit until it lands.
+  const landed = useRef<FocusRequest | undefined>(undefined)
+  useLayoutEffect(() => {
+    if (!focusRequest || landed.current === focusRequest) return
+    if (fitted.settling()) return
+    const jack = container.current?.querySelector<HTMLElement>(
+      `[data-endpoint-id="${CSS.escape(focusRequest.endpointId)}"]`,
+    )
+    if (!jack) return
+    landed.current = focusRequest
+    setFocusId(focusRequest.endpointId)
+    jack.focus()
+    onFocused?.()
+  })
   const selected = [
     ...(face.kind === 'switch'
       ? face.rows.flat()
@@ -354,7 +381,7 @@ export default function FaceView({
                   {b.positions.map((p) =>
                     button(
                       p,
-                      hdfJackText(p.position, numbering),
+                      jackText(p.position, numbering, fitted.jack),
                       'jack hdf-jack',
                       { 'data-block': b.label, 'data-position': p.position },
                       undefined,
@@ -508,8 +535,11 @@ export default function FaceView({
               {chunks(face.face.positions).map((row) =>
                 row.map((cell) =>
                   button(
-                    cell,
-                    hdfJackText(cell.position, numbering),
+                    // In Pigtails the tooltip names the pair (a small jack shows one fiber).
+                    numbering === 'pigtails'
+                      ? { ...cell, fiberPair: fiberPair(cell.position) }
+                      : cell,
+                    jackText(cell.position, numbering, fitted.jack),
                     'jack panel-jack',
                     {
                       'data-row': Math.floor((cell.position - 1) / PER_ROW),

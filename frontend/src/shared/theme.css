@@ -55,6 +55,7 @@
   --link-light: #4bf09a; /* the light on a cabled jack: bright, drawn inside its ring */
   --link-ring: #17191c; /* the ring that keeps the light visible on any network colour */
   --socket-rim: #686d73; /* a free socket's edge on the plate */
+  --socket-well: inset 0 2px 3px #00000040; /* a jack sits below the plate (the demo's C) */
   --fault-light: #b8312a; /* the light on a faulty jack */
   --warn: #b8430c; /* a warning (orange); amber is the plan's alone */
   --warn-edge: #b8430c; /* an outline or border on paper */
@@ -127,6 +128,7 @@
   --socket: #262b31;
   --socket-ink: #c3ccd6;
   --socket-rim: #6b7178;
+  --socket-well: inset 0 2px 4px #00000099;
   --route: #3ddc84;
   --route-text: #3ddc84;
   --route-soft: #10301f;

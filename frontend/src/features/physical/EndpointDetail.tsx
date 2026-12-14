@@ -1,6 +1,6 @@
 import { Crosshair, GitFork, X } from 'lucide-react'
 import type { ReactNode } from 'react'
-import type { ChainItem, DetailModel } from './equipmentModel'
+import { chainVerb, type ChainItem, type DetailModel } from './equipmentModel'
 import Name from '../../shared/ui/Name'
 import PlacePath from '../../shared/ui/PlacePath'
 import Chip from '../../shared/ui/Chip'
@@ -147,14 +147,16 @@ function ChainBox({
   item: Extract<ChainItem, { kind: 'box' }>
   onOpen: () => void
 }) {
-  const label =
-    item.action === 'switch'
-      ? `Switch to ${item.sideName ?? item.side}: ${item.title}`
-      : item.role === 'far'
-        ? `Go to peer: ${item.title}`
-        : `Go to ${item.title}`
+  // The verb is visible, and the accessible name starts with it (Phys-12).
+  const verb = item.action ? chainVerb(item) : undefined
+  const label = verb && `${verb}: ${item.title}`
   const inner = (
     <>
+      {verb && (
+        <span className="chain-verb" data-testid="peer-verb">
+          {verb}
+        </span>
+      )}
       <strong>
         <Name text={item.title} />
       </strong>

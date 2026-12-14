@@ -4,6 +4,8 @@ import {
   bandRows,
   chooseFit,
   hdfHead,
+  jackText,
+  PIGTAIL_ONE_LINE_PX,
   trialBands,
   type FitTrial,
 } from './faceFit'
@@ -152,5 +154,34 @@ describe('hdfHead', () => {
   it('names the side, and the row run when banded', () => {
     expect(hdfHead('rear', 12, 1)).toBe('rear')
     expect(hdfHead('front', 12, 2)).toBe('front · rows 12–1, left to right')
+  })
+})
+
+describe('Phys-10 Pigtails: what a jack shows at its size (the owner, 2026-12-14)', () => {
+  it('the threshold is 26px', () => {
+    expect(PIGTAIL_ONE_LINE_PX).toBe(26)
+  })
+  it('under 26px only the first fiber, at the normal jack text size', () => {
+    expect(jackText(5, 'pigtails', 25)).toEqual(['9'])
+    expect(jackText(5, 'pigtails', 18)).toEqual(['9'])
+    expect(jackText(6, 'pigtails', 18)).toEqual(['11'])
+  })
+  it('from 26px the pair on one line when it fits the jack', () => {
+    // "3/4" at 11px is about 20px wide: it fits a 30px jack.
+    expect(jackText(2, 'pigtails', 30)).toEqual(['3/4'])
+    // "9/10" at 16px is about 38px: it fits a 56px jack.
+    expect(jackText(5, 'pigtails', 56)).toEqual(['9/10'])
+    expect(jackText(6, 'pigtails', 56)).toEqual(['11/12'])
+  })
+  it('from 26px two lines when the pair does not fit on one', () => {
+    expect(jackText(5, 'pigtails', 26)).toEqual(['9', '10'])
+    expect(jackText(6, 'pigtails', 40)).toEqual(['11', '12'])
+  })
+  it('a face that is not fitted keeps two lines', () => {
+    expect(jackText(5, 'pigtails')).toEqual(['9', '10'])
+  })
+  it('Pairs is the position at any size', () => {
+    expect(jackText(5, 'pairs', 18)).toEqual(['5'])
+    expect(jackText(5, 'pairs')).toEqual(['5'])
   })
 })

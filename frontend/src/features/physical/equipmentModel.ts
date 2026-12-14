@@ -288,6 +288,31 @@ export function equipmentSubtitle(
     : [...pieces, { text: units }]
 }
 
+/**
+ * The details line's free count: "3 free on the front" for a passive's shown
+ * side, "3 free" for a switch (one face); nothing when none is free (Phys-22).
+ */
+export function freeText(
+  free: number,
+  side?: 'front' | 'rear',
+): string | undefined {
+  if (free <= 0) return undefined
+  return side ? `${free} free on the ${side}` : `${free} free`
+}
+
+/** ‹ › named with the neighbour: "Previous in this rack: EDGE-16" (Phys-13). */
+export function neighbourPieces(
+  direction: 'previous' | 'next',
+  name: string,
+): TextPiece[] {
+  return [
+    {
+      text: `${direction === 'previous' ? 'Previous' : 'Next'} in this rack: `,
+    },
+    { name },
+  ]
+}
+
 /** `data-face-*` on the explorer's root: the kind, the blocks row-major, and how many positions. */
 export function faceMarks(face: Face) {
   if (face.kind === 'switch')
@@ -377,6 +402,17 @@ export type ChainItem =
       label: string
       onRoute: boolean
     }
+
+/**
+ * The verb a box of the chain shows and starts its name with (Phys-12): "Switch
+ * to rear" for the other side, "Go to peer" for this side's far end (the only
+ * other box that moves).
+ */
+export function chainVerb(item: Extract<ChainItem, { kind: 'box' }>): string {
+  return item.action === 'switch'
+    ? `Switch to ${item.sideName ?? item.side ?? ''}`.trim()
+    : 'Go to peer'
+}
 
 /**
  * The connection of one endpoint drawn top to bottom: this side's far end, the

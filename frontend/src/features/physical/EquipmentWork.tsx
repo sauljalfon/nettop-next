@@ -21,7 +21,7 @@ import {
   type DetailModel,
   type Face,
 } from './equipmentModel'
-import FaceView from './FaceView'
+import FaceView, { type FocusRequest } from './FaceView'
 import { jackMax, useSideLimit } from './useFaceFit'
 import type { TextPiece } from '../../shared/textPieces'
 
@@ -63,7 +63,13 @@ export default function EquipmentWork({
   onSide,
   onClose,
   keepBelow,
+  focusRequest,
+  onFocused,
 }: {
+  /** The requested jack has the focus. */
+  onFocused?: () => void
+  /** Go to peer: the jack to focus once the face is drawn. */
+  focusRequest?: FocusRequest
   snapshot: Snapshot
   index: SnapshotIndex
   equipment: Equipment
@@ -153,6 +159,8 @@ export default function EquipmentWork({
           meta={meta}
           headless
           fit={{ maxJack: jackMax(face.kind === 'hdf'), keepBelow }}
+          focusRequest={focusRequest}
+          onFocused={onFocused}
           networks={snapshot.networks}
           colors={colors}
           tooltip={(cell, ordinal) =>

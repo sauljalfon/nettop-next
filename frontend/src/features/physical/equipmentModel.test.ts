@@ -15,6 +15,9 @@ import {
   faceMeta,
   equipmentSubtitle,
   pageFace,
+  chainVerb,
+  freeText,
+  neighbourPieces,
 } from './equipmentModel'
 import { hdfFace, panelFace, switchBank } from './faces'
 import { routeMarks } from './inventory'
@@ -551,5 +554,64 @@ describe('RI-09 a rack item has a subtitle and no face', () => {
         {},
       )?.kind,
     ).toBe('hdf')
+  })
+})
+
+describe('Phys-22 the details line counts the free jacks of the side shown', () => {
+  it('a passive names its side', () => {
+    expect(freeText(3, 'front')).toBe('3 free on the front')
+    expect(freeText(1, 'rear')).toBe('1 free on the rear')
+  })
+  it('a switch has one face', () => {
+    expect(freeText(3)).toBe('3 free')
+  })
+  it('nothing free says nothing', () => {
+    expect(freeText(0, 'front')).toBeUndefined()
+    expect(freeText(0)).toBeUndefined()
+  })
+})
+
+describe('Phys-12 the two ways to move say their verb', () => {
+  const box = (
+    over: Partial<
+      Extract<ReturnType<typeof connectionChain>[number], { kind: 'box' }>
+    >,
+  ) => ({
+    kind: 'box' as const,
+    role: 'far' as const,
+    title: 'HDF-02 · 2B / 3 front',
+    action: 'go' as const,
+    onRoute: false,
+    ...over,
+  })
+  it('the far end is Go to peer', () => {
+    expect(chainVerb(box({}))).toBe('Go to peer')
+  })
+  it('the other side is Switch to that side, by its name', () => {
+    expect(
+      chainVerb(box({ role: 'other', action: 'switch', side: 'rear' })),
+    ).toBe('Switch to rear')
+    expect(
+      chainVerb(
+        box({
+          role: 'other',
+          action: 'switch',
+          side: 'rear',
+          sideName: 'rear · fiber',
+        }),
+      ),
+    ).toBe('Switch to rear · fiber')
+  })
+})
+
+describe('Phys-13 ‹ › are named with the neighbour', () => {
+  it('the name stays its own piece', () => {
+    expect(neighbourPieces('previous', 'EDGE-16')).toEqual([
+      { text: 'Previous in this rack: ' },
+      { name: 'EDGE-16' },
+    ])
+    expect(piecesText(neighbourPieces('next', 'EDGE-18'))).toBe(
+      'Next in this rack: EDGE-18',
+    )
   })
 })

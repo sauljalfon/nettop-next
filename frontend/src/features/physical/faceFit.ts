@@ -1,3 +1,6 @@
+import { hdfJackText } from './faces'
+import type { HdfNumbering } from './hdfNumbering'
+
 /** Band counts a tall plate may try: 1, plus each of 2, 3, 4, 6, 8 that is at most half the rows. */
 export function bandCounts(rows: number): number[] {
   return [1, 2, 3, 4, 6, 8].filter((b) => b === 1 || b <= rows / 2)
@@ -90,4 +93,35 @@ export function trialBands(rows: number): number[] {
 /** The right side of an HDF's plate head: the side, and when banded where the rows run. */
 export function hdfHead(side: string, rows: number, bands: number): string {
   return bands > 1 ? `${side} · rows ${rows}–1, left to right` : side
+}
+
+/** Below this jack size (px) a Pigtails jack shows only its first fiber (Phys-10, D61). */
+export const PIGTAIL_ONE_LINE_PX = 26
+
+/** A fitted jack's text size in px: the theme's `--t-jack-fit`, clamp(11px, 0.32 × jack, 16px). */
+const jackFontPx = (jack: number) => Math.min(16, Math.max(11, jack * 0.32))
+/** IBM Plex Mono's advance, in em. */
+const MONO_ADVANCE = 0.6
+/** A free jack's rim, both sides, in px. */
+const RIM_PX = 2
+
+/**
+ * What an HDF or panel jack shows at its size. Pairs: the position. Pigtails
+ * (the owner, 2026-12-14): under `PIGTAIL_ONE_LINE_PX` only the first fiber
+ * ("9"; the pair stays in the tooltip, the card and the accessible name); from
+ * there "9/10" on one line when it fits the jack at its text size, else one
+ * fiber per line. A face that is not fitted (no size) keeps two lines.
+ */
+export function jackText(
+  position: number,
+  numbering: HdfNumbering,
+  jack?: number,
+): string[] {
+  const lines = hdfJackText(position, numbering)
+  if (lines.length < 2 || jack === undefined) return lines
+  if (jack < PIGTAIL_ONE_LINE_PX) return [lines[0]]
+  const pair = lines.join('/')
+  return pair.length * MONO_ADVANCE * jackFontPx(jack) <= jack - RIM_PX
+    ? [pair]
+    : lines
 }

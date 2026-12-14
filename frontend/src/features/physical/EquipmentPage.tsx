@@ -15,9 +15,11 @@ import {
   detailModel,
   equipmentSubtitle,
   faceMeta,
+  freeText,
   type Face,
 } from './equipmentModel'
 import EquipmentWork, { faceCellsOf } from './EquipmentWork'
+import type { FocusRequest } from './FaceView'
 import { useNumberingOf } from './hdfNumbering'
 import type { PhysicalLocation } from './location'
 import { physicalSession } from './physicalSession'
@@ -52,7 +54,13 @@ export default function EquipmentPage({
   installedIds,
   installedLinkIds,
   planId,
+  focusRequest,
+  onFocused,
 }: {
+  /** The requested jack has the focus. */
+  onFocused?: () => void
+  /** Go to peer: the jack to focus once the page is drawn. */
+  focusRequest?: FocusRequest
   /** Set in a current plan: Delete…, Connect… and Disconnect…. */
   edit?: PlanEdit
   /** After a direct fix: refetch and toast. */
@@ -202,7 +210,11 @@ export default function EquipmentPage({
     networkIds: networksOf(index, equipment),
   })
   const faceCells = faceCellsOf(face)
-  const free = faceCells.filter((c) => cellLook(c).fill === 'free').length
+  // The free jacks of the face shown: a passive names its side (Phys-22).
+  const free = freeText(
+    faceCells.filter((c) => cellLook(c).fill === 'free').length,
+    side,
+  )
   return (
     <div className="equipment-area">
       <div className="equipment-page">
@@ -210,7 +222,7 @@ export default function EquipmentPage({
           <div className="equipment-main" data-kind={equipment.kind}>
             <p className="equipment-details" data-testid="equipment-details">
               <Pieces pieces={meta} />
-              {free > 0 && ` · ${free} free`}
+              {free && ` · ${free}`}
               {(index.locationParts.get(equipment.id)?.length ?? 0) > 0 && (
                 <>
                   {' · '}
@@ -266,6 +278,8 @@ export default function EquipmentPage({
               onSide={onSide}
               onClose={closePort}
               keepBelow={pathH + MAIN_GAP}
+              focusRequest={focusRequest}
+              onFocused={onFocused}
             />
             <div className="path-slot" ref={slot}>
               <PathBar

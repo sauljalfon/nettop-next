@@ -68,6 +68,12 @@ export function connectsTo(
   )
 }
 
+/** Connects to's head: "2 devices · 18 cables" (Phys-21). */
+export function connectsHead(far: readonly FarEquipment[]): string {
+  const cables = far.reduce((n, f) => n + f.cables, 0)
+  return `${far.length} ${far.length === 1 ? 'device' : 'devices'} · ${cables} ${cables === 1 ? 'cable' : 'cables'}`
+}
+
 /** The network of an active device (a switch has one; a panel does not). */
 function switchNetwork(index: SnapshotIndex, equipmentId: string) {
   const e = index.equipment.get(equipmentId)

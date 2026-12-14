@@ -696,6 +696,7 @@ button.mini-block {
   position: relative;
   background: var(--socket);
   border: 1px solid var(--socket-rim);
+  box-shadow: var(--socket-well); /* the same well as the jacks */
 }
 .face-legend i.fill-cabled,
 .face-legend i.fill-route {
@@ -1083,6 +1084,10 @@ button.mini-block {
   line-height: 14px;
 }
 /* end hardware geometry */
+/* A jack is a well in the plate, as the demo draws it (C); no weight, so any mark's own shadow wins. */
+:where(.faceplate .face-cell.jack) {
+  box-shadow: var(--socket-well);
+}
 /* A panel jack keeps its 28×30; under pigtails its two fibers stack and sit in the middle. */
 .face-cell.jack.panel-jack:has(.jack-line) {
   place-items: center;
@@ -1130,6 +1135,7 @@ button.mini-block {
 /* Selected: a 2px paper ring set off by 2px of steel (ink would vanish on the plate). */
 .faceplate .face-cell.is-selected {
   box-shadow:
+    var(--socket-well),
     0 0 0 2px var(--steel-1),
     0 0 0 4px var(--focus-on-steel);
 }
@@ -1384,6 +1390,12 @@ button.mini-block {
 }
 .chain-box strong {
   font-weight: 600;
+}
+/* The move a box makes, as a visible caption above its name (Phys-12). */
+.chain-verb {
+  font: var(--type-label);
+  letter-spacing: var(--ls-label);
+  color: var(--text-muted);
 }
 .chain-box[data-self='true'] {
   background: var(--surface-sunk);

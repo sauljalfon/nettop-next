@@ -36,6 +36,7 @@ import { currentStep, routeName, trailSteps } from './trail'
 import { switchSide } from './detail'
 import { rackElevation, rackNeighbours } from './elevation'
 import { physicalSession, type PhysicalSession } from './physicalSession'
+import type { FocusRequest } from './FaceView'
 import { resolveLocation } from './location'
 import SiteCanvas from './SiteCanvas'
 import SitesGrid from './SitesGrid'
@@ -315,8 +316,16 @@ export default function PhysicalExplorer({
     session.chooseUnit(rack, equipmentId)
     onSelectEquipment(equipmentId)
   }
+  // Go to peer also moves the focus to the far jack once its page is drawn.
+  // Dropped once the focus lands, or on any later step that is not to that jack.
+  const [peerFocus, setPeerFocus] = useState<FocusRequest>()
+  useEffect(() => {
+    if (peerFocus && location.endpointId !== peerFocus.endpointId)
+      setPeerFocus(undefined)
+  }, [peerFocus, location.endpointId])
   const goToPeer = (endpointId: string) => {
     go({ endpointId })
+    setPeerFocus({ endpointId })
     const owner = index.owner.get(endpointId)
     if (owner) onSelectEquipment(owner)
   }
@@ -643,6 +652,8 @@ export default function PhysicalExplorer({
             installedLinkIds={installedLinkIDs}
             planId={planId}
             routeName={routeNameText}
+            focusRequest={peerFocus}
+            onFocused={() => setPeerFocus(undefined)}
           />
         )}
         {sheet && (

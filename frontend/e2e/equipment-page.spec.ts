@@ -92,6 +92,9 @@ test('EP-02 ‹ › step through the rack', async ({ page }) => {
   const next = page.getByRole('button', { name: 'Next in this rack' })
   await expect(previous).toHaveText(/PANEL-A/)
   await expect(next).toHaveText(/UPS-A03/)
+  // Named with the neighbour (Phys-13).
+  await expect(previous).toHaveAccessibleName('Previous in this rack: PANEL-A')
+  await expect(next).toHaveAccessibleName('Next in this rack: UPS-A03')
   await next.click()
   await expect(root(page)).toHaveAttribute(
     'data-location',
@@ -717,7 +720,7 @@ test('EP-19 Connects to lists the far equipment', async ({ page }) => {
   await expect(lines(page).first().getByTestId('connects-count')).toHaveText(
     '3',
   )
-  await expect(connects(page)).toContainText('1 place · 3 cables')
+  await expect(connects(page)).toContainText('1 device · 3 cables')
   await expect(
     connects(page).getByRole('button', { name: 'Show all' }),
   ).toHaveCount(0)
@@ -738,7 +741,7 @@ test('EP-19 Connects to lists the far equipment', async ({ page }) => {
       els.map((e) => e.getAttribute('data-far')),
     ),
   ).toEqual(['hdf-02', 'panel-a', 'panel-dr'])
-  await expect(connects(page)).toContainText('3 places · 8 cables')
+  await expect(connects(page)).toContainText('3 devices · 8 cables')
 })
 
 test('EP-20 a line lights its jacks', async ({ page }) => {

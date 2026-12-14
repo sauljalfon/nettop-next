@@ -1,7 +1,7 @@
 import { colorOf } from '../map/networkColors'
 import Name from '../../shared/ui/Name'
 import PlacePath from '../../shared/ui/PlacePath'
-import type { FarEquipment } from './connectsTo'
+import { connectsHead, type FarEquipment } from './connectsTo'
 
 /**
  * Connects to: one line per equipment at the other end of this equipment's
@@ -26,7 +26,6 @@ export default function ConnectsTo({
   /** Said under the head: where the chosen jacks are when not on this side. */
   hint?: string
 }) {
-  const total = far.reduce((n, f) => n + f.cables, 0)
   const max = far[0]?.cables ?? 1
   return (
     <section
@@ -36,10 +35,7 @@ export default function ConnectsTo({
     >
       <div className="connects-head" data-testid="connects-head">
         <b>Connects to</b>
-        <span>
-          {far.length} {far.length === 1 ? 'place' : 'places'} · {total}{' '}
-          {total === 1 ? 'cable' : 'cables'}
-        </span>
+        <span>{connectsHead(far)}</span>
         {chosen && (
           <button type="button" onClick={() => onChoose(undefined)}>
             Show all

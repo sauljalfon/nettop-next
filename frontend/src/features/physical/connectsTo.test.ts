@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { indexSnapshot } from '../map/snapshotIndex'
-import { connectsTo } from './connectsTo'
+import { connectsHead, connectsTo } from './connectsTo'
 import { physicalSnapshot } from './testFixture'
 
 const index = indexSnapshot(physicalSnapshot())
@@ -58,5 +58,17 @@ describe('CT-01 connects to counts the far equipment of the stored cables', () =
   it('an uncabled equipment connects to nothing', () => {
     expect(by('AGG-15')).toEqual([])
     expect(by('no-such-equipment')).toEqual([])
+  })
+})
+
+describe('Phys-21 the head counts devices and cables', () => {
+  it('EDGE-17: one device, three cables', () => {
+    expect(connectsHead(by('EDGE-17'))).toBe('1 device · 3 cables')
+  })
+  it('HDF-01: three devices, eight cables', () => {
+    expect(connectsHead(by('HDF-01'))).toBe('3 devices · 8 cables')
+  })
+  it('nothing connected', () => {
+    expect(connectsHead(by('AGG-15'))).toBe('0 devices · 0 cables')
   })
 })

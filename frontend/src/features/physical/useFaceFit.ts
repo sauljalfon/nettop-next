@@ -105,7 +105,17 @@ export function useFaceFit({
   /** An HDF's rows (its band counts); 0 for any other face. */
   rows: number
   resetKey: string
-}): { bands: number; style?: CSSProperties } {
+}): {
+  bands: number
+  style?: CSSProperties
+  /** The applied jack size in px; absent without `fit`. */
+  jack?: number
+  /**
+   * True while a run is measuring or its result is not drawn yet (the jacks may
+   * still be redrawn), read in a layout effect.
+   */
+  settling: () => boolean
+} {
   const enabled = !!fit
   const maxJack = fit?.maxJack ?? 0
   const keepBelow = fit?.keepBelow ?? 0
@@ -116,6 +126,9 @@ export function useFaceFit({
   // Trials redraw the jacks, so a focused jack is found again by its ID when the run ends.
   const focused = useRef<string | null>(null)
   const finished = useRef(false)
+  // Set when a run starts and cleared when it ends, so a later layout effect of
+  // the same commit knows the jacks are still being redrawn.
+  const busy = useRef(false)
 
   // The room: now, and whenever the card or the scroll area changes size.
   useLayoutEffect(() => {
@@ -143,6 +156,7 @@ export function useFaceFit({
       active && host.current?.contains(active)
         ? active.getAttribute('data-endpoint-id')
         : null
+    busy.current = true
     setRun({ i: 0, trials: [] })
   }, [enabled, room, counts, resetKey, maxJack, host])
 
@@ -163,6 +177,7 @@ export function useFaceFit({
     if (!run || !room) return
     const plate = host.current?.querySelector<HTMLElement>('.faceplate')
     if (!plate) {
+      busy.current = false
       finished.current = true
       setRun(undefined)
       return
@@ -181,14 +196,20 @@ export function useFaceFit({
     setApplied((prev) =>
       prev.bands === best.bands && prev.jack === best.jack ? prev : best,
     )
+    busy.current = false
     finished.current = true
     setRun(undefined)
   }, [run, room, counts, maxJack, host])
 
-  if (!enabled) return { bands: 1 }
+  // The run's last commit still shows the last trial's bands: settled only once
+  // a render without a run (the applied bands) has committed.
+  const settling = () => busy.current || run !== undefined
+  if (!enabled) return { bands: 1, settling }
   return {
     bands: run ? counts[run.i] : applied.bands,
     style: { '--j': `${applied.jack}px` } as CSSProperties,
+    jack: applied.jack,
+    settling,
   }
 }
 

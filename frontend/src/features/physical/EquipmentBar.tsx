@@ -1,5 +1,7 @@
 import Chip from '../../shared/ui/Chip'
 import Name from '../../shared/ui/Name'
+import { piecesText } from '../../shared/textPieces'
+import { neighbourPieces } from './equipmentModel'
 import PageHead from '../../shared/ui/PageHead'
 import type { Breadcrumb } from './history'
 import type { PhysicalLocation } from './location'
@@ -50,6 +52,10 @@ export default function EquipmentBar({
   menuOpenerKey: string
 }) {
   const here = crumbs[crumbs.length - 1]
+  // ‹ › are named with the neighbour (Phys-13).
+  const previousLabel =
+    previous && piecesText(neighbourPieces('previous', previous.name))
+  const nextLabel = next && piecesText(neighbourPieces('next', next.name))
   const piecesOf = (c: Breadcrumb, i: number) =>
     i === 0 ? [{ text: c.label }] : [{ name: c.label }]
   return (
@@ -74,8 +80,8 @@ export default function EquipmentBar({
           {previous && (
             <button
               className="btn neighbour"
-              aria-label="Previous in this rack"
-              title={`Previous in this rack: ${previous.name}`}
+              aria-label={previousLabel}
+              title={previousLabel}
               onClick={() => onOpen(previous.id)}
             >
               ‹ <Name text={previous.name} className="name-cut" />
@@ -84,8 +90,8 @@ export default function EquipmentBar({
           {next && (
             <button
               className="btn neighbour"
-              aria-label="Next in this rack"
-              title={`Next in this rack: ${next.name}`}
+              aria-label={nextLabel}
+              title={nextLabel}
               onClick={() => onOpen(next.id)}
             >
               <Name text={next.name} className="name-cut" /> ›
