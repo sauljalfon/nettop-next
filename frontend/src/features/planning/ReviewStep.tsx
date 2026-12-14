@@ -5,16 +5,19 @@ import ChangeList from './ChangeList'
 import {
   MAX_NOTE,
   MAX_RECORDED_BY,
-  conflictsTitle,
   isAlreadyRecorded,
   lastRecordedBy,
   rememberRecordedBy,
   reviewState,
+  withoutKeys,
 } from './changes'
 import { errorMessage } from './editing'
-import { useUpdateDraft } from './useUpdateDraft'
-import { lineForKey, type ChangeLine, type GoTarget } from './summary'
+import { rebaseSession } from './rebaseSession'
+import { recordBlock } from './recordBlock'
+import { ConflictBlock } from './StaleChanges'
+import { type ChangeLine, type GoTarget } from './summary'
 import { plural } from '../physical/text'
+import Pieces from '../../shared/ui/Pieces'
 import './changes.css'
 import Name from '../../shared/ui/Name'
 import Field from '../../shared/ui/Field'
@@ -35,7 +38,9 @@ export interface RecordedInfo {
  * runs when it opens and lists any problem first; then the full grouped list,
  * "Only record what is physically done.", a required note, a required
  * "Recorded by", and Record. Record is off while a problem stands or a request
- * runs. If the server says the plan is already recorded, that is shown as done.
+ * runs, and says why under the button (`recordBlock`). A problem is shown with
+ * the drawer's block (Plan-3): Update draft and Drop that change work here too.
+ * If the server says the plan is already recorded, that is shown as done.
  */
 export default function ReviewStep({
   plan,
@@ -44,6 +49,7 @@ export default function ReviewStep({
   onRecorded,
   onGo,
   installedRevision,
+  stale = false,
   onSaved,
   notify,
 }: {
@@ -54,10 +60,14 @@ export default function ReviewStep({
   onGo: (target: GoTarget) => void
   /** The installed revision the page knows; a new one re-runs the check. */
   installedRevision: string
+  /**
+   * The page knows Installed moved past the draft's base: Record is off at
+   * once, before the re-check answers (the server refuses it anyway).
+   */
+  stale?: boolean
   onSaved: (plan: Plan) => Promise<void>
   notify: (message: readonly TextPiece[]) => void
 }) {
-  const update = useUpdateDraft({ plan, onSaved, notify })
   const [note, setNote] = useState('')
   const [by, setBy] = useState(() => lastRecordedBy())
   const [check, setCheck] = useState<CheckResult>()
@@ -71,9 +81,11 @@ export default function ReviewStep({
     let running = false
     const run = () => {
       running = true
+      // An answer to a check started before a Drop may list the dropped change.
+      const drops = rebaseSession.drops(plan.id)
       return checkPlan(plan.id)
         .then((r) => {
-          if (!live) return
+          if (!live || rebaseSession.drops(plan.id) !== drops) return
           setCheck(r)
           setCheckError('')
         })
@@ -93,15 +105,28 @@ export default function ReviewStep({
       live = false
       clearInterval(timer)
     }
-  }, [plan.id, plan.revision, installedRevision])
+  }, [plan.id, plan.revision, plan.baseRevision, installedRevision])
 
-  const problems = check ? check.conflicts.length + (check.stale ? 1 : 0) : 0
+  const isStale = stale || (check?.stale ?? false)
+  const conflicts = check?.conflicts.length ?? 0
+  const problems = check ? conflicts + (isStale ? 1 : 0) : 0
   const state = reviewState({
     note,
     recordedBy: by,
-    problems: problems + (checkError ? 1 : 0),
+    problems: conflicts + (isStale ? 1 : 0) + (checkError ? 1 : 0),
     checking: !check && !checkError,
     pending,
+    changes: lines.length,
+  })
+  const why = recordBlock({
+    note,
+    recordedBy: by,
+    conflicts,
+    stale: isStale,
+    checking: !check && !checkError,
+    checkFailed: !!checkError,
+    pending,
+    changes: lines.length,
   })
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -143,13 +168,13 @@ export default function ReviewStep({
         {!check && !checkError && (
           <span className="hint">Checking the draft…</span>
         )}
-        {checkError && (
+        {checkError && !(check && problems > 0) && (
           <div className="notice problem" role="alert">
             <strong>The check could not run.</strong>
             <span>{checkError}</span>
           </div>
         )}
-        {check && problems === 0 && (
+        {check && problems === 0 && !checkError && (
           <div className="notice info">
             <span>
               <strong>No problems found.</strong> Every change fits the current
@@ -158,53 +183,26 @@ export default function ReviewStep({
           </div>
         )}
         {check && problems > 0 && (
-          <div
-            className="notice problem"
-            role="alert"
-            data-testid="review-problems"
-          >
-            {check.stale ? (
-              <>
-                <strong>
-                  Installed changed since this draft; update the draft first.
-                </strong>
-                <div className="row">
-                  <button
-                    type="button"
-                    className="btn primary"
-                    disabled={update.pending}
-                    onClick={() => void update.run()}
-                  >
-                    {update.pending ? 'Updating…' : 'Update draft'}
-                  </button>
-                </div>
-                {update.error && <span className="error">{update.error}</span>}
-              </>
-            ) : (
-              <strong>{conflictsTitle(check.conflicts.length)}</strong>
-            )}
-            {check.conflicts.map((c) => {
-              const line = lineForKey(lines, c.change)
-              return (
-                <div
-                  key={c.change}
-                  className="chg-row"
-                  data-testid="review-problem"
-                >
-                  <span className="what">
-                    {line?.go ? (
-                      <button className="link" onClick={() => onGo(line.go!)}>
-                        {line.text}
-                      </button>
-                    ) : (
-                      (line?.text ?? 'A change in this draft')
-                    )}
-                    <span className="why">{c.reason}</span>
-                  </span>
-                </div>
-              )
-            })}
-          </div>
+          <ConflictBlock
+            plan={plan}
+            lines={lines}
+            stale={isStale}
+            conflicts={check.conflicts}
+            checkError={checkError}
+            installedRevision={installedRevision}
+            onSaved={onSaved}
+            notify={notify}
+            onGo={onGo}
+            onDropped={(removed) => {
+              // Trim the session too, so Back to changes never shows it again.
+              rebaseSession.drop(plan.id, removed)
+              setCheck({
+                ...check,
+                conflicts: withoutKeys(check.conflicts, removed),
+              })
+            }}
+            testId="review-problems"
+          />
         )}
       </div>
       <div className="review-list" data-testid="review-list">
@@ -274,6 +272,11 @@ export default function ReviewStep({
             Back to changes
           </button>
         </div>
+        {why && (
+          <p className="hint" data-testid="record-block">
+            <Pieces pieces={why} />
+          </p>
+        )}
       </form>
     </div>
   )

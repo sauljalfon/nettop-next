@@ -1,41 +1,61 @@
-import { useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { checkPlan, removeChange } from '../../shared/api'
-import type { Plan, Snapshot } from '../../shared/types'
-import { plural } from '../physical/text'
+import type { Plan, PlanConflict, Snapshot } from '../../shared/types'
 import ChangeList from './ChangeList'
-import { conflictsTitle } from './changes'
+import { changesHead, conflictsTitle, stillFit } from './changes'
 import { errorMessage } from './editing'
 import { rebaseSession } from './rebaseSession'
-import { lineForKey, planSummary, undoMessage, type GoTarget } from './summary'
+import {
+  lineForKey,
+  planSummary,
+  undoMessage,
+  type ChangeLine,
+  type GoTarget,
+} from './summary'
 import { useUpdateDraft } from './useUpdateDraft'
 import './changes.css'
 import Name from '../../shared/ui/Name'
 import type { TextPiece } from '../../shared/textPieces'
 
 /**
- * A stale draft in the drawer (answer 5, 9): the banner, Update draft, and the
- * conflicts it found, each with a link to the object, the reason, and Drop. The
- * draft cannot be edited until Update draft succeeds, so Drop (remove_change,
- * the one command a stale draft accepts) is how a conflicting change goes.
+ * The block a stale draft (or a draft whose check found conflicts) shows, the
+ * same in the drawer and in Review (Plan-2, Plan-3): "Installed changed after
+ * this draft was made." with both revisions and **Update draft**, then either
+ * "All N changes still fit." or the demo's sentence and each conflict with
+ * **Drop that change** beside it. Without a conflict nothing is red.
+ * `conflicts` undefined means the check has not answered yet.
  */
-export default function StaleChanges({
+export function ConflictBlock({
   plan,
-  installed,
+  lines,
+  stale,
+  conflicts,
+  installedRevision,
   onSaved,
   notify,
   onGo,
+  onDropped,
+  checkError,
+  testId,
 }: {
   plan: Plan
-  installed: Snapshot
+  lines: readonly ChangeLine[]
+  stale: boolean
+  conflicts: readonly PlanConflict[] | undefined
+  installedRevision: string
   onSaved: (plan: Plan) => Promise<void>
   notify: (message: readonly TextPiece[]) => void
   onGo: (target: GoTarget) => void
+  /** The keys a Drop removed (the change and what depended on it). */
+  onDropped: (removed: readonly string[]) => void
+  /**
+   * The last check could not run: said in place of any answer, even an older
+   * one, so a list that may be out of date is never shown as current.
+   */
+  checkError?: string
+  testId: string
 }) {
-  const conflicts = useSyncExternalStore(rebaseSession.subscribe, () =>
-    rebaseSession.conflicts(plan.id),
-  )
   const update = useUpdateDraft({ plan, onSaved, notify })
-  const lines = planSummary(plan, installed)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState<string>()
   const drop = async (key: string) => {
@@ -43,54 +63,70 @@ export default function StaleChanges({
     setError('')
     try {
       const result = await removeChange(plan.id, plan.revision, key)
+      onDropped(result.removed)
       await onSaved(result.plan)
       notify(undoMessage(lines, result.removed))
-      // The conflicts that remain, as the server sees them now.
-      rebaseSession.set(plan.id, (await checkPlan(plan.id)).conflicts)
     } catch (e) {
       setError(errorMessage(e))
     } finally {
       setBusy(undefined)
     }
   }
+  const shown = checkError ? undefined : conflicts
+  const n = shown?.length ?? 0
   return (
-    <div className="changes" data-testid="stale-changes">
-      <div className="head">
-        <div>
-          <span className="eyebrow">Draft</span>
-          <div className="title">
-            <Name text={plan.name} />
+    <div
+      className={`notice${n > 0 || checkError ? ' problem' : stale ? '' : ' info'}`}
+      data-testid={testId}
+    >
+      {stale && (
+        <>
+          <strong>Installed changed after this draft was made.</strong>
+          {/* Review can learn of a new Installed before the page does: then
+              only the check knows, and the revisions are not shown. */}
+          {installedRevision !== plan.baseRevision && (
+            <span className="hint" data-testid="stale-revisions">
+              Based on revision {plan.baseRevision} · Installed now revision{' '}
+              {installedRevision}
+            </span>
+          )}
+          <div className="row">
+            <button
+              type="button"
+              className="btn primary"
+              disabled={update.pending || busy !== undefined}
+              onClick={() => void update.run()}
+            >
+              {update.pending ? 'Updating…' : 'Update draft'}
+            </button>
           </div>
-        </div>
-        <span className="hint">{plural(lines.length, 'change')}</span>
-      </div>
-      <div className="notice" data-testid="stale-banner">
-        <strong>Installed changed since this draft.</strong>
-        <span>
-          Update draft re-checks every change on the current Installed. If they
-          all still fit, the draft moves there; otherwise each change that no
-          longer fits is listed and nothing is changed.
-        </span>
-        <div className="row">
-          <button
-            className="btn primary"
-            disabled={update.pending}
-            onClick={() => void update.run()}
-          >
-            {update.pending ? 'Updating…' : 'Update draft'}
-          </button>
-        </div>
-        {update.error && (
+          {update.error && (
+            <span className="error" role="alert">
+              {update.error}
+            </span>
+          )}
+        </>
+      )}
+      {shown === undefined &&
+        (checkError ? (
           <span className="error" role="alert">
-            {update.error}
+            The check could not run: {checkError}
           </span>
-        )}
-      </div>
-      {conflicts && conflicts.length > 0 && (
-        <div className="notice problem" data-testid="conflicts">
-          <strong>{conflictsTitle(conflicts.length)}</strong>
-          {conflicts.map((c) => {
+        ) : (
+          <span className="hint">Checking the draft…</span>
+        ))}
+      {shown && n === 0 && (
+        <span data-testid="conflicts-none">
+          {stillFit(lines.length)}
+          {stale && ' Update draft moves the draft onto the current Installed.'}
+        </span>
+      )}
+      {shown && n > 0 && (
+        <div data-testid="conflicts" role="alert">
+          <span>{conflictsTitle(n)}</span>
+          {shown.map((c) => {
             const line = lineForKey(lines, c.change)
+            const what = line?.text ?? 'A change in this draft'
             return (
               <div
                 key={c.change}
@@ -100,33 +136,30 @@ export default function StaleChanges({
               >
                 <span className="what">
                   {line?.go ? (
-                    <button className="link" onClick={() => onGo(line.go!)}>
+                    <button
+                      type="button"
+                      className="link"
+                      onClick={() => onGo(line.go!)}
+                    >
                       {line.text}
                     </button>
                   ) : (
-                    (line?.text ?? 'A change in this draft')
+                    what
                   )}
                   <span className="why">{c.reason}</span>
                 </span>
                 <button
+                  type="button"
                   className="btn"
-                  aria-label={`Drop: ${line?.text ?? c.change}`}
-                  disabled={busy !== undefined}
+                  aria-label={`Drop that change: ${what}`}
+                  disabled={busy !== undefined || update.pending}
                   onClick={() => void drop(c.change)}
                 >
-                  Drop
+                  Drop that change
                 </button>
               </div>
             )
           })}
-        </div>
-      )}
-      {conflicts && conflicts.length === 0 && (
-        <div className="notice info" data-testid="conflicts-none">
-          <span>
-            All changes fit the current Installed now. Press{' '}
-            <strong>Update draft</strong> to move the draft there.
-          </span>
         </div>
       )}
       {error && (
@@ -134,8 +167,94 @@ export default function StaleChanges({
           {error}
         </span>
       )}
+    </div>
+  )
+}
+
+/**
+ * A stale draft in the drawer (answer 5, 9; Plan-2): the read-only check runs
+ * as soon as it opens and again whenever Installed or the draft changes, into
+ * the rebase session, so the conflicts are listed without a click. The draft
+ * cannot be edited until Update draft succeeds, so Drop (remove_change, the one
+ * command a stale draft accepts) is how a conflicting change goes. Record as
+ * installed… opens Review, where Record stays off until the block is clean.
+ */
+export default function StaleChanges({
+  plan,
+  installed,
+  onSaved,
+  notify,
+  onGo,
+  onReview,
+}: {
+  plan: Plan
+  installed: Snapshot
+  onSaved: (plan: Plan) => Promise<void>
+  notify: (message: readonly TextPiece[]) => void
+  onGo: (target: GoTarget) => void
+  onReview: () => void
+}) {
+  const conflicts = useSyncExternalStore(rebaseSession.subscribe, () =>
+    rebaseSession.conflicts(plan.id),
+  )
+  const lines = planSummary(plan, installed)
+  const [checkError, setCheckError] = useState('')
+  useEffect(() => {
+    let live = true
+    // An answer to a check started before a Drop may list the dropped change.
+    const drops = rebaseSession.drops(plan.id)
+    checkPlan(plan.id)
+      .then((r) => {
+        if (!live || rebaseSession.drops(plan.id) !== drops) return
+        rebaseSession.set(plan.id, r.conflicts)
+        setCheckError('')
+      })
+      .catch((e) => live && setCheckError(errorMessage(e)))
+    return () => {
+      live = false
+    }
+  }, [plan.id, plan.revision, plan.baseRevision, installed.revision])
+  return (
+    <div className="changes" data-testid="stale-changes">
+      <div className="head">
+        <div>
+          <span className="eyebrow">Draft</span>
+          <div className="title">
+            <Name text={plan.name} />
+          </div>
+          <span className="hint" data-testid="changes-head">
+            {changesHead(
+              lines.length,
+              checkError ? 0 : (conflicts?.length ?? 0),
+            )}
+          </span>
+        </div>
+      </div>
+      <ConflictBlock
+        plan={plan}
+        lines={lines}
+        stale
+        conflicts={conflicts}
+        checkError={checkError}
+        installedRevision={installed.revision}
+        onSaved={onSaved}
+        notify={notify}
+        onGo={onGo}
+        onDropped={(removed) => rebaseSession.drop(plan.id, removed)}
+        testId="stale-banner"
+      />
       <span className="section-label">Changes in this draft</span>
       <ChangeList lines={lines} onGo={onGo} empty="No changes." />
+      <div className="record">
+        <button
+          type="button"
+          className="btn primary lg"
+          disabled={lines.length === 0}
+          onClick={onReview}
+        >
+          Record as installed…
+        </button>
+      </div>
     </div>
   )
 }
