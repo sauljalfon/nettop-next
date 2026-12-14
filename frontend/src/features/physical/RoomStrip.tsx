@@ -18,10 +18,13 @@ import {
   stripUnitPx,
   type StripMode,
 } from './roomStripModel'
+import type { Grid } from './rackGrid'
 
 /**
- * The node's racks in a row above the rack (Q5, Phys-14): each a mini rack
- * with its name, in name order, the current one marked and kept in view; a
+ * The node's racks in a row above the rack (Q5, Phys-14, C2): the rack's own
+ * row of the room ("Row 2 of Main Distribution"), in column order with its gaps
+ * ("Empty"); without places, all the node's racks in name order. Each a mini
+ * rack with its name, the current one marked and kept in view; a
  * draft-only rack dashed, a rack on the route marked. A click, Enter or Space
  * opens that rack. One Tab stop: ← → Home End move inside the row (roving,
  * like the rail). Not drawn for a node of one rack. While a unit is chosen
@@ -38,8 +41,11 @@ function RoomStrip({
   proposedIds,
   onOpen,
   mode = 'racks',
+  grid,
 }: {
   nodeName: string
+  /** The node's places: the strip is the rack's own row. */
+  grid?: Grid
   previews: readonly RackPreview[]
   rackId: string
   colors: ReadonlyMap<string, string>
@@ -49,10 +55,12 @@ function RoomStrip({
   /** Mini racks above the rack, or names on the page heading's line while a unit is chosen (the owner, 2026-12-14). */
   mode?: StripMode
 }) {
-  const { racks, current } = useMemo(
-    () => roomStrip(previews, rackId),
-    [previews, rackId],
-  )
+  const {
+    racks,
+    places,
+    current,
+    row: rowNumber,
+  } = useMemo(() => roomStrip(previews, rackId, grid), [previews, rackId, grid])
   const ids = useId()
   const row = useRef<HTMLDivElement>(null)
   // The Tab stop: the rack last focused, else the current one.
@@ -83,7 +91,7 @@ function RoomStrip({
       if (hadFocus) setTimeout(stripFocus.expire, 0)
     }
   }, [])
-  if (!showsStrip(racks)) return null
+  if (!showsStrip(previews)) return null
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const buttons = [
       ...(row.current?.querySelectorAll<HTMLButtonElement>('.room-rack') ?? []),
@@ -105,8 +113,20 @@ function RoomStrip({
       data-testid="room-strip"
       data-racks={racks.map((r) => r.rackId).join(' ')}
     >
+      {mode === 'racks' && rowNumber !== undefined && (
+        <p className="room-strip-label">
+          Row {rowNumber} of <Name text={nodeName} />
+        </p>
+      )}
       <div className="room-row" ref={row} onKeyDown={onKeyDown}>
-        {racks.map((rack, i) => {
+        {(mode === 'racks' ? places : racks).map((rack, at) => {
+          if (!rack)
+            return (
+              <span key={`gap:${at}`} className="room-gap" aria-hidden="true">
+                Empty
+              </span>
+            )
+          const i = racks.indexOf(rack)
           const proposed = proposedIds.has(rack.rackId)
           const marks = [
             ...(proposed ? ['Proposed'] : []),

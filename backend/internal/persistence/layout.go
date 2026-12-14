@@ -81,6 +81,107 @@ func (s *Store) ResetSiteLayout(ctx context.Context, siteID string) error {
 	return err
 }
 
+// requireNode fails with ErrNodeNotFound for an unknown node.
+func requireNode(ctx context.Context, q interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+}, nodeID string) error {
+	var found bool
+	if err := q.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM location_nodes WHERE id=$1)`, nodeID).Scan(&found); err != nil {
+		return err
+	}
+	if !found {
+		return fmt.Errorf("%w: %s", topology.ErrNodeNotFound, nodeID)
+	}
+	return nil
+}
+
+// NodeRackLayout returns the saved places of the racks installed in the node,
+// by row, then column. A place left by a rack since moved to another node is
+// not returned; a deleted rack's place is gone with it.
+func (s *Store) NodeRackLayout(ctx context.Context, nodeID string) ([]topology.RackPlace, error) {
+	places := []topology.RackPlace{}
+	if err := requireNode(ctx, s.pool, nodeID); err != nil {
+		return places, err
+	}
+	rows, err := s.pool.Query(ctx, `SELECT p.rack_id,p.row,p.col FROM node_rack_places p JOIN racks r ON r.id=p.rack_id AND r.node_id=p.node_id
+		WHERE p.node_id=$1 ORDER BY p.row,p.col`, nodeID)
+	if err != nil {
+		return places, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var p topology.RackPlace
+		if err = rows.Scan(&p.RackID, &p.Row, &p.Col); err != nil {
+			return places, err
+		}
+		places = append(places, p)
+	}
+	return places, rows.Err()
+}
+
+// SaveNodeRackLayout replaces the node's rack places whole, in one
+// transaction; the last write wins. Every place must name a rack, be in a row
+// from 1 and a column from 1 to 5, hold one rack, and name each rack once, and
+// that rack must be installed in this node.
+//
+// Locks, in the order every writer uses: the installed root FOR SHARE (so a
+// Record, which takes it FOR UPDATE and may delete a rack or the node, runs
+// wholly before or after the save; saves still share it), then the node row,
+// which orders two saves of the same node. Neither changes a revision.
+func (s *Store) SaveNodeRackLayout(ctx context.Context, nodeID string, places []topology.RackPlace) error {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if _, err = tx.Exec(ctx, `SELECT revision FROM installed_topology WHERE singleton=true FOR SHARE`); err != nil {
+		return err
+	}
+	var locked string
+	err = tx.QueryRow(ctx, `SELECT id FROM location_nodes WHERE id=$1 FOR NO KEY UPDATE`, nodeID).Scan(&locked)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return fmt.Errorf("%w: %s", topology.ErrNodeNotFound, nodeID)
+	}
+	if err != nil {
+		return err
+	}
+	racks := make([]string, 0, len(places))
+	seenRack, seenPlace := map[string]bool{}, map[[2]int]bool{}
+	for _, p := range places {
+		if strings.TrimSpace(p.RackID) == "" {
+			return fmt.Errorf("%w: every place needs a rackId", topology.ErrInvalidInput)
+		}
+		if p.Row < 1 || p.Col < 1 || p.Col > topology.MaxRackPlacesPerRow {
+			return fmt.Errorf("%w: rack %s: the row must be 1 or more and the column 1 to %d", topology.ErrInvalidInput, p.RackID, topology.MaxRackPlacesPerRow)
+		}
+		if seenRack[p.RackID] {
+			return fmt.Errorf("%w: rack %s has more than one place", topology.ErrInvalidInput, p.RackID)
+		}
+		if seenPlace[[2]int{p.Row, p.Col}] {
+			return fmt.Errorf("%w: two racks in row %d, column %d", topology.ErrInvalidInput, p.Row, p.Col)
+		}
+		seenRack[p.RackID], seenPlace[[2]int{p.Row, p.Col}] = true, true
+		racks = append(racks, p.RackID)
+	}
+	var missing []string
+	if err = tx.QueryRow(ctx, `SELECT coalesce(array_agg(x ORDER BY x),'{}') FROM unnest($2::text[]) x WHERE NOT EXISTS (SELECT 1 FROM racks WHERE id=x AND node_id=$1)`, nodeID, racks).Scan(&missing); err != nil {
+		return err
+	}
+	if len(missing) > 0 {
+		return fmt.Errorf("%w: rack %s is not installed in node %s", topology.ErrInvalidInput, missing[0], nodeID)
+	}
+	// A rack moved here from another node may still hold its old place there.
+	if _, err = tx.Exec(ctx, `DELETE FROM node_rack_places WHERE node_id=$1 OR rack_id=ANY($2)`, nodeID, racks); err != nil {
+		return err
+	}
+	for _, p := range places {
+		if _, err = tx.Exec(ctx, `INSERT INTO node_rack_places(node_id,rack_id,row,col) VALUES($1,$2,$3,$4)`, nodeID, p.RackID, p.Row, p.Col); err != nil {
+			return err
+		}
+	}
+	return tx.Commit(ctx)
+}
+
 // networkName trims and validates a display name: 1–64 characters.
 func networkName(name string) (string, error) {
 	name = strings.TrimSpace(name)

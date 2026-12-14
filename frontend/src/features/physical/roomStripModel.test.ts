@@ -10,8 +10,65 @@ import {
   stripMode,
   stripUnitPx,
 } from './roomStripModel'
+import { placeRacks } from './rackGrid'
 
 const preview = (rackId: string, name: string) => ({ rackId, name })
+
+describe('C2 the strip is the rack’s own row of the room', () => {
+  const racks = [
+    preview('a01', 'Rack A01'),
+    preview('a02', 'Rack A02'),
+    preview('a03', 'Rack A03'),
+    preview('b01', 'Rack B01'),
+  ]
+  const grid = placeRacks(
+    racks.map((r) => ({ ...r, draftOnly: false })),
+    [
+      { rackId: 'a03', row: 1, col: 1 },
+      { rackId: 'a01', row: 1, col: 3 },
+      { rackId: 'b01', row: 2, col: 2 },
+    ],
+  )
+
+  it('shows the row in column order, gaps kept, and says which row', () => {
+    // A02 has no place: it fills row 1, place 2.
+    const strip = roomStrip(racks, 'a01', grid)
+    expect(strip.row).toBe(1)
+    expect(strip.places.map((r) => r?.rackId ?? null)).toEqual([
+      'a03',
+      'a02',
+      'a01',
+      null,
+      null,
+    ])
+    expect(strip.racks.map((r) => r.rackId)).toEqual(['a03', 'a02', 'a01'])
+    expect(strip.current).toBe(2)
+  })
+
+  it('a rack alone in its row is the row', () => {
+    const strip = roomStrip(racks, 'b01', grid)
+    expect(strip.row).toBe(2)
+    expect(strip.racks.map((r) => r.rackId)).toEqual(['b01'])
+    expect(strip.places.map((r) => r?.rackId ?? null)).toEqual([
+      null,
+      'b01',
+      null,
+      null,
+      null,
+    ])
+  })
+
+  it('without a grid the racks are in name order, no row', () => {
+    const strip = roomStrip(racks, 'a01')
+    expect(strip.row).toBeUndefined()
+    expect(strip.places.map((r) => r?.rackId)).toEqual([
+      'a01',
+      'a02',
+      'a03',
+      'b01',
+    ])
+  })
+})
 
 describe('PS-09 the node’s racks in a row (Q5)', () => {
   const racks = [
@@ -39,7 +96,11 @@ describe('PS-09 the node’s racks in a row (Q5)', () => {
   it('has no current rack when the rack is not the node’s, and keeps the input', () => {
     expect(roomStrip(racks, 'elsewhere').current).toBe(-1)
     expect(racks.map((r) => r.rackId)).toEqual(['a10', 'heb', 'a2', 'a03'])
-    expect(roomStrip([], 'a03')).toEqual({ racks: [], current: -1 })
+    expect(roomStrip([], 'a03')).toEqual({
+      racks: [],
+      places: [],
+      current: -1,
+    })
   })
 })
 

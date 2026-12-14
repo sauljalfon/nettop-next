@@ -24,6 +24,7 @@ export default function StudioHeader({
   context,
   onMode,
   selectedPlan,
+  inert,
 }: {
   view: MapView
   onView: (view: MapView) => void
@@ -36,9 +37,11 @@ export default function StudioHeader({
   context: Context
   onMode: (next: Context) => void
   selectedPlan: Plan | undefined
+  /** While a node's racks are arranged (C2): dimmed and out of reach. */
+  inert?: boolean
 }) {
   return (
-    <header className="studio-header">
+    <header className="studio-header" inert={inert || undefined}>
       <div className="brand">
         <span className="brand-mark">
           <NetworkIcon size={21} />

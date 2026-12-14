@@ -32,6 +32,23 @@ type SiteLayout struct {
 	Positions []NodePosition `json:"positions"`
 }
 
+// RackPlace is where a rack stands in its node's room: a row from 1 and a
+// column from 1 to MaxRackPlacesPerRow. It is presentation data, never topology.
+type RackPlace struct {
+	RackID string `json:"rackId"`
+	Row    int    `json:"row"`
+	Col    int    `json:"col"`
+}
+
+// NodeRackLayout lists only the racks with a saved place, by row, then column.
+type NodeRackLayout struct {
+	NodeID string      `json:"nodeId"`
+	Places []RackPlace `json:"places"`
+}
+
+// MaxRackPlacesPerRow is how many racks one row of a node's room holds.
+const MaxRackPlacesPerRow = 5
+
 // MaxLayoutCoordinate bounds saved positions in both axes.
 const MaxLayoutCoordinate = 1_000_000
 
