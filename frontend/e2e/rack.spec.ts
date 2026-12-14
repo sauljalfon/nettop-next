@@ -50,7 +50,7 @@ async function traceAgg03(page: Page) {
   await leaveTrace(page)
 }
 
-test('F04 (D50) a 3U HDF is one object over U4–U6, with real unit numbers and free runs folded', async ({
+test('F04 (D50) a 3U HDF is one object over U4–6, with real unit numbers and free runs folded', async ({
   page,
 }) => {
   await page.goto('/')
@@ -64,7 +64,7 @@ test('F04 (D50) a 3U HDF is one object over U4–U6, with real unit numbers and 
   await expect(hdf).toHaveAttribute('data-unit', '4')
   await expect(hdf).toHaveAttribute('data-height', '3')
   await expect(hdf).toContainText('HDF-01')
-  await expect(hdf).toHaveAttribute('title', /passive · 3U at U4–U6/)
+  await expect(hdf).toHaveAttribute('title', /passive · 3U at U4–6/)
   // Unit labels run from the top down, without "U"; Installed folds a free run of 3 or more into one row (D50).
   await expect(page.locator('.rack-cabinet .unit-label')).toHaveText(['6–4'])
   await expect(page.getByTestId('rack-run-rack-sm01-12-7')).toContainText(

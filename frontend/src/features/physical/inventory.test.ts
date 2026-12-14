@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { agg03Route, edge17Result } from '../map/acceptanceFixture'
 import { indexSnapshot } from '../map/snapshotIndex'
 import { physicalSnapshot } from './testFixture'
-import { buildInventory, routeMarks } from './inventory'
+import { buildInventory, rackEquipment, routeMarks } from './inventory'
+import { rackFill } from './rackFill'
 
 const s = physicalSnapshot()
 const index = indexSnapshot(s)
@@ -59,10 +60,16 @@ describe('F03 Main Distribution owns only its racks and equipment', () => {
     expect(inv.racks.get('rack-core-01')?.equipment).toBe(2)
   })
 
-  it('counts occupied units, a 3U HDF being three units', () => {
-    expect(inv.racks.get('rack-sm01')?.occupiedUnits).toBe(3)
-    expect(inv.racks.get('rack-core-01')?.occupiedUnits).toBe(4) // HDF 3U + AGG 1U
-    expect(inv.racks.get('rack-core-03')?.occupiedUnits).toBe(1)
+  it('lists a rack’s equipment for rackFill, a 3U HDF being three units', () => {
+    const used = (rackId: string) =>
+      rackFill(inv.racks.get(rackId)!.units, rackEquipment(inv, rackId)).used
+    expect(used('rack-sm01')).toBe(3)
+    expect(used('rack-core-01')).toBe(4) // HDF 3U + AGG 1U
+    expect(used('rack-core-03')).toBe(1)
+    expect(rackEquipment(inv, 'rack-core-01').map((e) => e.id)).toEqual(
+      inv.equipmentByRack.get('rack-core-01'),
+    )
+    expect(rackEquipment(inv, 'no-such-rack')).toEqual([])
   })
 })
 
@@ -157,7 +164,9 @@ describe('RI-09 a rack item is counted, but is neither active nor passive', () =
     expect(rack.equipment).toBe(before.equipment + 1)
     expect(rack.passive).toBe(before.passive)
     expect([...rack.active]).toEqual([...before.active])
-    expect(rack.occupiedUnits).toBe(before.occupiedUnits + 2)
+    const used = (i: typeof inv) =>
+      rackFill(rack.units, rackEquipment(i, 'rack-core-01')).used
+    expect(used(after)).toBe(used(inv) + 2)
   })
 })
 

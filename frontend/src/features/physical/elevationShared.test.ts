@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { Equipment, Snapshot } from '../../shared/types'
 import { indexSnapshot } from '../map/snapshotIndex'
 import { compactRack, rackElevation } from './elevation'
-import { buildInventory, freeUnits } from './inventory'
+import { buildInventory, rackEquipment, type Inventory } from './inventory'
+import { rackFill } from './rackFill'
 import { physicalSnapshot } from './testFixture'
 
 const device = (e: Partial<Equipment> & { id: string }): Equipment => ({
@@ -102,6 +103,9 @@ describe('a shared unit is one row with two halves', () => {
   })
 })
 
+const fillOf = (inv: Inventory, rackId: string) =>
+  rackFill(inv.racks.get(rackId)!.units, rackEquipment(inv, rackId))
+
 describe('free units count a free half as a half', () => {
   it('reads 11.5 free in a 12 unit rack with one half used', () => {
     const empty = physicalSnapshot()
@@ -117,9 +121,9 @@ describe('free units count a free half as a half', () => {
       ],
     }
     const inv = buildInventory(withHalf, indexSnapshot(withHalf))
-    const rack = inv.racks.get('rack-core-03')!
-    expect(rack.occupiedUnits).toBe(0.5)
-    expect(freeUnits(rack)).toBe(11.5)
+    const fill = fillOf(inv, 'rack-core-03')
+    expect(fill.used).toBe(0.5)
+    expect(fill.free).toBe(11.5)
   })
 
   it('counts two halves of one unit as one unit', () => {
@@ -128,8 +132,8 @@ describe('free units count a free half as a half', () => {
       physicalSnapshot(),
       indexSnapshot(physicalSnapshot()),
     )
-    expect(inv.racks.get('rack-sm01')!.occupiedUnits).toBe(
-      before.racks.get('rack-sm01')!.occupiedUnits + 1,
+    expect(fillOf(inv, 'rack-sm01').used).toBe(
+      fillOf(before, 'rack-sm01').used + 1,
     )
   })
 })

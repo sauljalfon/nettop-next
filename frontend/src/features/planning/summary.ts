@@ -60,7 +60,7 @@ function parts(...list: Part[]): { text: string; pieces: TextPiece[] } {
 }
 
 const unitRange = (unit: number, height: number, half?: 'left' | 'right') =>
-  unitText({ unit, height, half }, 'short')
+  unitText({ unit, height, half })
 
 /**
  * The grouped summary of a plan, in the order Check applies its changes. Names

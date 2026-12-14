@@ -96,7 +96,7 @@ test('BK-03 a duplicate that runs out of free units is blocked, from the equipme
   const dup = box(page, 'Duplicate')
   await dup.getByLabel('Count').fill('5')
   // Rack A03 has 12 units: EDGE-17 at U8, PANEL-A at U11, CM-A03 at U12 and UPS-A03
-  // at U1–U2 leave U9 and U10 above it, then U3, U4 and U5 below it: nothing is
+  // at U1–2 leave U9 and U10 above it, then U3, U4 and U5 below it: nothing is
   // blocked while the rack has room.
   const rows = lines(page, 'Duplicate')
   await expect(rows).toHaveCount(5)
@@ -157,7 +157,7 @@ test('BK-04 copying Rack A03 into a new empty rack places the same kinds at the 
     node: 'Building A',
     rack: 'Rack A03',
   })
-  // UPS-A03 (U1–U2) fits; EDGE-17 at U8 is the first line that does not.
+  // UPS-A03 (U1–2) fits; EDGE-17 at U8 is the first line that does not.
   await expect(lines(page, 'Copy rack layout').nth(1)).toContainText(
     `${label} Tiny has units 1–4; 1 unit from U8 does not fit`,
   )

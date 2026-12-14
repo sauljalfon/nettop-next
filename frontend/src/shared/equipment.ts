@@ -62,15 +62,14 @@ export const unitNumberText = (e: Placed) =>
 
 /**
  * Where an equipment sits in its rack: "U7", "U7 left", "U7 right", and for a
- * tall device its range ("U7–U9"; `short`: "U7–9", as the Changes lines read).
- * The one place a unit is written.
+ * tall device its range, low to high with one U ("U7–9"). The one place a unit
+ * is written.
  */
-export function unitText(e: Placed, range: 'long' | 'short' = 'long'): string {
+export function unitText(e: Placed): string {
   if (e.half) return `U${unitNumberText(e)}`
   const height = e.height ?? 1
   if (height <= 1) return `U${e.unit}`
-  const top = e.unit + height - 1
-  return range === 'short' ? `U${e.unit}–${top}` : `U${e.unit}–U${top}`
+  return `U${e.unit}–${e.unit + height - 1}`
 }
 
 type Sided = Partial<Pick<Equipment, 'deviceType'>>

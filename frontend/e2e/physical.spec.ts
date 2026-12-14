@@ -176,7 +176,7 @@ test('F03 a node shows only its own racks, and the route marks the racks it uses
   await expect(rack('rack-core-02')).toHaveAttribute('data-on-route', 'false')
   await expect(rack('rack-core-03')).toHaveAttribute('data-on-route', 'false')
   await expect(rack('rack-core-01')).toContainText(
-    '3 equipment · 5 of 12U used',
+    '5U used · 7U free · largest 3U',
   )
   // The 3U HDF is one block spanning three units, not three blocks.
   const hdf = rack('rack-core-01').locator('[data-equipment-id="hdf-02"]')

@@ -231,9 +231,15 @@ describe('F03 rack previews hold only the node’s racks', () => {
     expect(p[0]).toMatchObject({
       name: 'Rack Core 01',
       equipmentCount: 2,
-      usedUnits: 4,
       units: 12,
       onRoute: true,
+    })
+    // The 3U HDF-02 at U4–6 and AGG-03 at U8.
+    expect(p[0].fill).toEqual({
+      units: 12,
+      used: 4,
+      free: 8,
+      largest: { bottom: 9, top: 12, size: 4 },
     })
     expect(p[1].onRoute).toBe(false)
   })
@@ -423,9 +429,9 @@ describe('F04 an equipment block says its role, network and units', () => {
     )
   })
 
-  it('passive equipment has no network; a 3U HDF spans U4–U6', () => {
+  it('passive equipment has no network; a 3U HDF spans U4–6', () => {
     expect(elevationSubtitle(eq('HDF-01'), s.networks)).toBe(
-      'passive · 3U at U4–U6',
+      'passive · 3U at U4–6',
     )
     expect(elevationSubtitle(eq('PANEL-A'), s.networks)).toBe(
       'passive · 1U at U11',
@@ -439,7 +445,7 @@ describe('F04 an equipment block says its role, network and units', () => {
       { text: ' · 1U at U8' },
     ])
     expect(elevationSubtitlePieces(eq('HDF-01'), s.networks)).toEqual([
-      { text: 'passive · 3U at U4–U6' },
+      { text: 'passive · 3U at U4–6' },
     ])
   })
 

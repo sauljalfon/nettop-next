@@ -3,7 +3,7 @@ import { fitted, openRackInPhysical, selectEquipment } from './helpers'
 import { newPlan, unique } from './plan-api'
 import { patching, toHalf } from './patching-helpers'
 
-// The fixture's rack items: UPS-A03 (U1–U2) and CM-A03 (U12) in Rack A03,
+// The fixture's rack items: UPS-A03 (U1–2) and CM-A03 (U12) in Rack A03,
 // KVM-CORE-01 (Other, "KVM switch") in Rack Core 01. See acceptance-example.md.
 
 const shot = (page: Page, name: string) =>

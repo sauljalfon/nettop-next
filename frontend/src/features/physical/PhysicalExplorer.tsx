@@ -17,7 +17,8 @@ import {
   scopeNote,
 } from './explorerModel'
 import { breadcrumbs } from './history'
-import { buildInventory, routeMarks } from './inventory'
+import { buildInventory, rackEquipment, routeMarks } from './inventory'
+import { fillPieces, rackFill } from './rackFill'
 import NodeLevel from './NodeLevel'
 import EquipmentPage from './EquipmentPage'
 import RackLevel from './RackLevel'
@@ -187,6 +188,12 @@ export default function PhysicalExplorer({
   )
   const rackId = location.rackId ?? ''
   const rack = snapshot.racks.find((r) => r.id === rackId)
+  // How full the rack is, of what it draws (in a plan, installed and proposed).
+  const fill = useMemo(
+    () =>
+      rack ? rackFill(rack.units, rackEquipment(inv, rack.id)) : undefined,
+    [rack, inv],
+  )
   const rackRows = useMemo(
     () =>
       location.level === 'rack' || location.level === 'equipment'
@@ -490,8 +497,13 @@ export default function PhysicalExplorer({
                     {plural(previews.length, 'rack')} {' · '}
                   </>
                 )}
-                {location.level === 'rack' && rack && (
-                  <>{rack.units}U · front elevation · </>
+                {location.level === 'rack' && fill && (
+                  <>
+                    <span data-testid="rack-fill">
+                      <Pieces pieces={fillPieces(fill)} />
+                    </span>
+                    {' · '}
+                  </>
                 )}
                 <span data-testid="scope-note">
                   <Pieces

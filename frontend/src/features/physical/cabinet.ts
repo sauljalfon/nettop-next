@@ -26,7 +26,7 @@ export function unitLabel(unit: number, every: 1 | 5) {
 
 /**
  * What a block shows on its face: its name and the small line "role · network ·
- * nU at Ux–Uy" ('full', from 30 px), the name alone ('name', from 12 px), or
+ * nU at Ux–y" ('full', from 30 px), the name alone ('name', from 12 px), or
  * nothing ('none'). What does not fit is in the tooltip.
  */
 export function blockDetail(blockPx: number): 'full' | 'name' | 'none' {

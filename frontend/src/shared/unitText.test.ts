@@ -8,12 +8,9 @@ describe('unitText', () => {
     expect(unitText({ unit: 7, height: 1, half: 'left' })).toBe('U7 left')
     expect(unitText({ unit: 7, height: 1, half: 'right' })).toBe('U7 right')
   })
-  it('keeps the range of a tall device', () => {
-    expect(unitText({ unit: 7, height: 3 })).toBe('U7–U9')
-    expect(unitText({ unit: 7, height: 3 }, 'short')).toBe('U7–9')
-    expect(unitText({ unit: 7, height: 1, half: 'left' }, 'short')).toBe(
-      'U7 left',
-    )
+  it('writes a tall device’s range low to high with one U', () => {
+    expect(unitText({ unit: 7, height: 3 })).toBe('U7–9')
+    expect(unitText({ unit: 10, height: 2 })).toBe('U10–11')
   })
   it('has a number-only form for the Inventory’s U column', () => {
     expect(unitNumberText({ unit: 7, height: 1 })).toBe('7')

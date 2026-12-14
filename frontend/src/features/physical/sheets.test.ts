@@ -27,7 +27,7 @@ describe('PR-01 the rack sheet table', () => {
         network: 'Network A',
       },
       {
-        unit: 'U4–U6',
+        unit: 'U4–6',
         name: 'HDF-02',
         type: 'HDF',
         role: 'passive',
@@ -123,9 +123,7 @@ describe('the sheet header and file names', () => {
   })
 
   it('the PDF text layer is ASCII: arrows, dots and en dashes are replaced', () => {
-    expect(asciiLine('U4–U6 · HDF-01 → x ↔ y')).toBe(
-      'U4-U6 - HDF-01 -> x <-> y',
-    )
+    expect(asciiLine('U4–6 · HDF-01 → x ↔ y')).toBe('U4-6 - HDF-01 -> x <-> y')
     expect(asciiLine('é')).toBe('?')
   })
 

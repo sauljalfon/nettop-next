@@ -12,7 +12,8 @@ import { equipmentSubtitle } from './equipmentModel'
 import { resolveLocation, type PhysicalLocation } from './location'
 import { unitText } from '../../shared/equipment'
 import { rackElevation, rowCells } from './elevation'
-import { freeUnits, type Inventory, type RouteMarks } from './inventory'
+import { rackEquipment, type Inventory, type RouteMarks } from './inventory'
+import { rackFill, type RackFill } from './rackFill'
 import type { Equipment } from '../../shared/types'
 
 /** A network and how many active devices it has here; networks keep the snapshot's order. */
@@ -214,9 +215,8 @@ export interface RackPreview {
   rackId: string
   name: string
   units: number
-  usedUnits: number
-  /** The units no equipment covers; a free half counts as 0.5. */
-  freeUnits: number
+  /** How full the rack is (a half counts 0.5), as its heading reads. */
+  fill: RackFill
   equipmentCount: number
   proposedCount: number
   onRoute: boolean
@@ -263,8 +263,7 @@ export function rackPreviews(
       rackId,
       name: names.get(rackId) ?? rackId,
       units: rack.units,
-      usedUnits: rack.occupiedUnits,
-      freeUnits: freeUnits(rack),
+      fill: rackFill(rack.units, rackEquipment(inv, rackId)),
       equipmentCount: rack.equipment,
       proposedCount: blocks.filter((b) => b.proposed).length,
       onRoute: options.marks?.racks.has(rackId) ?? false,
@@ -344,7 +343,7 @@ const ROLE_LABEL: Record<string, string> = {
   passive: 'passive',
 }
 
-/** "AGG · Network A · 1U at U8", "passive · 3U at U4–U6": the small line under a block's name. */
+/** "AGG · Network A · 1U at U8", "passive · 3U at U4–6": the small line under a block's name. */
 export function elevationSubtitle(
   e: Pick<Equipment, 'role' | 'networkId' | 'unit' | 'height'>,
   networks: readonly Network[],

@@ -133,7 +133,7 @@ test('PR-01 the rack sheet is a one-page PDF with the header band and the equipm
     'Main Campus / North Sub-main',
     `Installed - ${today()}`,
     'Unit | Name | Type | Role | Network',
-    'U4-U6 | HDF-01 | HDF | passive |',
+    'U4-6 | HDF-01 | HDF | passive |',
   ])
     expect(text).toContain(line)
   // Printing never changes state.

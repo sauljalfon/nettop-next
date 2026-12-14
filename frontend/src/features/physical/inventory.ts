@@ -19,14 +19,7 @@ export interface NodeInventory extends Counts {
 }
 export interface RackInventory extends Counts {
   units: number
-  /** Units covered by equipment inside the rack, a half as 0.5; out-of-range units are not counted. */
-  occupiedUnits: number
 }
-
-/** The units no equipment covers; a free half counts as 0.5 (so 11.5 for 12 units with one half used). */
-export const freeUnits = (
-  rack: Pick<RackInventory, 'units' | 'occupiedUnits'>,
-) => rack.units - rack.occupiedUnits
 
 export interface Inventory {
   sites: ReadonlyMap<string, SiteInventory>
@@ -80,7 +73,7 @@ export function buildInventory(s: Snapshot, index: SnapshotIndex): Inventory {
     if (site) site.nodes++
   }
   for (const rack of s.racks) {
-    racks.set(rack.id, { ...counts(), units: rack.units, occupiedUnits: 0 })
+    racks.set(rack.id, { ...counts(), units: rack.units })
     push(racksByNode, rack.nodeId, rack.id)
     const node = nodes.get(rack.nodeId)
     if (node) node.racks++
@@ -93,9 +86,6 @@ export function buildInventory(s: Snapshot, index: SnapshotIndex): Inventory {
     push(equipmentByRack, e.rackId, e.id)
     const nets = networksOf(index, e)
     count(rack, e, nets)
-    const lo = Math.max(e.unit, 1)
-    const hi = Math.min(e.unit + e.height - 1, rack.units)
-    rack.occupiedUnits += e.half ? 0.5 : Math.max(hi - lo + 1, 0)
     const place = index.places.get(e.id)
     const node = nodes.get(place?.nodeId ?? '')
     if (node) count(node, e, nets)
@@ -113,6 +103,10 @@ export function buildInventory(s: Snapshot, index: SnapshotIndex): Inventory {
     networks: index.networksByEquipment,
   }
 }
+
+/** The equipment of one rack, in snapshot order (what `rackFill` counts). */
+export const rackEquipment = (inv: Inventory, rackId: string): Equipment[] =>
+  (inv.equipmentByRack.get(rackId) ?? []).map((id) => inv.equipment.get(id)!)
 
 /** What the selected route touches; empty without a route. */
 export interface RouteMarks {

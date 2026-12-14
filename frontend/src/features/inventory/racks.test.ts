@@ -7,7 +7,7 @@ import { buildRows } from './rows'
 
 /**
  * INV-08. The fixture's racks are 12U. Core 01 holds AGG-03 at U1 and HDF-02
- * (4U) at U4–U7; Rack A03 is full; the added rack is empty and has a Hebrew name.
+ * (4U) at U4–7; Rack A03 is full; the added rack is empty and has a Hebrew name.
  */
 function fixture(): Snapshot {
   const s = acceptanceSnapshot()
@@ -54,14 +54,14 @@ describe('INV-08 rack rows', () => {
 
   it('counts the units equipment covers: a 4U HDF covers 4 units', () => {
     const core = byName(s, 'Rack Core 01')
-    // AGG-03 covers U1, HDF-02 covers U4–U7.
+    // AGG-03 covers U1, HDF-02 covers U4–7.
     expect(core.values.used).toBe('5')
     expect(core.values.free).toBe('7')
   })
 
   it('finds the largest free block and what fits in it', () => {
     const core = byName(s, 'Rack Core 01')
-    expect(core.values.gap).toBe('U8–U12 (5U)')
+    expect(core.values.gap).toBe('5U, U8–12')
     expect(core.raw.gap).toBe('5')
     expect(core.lists?.fits).toEqual(['1U', '2U', '4U'])
     expect(core.values.fits).toBe('1U, 2U, 4U')
@@ -80,7 +80,7 @@ describe('INV-08 rack rows', () => {
     expect(empty.values).toMatchObject({
       used: '0',
       free: '8',
-      gap: 'U1–U8 (8U)',
+      gap: '8U, U1–8',
       count: '0',
       node: 'DR Access',
     })
@@ -94,17 +94,17 @@ describe('INV-08 rack rows', () => {
         e.id === 'AGG-03' ? { ...e, unit: 5, height: 2 } : e,
       ),
     }
-    // HDF-02 U4–U7 and AGG-03 U5–U6 overlap: U4–U7 used; U1–U3 and U8–U12.
+    // HDF-02 U4–7 and AGG-03 U5–6 overlap: U4–7 used; U1–3 and U8–12.
     const core = byName(t, 'Rack Core 01')
     expect(core.values.used).toBe('4')
-    expect(core.values.gap).toBe('U8–U12 (5U)')
+    expect(core.values.gap).toBe('5U, U8–12')
     const tall: Snapshot = {
       ...s,
       equipment: s.equipment.map((e) =>
         e.id === 'AGG-03' ? { ...e, unit: 11, height: 6 } : e,
       ),
     }
-    expect(byName(tall, 'Rack Core 01').values.used).toBe('6') // U4–U7 and U11–U12
+    expect(byName(tall, 'Rack Core 01').values.used).toBe('6') // U4–7 and U11–12
   })
 
   it('follows a move in a plan: the proposed snapshot has the new units', () => {
@@ -116,7 +116,7 @@ describe('INV-08 rack rows', () => {
       ),
     }
     const core = byName(moved, 'Rack Core 01')
-    expect(core.values.gap).toBe('U2–U8 (7U)')
+    expect(core.values.gap).toBe('7U, U2–8')
     expect(core.values.free).toBe('7')
   })
 

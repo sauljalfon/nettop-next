@@ -99,7 +99,7 @@ test('RK-02 (D50) each kind of equipment has its own faceplate; the name shows a
   )
   await expect(block(page, 'hdf-02')).toHaveAttribute(
     'title',
-    /passive · 3U at U4–U6/,
+    /passive · 3U at U4–6/,
   )
   await page
     .getByRole('navigation', { name: 'Breadcrumbs' })

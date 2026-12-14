@@ -422,10 +422,10 @@ describe('numeric sorting from the raw value', () => {
       ...row(i, { rack: `R${i}`, gap }, { gap: size }),
     })
     const data = [
-      rack(1, 'U1–U3 (3U)', '3'),
-      rack(2, 'U20–U40 (21U)', '21'),
+      rack(1, '3U, U1–3', '3'),
+      rack(2, '21U, U20–40', '21'),
       rack(3, 'Full', '0'),
-      rack(4, 'U9–U10 (2U)', '2'),
+      rack(4, '2U, U9–10', '2'),
     ]
     const r = applyQuery(data, 'racks', query({ sort: { key: 'gap', dir: 1 } }))
     expect(keys(r.all)).toEqual(['r3', 'r4', 'r1', 'r2'])

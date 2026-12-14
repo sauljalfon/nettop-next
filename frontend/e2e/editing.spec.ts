@@ -282,7 +282,7 @@ test('ED-10 add a site, a node and a rack (dashed, PROPOSED), see the server ref
   )
   await expect(rack).toHaveAttribute('data-proposed-rack', 'true')
   await expect(rack).toContainText('Proposed')
-  await expect(rack).toContainText('0 equipment · 0 of 24U used')
+  await expect(rack).toContainText('0U used · 24U free · largest 24U')
 
   // Delete the empty proposed rack: its addition is dropped.
   await rack.getByRole('button', { name: 'Delete rack R1' }).click()
@@ -362,7 +362,7 @@ test('ED-11 the HDF box adds a 4-row HDF in a rack, refuses a clash in words, an
   await box.getByLabel('Rows').fill('4')
   await box.getByLabel('Height (U)').fill('3')
   await expect(box).toContainText('96 positions per side')
-  // U7 down to U5: U4–U6 are HDF-01's, so the box says so and Add is off.
+  // U7 down to U5: U4–6 are HDF-01's, so the box says so and Add is off.
   await expect(box).toContainText(
     'Not enough free units below U7 for 3U. Choose a lower height or a higher unit.',
   )
@@ -393,7 +393,7 @@ test('ED-11 the HDF box adds a 4-row HDF in a rack, refuses a clash in words, an
   expect(plan.subpanels).toHaveLength(16)
   expect(plan.endpoints).toHaveLength(192)
 
-  // The rack shows it in U8–U10, proposed.
+  // The rack shows it in U8–10, proposed.
   const newId = plan.equipment[0].id
   await expect(page.getByTestId('rack-slot-rack-sm01-8')).toContainText(
     'HDF-NEW',
@@ -553,7 +553,7 @@ test('ED-16 the library adds a patch panel through the box, and refuses a clash 
     rack: 'Rack SM01',
     rackId: 'rack-sm01',
   }
-  // Rack SM01: HDF-01 takes U4–U6, so a stack of 4 panels from U7 does not fit.
+  // Rack SM01: HDF-01 takes U4–6, so a stack of 4 panels from U7 does not fit.
   await pickAndOpenBox(page, 'Patch panel', where, 7)
   const box = addBox(page)
   await expect(box.getByLabel('Network')).toHaveCount(0) // a panel has no network

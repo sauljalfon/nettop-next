@@ -170,7 +170,7 @@ test('D49-07 in a plan ⋯ Move to another rack… moves EDGE-17 to another node
   await place
     .getByLabel('Rack', { exact: true })
     .selectOption({ value: 'rack-sm01' })
-  // The lowest free unit of that rack (HDF-01 holds U4-U6).
+  // The lowest free unit of that rack (HDF-01 holds U4–6).
   await expect(box.getByLabel('Unit', { exact: true })).toHaveValue('1')
   await page.screenshot({ path: 'test-results/d49/move-box.png' })
   await box.getByRole('button', { name: 'Move', exact: true }).click()

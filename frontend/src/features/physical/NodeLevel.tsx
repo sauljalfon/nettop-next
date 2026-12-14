@@ -9,6 +9,7 @@ import { stripeBackground, stripeOf } from '../map/networkColors'
 import { DRAG_TYPE, dropInto, type DropHandlers } from './drops'
 import { previewUnitPx } from './cabinet'
 import type { RackPreview } from './explorerModel'
+import { fillLine } from './rackFill'
 import Name from '../../shared/ui/Name'
 import Chip from '../../shared/ui/Chip'
 
@@ -98,8 +99,7 @@ export default function NodeLevel({
                 </Chip>
               )}
               <small>
-                {rack.equipmentCount} equipment · {rack.usedUnits} of{' '}
-                {rack.units}U used · {rack.freeUnits} free
+                {fillLine(rack.fill)}
                 {rack.proposedCount > 0 && ` · ${rack.proposedCount} proposed`}
               </small>
             </header>

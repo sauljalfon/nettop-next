@@ -120,7 +120,7 @@ test('INV-08 Racks: used, free, the largest block and Fits, from the snapshot', 
   await expect(
     table(page).getByRole('columnheader', { name: /^Fits/ }),
   ).toHaveCount(0)
-  // AGG-03 at U8 and the 3U HDF-02 at U4–U6 in a 12U rack.
+  // AGG-03 at U8 and the 3U HDF-02 at U4–6 in a 12U rack.
   expect(await rowOf(page, 'Rack Core 01')).toEqual([
     'Rack Core 01',
     'Main Campus',
@@ -128,7 +128,7 @@ test('INV-08 Racks: used, free, the largest block and Fits, from the snapshot', 
     '12U',
     '5U',
     '7U',
-    'U1–U3 (3U)',
+    '3U, U1–3',
     '3',
   ])
   expect(await rowOf(page, 'Rack T42')).toEqual([
@@ -138,7 +138,7 @@ test('INV-08 Racks: used, free, the largest block and Fits, from the snapshot', 
     '42U',
     '0U',
     '42U',
-    'U1–U42 (42U)',
+    '42U, U1–42',
     '0',
   ])
   await shot(page, 'racks')

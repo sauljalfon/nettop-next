@@ -37,7 +37,26 @@ describe('INV-08 a half counts as half a unit', () => {
     })
     expect(row.values.used).toBe('0.5')
     expect(row.values.free).toBe('11.5')
-    expect(row.values.gap).toBe('U6–U12 (7U)')
+    expect(row.values.gap).toBe('7U, U6–12')
+  })
+
+  it('writes the largest gap as its size, then its units low to high', () => {
+    const row = rowOf({
+      ...base,
+      racks: base.racks.map((r) =>
+        r.id === 'rack-half' ? { ...r, units: 24 } : r,
+      ),
+      equipment: [
+        ...base.equipment,
+        { ...server('UPS', 'left'), unit: 1, height: 2, half: undefined },
+        { ...server('S1', 'right'), unit: 11 },
+        { ...server('S2', 'left'), unit: 12, height: 6, half: undefined },
+      ],
+    })
+    expect(row.values.gap).toBe('8U, U3–10')
+    expect(row.raw.gap).toBe('8')
+    expect(row.values.used).toBe('8.5')
+    expect(row.values.free).toBe('15.5')
   })
 
   it('reads 11 free with both halves of the unit used', () => {

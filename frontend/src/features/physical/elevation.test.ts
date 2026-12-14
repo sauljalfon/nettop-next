@@ -16,7 +16,7 @@ const s = physicalSnapshot()
 const index = indexSnapshot(s)
 const inv = buildInventory(s, index)
 
-describe('F04 a 3U HDF is one object spanning U4-U6', () => {
+describe('F04 a 3U HDF is one object spanning U4–6', () => {
   const rows = rackElevation(inv, 'rack-sm01')
 
   it('lists units from the top down, 12 units in all', () => {
@@ -29,7 +29,7 @@ describe('F04 a 3U HDF is one object spanning U4-U6', () => {
     ).toBe(12)
   })
 
-  it('has exactly one HDF-01 object over U4-U6 and no duplicates', () => {
+  it('has exactly one HDF-01 object over U4–6 and no duplicates', () => {
     const objects = rows.filter((r) => r.kind === 'equipment')
     expect(objects).toHaveLength(1)
     expect(objects[0]).toMatchObject({

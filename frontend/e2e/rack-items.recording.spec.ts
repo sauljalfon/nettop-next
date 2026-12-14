@@ -8,8 +8,8 @@ import {
 } from './helpers'
 import { getPlan, installedRevision, newPlan, record, unique } from './plan-api'
 
-// Rack A03 (12U) in the fixture: UPS-A03 U1–U2, EDGE-17 U8, PANEL-A U11,
-// CM-A03 U12; U3–U7 and U9–U10 are free.
+// Rack A03 (12U) in the fixture: UPS-A03 U1–2, EDGE-17 U8, PANEL-A U11,
+// CM-A03 U12; U3–7 and U9–10 are free.
 
 const shot = (page: Page, name: string) =>
   page.screenshot({ path: `test-results/ri-${name}.png` })
