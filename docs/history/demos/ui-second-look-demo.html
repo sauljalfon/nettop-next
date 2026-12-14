@@ -1,0 +1,1371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Net-Top: UI second look (demo)</title>
+<!--
+  Design material for the owner (D30), 2026-12-14: M5d part 4c, the demo of
+  docs/research/reports/UI second look.md (R1 to R11).
+  One self-contained file: no libraries, no outside requests, no web fonts (the app's
+  fonts are named and used only if installed).
+  Tokens: block 1 is a copy of frontend/src/shared/theme.css (today = "Before").
+  Block 2 holds only what the report's section 4 changes (= "After"); it ports 1:1.
+  Nothing here is product code.
+-->
+<style>
+/* ================= 1. TODAY: a copy of theme.css (2026-12-14) ================= */
+[data-theme='light'] {
+  --g1: #ebecee; --g2: #e7e8ea; --g3: #e4e5e7; --g4: #dcdee1; --g5: #d5d8db; --g6: #cfd2d6;
+  --g7: #9a9fa6; --g8: #868b92; --g9: #72777e; --g10: #5d6269; --g11: #41454b; --g12: #17191c;
+  --surface: #f3f3f4; --surface-selected: #dfe3e9; --surface-dim: #ebecee;
+  --ink-hover: #2a2e33; --ink-pressed: #0b0c0d;
+  --steel-0: #9aa0a7; --steel-1: #c9ccd1; --steel-2: #dadde1; --steel-3: #b9bdc3; --steel-4: #a7acb3;
+  --steel-5: #8e949c; --steel-6: #50555c; --steel-7: #3a3e44; --steel-8: #25282c; --steel-hi: #f3f3f4;
+  --hw-well: #dadde1; --hw-rim: #767a7f; --tape: #f3f3f4; --tape-ink: #17191c;
+  --socket: #686d73; --socket-ink: #f3f3f4; --socket-rim: #686d73; --socket-well: inset 0 2px 3px #00000040;
+  --route: #16834a; --route-text: #137443; --route-soft: #dcefe3; --route-jack: #1e8750;
+  --link-light: #4bf09a; --link-ring: #17191c; --fault-light: #b8312a;
+  --warn: #b8430c; --warn-edge: #b8430c; --warn-soft: #f8e1d4; --warn-text: #8f3209;
+  --select-on-steel: #17191c;
+  --danger: #b8312a; --danger-solid: #b8312a; --danger-hover: #a22b25; --danger-soft: #f3dcda;
+  --proposed: #8f5600; --proposed-soft: #f9efd8; --on-proposed: #ffffff;
+  --proposed-on-steel: #8f5600; --proposed-steel-bg: #f5e7cc;
+  --plan-band: #f5e7cc; --plan-edge: #b07200;
+  --success: #127a43; --success-soft: #e3f2e8; --unresolved: #9bacc0;
+  --focus-ring: #1c5fc4; --focus-on-steel: #1c5fc4; --on-fill: #ffffff; --mixed-networks: #788498;
+  --shadow-1: 0 1px 2px #17191c14; --shadow-2: 0 4px 12px -2px #17191c29; --shadow-3: 0 16px 40px -12px #17191c47;
+  --scrim: #17191c66;
+  color-scheme: light;
+}
+[data-theme='dark'] {
+  --g1: #20242a; --g2: #23272d; --g3: #0f1114; --g4: #272c32; --g5: #292e34; --g6: #2b3036;
+  --g7: #434a52; --g8: #535a63; --g9: #646c75; --g10: #828c95; --g11: #9aa5af; --g12: #dce3e8;
+  --surface: #181b1f; --surface-selected: #22324a; --surface-dim: #14171a;
+  --ink-hover: #c4ccd2; --ink-pressed: #ffffff;
+  --steel-0: #040506; --steel-1: #08090b; --steel-2: #121417; --steel-3: #262b31; --steel-4: #343a41;
+  --steel-5: #4d555d; --steel-6: #6f7a85; --steel-7: #8d9aa6; --steel-8: #b0bbc5; --steel-hi: #e9edf1;
+  --hw-well: #0a0c0e; --hw-rim: #61676e; --tape: #121417; --tape-ink: #dce3e8;
+  --socket: #262b31; --socket-ink: #c3ccd6; --socket-rim: #6b7178; --socket-well: inset 0 2px 4px #00000099;
+  --route: #3ddc84; --route-text: #3ddc84; --route-soft: #10301f; --route-jack: #1e8750;
+  --link-light: #3ddc84; --link-ring: #08090b; --fault-light: #ff5a4f;
+  --warn: #ff8a3d; --warn-edge: #ff8a3d; --warn-soft: #3a2012; --warn-text: #ffa968;
+  --select-on-steel: #dce3e8;
+  --danger: #ff5a4f; --danger-solid: #c43c34; --danger-hover: #d24a41; --danger-soft: #3a1715;
+  --proposed: #f0b429; --proposed-soft: #352a10; --on-proposed: #1a1505;
+  --proposed-on-steel: #f0b429; --proposed-steel-bg: #2a230f;
+  --plan-band: #352a10; --plan-edge: #f0b429;
+  --success: #3ddc84; --success-soft: #10301f; --unresolved: #9bacc0;
+  --focus-ring: #4da3ff; --focus-on-steel: #ffffff; --on-fill: #ffffff; --mixed-networks: #8a97ab;
+  --shadow-1: 0 1px 2px #00000066; --shadow-2: 0 6px 16px -4px #000000a6; --shadow-3: 0 18px 44px -12px #000000cc;
+  --scrim: #000000a6;
+  color-scheme: dark;
+}
+/* Today has no selection or "off" tokens: these three name what today draws, so Before can be shown. */
+[data-theme] { --select: var(--focus-ring); --select-fill: transparent; --select-ink: var(--socket-ink); --jack-off: #445674; }
+
+/* ================= 2. THE PROPOSAL: only what section 4 changes ================= */
+[data-look='after'][data-theme='light'] {
+  --g1: #f0f1f2; --g2: #ecedef; --g3: #e9eaec; --g4: #e1e3e6; --g6: #c3c7cc;
+  --g7: #868b93; --g8: #7b8087; --g9: #6b7077; --g10: #51565d; --g11: #3d4147;
+  --surface: #fafafa;
+  --steel-1: #cdd1d6; --steel-6: #464b52; --steel-7: #33373c; --steel-hi: #fafafa;
+  --hw-rim: #6a6f76; --tape: #fafafa;
+  --socket: #353a41; --socket-ink: #fafafa; --socket-rim: #23272c;
+  --danger: #9d2620; --danger-solid: #9d2620;
+  --route-text: #0e6338; --success: #0e6338;
+  --proposed: #7a4900; --proposed-on-steel: #7a4900;
+  --jack-off: #b4b9bf;      /* new: a jack that cannot be chosen (patching) */
+  --select: #17191c;        /* new: the one mark for "chosen" */
+  --select-fill: #fafafa;   /* new: the chosen jack's key */
+  --select-ink: #17191c;    /* new, added while building: the number on the key (see the note on screen 1) */
+}
+[data-look='after'][data-theme='dark'] {
+  --g6: #373d45; --g7: #606872; --g8: #6b737c; --g10: #8a949d; --g11: #a3aeb8;
+  --socket: #2c3239; --socket-ink: #dce3e8;
+  --jack-off: #14171a; --select: #ffffff; --select-fill: #dce3e8; --select-ink: #0f1114;
+}
+
+/* Aliases (theme.css), on every themed element. */
+[data-theme] {
+  --surface-page: var(--g3); --surface-sunk: var(--g1); --surface-hover: var(--g2); --surface-pressed: var(--g4);
+  --border-subtle: var(--g4); --border: var(--g6); --border-strong: var(--g7); --border-field: var(--g9);
+  --text: var(--g12); --text-muted: var(--g11); --text-faint: var(--g10); --text-disabled: var(--g8);
+  --on-ink: var(--surface); --focus: var(--focus-ring); --dots: var(--g6);
+  --net-a: #2f6fdb; --net-b: #8e4fc7; /* stored network colours (demo data) */
+}
+:root {
+  /* theme.css's stack; no web fonts here, so two installed condensed faces stand in when Saira is missing (demo only). */
+  --sans: 'Saira Semi Condensed', 'IBM Plex Sans Hebrew', 'Avenir Next Condensed', 'Arial Narrow', 'Segoe UI', Arial, sans-serif;
+  --mono: 'IBM Plex Mono', Consolas, ui-monospace, monospace;
+  --type-page: 600 20px/28px var(--sans); --type-card: 600 16px/22px var(--sans);
+  --type-section: 600 14px/20px var(--sans); --type-body: 400 14px/20px var(--sans);
+  --type-dense: 400 13px/18px var(--sans); --type-label: 500 12px/16px var(--sans);
+  --type-small: 400 12px/16px var(--sans); --type-code: 400 13px/18px var(--mono);
+  --type-code-sm: 400 12px/16px var(--mono); --type-tape: 500 12px/16px var(--sans);
+  --type-unit: 400 12px/16px var(--mono); --type-hw: 500 11px/14px var(--sans);
+  --ls-body: 0.01em; --ls-dense: 0.015em; --ls-label: 0.025em;
+  --jack-gap: 2px; --jack-max: 56px; --jack-max-hdf: 60px; --jack-readable: 18px;
+  --work-side: 340px; --work-gap: 14px; --rack-w: 300px; --rack-w-only: 400px;
+  --rack-unit-label: 26px; --rack-unit: 40px; --rack-plate-dot: 5px;
+  --s-1: 2px; --s-2: 4px; --s-3: 8px; --s-4: 12px; --s-5: 16px; --s-6: 24px; --s-7: 32px;
+  --r-hw: 2px; --r-sm: 4px; --r-md: 6px; --r-lg: 8px; --r-xl: 12px; --r-pill: 999px;
+  --dock-w: 380px; --status-h: 30px; --edge-w: 2px; --rail-w: 48px;
+  --h-control: 32px; --h-input: 34px;
+  /* the report's row scale (P7) and the new fixed sizes it names */
+  --row-s: 24px; --row: 32px; --row-l: 40px; --row-xl: 48px;
+  --bar-h: 56px; --strip-h: 44px; --foot-h: 64px; --form-w: 720px; --review-side: 360px;
+  --select-w: 3px; --net-bar: 4px;
+  font-synthesis: none;
+}
+
+/* ================= The demo's own chrome (not the app; its own colours on purpose) ================= */
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { margin: 0; display: flex; flex-direction: column; background: #2b2536; font-family: system-ui, sans-serif; }
+.demo-bar {
+  flex: none; z-index: 50; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px;
+  min-height: 42px; padding: 6px 14px;
+  font: 500 12px/16px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; color: #f4f0ff;
+  background: repeating-linear-gradient(135deg, #3b2a63 0 14px, #34255a 14px 28px);
+  border-bottom: 3px dashed #c9b6ff;
+}
+.demo-bar .demo-tag { padding: 2px 8px; font-weight: 700; letter-spacing: .08em; color: #2a1d4a; background: #c9b6ff; border-radius: 3px; }
+.demo-bar button, .demo-bar select {
+  height: 28px; padding: 0 10px; font: inherit; color: #f4f0ff;
+  background: #ffffff1a; border: 1px solid #ffffff40; border-radius: 4px; cursor: pointer;
+}
+.demo-bar select option { color: #111; }
+.demo-bar button[aria-pressed='true'] { color: #2a1d4a; background: #e9e1ff; }
+.demo-bar .dseg { display: inline-flex; align-items: center; }
+.demo-bar .dseg > span { margin-right: 6px; color: #d6caff; }
+.demo-bar .dseg button { border-radius: 0; border-left-width: 0; }
+.demo-bar .dseg button:first-of-type { border-radius: 4px 0 0 4px; border-left-width: 1px; }
+.demo-bar .dseg button:last-of-type { border-radius: 0 4px 4px 0; }
+.demo-bar .ba button { height: 32px; padding: 0 16px; font-weight: 700; font-size: 13px; }
+.demo-bar .ba button[aria-pressed='true'] { background: #ffd666; color: #2a1d4a; border-color: #ffd666; }
+.demo-bar :focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+.demo-bar .grow { flex: 1; }
+.stage { flex: 1; min-height: 0; overflow: auto; padding: 0; }
+.demo-notes { position: relative; font: 400 13px/19px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; }
+.demo-notes summary { height: 28px; display: flex; align-items: center; gap: 6px; padding: 0 12px; font-weight: 700; font-size: 12px; cursor: pointer; background: #ffd666; color: #2a1d4a; border-radius: 4px; white-space: nowrap; }
+.demo-notes summary::before { content: '▸'; } .demo-notes[open] summary::before { content: '▾'; }
+.demo-notes summary::-webkit-details-marker { display: none; }
+.demo-notes > div { position: fixed; right: 14px; bottom: 14px; z-index: 60; width: 420px; max-height: calc(100vh - 120px); overflow: auto;
+  color: #241a3d; background: #f4f0ff; border: 2px dashed #6b54b0; border-radius: 8px; box-shadow: 0 10px 30px -10px #0007; }
+.demo-notes > div { padding: 4px 14px 12px; }
+.demo-notes code { font-size: 12px; }
+.demo-notes h3 { margin: 10px 0 4px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #4d3a8a; }
+.demo-notes ul { margin: 0; padding-left: 18px; }
+.demo-notes li { margin: 3px 0; }
+.demo-notes .ask { margin-top: 8px; padding: 8px 10px; background: #fff; border-left: 4px solid #6b54b0; border-radius: 0 4px 4px 0; }
+.demo-notes .ask p { margin: 0 0 4px; }
+.demo-only { font: 400 12px/16px system-ui, sans-serif; color: #6b54b0; background: #f4f0ff; border: 1px dashed #6b54b0; border-radius: 4px; padding: 2px 8px; }
+
+/* ================= The app ================= */
+.studio {
+  position: relative; width: var(--frame-w, 1536px); height: 100%; min-height: 640px; max-height: var(--frame-h, 864px);
+  margin: 0 auto; overflow: hidden; display: grid;
+  grid-template: 'head head head' 44px 'rail dock page' minmax(0, 1fr) 'status status status' var(--status-h) / var(--rail-w) auto minmax(0, 1fr);
+  background: var(--surface-page); color: var(--text); font: var(--type-body); letter-spacing: var(--ls-body);
+  font-variant-numeric: tabular-nums;
+}
+.studio.full { grid-template: 'head' 44px 'page' minmax(0, 1fr) / minmax(0, 1fr); }
+:where(.studio) :where(button, input, select, textarea) { font: inherit; color: inherit; letter-spacing: inherit; }
+:where(.studio) button { cursor: pointer; }
+:where(.studio) :where(h1, h2, h3, p) { margin: 0; }
+.studio :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+bdi { unicode-bidi: isolate; }
+.mono { font-family: var(--mono); }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.name-cut { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.clamp2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.muted { color: var(--text-muted); } .faint { color: var(--text-faint); }
+.sep { color: var(--text-muted); padding: 0 4px; }
+svg.ic { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* Buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); height: var(--h-control); padding: 0 var(--s-4);
+  border-radius: var(--r-md); font-size: 13px; font-weight: 500; border: 1px solid var(--border); background: var(--surface); white-space: nowrap; }
+.btn:hover { border-color: var(--border-strong); }
+.btn.primary { background: var(--g12); color: var(--on-ink); border-color: var(--g12); }
+.btn.primary:hover { background: var(--ink-hover); }
+.btn.quiet { border-color: transparent; background: transparent; color: var(--text-muted); padding-inline: var(--s-3); }
+.btn.quiet:hover { color: var(--text); background: var(--surface-sunk); }
+.btn.sm { height: 28px; } .btn.icon { width: 28px; height: 28px; padding: 0; } .btn.icon.xs { width: 24px; height: 24px; }
+.btn.danger-outline { color: var(--danger); }
+.btn:disabled, .btn:disabled:hover { background: var(--surface); color: var(--text-disabled); border-color: var(--border-subtle); cursor: default; }
+.btn.quiet:disabled, .btn.quiet:disabled:hover { background: transparent; border-color: transparent; }
+.btn.primary:disabled, .btn.primary:disabled:hover { background: var(--g5, var(--g4)); color: var(--g9); border-color: transparent; }
+kbd { font: var(--type-code-sm); padding: 0 4px; border: 1px solid var(--border); border-radius: var(--r-sm); color: var(--text-muted); }
+
+/* B. The segmented control. Before: the chosen one is an ink fill. After: a raised light segment. */
+.seg { display: inline-flex; flex: none; padding: var(--s-1); background: var(--surface-sunk); border: 1px solid var(--border); border-radius: var(--r-md); }
+.seg button { height: 26px; padding: 0 var(--s-4); font-size: 13px; color: var(--text-muted); background: none; border: 0; border-radius: var(--r-sm); white-space: nowrap; }
+.seg button[aria-pressed='true'] { font-weight: 600; color: var(--on-ink); background: var(--g12); }
+[data-look='after'] .seg button[aria-pressed='true'] { color: var(--text); background: var(--surface); box-shadow: var(--shadow-1), 0 0 0 1px var(--border); }
+
+/* Chips */
+.chip { display: inline-flex; align-items: center; gap: var(--s-2); height: 22px; padding: 0 var(--s-3); border-radius: var(--r-pill);
+  border: 1px solid var(--border); background: var(--surface); font: var(--type-label); letter-spacing: var(--ls-label); color: var(--text); white-space: nowrap; min-width: 0; }
+.dot { width: 8px; height: 8px; border-radius: 50%; flex: none; display: inline-block; background: var(--net-a); }
+.dot.b { background: var(--net-b); }
+.chip.proposed { border: 1.5px dashed var(--proposed); background: var(--proposed-soft); color: var(--proposed); font-weight: 600; }
+.chip.route { border-color: var(--route); background: var(--route-soft); color: var(--route-text); }
+.chip.warn { border-color: transparent; background: var(--warn-soft); color: var(--warn-text); font-weight: 600; }
+.chip.zero { color: var(--text-faint); background: transparent; }
+[data-look='before'] .chip.zero { color: var(--text-disabled); }
+.chip.role { background: var(--surface-sunk); }
+
+/* Header, rail, dock, status line (D57) */
+.hdr { grid-area: head; display: flex; align-items: center; gap: var(--s-4); padding: 0 var(--s-4) 0 0; background: var(--surface); border-bottom: 1px solid var(--border); min-width: 0; }
+.hdr.plan { background: var(--plan-band); border-bottom: var(--edge-w) solid var(--plan-edge); }
+.brand { width: 92px; padding-left: 12px; display: flex; align-items: center; gap: 6px; font: 700 15px/1 var(--sans); flex: none; }
+.netsel { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-muted); flex: none; }
+.fakesel { display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; height: 30px; min-width: 150px; padding: 0 8px 0 10px;
+  border: 1px solid var(--border-field); border-radius: var(--r-md); background: var(--surface); color: var(--text); font-size: 13px; }
+.fakesel::after { content: ''; border: 4px solid transparent; border-top-color: currentColor; margin-top: 4px; }
+.find { flex: 0 1 340px; display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px 0 10px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface-sunk); color: var(--text-muted); font-size: 13px; min-width: 120px; white-space: nowrap; overflow: hidden; }
+.find kbd { margin-left: auto; }
+.ctx { margin-left: auto; display: flex; align-items: center; gap: 0; min-width: 0; }
+.ctx .seg button { max-width: 260px; display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.ctx .seg button.planbtn[aria-pressed='true'], [data-look='after'] .ctx .seg button.planbtn[aria-pressed='true'] { background: var(--plan-band); color: var(--proposed); box-shadow: 0 0 0 1px var(--plan-edge); }
+.ctx .seg button.planbtn { color: var(--proposed); }
+.env { font: 600 11px/1 var(--mono); padding: 4px 5px; border: 1px solid var(--warn); color: var(--warn-text); border-radius: var(--r-sm); background: var(--warn-soft); flex: none; }
+.rail { grid-area: rail; display: flex; flex-direction: column; align-items: center; padding-top: 6px; gap: 2px; background: var(--surface); border-right: 1px solid var(--border); }
+.rail button { position: relative; width: 48px; height: 42px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: none; border: 0; font: 400 11px/12px var(--sans); color: var(--text-muted); }
+.rail button svg { width: 18px; height: 18px; }
+.rail button[aria-pressed='true'] { color: var(--text); font-weight: 600; box-shadow: inset 3px 0 0 var(--g12); }
+.rail button[aria-disabled='true'] { color: var(--text-disabled); }
+.rail .foot { margin-top: auto; margin-bottom: 6px; }
+.rail .badge { position: absolute; top: 2px; right: 6px; font: 600 10px/12px var(--mono); }
+.dock { grid-area: dock; width: var(--dock-w); display: flex; flex-direction: column; min-height: 0; background: var(--surface); border-right: 1px solid var(--border); }
+.dock-head { flex: none; padding: var(--s-4) var(--s-5) var(--s-3); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; border-bottom: 1px solid var(--border-subtle); }
+.dock-head h2 { font: var(--type-card); min-width: 0; }
+.dock-head .sub { grid-column: 1 / -1; font: var(--type-dense); color: var(--text-muted); min-width: 0; }
+.dock-body { flex: 1; min-height: 0; overflow: auto; padding: var(--s-4) var(--s-5); }
+.dock-foot { flex: none; padding: 0 var(--s-4); border-top: 1px solid var(--border); display: flex; align-items: center; gap: var(--s-3); min-height: var(--foot-h); }
+.page { grid-area: page; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; position: relative; }
+.page-scroll { flex: 1; min-height: 0; overflow: auto; padding: 0 var(--s-6) var(--s-6); }
+.status { grid-area: status; display: flex; align-items: center; gap: 0; padding: 0 var(--s-4); background: var(--surface); border-top: 1px solid var(--border); font: var(--type-small); color: var(--text-muted); min-width: 0; }
+.status > span { padding: 0 var(--s-4); border-left: 1px solid var(--border); white-space: nowrap; }
+.status > span:first-child { border: 0; padding-left: 0; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.status b { color: var(--text); font-weight: 600; }
+
+/* Page head (D52) and C, the facts strip */
+.page-head { flex: none; min-width: 0; padding: var(--s-3) var(--s-6) var(--s-3); }
+.crumbs { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 6px; min-height: 22px; font: var(--type-small); letter-spacing: var(--ls-label); color: var(--text-muted); }
+[data-look='after'] .crumbs { flex-wrap: nowrap; }
+[data-look='after'] .crumbs > .cr.fix { flex: none; }
+[data-look='after'] .crumbs > .cr { min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crumbs .back { color: var(--text); margin-right: 8px; flex: none; }
+.crumbs u { text-decoration-color: var(--border); text-underline-offset: 3px; }
+.crumbs strong { color: var(--text); font-weight: 600; }
+.page-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2) var(--s-4); min-width: 0; }
+[data-look='after'] .page-row { flex-wrap: nowrap; align-items: flex-end; gap: var(--s-6); }
+.page-title { min-width: 0; font: var(--type-page); letter-spacing: -0.01em; overflow-wrap: anywhere; }
+[data-look='after'] .page-title { flex: 0 1 auto; }
+.page-meta { min-width: 0; font: var(--type-dense); letter-spacing: var(--ls-dense); color: var(--text-muted); }
+.page-actions { display: flex; align-items: center; gap: var(--s-3); margin-left: auto; flex: none; }
+.page-actions .btn { height: 28px; max-width: 190px; }
+.facts { display: flex; gap: var(--s-6); flex: none; margin: 0; }
+.facts div { display: flex; flex-direction: column-reverse; }
+.facts dd { margin: 0; font: var(--type-card); white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+.facts dt { font: var(--type-small); color: var(--text-faint); white-space: nowrap; }
+
+/* Panels and cards. D: After gives cards --shadow-1. */
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); min-width: 0; }
+[data-look='after'] .panel, [data-look='after'] .tcard { box-shadow: var(--shadow-1); }
+.panel > h3, .panel-h { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3) var(--s-4); font: var(--type-section); min-width: 0; }
+.panel-h .rest { font: var(--type-dense); color: var(--text-muted); font-weight: 400; min-width: 0; }
+.well { background: var(--hw-well); border: 1px solid var(--border); border-radius: var(--r-lg); padding: var(--s-5); min-width: 0; }
+
+/* Hardware: faces and jacks. D: After adds the rim and --shadow-2 and drops the well. */
+.face { background: var(--steel-1); border: 1px solid var(--steel-4); border-radius: var(--r-sm); padding: 10px 12px 12px; min-width: 0; width: max-content; max-width: 100%; overflow-x: auto; }
+[data-look='after'] .face { border-color: var(--hw-rim); box-shadow: var(--shadow-2); }
+/* a face that cannot fit at --jack-readable scrolls sideways, with a fade at the cut edge */
+[data-look='after'] .face.cut { scrollbar-width: thin; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - var(--s-6)), transparent); mask-image: linear-gradient(to right, #000 calc(100% - var(--s-6)), transparent); }
+.face-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); margin-bottom: 8px; min-width: 0; }
+.tape { display: block; background: var(--tape); color: var(--tape-ink); border-radius: var(--r-hw); padding: 1px 8px; font: var(--type-tape); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 300px; }
+.face-top .r { font: var(--type-code-sm); color: var(--steel-7); white-space: nowrap; }
+.grp { font: var(--type-small); color: var(--steel-7); margin-bottom: 3px; }
+.jacks { display: grid; grid-template-rows: repeat(var(--rows, 2), var(--jh)); grid-auto-flow: column; grid-auto-columns: var(--j); gap: var(--jack-gap); --jh: calc(var(--j) * 1.07); }
+.jack { position: relative; width: var(--j); height: var(--jh, var(--j)); display: grid; place-items: center; padding: 0;
+  border: 1px solid var(--socket-rim); border-radius: var(--r-hw); background: var(--socket); color: var(--socket-ink);
+  font: 500 clamp(11px, calc(var(--j) * 0.32), 16px)/1 var(--sans); letter-spacing: 0; box-shadow: var(--socket-well); }
+.jack.na, .jack.nb { --jnet: var(--net-a); background: var(--jnet); border-color: var(--jnet); color: var(--on-fill); }
+.jack.nb { --jnet: var(--net-b); }
+.jack.na::before, .jack.nb::before { content: ''; position: absolute; top: 2px; left: 2px; width: clamp(4px, calc(var(--j) * 0.14), 7px); aspect-ratio: 1; border-radius: 50%; background: var(--link-light); box-shadow: 0 0 0 1.5px var(--link-ring); }
+.jack.up::after { content: '↑'; position: absolute; top: 1px; right: 3px; font-size: 10px; line-height: 1; }
+.jack:disabled { cursor: default; }
+/* A. The chosen jack. Before: a 2px ring in --focus-ring. After: the ink key. */
+[data-look='before'] .jack.sel { outline: 2px solid var(--focus-ring); outline-offset: 1px; box-shadow: var(--socket-well), 0 0 0 1px var(--surface); }
+[data-look='after'] .jack.sel { background: var(--select-fill); color: var(--select-ink); border: var(--select-w) solid var(--select); font-weight: 700;
+  box-shadow: inset 0 calc(-1 * var(--net-bar)) 0 var(--jnet, transparent), var(--shadow-2); }
+/* Patching only: off, next, made. */
+[data-look='before'] .jack.off, [data-look='before'] .jack.made { background: var(--jack-off); border-color: var(--jack-off); color: var(--on-fill); }
+[data-look='before'] .jack.off::before, [data-look='before'] .jack.made::before { content: ''; position: absolute; top: 2px; left: 2px; width: 5px; height: 5px; border-radius: 50%; background: var(--link-light); box-shadow: 0 0 0 1.5px var(--link-ring); }
+[data-look='before'] .jack.next { outline: 2px dashed var(--focus-ring); outline-offset: 1px; }
+[data-look='after'] .jack.off { background: var(--jack-off); border-color: var(--jack-off); color: var(--steel-7); box-shadow: inset 0 -3px 0 var(--jnet, var(--net-a)); }
+[data-look='after'] .jack.off::before { content: none; }
+[data-look='after'] .jack.next { background: var(--proposed-steel-bg); color: var(--proposed); border: 2px dashed var(--proposed); box-shadow: none; font-weight: 600; }
+[data-look='after'] .jack.made { background: var(--proposed-steel-bg); color: var(--proposed); border: 2px solid var(--proposed); box-shadow: none; font-weight: 600; }
+.jack.lit { outline: 3px solid var(--select); outline-offset: 1px; z-index: 1; }
+/* HDF */
+.hdf { display: grid; grid-template-columns: 22px repeat(4, max-content); gap: 8px 10px; align-items: center; }
+.hdf .col, .hdf .row { font: var(--type-label); color: var(--steel-8); text-align: center; }
+.hdf .mod { display: grid; grid-template-columns: repeat(3, var(--j)); gap: var(--jack-gap); padding: 3px; border: 1px solid var(--steel-3); border-radius: var(--r-hw); background: var(--steel-2); --jh: var(--j); }
+.legend { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); align-items: center; font: var(--type-small); color: var(--text-muted); }
+.legend span { display: inline-flex; gap: 6px; align-items: center; }
+.legend i { width: 12px; height: 12px; border-radius: var(--r-hw); display: inline-block; background: var(--socket); }
+.legend i.a { background: var(--net-a); } .legend i.l { background: var(--link-light); border-radius: 50%; width: 8px; height: 8px; box-shadow: 0 0 0 1.5px var(--link-ring); }
+.legend i.s { background: var(--select-fill); border: 2px solid var(--select); }
+
+/* Tables: one row scale (P7) */
+.tbl { width: 100%; border-collapse: collapse; font: var(--type-dense); letter-spacing: var(--ls-dense); table-layout: fixed; }
+.tbl th { height: var(--row); padding: 0 var(--s-3); text-align: left; font: var(--type-label); letter-spacing: var(--ls-label); color: var(--text-muted); background: var(--surface-sunk); border-bottom: 1px solid var(--border); white-space: nowrap; position: sticky; top: 0; z-index: 1; overflow: hidden; text-overflow: ellipsis; }
+.tbl td { height: var(--row); padding: 0 var(--s-3); border-bottom: 1px solid var(--border-subtle); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tbl th.num, .tbl td.num { text-align: right; }
+.tbl tbody tr { cursor: pointer; }
+.tbl tbody tr:hover td { background: var(--surface-hover); }
+.tbl tr.sel td { background: var(--surface-selected); }
+[data-look='after'] .tbl tr.sel td:first-child { box-shadow: inset var(--select-w) 0 0 var(--select); }
+.tbl b { font-weight: 600; }
+.shape { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border: 1.5px solid var(--text-muted); border-radius: 50%; }
+.shape.on { background: var(--text-muted); }
+.meter { display: inline-block; width: 60px; height: 6px; border-radius: 3px; background: var(--border); vertical-align: middle; margin-right: 8px; overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--text-muted); }
+
+/* ---- Patching ---- */
+.pt-head { grid-area: head; display: flex; align-items: center; gap: var(--s-4); padding: 0 var(--s-4); background: var(--surface); border-bottom: 1px solid var(--border); min-width: 0; }
+[data-look='after'] .pt-head { background: var(--plan-band); border-bottom: var(--edge-w) solid var(--plan-edge); }
+.pt-head h1 { font: var(--type-card); flex: none; }
+.pt-head .sub { font: var(--type-dense); color: var(--text-muted); min-width: 0; display: flex; gap: 4px; flex: 1; }
+.pt-body { grid-area: page; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.pt-bar { flex: none; height: var(--bar-h); display: flex; align-items: center; gap: var(--s-5); padding: 0 var(--s-5); background: var(--surface); border-bottom: 1px solid var(--border); min-width: 0; }
+.pt-pair { display: flex; align-items: center; min-width: 0; flex: 0 1 auto; }
+.pt-chip { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 var(--s-4); border: 1px solid var(--border-strong); border-radius: var(--r-md); background: var(--surface); font: var(--type-section); min-width: 0; }
+.pt-chip .name-cut { max-width: 220px; }
+.pt-chip .port { font-weight: 400; color: var(--text-muted); white-space: nowrap; }
+.pt-chip.to { border: 1.5px dashed var(--proposed); background: var(--proposed-soft); color: var(--proposed); }
+.pt-chip.to .port { color: var(--proposed); }
+.pt-chip.none { border-style: dashed; color: var(--text-faint); font-weight: 400; }
+.pt-wire { width: 56px; flex: none; border-top: 2px dashed var(--proposed); position: relative; }
+.pt-wire::after { content: ''; position: absolute; right: -1px; top: -6px; border: 5px solid transparent; border-left-color: var(--proposed); }
+.pt-cols { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); overflow: auto; }
+.pt-col { min-width: 0; padding: 0 var(--s-5) var(--s-5); }
+.pt-col + .pt-col { border-left: 1px solid var(--border); }
+.pt-colhead { display: flex; align-items: center; gap: var(--s-4); min-height: 56px; padding: var(--s-3) 0; min-width: 0; }
+.pt-colhead .who { min-width: 0; flex: 1; }
+.pt-colhead .k { font: var(--type-small); color: var(--text-faint); }
+.pt-colhead .n { font: var(--type-card); display: flex; gap: 8px; align-items: baseline; min-width: 0; }
+.pt-colhead .rk { font: var(--type-small); color: var(--text-faint); }
+.pt-colhead .free { font: var(--type-dense); color: var(--text-muted); white-space: nowrap; font-weight: 400; }
+.pt-made { flex: none; max-height: 190px; overflow: auto; background: var(--surface); border-top: 1px solid var(--border); }
+.pt-made .tbl td.arrow { color: var(--text-faint); text-align: center; }
+.pt-made tr.preview td { color: var(--proposed); background: var(--proposed-soft); border-bottom: 1px dashed var(--proposed); }
+.pt-made caption { text-align: left; padding: var(--s-3) var(--s-5) var(--s-2); font: var(--type-section); }
+.pt-made caption span { font: var(--type-dense); color: var(--text-muted); font-weight: 400; margin-left: 8px; }
+/* Before */
+.ptb { grid-area: page; display: grid; grid-template: 'cols side' minmax(0, 1fr) 'bar bar' 52px / minmax(0, 1fr) 270px; min-height: 0; }
+.ptb-cols { grid-area: cols; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-width: 0; }
+.ptb-col { min-width: 0; border-right: 1px solid var(--border); }
+.ptb-h { height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 12px; background: var(--surface); border-bottom: 1px solid var(--border); font: var(--type-section); }
+.ptb-h .k { font: var(--type-label); flex: none; }
+.ptb-h .n { flex: none; max-width: 62%; }
+.ptb-h .pl { font: var(--type-dense); color: var(--text-muted); font-weight: 400; max-height: 54px; overflow: visible; align-self: center; line-height: 17px; min-width: 0; overflow-wrap: anywhere; }
+.ptb-h .pick { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 8px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); min-width: 0; flex: 1; }
+.ptb-col .well { margin: 12px; overflow: hidden; }
+.ptb-col .face { overflow: hidden; }
+.ptb-side { grid-area: side; background: var(--surface); border-left: 1px solid var(--border); display: flex; flex-direction: column; font: var(--type-dense); min-height: 0; }
+.ptb-side h3 { padding: 10px 12px; font: var(--type-section); border-bottom: 1px solid var(--border-subtle); }
+.ptb-side p { padding: 10px 12px; color: var(--text-muted); }
+.ptb-side .half { flex: 1; min-height: 0; overflow: auto; }
+.ptb-side li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--border-subtle); }
+.ptb-side ul { list-style: none; margin: 0; padding: 0; }
+.ptb-bar { grid-area: bar; display: flex; align-items: center; gap: 12px; padding: 0 14px; background: var(--surface); border-top: 1px solid var(--border); min-width: 0; }
+.ptb-bar .next { flex: 1; min-width: 0; font: var(--type-dense); display: flex; gap: 6px; white-space: nowrap; overflow: hidden; }
+
+/* ---- Equipment page ---- */
+.eq { display: grid; grid-template-columns: minmax(0, 1fr) var(--work-side); gap: var(--work-gap); align-items: start; }
+.eq .wide { grid-column: 1 / -1; }
+.facewrap { padding: var(--s-5); }
+.facewrap .legend { margin-top: var(--s-4); }
+.connects li { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-top: 1px solid var(--border-subtle); font: var(--type-section); min-width: 0; }
+.connects ul { list-style: none; margin: 0; padding: 0; }
+.connects .rk { font: var(--type-small); color: var(--text-muted); font-weight: 400; flex: none; max-width: 45%; }
+.connects .ct { margin-left: auto; flex: none; font-weight: 600; }
+.jcard { padding: var(--s-4); }
+.jcard h3 { font: var(--type-card); display: flex; align-items: center; gap: 8px; padding: 0; }
+.jcard .peer { margin-top: var(--s-3); padding: var(--s-3) var(--s-4); border: 1px solid var(--border); border-radius: var(--r-md); display: block; width: 100%; text-align: left; background: var(--surface); }
+.jcard .peer .k { font: var(--type-small); color: var(--text-muted); }
+.jcard .peer .n { font: var(--type-section); overflow-wrap: anywhere; }
+.jcard .peer .pl { font: var(--type-small); color: var(--text-muted); }
+.jcard dl { display: grid; grid-template-columns: 110px 1fr; gap: 4px 8px; margin: var(--s-3) 0 0; font: var(--type-dense); }
+.jcard dt { color: var(--text-muted); } .jcard dd { margin: 0; }
+.pathbar { padding: var(--s-4) var(--s-5); font: var(--type-dense); color: var(--text-muted); }
+.path { display: flex; align-items: flex-end; gap: 0; padding: var(--s-3) var(--s-5) var(--s-5); overflow-x: auto; }
+.pplace { min-width: 0; }
+.pplace .lbl { font: var(--type-small); color: var(--text-muted); margin: 0 0 4px 2px; white-space: nowrap; max-width: 300px; overflow: hidden; text-overflow: ellipsis; }
+.pplace .in { display: flex; align-items: center; padding: 6px; border: 1px dashed var(--border-strong); border-radius: var(--r-md); }
+.plate { width: 150px; flex: none; padding: 8px; background: var(--steel-1); border: 1px solid var(--steel-4); border-radius: var(--r-sm); font: var(--type-code-sm); color: var(--steel-7); }
+[data-look='after'] .plate { border-color: var(--hw-rim); box-shadow: var(--shadow-1); }
+.plate .t { display: flex; justify-content: space-between; gap: 6px; margin-bottom: 6px; align-items: center; }
+.plate .t .tape { max-width: 96px; }
+.plate .jj { display: flex; align-items: center; justify-content: space-between; --j: 30px; }
+.plate .jj i { flex: 1; border-top: 2px dotted var(--steel-6); margin: 0 6px; }
+.plate .b { display: flex; justify-content: space-between; margin-top: 4px; }
+.plate.end { outline: 3px solid var(--route); outline-offset: 1px; }
+.plate.start { outline: 3px solid var(--select); outline-offset: 1px; }
+[data-look='before'] .plate.start { outline: 2px solid var(--g12); }
+.pcable { width: 110px; flex: none; text-align: center; font: var(--type-code-sm); color: var(--text-muted); align-self: center; }
+.pcable i { display: block; margin-top: 4px; border-top: 3px solid var(--net-a); }
+
+/* ---- Rack ---- */
+.rack { background: var(--steel-1); border: 1px solid var(--steel-4); border-radius: var(--r-md); padding: 6px 12px 6px 4px; flex: none; }
+[data-look='after'] .rack { border-color: var(--hw-rim); box-shadow: var(--shadow-2); }
+.rk-row { display: grid; grid-template-columns: var(--rack-unit-label) minmax(0, 1fr); gap: 6px; margin: 2px 0; }
+.rk-u { font: var(--type-unit); color: var(--steel-6); text-align: right; align-self: center; }
+.blk { position: relative; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 8px 0 12px; text-align: left;
+  background: var(--steel-2); border: 1px solid var(--steel-4); border-radius: var(--r-hw); }
+.blk::before { content: ''; position: absolute; left: 2px; top: 2px; bottom: 2px; width: 4px; border-radius: 1px; background: var(--steel-5); }
+.blk.na::before { background: var(--net-a); } .blk.nb::before { background: var(--net-b); }
+.blk .txt { min-width: 0; flex: 1; }
+.blk .tape { max-width: 100%; width: max-content; line-height: 16px; padding: 0 6px; }
+.blk .txt { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 1px; overflow: hidden; }
+.blk .ty { font: var(--type-small); color: var(--steel-7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-look='before'] .blk.sel { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+[data-look='after'] .blk.sel, [data-look='after'] .tcard.sel, [data-look='after'] .thumb.cur { outline: var(--select-w) solid var(--select); outline-offset: 2px; }
+.rk-free { height: var(--rack-unit); display: grid; place-items: center; border: 1px dashed var(--steel-3); border-radius: var(--r-hw); font: var(--type-unit); color: var(--steel-6); }
+.pdots { display: grid; grid-template-rows: repeat(var(--dr, 2), var(--pd)); grid-auto-flow: column; grid-auto-columns: var(--pd); gap: var(--pg); flex: none; --pd: var(--rack-plate-dot); --pg: 2px; }
+.pdots i { background: var(--socket); border-radius: 1px; }
+.pdots i.a { background: var(--net-a); } .pdots i.b { background: var(--net-b); }
+.pdots.small { --pd: 4px; --pg: 1px; }
+.thumbs { display: flex; gap: var(--s-3); margin-bottom: var(--s-4); }
+.thumb { padding: 6px; background: var(--surface-sunk); border: 1px solid var(--border); border-radius: var(--r-md); text-align: left; }
+.thumb .nm { font: var(--type-label); margin-bottom: 4px; }
+.thumb .mini { height: 92px; background: var(--steel-1); border: 1px solid var(--steel-4); border-radius: var(--r-hw); padding: 3px; display: flex; flex-direction: column; gap: 2px; }
+.thumb .mini i { display: block; height: 4px; background: var(--steel-5); border-radius: 1px; }
+.thumb .mini i.a { background: var(--net-a); }
+.thumb .mini span { margin: auto; font: var(--type-hw); color: var(--steel-6); }
+[data-look='before'] .thumb { width: 78px; } [data-look='before'] .thumb .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-look='before'] .thumb.cur { border: 2px solid var(--route); }
+[data-look='after'] .thumb { width: 120px; } [data-look='after'] .thumb .nm { height: 32px; }
+.rackpage { display: flex; gap: var(--s-5); align-items: flex-start; min-width: 0; }
+.unit-head { display: flex; align-items: center; gap: var(--s-4); margin-bottom: var(--s-3); min-width: 0; }
+.unit-head h2 { font: var(--type-page); min-width: 0; }
+.hint { font: var(--type-dense); color: var(--text-muted); margin-top: var(--s-3); }
+
+/* ---- The tree ---- */
+.canvas { flex: 1; min-height: 0; position: relative; overflow: hidden; background-color: var(--surface-page); background-image: radial-gradient(var(--dots) 1px, transparent 1px); background-size: 20px 20px; }
+.strip { flex: none; min-height: var(--strip-h); display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2) var(--s-5); padding: 0 var(--s-5); background: var(--surface); border-bottom: 1px solid var(--border); min-width: 0; font: var(--type-dense); white-space: nowrap; overflow: hidden; }
+.strip .counts b { font: var(--type-section); margin-left: 3px; }
+.strip .counts span + span { margin-left: var(--s-4); }
+.strip .kinds { display: flex; gap: var(--s-2); align-items: center; }
+.strip .kinds button { border: 0; cursor: pointer; }
+.strip .right { margin-left: auto; display: flex; align-items: center; gap: var(--s-3); }
+.headcard { position: absolute; left: 100px; top: 12px; width: 280px; padding: var(--s-4); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-xl); font: var(--type-dense); z-index: 2; }
+.headcard > * + * { margin-top: var(--s-3); }
+.headcard .kinds { display: flex; flex-wrap: wrap; gap: 6px; }
+.headcard .row { display: flex; align-items: center; justify-content: space-between; }
+.tree { position: absolute; transition: left .18s ease-out, top .18s ease-out; }
+.tree svg { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.tree path { fill: none; stroke: var(--border-strong); stroke-width: 1.5; }
+.tree path.way { stroke: var(--route); stroke-width: 3; }
+.tree path.dim { stroke: var(--border); }
+.tcol { position: absolute; font: var(--type-label); color: var(--text-faint); }
+[data-look='before'] .tcol { color: var(--text); }
+.tframe { position: absolute; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface-sunk); }
+.tcard { position: absolute; display: flex; align-items: center; gap: 8px; padding: 0 10px; text-align: left; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); font: var(--type-dense); font-weight: 600; min-width: 0; overflow: hidden; }
+[data-look='after'] .tcard { font: var(--type-section); padding-left: 14px; }
+[data-look='after'] .tcard::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: var(--net-bar); background: var(--net-a); }
+.tcard.open { flex-direction: column; align-items: stretch; justify-content: flex-start; padding-top: 8px; gap: 4px; overflow: visible; }
+.tcard .hd { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+.tcard .sw { font: var(--type-small); color: var(--text-muted); font-weight: 400; }
+.tcard .ct { margin-left: auto; font: var(--type-small); color: var(--text-muted); font-weight: 400; flex: none; white-space: nowrap; }
+.tcard .wm { color: var(--warn-text); font: var(--type-label); font-weight: 600; white-space: nowrap; flex: none; }
+.tcard.dim { background: var(--surface-dim); border-color: var(--border-subtle); color: var(--text-muted); box-shadow: none; }
+[data-look='before'] .tcard.sel { border: 2px solid var(--route); outline: 1px solid var(--route); }
+.tcard.way { border-color: var(--route); }
+.zoom { position: absolute; right: 16px; bottom: 16px; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow-2); }
+.zoom span { width: 28px; height: 26px; display: grid; place-items: center; color: var(--text-muted); border-top: 1px solid var(--border-subtle); }
+.dlist { list-style: none; margin: 8px 0; padding: 0; }
+.dlist li { padding: 6px 0; border-bottom: 1px solid var(--border-subtle); min-width: 0; }
+[data-look='before'] .dlist li { display: flex; gap: 8px; white-space: nowrap; padding: 4px 0; border: 0; }
+.dlist .up { font: var(--type-dense); color: var(--text-muted); }
+
+/* ---- Inventory ---- */
+.inv { flex: 1; min-height: 0; display: grid; grid-template-columns: 196px minmax(0, 1fr); gap: var(--s-4); padding: 0 var(--s-6) var(--s-4); }
+.lists { align-self: start; padding: var(--s-3); }
+.lists h3 { padding: 4px 8px 8px; font: var(--type-label); color: var(--text-muted); }
+.lists button { width: 100%; height: var(--row); display: flex; align-items: center; gap: 8px; padding: 0 10px; border: 0; background: none; border-radius: var(--r-md); font: var(--type-dense); text-align: left; }
+.lists button span { margin-left: auto; font: var(--type-code-sm); color: var(--text-muted); }
+[data-look='before'] .lists button { height: 35px; }
+[data-look='before'] .lists button[aria-current='true'] { background: var(--g12); color: var(--on-ink); font-weight: 600; }
+[data-look='before'] .lists button[aria-current='true'] span { color: var(--on-ink); }
+[data-look='after'] .lists button[aria-current='true'] { background: var(--surface-selected); font-weight: 600; box-shadow: inset var(--select-w) 0 0 var(--select); border-radius: 0 var(--r-md) var(--r-md) 0; }
+.lists .warnct { color: var(--danger); }
+.invmain { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.cmdbar { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 2px var(--s-2); padding: var(--s-3) var(--s-4) 0; min-width: 0; }
+.cmdbar .vr { width: 1px; height: 20px; background: var(--border); margin: 0 6px; }
+.cmdbar .selinfo { font: var(--type-dense); white-space: nowrap; padding: 0 6px; }
+.offnote { padding: 2px var(--s-4) 0; font: var(--type-dense); color: var(--text-muted); }
+.filterrow { flex: none; display: flex; align-items: center; gap: var(--s-3); height: 48px; padding: 0 var(--s-4); min-width: 0; }
+.filterrow .fbox { width: 240px; height: 32px; display: flex; align-items: center; gap: 6px; padding: 0 10px; border: 1px solid var(--border-field); border-radius: var(--r-md); color: var(--text-faint); font: var(--type-dense); }
+.selbar { flex: none; display: flex; align-items: center; gap: var(--s-2); height: var(--row-l); margin: 4px 0; padding: 0 var(--s-4); background: var(--surface-selected); box-shadow: inset var(--select-w) 0 0 var(--select); font: var(--type-dense); min-width: 0; white-space: nowrap; overflow: hidden; }
+.selbar .btn.quiet { color: var(--text); } .selbar .btn.quiet:disabled { color: var(--text-disabled); }
+.selbar .why { margin-left: auto; font: var(--type-small); color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.metarow { flex: none; display: flex; align-items: center; gap: var(--s-4); padding: 0 var(--s-4) var(--s-3); font: var(--type-dense); color: var(--text-muted); }
+.metarow .r { margin-left: auto; display: flex; align-items: center; gap: var(--s-3); }
+.tblbox { flex: 1; min-height: 0; overflow: auto; border-top: 1px solid var(--border); }
+.tblfoot { flex: none; display: flex; align-items: center; gap: var(--s-4); padding: var(--s-3) var(--s-4); font: var(--type-dense); color: var(--text-muted); border-top: 1px solid var(--border-subtle); }
+.tblfoot button.link { border: 0; background: none; padding: 0; text-decoration: underline; color: var(--text); }
+[data-look='before'] .invtbl td, [data-look='before'] .invtbl th { height: 34px; }
+[data-look='before'] .invtbl th { background: var(--surface); color: var(--text); }
+.invtbl .nmcell { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.invtbl .nmcell a { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border-strong); min-width: 0; }
+.invtbl .nmcell .chip { flex: none; height: 20px; }
+[data-look='after'] .invtbl tr.prop td:first-child { border-left: 3px dashed var(--proposed); }
+[data-look='after'] .invtbl tr.prop td:first-child, [data-look='after'] .invtbl tr.prop td:nth-child(2) { background-color: var(--proposed-soft); }
+.place-cut { direction: rtl; text-align: left; } .place-cut > bdi { direction: ltr; unicode-bidi: isolate; }
+.cb { width: 14px; height: 14px; accent-color: var(--g12); vertical-align: middle; }
+
+/* ---- Changes and Review ---- */
+.chg-group { position: sticky; top: calc(-1 * var(--s-4)); z-index: 1; display: flex; align-items: center; gap: 6px; height: var(--row); margin: 0 calc(-1 * var(--s-5)); padding: 0 var(--s-5); background: var(--surface-sunk); border-bottom: 1px solid var(--border); font: var(--type-label); color: var(--text-muted); }
+.chg-group b { color: var(--text); font-weight: 600; }
+.chg { display: flex; align-items: center; gap: 8px; min-height: var(--row); border-bottom: 1px solid var(--border-subtle); font: var(--type-dense); min-width: 0; }
+.chg .what { flex: 1; min-width: 0; display: flex; gap: 6px; align-items: baseline; }
+.chg .what b { font-weight: 600; flex: 0 1 auto; min-width: 0; }
+.chg .what .rest { color: var(--text-muted); flex: 1 1 0; min-width: 60px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-look='before'] .chg { min-height: 49px; flex-wrap: nowrap; }
+[data-look='before'] .chg .what { display: block; overflow-wrap: anywhere; }
+[data-look='before'] .chg .what .rest { color: var(--text); white-space: normal; }
+[data-look='before'] .chg-group { position: static; background: none; border: 0; border-bottom: 1px solid var(--border-subtle); margin: 8px 0 0; padding: 0; }
+.review { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) var(--review-side); gap: var(--s-5); padding: 0 var(--s-6) var(--s-5); }
+.review .left { min-height: 0; overflow: auto; padding: 0; }
+.review .left .in { padding: 0 var(--s-5) var(--s-4); }
+.review .left .chg-group { top: 0; }
+.review .right { align-self: start; padding: var(--s-5); display: flex; flex-direction: column; gap: var(--s-4); }
+.okbox { margin: var(--s-4) var(--s-5); padding: var(--s-3) var(--s-4); border-radius: var(--r-md); background: var(--success-soft); color: var(--success); font: var(--type-dense); }
+.okbox b { font-weight: 600; }
+.note { padding: var(--s-3) var(--s-4); border: 1px solid var(--border-strong); border-radius: var(--r-md); font: var(--type-dense); color: var(--text-muted); }
+.note b { display: block; color: var(--text); font: var(--type-section); margin-bottom: 4px; }
+.field { display: flex; flex-direction: column; gap: 4px; font: var(--type-small); color: var(--text-muted); }
+.field label { font: var(--type-label); color: var(--text); }
+.field textarea, .field input { border: 1px solid var(--border-field); border-radius: var(--r-md); background: var(--surface); padding: 6px 8px; font: var(--type-body); width: 100%; }
+.field textarea { height: 84px; resize: none; }
+.field input { height: var(--h-input); }
+.dockbox { border: 1px solid var(--border); border-radius: var(--r-lg); padding: var(--s-3) var(--s-4); margin-top: var(--s-4); background: var(--surface-sunk); }
+
+/* ---- Screen 1: the samples ---- */
+.samples { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--s-4); }
+.samples > .panel { padding: var(--s-4) var(--s-5) var(--s-5); }
+.samples h3 { font: var(--type-section); margin-bottom: var(--s-3); display: flex; gap: 8px; align-items: baseline; }
+.samples h3 small { font: var(--type-small); color: var(--text-faint); }
+.c3 { grid-column: span 3; } .c4 { grid-column: span 4; } .c5 { grid-column: span 5; } .c6 { grid-column: span 6; } .c7 { grid-column: span 7; } .c8 { grid-column: span 8; } .c12 { grid-column: span 12; }
+.sw-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.swatch { width: 74px; font: var(--type-code-sm); color: var(--text-muted); }
+.swatch i { display: block; height: 34px; border-radius: var(--r-sm); border: 1px solid var(--border-strong); margin-bottom: 3px; }
+.ratio { width: 100%; border-collapse: collapse; font: var(--type-dense); }
+.ratio td { padding: 3px 6px; border-bottom: 1px solid var(--border-subtle); white-space: nowrap; }
+.ratio td:first-child { width: 150px; }
+.ratio .smp { display: inline-block; min-width: 130px; padding: 2px 8px; border-radius: var(--r-sm); font: var(--type-section); }
+.ratio .ok { color: var(--success); font-weight: 600; } .ratio .no { color: var(--danger); font-weight: 600; }
+.rowsmp { display: flex; align-items: center; gap: 8px; height: var(--row); padding: 0 12px; border-bottom: 1px solid var(--border-subtle); font: var(--type-dense); }
+.rowsmp.sel { background: var(--surface-selected); }
+[data-look='after'] .rowsmp.sel { box-shadow: inset var(--select-w) 0 0 var(--select); }
+.statekey { display: flex; flex-wrap: wrap; gap: 14px 20px; margin-top: var(--s-4); font: var(--type-small); color: var(--text-muted); --j: 34px; }
+.statekey span { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+</style>
+</head>
+<body>
+<div class="demo-bar" role="region" aria-label="Demo controls (not part of the app)">
+  <span class="demo-tag">DEMO</span>
+  <span class="dseg ba" role="group" aria-label="Before or after" title="Key B flips it">
+    <button type="button" data-set="look" data-val="before">Before (today)</button><button type="button" data-set="look" data-val="after">After (proposal)</button>
+  </span>
+  <span class="dseg" role="group" aria-label="Screen" id="screens"></span>
+  <span class="dseg" role="group" aria-label="Theme"><span>Theme</span>
+    <button type="button" data-set="theme" data-val="light">Light</button><button type="button" data-set="theme" data-val="dark">Dark</button></span>
+  <span class="dseg" role="group" aria-label="Width"><span>Width</span>
+    <button type="button" data-set="width" data-val="1536">1536</button><button type="button" data-set="width" data-val="1280">1280</button></span>
+  <span class="dseg" role="group" aria-label="Names"><span>Names</span>
+    <button type="button" data-set="names" data-val="short">Short</button><button type="button" data-set="names" data-val="he">Hebrew</button></span>
+  <span class="dseg" role="group" aria-label="State of this screen" id="scn"></span>
+  <span class="grow"></span>
+  <details class="demo-notes" id="notes"><summary id="notes-sum"></summary><div id="notes-body"></div></details>
+</div>
+<div class="stage"><div class="studio" id="studio" data-theme="light" data-look="after"></div></div>
+<script>
+'use strict';
+/* ---------------- state ---------------- */
+var S = { screen: 1, look: 'after', theme: 'light', width: 1536, names: 'short' };
+var studio = document.getElementById('studio');
+var flash = '';
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function after() { return S.look === 'after'; }
+
+/* ---------------- names: short, or long Hebrew-shaped ---------------- */
+var HE = {
+  'EDGE-17': 'מתג-גישה-קומה-שלישית-חדר-שרתים-מזרחי-מספר-שבע',
+  'EDGE-22': 'מתג-גישה-ארבעים-ושמונה-פורטים-קומת-מרתף-ארון-ראשון',
+  'EDGE-31': 'מתג-גישה-עשרים-וארבעה-פורטים-ארון-משני-שורה-שנייה',
+  'PANEL-A': 'לוח-ניתוב-נחושת-עשרים-וארבע-נקודות-ארון-ראשי-עליון',
+  'HDF-01': 'מסד-סיבים-ראשי-תשעים-ושש-נקודות-חיבור-לבניין-הסמוך',
+  'HDF-03': 'מסד-סיבים-משני-קומת-מרתף-חיבור-לחדר-התקשורת-הראשי',
+  'Main Campus': 'קריית-המחקר-הצפונית-מתחם-המעבדות-והמשרדים-החדש',
+  'Building A': 'בניין-ההנדסה-קומת-מרתף-חדר-תקשורת-מרכזי-מספר-שתיים',
+  'Rack A01': 'ארון-תקשורת-משני-שורה-ראשונה-ליד-לוח-החשמל-הראשי',
+  'Rack A02': 'ארון-תקשורת-משני-שורה-שנייה-מול-יחידת-מיזוג-האוויר',
+  'Rack A03': 'ארון-תקשורת-ראשי-שורה-ראשונה-מול-הכניסה-המזרחית',
+  'SRV-01': 'שרת-גיבוי-ראשי-חדר-שרתים-מזרחי-קומה-שלישית-מדף-עליון',
+  'FW-01': 'חומת-אש-ראשית-כניסת-ספק-האינטרנט-קומת-מרתף',
+  'Expansion': 'תכנית-הרחבה-אגף-מזרחי-שלב-שני',
+  'Devices S2G17': 'תכנית-התקנת-שרתים-וחומת-אש-ארון-ראשי'
+};
+function full(k) { return (S.names === 'he' && HE[k]) || k; }
+function nm(k, cls) { return '<bdi dir="auto"' + (cls ? ' class="' + cls + '"' : '') + ' title="' + esc(full(k)) + '">' + esc(full(k)) + '</bdi>'; }
+function cut(k) { return nm(k, 'name-cut'); }
+function place(parts, sepChar) { return parts.map(function (p) { return nm(p); }).join('<span class="sep">' + (sepChar || '›') + '</span>'); }
+
+/* ---------------- icons ---------------- */
+function svg(d) { return '<svg class="ic" viewBox="0 0 20 20" aria-hidden="true">' + d + '</svg>'; }
+var I = {
+  plus: svg('<path d="M10 4v12M4 10h12"/>'), search: svg('<circle cx="9" cy="9" r="5"/><path d="m13 13 4 4"/>'),
+  info: svg('<circle cx="10" cy="10" r="7"/><path d="M10 9v5M10 6.5v.1"/>'),
+  layers: svg('<path d="m10 3 7 3.5-7 3.5-7-3.5zM3 10l7 3.5 7-3.5M3 13.5 10 17l7-3.5"/>'),
+  gear: svg('<circle cx="10" cy="10" r="2.5"/><path d="M10 2v3M10 15v3M2 10h3M15 10h3M4.3 4.3l2.1 2.1M13.6 13.6l2.1 2.1M4.3 15.7l2.1-2.1M13.6 6.4l2.1-2.1"/>'),
+  net: svg('<rect x="7" y="2" width="6" height="5"/><rect x="2" y="13" width="6" height="5"/><rect x="12" y="13" width="6" height="5"/><path d="M10 7v3M5 13v-3h10v3"/>'),
+  branch: svg('<circle cx="6" cy="5" r="2"/><circle cx="6" cy="15" r="2"/><circle cx="14" cy="7" r="2"/><path d="M6 7v6M14 9c0 3-8 1-8 4"/>'),
+  x: svg('<path d="m5 5 10 10M15 5 5 15"/>'), left: svg('<path d="m12 5-5 5 5 5"/>'), right: svg('<path d="m8 5 5 5-5 5"/>'),
+  undo: svg('<path d="M7 5 3 9l4 4M3 9h9a4 4 0 0 1 0 8h-2"/>'), trash: svg('<path d="M4 6h12M8 6V4h4v2M6 6l1 11h6l1-11"/>'),
+  dots: svg('<path d="M5 10h.1M10 10h.1M15 10h.1" stroke-width="2.4"/>'), refresh: svg('<path d="M16 10a6 6 0 1 1-2-4.5M16 4v3h-3"/>'),
+  down: svg('<path d="M10 3v10M6 9l4 4 4-4M4 17h12"/>'), cols: svg('<rect x="3" y="4" width="14" height="12"/><path d="M8 4v12M12 4v12"/>'),
+  pin: svg('<circle cx="10" cy="10" r="6"/><path d="M10 2v4M10 14v4M2 10h4M14 10h4"/>'), rack: svg('<rect x="4" y="3" width="12" height="14"/><path d="M4 7h12M4 11h12"/>'),
+  edit: svg('<path d="m4 16 1-4 8-8 3 3-8 8z"/>'), star: svg('<path d="m10 3 2.2 4.5 5 .7-3.6 3.5.9 4.9L10 14.3l-4.5 2.3.9-4.9L2.8 8.2l5-.7z"/>'),
+  sw: svg('<rect x="2" y="7" width="16" height="6"/><path d="M5 10h.1M8 10h.1M11 10h.1M14 10h.1"/>')
+};
+
+/* ---------------- shared pieces ---------------- */
+function seg(items, on, act) {
+  return '<span class="seg">' + items.map(function (t) {
+    return '<button type="button" aria-pressed="' + (t === on) + '"' + (act ? ' data-act="' + act + '" data-arg="' + esc(t) + '"' : '') + '>' + t + '</button>';
+  }).join('') + '</span>';
+}
+function frame(o) {
+  var railBtn = function (k, icon, extra) {
+    return '<button type="button" aria-pressed="' + (o.rail === k) + '"' + (o.railAct && o.railAct[k] ? ' data-act="' + o.railAct[k] + '"' : '') + (extra || '') + '>' + icon + k + '</button>';
+  };
+  var h = '<header class="hdr' + (o.plan ? ' plan' : '') + '">' +
+    '<span class="brand">' + I.net + 'nettop</span>' + seg(['Conceptual', 'Physical', 'Inventory'], o.view) +
+    '<span class="netsel">Network <span class="fakesel">' + (o.net || 'All networks') + '</span></span>' +
+    '<span class="find">' + I.search + 'Find equipment, a port, a cable label <kbd>Ctrl K</kbd></span>' +
+    '<span class="ctx"><span class="seg"><button type="button" aria-pressed="' + !o.plan + '">Installed</button>' +
+    '<button type="button" class="planbtn" aria-pressed="' + !!o.plan + '">' + I.branch + 'Plan: ' + cut(o.plan || 'Expansion') + '</button></span></span>' +
+    '<span class="env">DEV</span></header>' +
+    '<nav class="rail" aria-label="Tools">' +
+    '<button type="button" aria-pressed="false"' + (o.plan ? '' : ' aria-disabled="true" title="Open a plan to add equipment"') + '>' + I.plus + 'Add</button>' +
+    railBtn('Explore', I.search) + railBtn('Details', I.info) +
+    railBtn('Changes', I.layers + (o.changes ? '<span class="badge">' + o.changes + '</span>' : '')) +
+    '<button type="button" class="foot" aria-pressed="false">' + I.gear + 'Settings</button></nav>' +
+    (o.dock || '') + '<main class="page">' + o.page + '</main>' +
+    '<footer class="status"><span>' + (flash ? '<b>' + esc(flash) + '</b>' : (o.status || '')) + '</span>' +
+    (o.plan ? '<span>Plan <b>' + esc(full(o.plan)).slice(0, 28) + '</b></span><span>Changes ' + (o.changes || 0) + '</span>' : '') +
+    '<span>Installed revision <span class="mono">acceptance-1</span></span><span>Server DEV</span></footer>';
+  return { cls: '', html: h };
+}
+function crumbs(parts) {
+  return '<div class="crumbs"><span class="back">← Back</span>' + parts.map(function (p, i) {
+    var last = i === parts.length - 1;
+    return '<span class="cr' + (full(p).length < 16 ? ' fix' : '') + '">' + (last ? '<strong>' + nm(p) + '</strong>' : '<u>' + nm(p) + '</u>') + '</span>' + (last ? '' : '<span>›</span>');
+  }).join('') + '</div>';
+}
+function facts(list) { return '<dl class="facts">' + list.map(function (f) { return '<div><dt>' + f[1] + '</dt><dd>' + f[0] + '</dd></div>'; }).join('') + '</dl>'; }
+function jack(c, id, act, arg, text, dis, title) {
+  return '<button type="button" class="jack ' + c + '"' + (id ? ' id="' + id + '"' : '') + (act ? ' data-act="' + act + '" data-arg="' + arg + '"' : '') + (dis ? ' disabled' : '') + ' title="' + esc(title || '') + '">' + text + '</button>';
+}
+/* a switch or a panel: o = {n, rows, j, label, right, group, cls(i), dis(i), idp, act, title(i)} */
+function swFace(o) {
+  var h = '';
+  for (var i = 1; i <= o.n; i++) h += jack(o.cls(i), o.idp ? o.idp + i : '', o.act, i, i, o.dis && o.dis(i), o.title ? o.title(i) : 'Port ' + i);
+  return '<div class="face"><div class="face-top"><span class="tape">' + o.label + '</span><span class="r">' + o.right + '</span></div>' +
+    (o.group ? '<div class="grp">' + o.group + '</div>' : '') +
+    '<div class="jacks" style="--j:' + o.j + 'px;--rows:' + (o.rows || 2) + '">' + h + '</div></div>';
+}
+function hdfLab(k) { return Math.ceil(k / 24) + 'ABCD'[Math.floor(((k - 1) % 24) / 6)] + '/' + (((k - 1) % 6) + 1); }
+function hdfFace(o) {
+  var h = '<span></span>' + ['A', 'B', 'C', 'D'].map(function (c) { return '<span class="col">' + c + '</span>'; }).join('');
+  for (var r = 4; r >= 1; r--) {
+    h += '<span class="row">' + r + '</span>';
+    for (var c = 0; c < 4; c++) {
+      h += '<span class="mod">';
+      for (var p = 1; p <= 6; p++) { var k = (r - 1) * 24 + c * 6 + p; h += jack(o.cls(k), o.idp + k, o.act, k, p, o.dis && o.dis(k), hdfLab(k)); }
+      h += '</span>';
+    }
+  }
+  return '<div class="face"><div class="face-top"><span class="tape">' + o.label + '</span><span class="r">' + o.right + '</span></div><div class="hdf" style="--j:' + o.j + 'px">' + h + '</div></div>';
+}
+function clamp(lo, v, hi) { return Math.max(lo, Math.min(hi, v)); }
+function frameH() { return studio.clientHeight || 864; }
+function netChip(n) { return '<span class="chip"><i class="dot' + (n === 'b' ? ' b' : '') + '"></i>Network ' + (n === 'b' ? 'B' : 'A') + '</span>'; }
+function netCell(n) { return n ? '<i class="dot' + (n === 'b' ? ' b' : '') + '"></i> Network ' + (n === 'b' ? 'B' : 'A') : '<span class="faint">—</span>'; }
+
+/* =========================================================== 1. samples */
+var SM = { jack: 9 };
+function scrSamples() {
+  var j = S.width > 1400 ? 44 : 36;
+  var face = swFace({
+    n: 24, j: j, label: nm('EDGE-17'), right: '24 ports', act: 'smJack',
+    cls: function (i) {
+      var c = i <= 6 ? 'na' + (i <= 2 ? ' up' : '') : i <= 8 ? 'nb' : i >= 13 && i <= 16 ? 'off' : i === 17 ? 'next' : i === 18 || i === 19 ? 'made' : '';
+      return c + (i === SM.jack ? ' sel' : '');
+    },
+    title: function (i) { return 'Port ' + i + ': click to choose it'; }
+  });
+  var key = [['', 'free'], ['na', 'Network A'], ['nb', 'Network B'], ['sel', 'chosen, free'], ['na sel', 'chosen, cabled'], ['off', 'cannot be chosen'], ['next', 'next To'], ['made', 'made here']]
+    .map(function (k, i) { return '<span>' + jack(k[0], '', '', '', i + 1, false, k[1]) + k[1] + '</span>'; }).join('');
+  var pairs = [
+    ['Text', '--text', '--surface', 7], ['Muted text', '--text-muted', '--surface', 7], ['Faint text, labels', '--text-faint', '--surface', 7],
+    ['Off control only', '--text-disabled', '--surface', 3], ['Error text', '--danger', '--surface', 7], ['Route, success text', '--route-text', '--surface', 7],
+    ['Proposed text', '--proposed', '--surface', 7], ['Warning text', '--warn-text', '--surface', 7],
+    ['Panel border', '--border', '--surface', 0], ['Control border', '--border-strong', '--surface', 3],
+    ['Free jack number', '--socket-ink', '--socket', 7], ['Free jack on the plate', '--socket', '--steel-1', 3],
+    ['Chosen mark by Network A', '--select', '--net-a', 3], ['Chosen jack by a free jack', after() ? '--select-fill' : '--select', '--socket', 3],
+    ['Off jack by a free jack', '--jack-off', '--socket', 3]
+  ];
+  var rows = pairs.map(function (p) {
+    var r = ratio(tok(p[1]), tok(p[2])), txt = p[1].indexOf('text') > 0 || /danger|proposed|socket-ink/.test(p[1]);
+    return '<tr><td>' + p[0] + '</td><td><span class="smp" style="' + (txt ? 'color:var(' + p[1] + ');background:var(' + p[2] + ')' : 'background:var(' + p[2] + ');box-shadow:inset 0 0 0 3px var(' + p[1] + ');color:transparent') + '">' + (txt ? 'EDGE-17 · 36 free' : '.') + '</span></td>' +
+      '<td class="mono">' + (r ? r.toFixed(2) + ':1' : '–') + '</td><td>' + (p[3] ? (r >= p[3] ? '<span class="ok">✓ ' + p[3] + ':1</span>' : '<span class="no">below ' + p[3] + ':1</span>') : '') + '</td></tr>';
+  }).join('');
+  var greys = ['--surface-page', '--surface', '--surface-sunk', '--surface-hover', '--border-subtle', '--border', '--border-strong', '--text-disabled', '--border-field', '--text-faint', '--text-muted', '--text', '--steel-1', '--hw-rim', '--socket', '--jack-off', '--select']
+    .map(function (t) { return '<span class="swatch"><i style="background:var(' + t + ')"></i>' + t.slice(2) + '<br>' + tok(t) + '</span>'; }).join('');
+  var rack = '<div class="rack" style="width:300px">' +
+    rkRow('12', blk({ name: 'PANEL-A', type: 'Patch panel · 24', ports: 24, used: 14, net: 'a' }, false, 'small')) +
+    rkRow('11', blk({ name: 'EDGE-17', type: 'Switch · 24 ports', ports: 24, used: 11, net: 'a', sw: 1 }, true, 'small')) +
+    rkRow('10', blk({ name: 'EDGE-40', type: 'Switch · 24 ports', ports: 24, used: 20, net: 'b', sw: 1 }, false, 'small')) +
+    rkRow('', '<div class="rk-free">U7–9 · 3U free</div>') + '</div>';
+  var page = '<div class="page-head"><div class="crumbs"><span class="demo-only">A page of samples: not a screen of the app</span></div>' +
+    '<div class="page-row"><h1 class="page-title">The palette and the selection rule</h1>' +
+    (after() ? facts([['7:1', 'text on a panel'], ['3:1', 'a state beside its neighbour'], ['1', 'mark for chosen']]) : '<span class="page-meta">Today · four ways to show a selection · coloured text under 7:1</span>') + '</div></div>' +
+    '<div class="page-scroll"><div class="samples">' +
+    '<section class="panel c7"><h3>A face: every jack state <small>click a jack to choose it</small></h3>' + (after() ? face : '<div class="well">' + face + '</div>') +
+    '<div class="statekey">' + key + '</div><h3 style="margin-top:22px">The greys and the hardware <small>' + S.look + ', ' + S.theme + '</small></h3><div class="sw-row">' + greys + '</div></section>' +
+    '<section class="panel c5"><h3>Contrast, measured from the colours on this page</h3><table class="ratio">' + rows + '</table></section>' +
+    '<section class="panel c4"><h3>Switches and the one action</h3><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">' +
+    seg(['Tree', 'List'], 'Tree') + seg(['Front', 'Rear'], 'Front') + seg(['One at a time', 'Range'], 'One at a time') +
+    '<button class="btn primary" type="button">Connect</button><button class="btn" type="button">Undo last</button><button class="btn quiet" type="button">Done</button><button class="btn danger-outline" type="button">Delete…</button></div>' +
+    '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px">' + netChip('a') + '<span class="chip proposed">Proposed</span><span class="chip route">↑ reaches the AGG</span><span class="chip warn">No BB 1</span><span class="chip zero">Chained only 0</span><span class="chip role">Access</span></div></section>' +
+    '<section class="panel c4"><h3>Cards and rows</h3><div style="position:relative;height:96px">' +
+    '<button type="button" class="tcard" style="left:0;top:4px;width:230px;height:' + (after() ? 36 : 30) + 'px">' + cut('Building A') + '<span class="ct">3</span></button>' +
+    '<button type="button" class="tcard sel" style="left:0;top:54px;width:230px;height:' + (after() ? 36 : 30) + 'px">' + cut('Library') + '<span class="ct">2</span></button></div>' +
+    '<div class="rowsmp"><b>EDGE-17</b><span class="muted">Switch · Rack A03 U40</span></div><div class="rowsmp sel"><b>EDGE-22</b><span class="muted">Switch · Rack A03 U39</span></div><div class="rowsmp"><b>PANEL-A</b><span class="muted">Panel · Rack A03 U41</span></div></section>' +
+    '<section class="panel c4"><h3>A rack: rim, shadow, a chosen unit' + (after() ? ', port dots' : '') + '</h3>' + rack + '</section>' +
+    '</div></div>';
+  return frame({ view: 'Physical', rail: '', page: page, status: 'Samples' });
+}
+function tok(t) { return getComputedStyle(studio).getPropertyValue(t).trim(); }
+function lum(hex) {
+  var m = /^#([0-9a-f]{6})/i.exec(hex); if (!m) return null;
+  var v = [0, 2, 4].map(function (i) { var c = parseInt(m[1].substr(i, 2), 16) / 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); });
+  return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+}
+function ratio(a, b) { var x = lum(a), y = lum(b); if (x === null || y === null) return 0; return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+
+/* =========================================================== 2. patching */
+var PT;
+function range(a, b) { var r = []; for (var i = a; i <= b; i++) r.push(i); return r; }
+function ptReset() {
+  PT = {
+    pair: PT ? PT.pair : '48', mode: 'One at a time', side: 'Front', view: 'Pairs', seq: 104,
+    d: {
+      '24': { from: 'EDGE-17', fn: 24, fRack: 'Rack A03', to: 'PANEL-A', kind: 'panel', tn: 24, tRack: 'Rack A03', fOff: range(1, 8), tOff: range(1, 8),
+        made: [{ f: 9, t: 9, lab: 'cable-p101' }, { f: 10, t: 10, lab: 'cable-p102' }, { f: 11, t: 11, lab: 'cable-p103' }], sel: 12, r0: null, r1: null, ts: null },
+      '48': { from: 'EDGE-22', fn: 48, fRack: 'Rack A03', to: 'HDF-01', kind: 'hdf', tn: 96, tRack: 'Rack SM01', fOff: range(1, 10), tOff: [1, 2, 3, 4, 13, 25, 26],
+        made: [{ f: 11, t: 5, lab: 'cable-p101' }, { f: 12, t: 6, lab: 'cable-p102' }, { f: 13, t: 7, lab: 'cable-p103' }], sel: 14, r0: null, r1: null, ts: null }
+    }
+  };
+}
+ptReset();
+function pd() { return PT.d[PT.pair]; }
+function fFree(d, i) { return d.fOff.indexOf(i) < 0 && !d.made.some(function (m) { return m.f === i; }); }
+function tFree(d, k) { return d.tOff.indexOf(k) < 0 && !d.made.some(function (m) { return m.t === k; }); }
+function nextF(d, from) { for (var i = from; i <= d.fn; i++) if (fFree(d, i)) return i; for (i = 1; i < from; i++) if (fFree(d, i)) return i; return null; }
+function nextT(d, from) { for (var k = from || 1; k <= d.tn; k++) if (tFree(d, k)) return k; return null; }
+function tLab(d, k) { return (d.kind === 'hdf' ? hdfLab(k) : k) + ' ' + PT.side.toLowerCase(); }
+function ptPairs(d) {
+  if (PT.mode === 'Range') {
+    if (d.r0 === null) return [];
+    var lo = Math.min(d.r0, d.r1 === null ? d.r0 : d.r1), hi = Math.max(d.r0, d.r1 === null ? d.r0 : d.r1), out = [], k = nextT(d, d.ts || 1);
+    for (var i = lo; i <= hi && k !== null; i++) if (fFree(d, i)) { out.push({ f: i, t: k }); k = nextT(d, k + 1); }
+    return out;
+  }
+  if (d.sel === null || !fFree(d, d.sel)) d.sel = nextF(d, d.sel || 1);
+  var t = nextT(d, d.ts || 1) || nextT(d, 1);
+  return d.sel !== null && t !== null ? [{ f: d.sel, t: t }] : [];
+}
+function ptConnect(d, list) {
+  list.forEach(function (p) { d.made.push({ f: p.f, t: p.t, lab: 'cable-p' + (PT.seq++) }); });
+  if (list.length) { var last = list[list.length - 1]; d.sel = nextF(d, last.f + 1); d.ts = null; d.r0 = d.r1 = null; flash = 'Saved · ' + list.length + (list.length === 1 ? ' cable' : ' cables') + ' in the plan'; }
+}
+function scrPatching() {
+  var d = pd(), a = after(), pairs = ptPairs(d), W = S.width, H = frameH();
+  var pf = pairs.map(function (p) { return p.f; }), pt = pairs.map(function (p) { return p.t; });
+  var fCls = function (i) {
+    if (d.fOff.indexOf(i) >= 0) return 'off';
+    if (!fFree(d, i)) return 'made';
+    if (PT.mode === 'Range' ? (pf.indexOf(i) >= 0 || i === d.r0) : i === d.sel) return 'sel';
+    return '';
+  };
+  var tCls = function (k) { return d.tOff.indexOf(k) >= 0 ? 'off' : !tFree(d, k) ? 'made' : pt.indexOf(k) >= 0 ? 'next' : ''; };
+  var fDis = function (i) { return !fFree(d, i); }, tDis = function (k) { return !tFree(d, k); };
+  var freeT = range(1, d.tn).filter(function (k) { return tFree(d, k); }).length;
+  var madeRows = d.made.length ? d.made.length : 0, madeH = Math.min(190, 70 + 32 * (madeRows + (PT.mode === 'Range' ? pairs.length : 0)));
+  /* the fitted sizes: the equipment page's rule (--jack-max, --jack-readable) in the column's width */
+  var inner = W / 2 - 32 - 26, availH = H - 44 - 56 - 60 - madeH - 24;
+  var jF = a ? clamp(18, Math.floor(inner / (d.fn / 2)) - 2, 56) : 28;
+  var jT = a ? (d.kind === 'hdf' ? clamp(18, Math.min(Math.floor((inner - 94) / 12) - 2, Math.max(26, Math.floor((availH - 140) / 8))), 60) : clamp(18, Math.floor(inner / d.tn) - 2, 56)) : (d.kind === 'hdf' ? 32 : 28);
+  var fromFace = swFace({ n: d.fn, j: jF, label: a ? 'From' : nm(d.from), right: d.fn + ' ports', group: a ? '' : 'Port 1-Port ' + d.fn, cls: fCls, dis: fDis, idp: 'pf', act: 'ptFrom' });
+  var toFace = d.kind === 'hdf'
+    ? hdfFace({ j: jT, label: a ? 'To' : nm(d.to), right: PT.side.toLowerCase(), cls: tCls, dis: tDis, idp: 'pt', act: 'ptTo' })
+    : swFace({ n: d.tn, rows: 1, j: jT, label: a ? 'To' : nm(d.to), right: PT.side.toLowerCase(), cls: tCls, dis: tDis, idp: 'pt', act: 'ptTo', title: function (k) { return 'Position ' + k; } });
+  var p0 = pairs[0], pN = pairs[pairs.length - 1];
+  var fromTxt = !p0 ? '' : pairs.length > 1 ? 'Ports ' + p0.f + '–' + pN.f + ' (' + pairs.length + ')' : 'Port ' + p0.f;
+  var toTxt = !p0 ? '' : pairs.length > 1 ? tLab(d, p0.t).replace(/ \w+$/, '') + ' → ' + tLab(d, pN.t) : tLab(d, p0.t);
+  var head = '<header class="pt-head"><h1>Patching</h1><span class="sub">in plan ' + nm('Expansion', 'name-cut') + (a ? '' : '<span style="white-space:nowrap">· each cable is saved to the plan at once</span>') + '</span>' +
+    seg(['Pairs', 'Pigtails'], PT.view, 'ptView') + '<button type="button" class="btn quiet icon" title="Close">' + I.x + '</button></header>';
+  if (!a) {
+    var side = '<aside class="ptb-side"><h3>Pairs and made here</h3><div class="half"><h3>Pairs</h3>' +
+      (PT.mode === 'Range' ? (pairs.length ? '<ul>' + pairs.map(function (p) { return '<li><span>Port ' + p.f + '</span><span>→ ' + tLab(d, p.t) + '</span></li>'; }).join('') + '</ul>' : '<p>Range: click the first and the last port on the left, then the first position on the right.</p>') : '<p>One at a time: each click on the right makes a cable.</p>') +
+      '</div><div class="half"><h3>Made here (' + d.made.length + ')</h3>' +
+      (d.made.length ? '<ul>' + d.made.map(function (m, i) { return '<li><span>Port ' + m.f + ' → ' + tLab(d, m.t) + '</span><button type="button" class="btn quiet sm" data-act="ptUndo" data-arg="' + i + '">Undo</button></li>'; }).join('') + '</ul>' : '<p>Nothing yet. Each cable is also listed in Changes, with its own Undo.</p>') + '</div></aside>';
+    var bar = '<div class="ptb-bar">' + seg(['One at a time', 'Range'], PT.mode, 'ptMode') +
+      '<span class="next">Next: ' + (p0 ? '<b>' + nm(d.from) + '</b> · <b>' + fromTxt + '</b> → <b>' + nm(d.to) + '</b> · <b>' + toTxt + '</b>' : 'choose a port on the left') + '</span>' +
+      '<button type="button" class="btn" data-act="ptUndoLast"' + (d.made.length ? '' : ' disabled') + '>Undo last</button><button type="button" class="btn" data-act="ptDone">Done</button>' +
+      '<button type="button" class="btn primary" data-act="ptConnect"' + (p0 ? '' : ' disabled') + '>Connect</button></div>';
+    var plc = place(['Main Campus', 'Building A', d.fRack]);
+    return { cls: 'full', html: head + '<div class="ptb"><div class="ptb-cols">' +
+      '<div class="ptb-col"><div class="ptb-h"><span class="k">From</span>' + nm(d.from, 'name-cut n') + '<span class="pl">' + plc + '</span></div><div class="well">' + fromFace + '</div></div>' +
+      '<div class="ptb-col"><div class="ptb-h"><span class="k">To</span><span class="pick">' + nm(d.to, 'name-cut') + '<span class="muted" style="font-weight:400;white-space:nowrap;margin-left:auto">' + freeT + ' free ▾</span></span>' + seg(['Front', 'Rear'], PT.side, 'ptSide') + '</div><div class="well">' + toFace + '</div></div>' +
+      '</div>' + side + bar + '</div>' };
+  }
+  var chips = p0
+    ? '<span class="pt-chip">' + cut(d.from) + '<span class="port">· ' + fromTxt + '</span></span><i class="pt-wire"></i><span class="pt-chip to">' + cut(d.to) + '<span class="port">· ' + toTxt + '</span></span>'
+    : '<span class="pt-chip none">' + (PT.mode === 'Range' ? 'Click the first and the last port on the left' : 'Choose a port on the left') + '</span>';
+  var bar2 = '<div class="pt-bar">' + seg(['One at a time', 'Range'], PT.mode, 'ptMode') + '<div class="pt-pair">' + chips + '</div>' +
+    '<button type="button" class="btn primary" data-act="ptConnect"' + (p0 && (PT.mode !== 'Range' || d.r1 !== null) ? '' : ' disabled') + '>Connect' + (pairs.length > 1 ? ' ' + pairs.length : '') + ' <kbd style="color:inherit;border-color:currentColor;opacity:.75">⏎</kbd></button>' +
+    '<span style="flex:1"></span><button type="button" class="btn" data-act="ptUndoLast"' + (d.made.length ? '' : ' disabled') + '>' + I.undo + 'Undo last</button><button type="button" class="btn" data-act="ptDone">Done</button></div>';
+  var colHead = function (k, name, rack, extra) {
+    return '<div class="pt-colhead"><div class="who"><div class="k">' + k + '</div><div class="n">' + cut(name) + '</div><div class="rk name-cut" title="' + esc(['Main Campus', 'Building A', rack].map(full).join(' › ')) + '">' + nm(rack) + '</div></div>' + (extra || '') + '</div>';
+  };
+  var prev = PT.mode === 'Range' ? pairs.map(function (p) {
+    return '<tr class="preview" data-f="' + p.f + '" data-t="' + p.t + '"><td>Port ' + p.f + '</td><td class="arrow">⇢</td><td>' + tLab(d, p.t) + '</td><td class="mono"></td><td>preview</td></tr>';
+  }).join('') : '';
+  var made = d.made.map(function (m, i) {
+    return '<tr data-f="' + m.f + '" data-t="' + m.t + '"><td><b>Port ' + m.f + '</b></td><td class="arrow">→</td><td><b>' + tLab(d, m.t) + '</b></td><td class="mono">' + m.lab + '</td>' +
+      '<td><button type="button" class="btn quiet sm" data-act="ptUndo" data-arg="' + i + '">' + I.undo + 'Undo</button></td></tr>';
+  }).reverse().join('');
+  var table = '<div class="pt-made" data-keep="ptmade"><table class="tbl"><caption>Made here (' + d.made.length + ')<span>' + (PT.mode === 'Range' ? 'Dashed rows are a preview: nothing is saved until Connect. ' : '') + 'Saved to the plan at once; each is also in Changes. Point at a row to see its two jacks.</span></caption>' +
+    '<colgroup><col style="width:22%"><col style="width:40px"><col style="width:22%"><col><col style="width:150px"></colgroup>' +
+    '<thead><tr><th>From port</th><th></th><th>To position</th><th>Cable label</th><th></th></tr></thead><tbody>' + prev + made +
+    (prev || made ? '' : '<tr><td colspan="5" class="faint">Nothing yet.</td></tr>') + '</tbody></table></div>';
+  return { cls: 'full', html: head + '<div class="pt-body">' + bar2 + '<div class="pt-cols">' +
+    '<div class="pt-col">' + colHead('From', d.from, d.fRack, '<span class="free">' + range(1, d.fn).filter(function (i) { return fFree(d, i); }).length + ' free</span>') + fromFace + '</div>' +
+    '<div class="pt-col">' + colHead('To', d.to, d.tRack, '<button type="button" class="btn sm" title="Choose the far end">' + freeT + ' free ▾</button>' + seg(['Front', 'Rear'], PT.side, 'ptSide')) + toFace + '</div>' +
+    '</div>' + table + '</div>' };
+}
+
+/* =========================================================== 3. equipment page */
+var EQ = { jack: null };
+function eqFar(i) { return i <= 12 ? { dev: 'PANEL-A', port: i + ' front', lab: 'cable-a' + (i < 10 ? '0' : '') + i, up: i <= 2 } : null; }
+function pathCard(i) {
+  var a = after(), far = eqFar(i);
+  var pl = function (lbl, inner) { return '<div class="pplace"><div class="lbl">' + lbl + '</div><div class="in">' + inner + '</div></div>'; };
+  var plate = function (name, type, l, r, lt, rt, cls) {
+    return '<div class="plate ' + (cls || '') + '"><div class="t"><span class="tape">' + nm(name) + '</span><span>' + type + '</span></div><div class="jj">' +
+      (l ? jack('na', '', '', '', l) : '<span></span>') + (l && r ? '<i></i>' : '') + (r ? jack('na', '', '', '', r) : '') + '</div><div class="b"><span>' + (lt || '') + '</span><span>' + (rt || '') + '</span></div></div>';
+  };
+  var cable = function (lab) { return '<div class="pcable">' + lab + '<i></i></div>'; };
+  var body = pl(place(['Building A', 'Rack A03']), plate('EDGE-22', 'Switch', '', i, '', 'Port ' + i, 'start') + cable(far.lab) + plate('PANEL-A', 'Panel', i, i, 'front', 'rear'));
+  if (far.up) {
+    body += cable('cable-b0' + i) + pl(place(['North Sub-main', 'Rack SM01']), plate('HDF-01', 'HDF', i, i, '1A/' + i + ' rear', 'front')) +
+      cable('cable-c0' + i) + pl(place(['Main Distribution', 'Rack Core 01']), plate('AGG-03', 'AGG', i, '', 'Port ' + i, '', 'end')) +
+      '<span class="chip route" style="margin:0 0 8px 10px">↑ reaches the AGG</span>';
+  }
+  return '<section class="panel wide"><div class="panel-h">Path of Port ' + i + ' ' + netChip('a') +
+    '<span class="rest name-cut" style="flex:1">' + (far.up ? '3 cables · 4 places' : '1 cable · 2 places') + (a ? '' : ' · ' + esc(full('EDGE-22')) + ' → ' + (far.up ? 'AGG-03' : esc(full('PANEL-A')))) + '</span>' +
+    '<button type="button" class="btn quiet sm">Open the Trace page</button><button type="button" class="btn quiet icon" data-act="eqClear" title="Close">' + I.x + '</button></div><div class="path">' + body + '</div></section>';
+}
+function portsTable(sel) {
+  var rows = range(1, 48).map(function (i) {
+    var f = eqFar(i);
+    return '<tr class="' + (sel === i ? 'sel' : '') + '" data-act="eqJack" data-arg="' + i + '"><td><b>Port ' + i + '</b>' + (f && f.up ? ' <span class="chip route" style="height:18px">↑</span>' : '') + '</td>' +
+      '<td><i class="shape' + (f ? ' on' : '') + '"></i>' + (f ? 'Cabled' : 'Free') + '</td><td class="mono">' + (f ? f.lab : '<span class="faint">—</span>') + '</td>' +
+      '<td>' + (f ? '<b>' + nm(f.dev) + '</b> <span class="muted">· ' + f.port + '</span>' : '<span class="faint">—</span>') + '</td><td>' + (f ? netCell('a') : '<span class="faint">—</span>') + '</td></tr>';
+  }).join('');
+  return '<section class="panel wide" style="overflow:hidden"><div class="panel-h">Ports <span class="rest">48 · 12 cabled · 36 free · a row chooses its jack</span></div>' +
+    '<table class="tbl"><colgroup><col style="width:130px"><col style="width:110px"><col style="width:160px"><col><col style="width:150px"></colgroup>' +
+    '<thead><tr><th>Port</th><th>State</th><th>Cable</th><th>Far end</th><th>Network</th></tr></thead><tbody>' + rows + '</tbody></table></section>';
+}
+function eqFace(j, labelName) {
+  return swFace({ n: 48, j: j, label: labelName ? nm('EDGE-22') : 'Model S-48 · 48 ports', right: labelName ? '48 ports' : 'front', group: labelName ? 'Port 1-Port 48' : '', act: 'eqJack', idp: 'eq',
+    cls: function (i) { var f = eqFar(i); return (f ? 'na' + (f.up ? ' up' : '') : '') + (EQ.jack === i ? ' sel' : ''); } });
+}
+var LEGEND = '<div class="legend"><span><i></i>free</span><span><i class="a"></i>Network A</span><span><i class="l"></i>link</span><span>↑ reaches an AGG or BB</span><span><i class="s"></i>selected</span></div>';
+function connects(a) {
+  return '<section class="panel connects"><div class="panel-h">Connects to <span class="rest">1 device · 12 cables</span></div><ul><li><i class="dot"></i>' + cut('PANEL-A') +
+    (a ? '' : '<span class="rk name-cut">' + esc(full('Rack A03')) + '</span>') + '<span class="ct">12</span></li></ul></section>';
+}
+function jackCard(i, a) {
+  if (i === null) return '<section class="panel jcard"><p class="muted" style="font:var(--type-dense)">Select a jack on the face to see where it goes.</p></section>';
+  var f = eqFar(i);
+  return '<section class="panel jcard"><h3>Port ' + i + '<span style="flex:1"></span><button type="button" class="btn quiet icon" title="Find AGG / BB from here">' + I.branch + '</button><button type="button" class="btn quiet icon" title="Show on map">' + I.pin + '</button><button type="button" class="btn quiet icon" data-act="eqClear" title="Close">' + I.x + '</button></h3>' +
+    (a ? '' : '<div style="overflow-wrap:anywhere;margin:2px 0 6px">' + nm('EDGE-22') + '</div>') +
+    '<div style="margin-top:6px">' + (f ? netChip('a') : '<span class="chip">Free</span>') + '</div>' +
+    (f ? '<button type="button" class="peer"><div class="k">Go to peer</div><div class="n ' + (a ? 'clamp2' : '') + '">' + nm(f.dev) + (a ? '</div><div class="n">' + f.port + '</div>' : ' · ' + f.port + '</div>') +
+      (a ? '<div class="pl name-cut" title="' + esc(['Main Campus', 'Building A', 'Rack A03'].map(full).join(' › ')) + '">' + nm('Rack A03') + '</div>'
+        : '<div class="pl">' + ['Main Campus', 'Building A', 'Rack A03'].map(function (p) { return nm(p); }).join(S.names === 'he' ? '<br>›<br>' : ' › ') + '</div>') + '</button>' : '') +
+    '<div class="panel-h" style="padding:12px 0 0">Port details<span style="flex:1"></span><button type="button" class="btn quiet sm">Edit port details</button></div>' +
+    '<dl><dt>Port type</dt><dd>—</dd><dt>Connector</dt><dd>—</dd><dt>Speed</dt><dd>—</dd><dt>State</dt><dd>—</dd></dl></section>';
+}
+function scrEquipment() {
+  var a = after(), W = S.width, j = clamp(18, Math.floor((W - 48 - 48 - 340 - 14 - 32 - 26) / 24) - 2, 56);
+  var path = ['Main Campus', 'Building A', 'Rack A03', 'EDGE-22'];
+  var head = a
+    ? '<div class="page-head">' + crumbs(['Sites'].concat(path)) + '<div class="page-row"><h1 class="page-title clamp2">' + nm('EDGE-22') + '</h1>' +
+      facts([['48', 'ports'], ['36', 'free'], ['1U', 'height'], ['Access', 'role'], ['<i class="dot"></i>Network A', 'network']]) +
+      '<div class="page-actions"><button type="button" class="btn icon" title="Previous in this rack: ' + esc(full('EDGE-17')) + '">' + I.left + '</button><button type="button" class="btn icon" title="Next in this rack: ' + esc(full('HDF-03')) + '">' + I.right + '</button>' +
+      '<button type="button" class="btn">' + I.edit + 'Edit details</button><button type="button" class="btn">Open in inventory</button><button type="button" class="btn icon" title="More">' + I.dots + '</button></div></div></div>'
+    : '<div class="page-head">' + crumbs(['Sites'].concat(path)) + '<div class="page-row"><h1 class="page-title">' + nm('EDGE-22') + '</h1>' +
+      '<div class="page-actions"><button type="button" class="btn">‹ ' + cut('EDGE-17') + '</button><button type="button" class="btn">' + cut('HDF-03') + ' ›</button><button type="button" class="btn">Open in inventory</button><button type="button" class="btn icon">' + I.dots + '</button></div></div>' +
+      '<div class="page-meta" style="margin-top:6px">Switch · 48 ports · 1U · access · <b>Network A</b> · 36 free · ' + place(['Main Campus', 'Building A', 'Rack A03']) + ' · <u>Edit details</u></div></div>';
+  var faceP = a
+    ? '<section class="panel facewrap">' + eqFace(j, false) + LEGEND + '</section>'
+    : '<section class="well">' + eqFace(j, true) + '<div style="margin-top:12px">' + LEGEND + '</div></section>';
+  var cabled = EQ.jack !== null && eqFar(EQ.jack);
+  var under = a
+    ? (cabled ? pathCard(EQ.jack) : (EQ.jack !== null ? '<section class="panel wide pathbar">Port ' + EQ.jack + ' has no cable, so it has no path.</section>' : '')) + portsTable(EQ.jack)
+    : (cabled ? pathCard(EQ.jack) : '<section class="panel wide pathbar"><b style="color:var(--text)">Path</b> &nbsp; Select a cabled jack on the face to draw its path to the AGG or BB.</section>');
+  var page = head + '<div class="page-scroll" data-keep="eqscroll"><div class="eq">' + faceP + '<div style="display:grid;gap:var(--work-gap)">' + connects(a) + jackCard(EQ.jack, a) + '</div>' + under + '</div></div>';
+  return frame({ view: 'Physical', page: page });
+}
+
+/* =========================================================== 4. rack */
+var RACK = [
+  { u: '42', h: 1, name: 'CM-A03', type: 'Cable manager' },
+  { u: '41', h: 1, name: 'PANEL-A', type: 'Patch panel · 24', ports: 24, used: 14, net: 'a' },
+  { u: '40', h: 1, name: 'EDGE-17', type: 'Switch · 24 ports', ports: 24, used: 11, net: 'a', sw: 1 },
+  { u: '39', h: 1, name: 'EDGE-22', type: 'Switch · 48 ports', ports: 48, used: 12, net: 'a', sw: 1 },
+  { free: 'U36–38 · 3U free' },
+  { u: '33–35', h: 3, name: 'HDF-03', type: 'HDF · 4 rows', ports: 96, used: 9, net: 'a', rows: 4 },
+  { free: 'U3–32 · 30U free' },
+  { u: '1–2', h: 2, name: 'UPS-A03', type: 'UPS' }
+];
+var RK = { unit: null };
+function rkRow(u, inner) { return '<div class="rk-row"><span class="rk-u">' + u + '</span>' + inner + '</div>'; }
+function blk(b, sel, dots, idx) {
+  var d = '';
+  if (after() && b.ports) {
+    for (var i = 0; i < b.ports; i++) d += '<i' + (i < b.used ? ' class="' + (b.net || 'a') + '"' : '') + '></i>';
+    d = '<span class="pdots ' + (dots || '') + '" style="--dr:' + (b.rows || 2) + '" title="' + b.used + ' of ' + b.ports + ' ports used">' + d + '</span>';
+  }
+  return '<button type="button" class="blk ' + (b.sw ? 'n' + b.net : '') + (sel ? ' sel' : '') + '" style="height:calc(var(--rack-unit) * ' + (b.h || 1) + ' + ' + (((b.h || 1) - 1) * 4) + 'px)"' +
+    (idx !== undefined ? ' data-act="rkUnit" data-arg="' + idx + '"' : '') + ' title="' + esc(full(b.name)) + ', ' + b.type + '"><span class="txt"><span class="tape">' + nm(b.name) + '</span><span class="ty">' + b.type + '</span></span>' + d + '</button>';
+}
+function rackDraw(w) {
+  return '<div class="rack" style="width:' + w + 'px">' + RACK.map(function (b, i) {
+    return b.free ? rkRow('', '<div class="rk-free">' + b.free + '</div>') : rkRow(b.u, blk(b, RK.unit === i, w < 400 ? 'small' : '', i));
+  }).join('') + '</div>';
+}
+function scrRack() {
+  var a = after(), W = S.width, sel = RK.unit === null ? null : RACK[RK.unit];
+  var thumbs = '<div class="thumbs">' + [['Rack A01', '19U', 2], ['Rack A02', '33U', 3], ['Rack A03', '33U', 4]].map(function (t) {
+    var bars = ''; for (var i = 0; i < t[2]; i++) bars += '<i class="' + (i % 2 ? 'a' : '') + '"></i>';
+    return '<button type="button" class="thumb' + (t[0] === 'Rack A03' ? ' cur' : '') + '" title="' + esc(full(t[0])) + '"><div class="nm ' + (a ? 'clamp2' : '') + '">' + nm(t[0]) + '</div><div class="mini">' + bars + '<span>' + t[1] + ' free</span></div></button>';
+  }).join('') + '</div>';
+  var names = '<span class="page-meta" style="display:flex;gap:10px;min-width:0">' + ['Rack A01', 'Rack A02'].map(function (r) { return '<u class="name-cut" style="max-width:120px">' + esc(full(r)) + '</u>'; }).join('') + '</span>';
+  var head = '<div class="page-head">' + crumbs(['Sites', 'Main Campus', 'Building A', 'Rack A03']) + '<div class="page-row"><h1 class="page-title' + (a ? ' clamp2' : '') + '">' + nm('Rack A03') + '</h1>' +
+    (a ? facts([['42U', 'height'], ['9U', 'used'], ['33U', 'free'], ['30U', 'largest gap (U3–32)']])
+      : '<span class="page-meta">42U · 9U used · 33U free · largest gap 30U (U3–32) · Complete physical inventory. All networks are shown.</span>') +
+    (sel ? names : '') + '<div class="page-actions"><button type="button" class="btn">Print sheet</button></div></div></div>';
+  var body;
+  if (!sel) {
+    if (a) {
+      var rows = RACK.filter(function (b) { return !b.free; }).map(function (b) {
+        return '<tr data-act="rkUnit" data-arg="' + RACK.indexOf(b) + '"><td class="mono">U' + b.u + '</td><td><b>' + nm(b.name) + '</b></td><td>' + b.type.split(' · ')[0] + '</td>' +
+          '<td>' + (b.ports ? '<span class="meter"><i style="width:' + Math.round(100 * b.used / b.ports) + '%"></i></span>' + b.used + ' of ' + b.ports : '<span class="faint">—</span>') + '</td><td>' + (b.sw ? netCell(b.net) : '<span class="faint">—</span>') + '</td></tr>';
+      }).join('');
+      body = '<div class="rackpage">' + rackDraw(400) + '<section class="panel" style="flex:1;overflow:hidden"><div class="panel-h">In this rack <span class="rest">6 items, top unit first · a row chooses its unit</span></div>' +
+        '<table class="tbl"><colgroup><col style="width:84px"><col><col style="width:130px"><col style="width:170px"><col style="width:130px"></colgroup><thead><tr><th>Unit</th><th>Name</th><th>Type</th><th>Ports used</th><th>Network</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+        '<p class="hint" style="padding:0 12px 12px">Click a unit to see it here. Double-click a unit to open its page.</p></section></div>';
+      body = thumbs + body;
+    } else {
+      body = thumbs + '<div style="width:400px;margin:0 auto">' + rackDraw(400) + '<p class="hint">Double-click a unit to open its page.</p></div>';
+    }
+  } else {
+    var avail = W - 48 - 48 - 300 - 16 - 32 - 26 - (sel.ports ? 340 + 14 : 0);
+    var face = !sel.ports ? '<p class="muted">' + sel.type + ': no ports.</p>'
+      : sel.rows ? hdfFace({ j: clamp(18, Math.floor((avail - 94) / 12) - 2, 40), label: a ? 'HDF · 4 rows' : nm(sel.name), right: 'front', idp: 'rf', act: '', cls: function (k) { return k <= sel.used ? 'na' : ''; } })
+        : swFace({ n: sel.ports, rows: sel.sw ? 2 : 1, j: clamp(18, Math.floor(avail / (sel.sw ? sel.ports / 2 : sel.ports)) - 2, 56), label: a ? sel.type : nm(sel.name), right: sel.ports + (sel.sw ? ' ports' : ' positions'), act: '', cls: function (i) { return i <= sel.used ? 'na' + (sel.sw && i <= 2 ? ' up' : '') : ''; } });
+    body = '<div class="rackpage">' + rackDraw(300) + '<div style="flex:1;min-width:0"><div class="unit-head"><h2 class="' + (a ? 'clamp2' : 'name-cut') + '">' + nm(sel.name) + '</h2>' +
+      '<span class="page-meta" style="white-space:nowrap">' + sel.type + ' · ' + (sel.h || 1) + 'U · U' + sel.u + '</span>' + (sel.sw ? netChip(sel.net) : '') +
+      '<span style="flex:1"></span><button type="button" class="btn quiet icon" data-act="rkClear" title="Show the rack alone (Esc)">' + I.x + '</button><button type="button" class="btn primary">Open page</button></div>' +
+      '<div style="display:grid;grid-template-columns:minmax(0,1fr) ' + (sel.ports ? 'var(--work-side)' : '') + ';gap:var(--work-gap);align-items:start">' +
+      (a ? '<section class="panel facewrap">' + face + (sel.ports ? LEGEND : '') + '</section>' : '<section class="well">' + face + (sel.ports ? '<div style="margin-top:12px">' + LEGEND + '</div>' : '') + '</section>') +
+      (sel.ports ? '<div style="display:grid;gap:var(--work-gap)">' + '<section class="panel connects"><div class="panel-h">Connects to <span class="rest">1 device · ' + sel.used + ' cables</span></div><ul><li><i class="dot"></i>' + cut(sel.name === 'PANEL-A' ? 'EDGE-17' : 'PANEL-A') + '<span class="ct">' + sel.used + '</span></li></ul></section>' + jackCard(null, a) + '</div>' : '') +
+      '</div><section class="panel pathbar" style="margin-top:var(--work-gap)"><b style="color:var(--text)">Path</b> &nbsp; Select a cabled jack on the face to draw its path to the AGG or BB.</section>' +
+      (a ? '' : '<p class="hint">Double-click a unit to open its page.</p>') + '</div></div>';
+  }
+  return frame({ view: 'Physical', page: head + '<div class="page-scroll">' + body + '</div>' });
+}
+
+/* =========================================================== 5. the tree */
+var TREE = [
+  { aggs: ['AGG-03', 'AGG-08'], bb: true, nodes: [
+    { id: 'Building A', sw: [['EDGE-17', 'AGG-03'], ['EDGE-22', 'AGG-03 and AGG-08'], ['EDGE-31', 'AGG-08']], two: 1 },
+    { id: 'Building B', sw: [['EDGE-40', 'AGG-08'], ['EDGE-41', 'AGG-08']] },
+    { id: 'Library', sw: [['EDGE-50', 'AGG-03'], ['EDGE-51', null]], warn: 'no uplink 1' }] },
+  { aggs: ['AGG-15'], bb: false, nodes: [
+    { id: 'North Sub-main', sw: [['EDGE-60', 'AGG-15'], ['EDGE-61', 'AGG-15']] }] }
+];
+var PROBLEMS = ['Library', 'AGG-15'];
+var TR = { sel: null, view: 'Tree' };
+function trNode(id) { var r = null; TREE.forEach(function (f) { f.nodes.forEach(function (n) { if (n.id === id) r = n; }); }); return r; }
+function trFrameOf(id) { var r = null; TREE.forEach(function (f) { if (f.aggs.indexOf(id) >= 0 || f.nodes.some(function (n) { return n.id === id; })) r = f; }); return r; }
+var KINDS = [['No uplink', 1], ['Chained only', 0], ['Only another network', 0], ['No BB', 1]];
+function treeArea(dockOpen) {
+  var a = after(), W = S.width, Hc = a ? 36 : 30, X = { bbw: 130, ag: 180, agw: 300, nd: 540, ndw: 250 }, TW = 790;
+  var cw = W - 48 - (dockOpen ? 380 : 0), ch = frameH() - 44 - 30 - (a ? 44 : 0), sel = TR.sel;
+  var selF = sel === 'BB-01' ? null : sel ? trFrameOf(sel) : null, y = 28, cards = '', lines = '';
+  var line = function (x1, y1, x2, y2, cls) { var mx = Math.round(x1 + (x2 - x1) / 2); return '<path class="' + cls + '" d="M' + x1 + ' ' + y1 + 'H' + mx + 'V' + y2 + 'H' + x2 + '"/>'; };
+  var card = function (id, x, yy, w, h, inner, cls) {
+    return '<button type="button" class="tcard ' + cls + (sel === id ? ' sel' : '') + '" data-act="trSel" data-arg="' + esc(id) + '" style="left:' + x + 'px;top:' + yy + 'px;width:' + w + 'px;height:' + h + 'px" title="' + esc(full(id)) + '">' + inner + '</button>';
+  };
+  var bbY = y;
+  TREE.forEach(function (f) {
+    var fy = y, lit = !sel || sel === 'BB-01' ? (sel === 'BB-01' ? f.bb : true) : f === selF, dimF = sel && !lit;
+    cards += '<div class="tframe" style="left:' + X.ag + 'px;top:' + (fy - 6) + 'px;width:' + X.agw + 'px;height:' + (Hc + 12) + 'px"></div>';
+    var aw = Math.floor((X.agw - 12 - (f.aggs.length - 1) * 8) / f.aggs.length);
+    f.aggs.forEach(function (g, i) {
+      var way = sel && lit && sel !== g && trNode(sel) && (trNode(sel).sw.some(function (s) { return s[1] && s[1].indexOf(g) >= 0; }));
+      cards += card(g, X.ag + 6 + i * (aw + 8), fy, aw, Hc, cut(g) + (f.bb ? '' : '<span class="wm">⚠ no BB</span>'), (dimF ? 'dim' : '') + (way ? ' way' : ''));
+    });
+    if (f.bb) lines += line(X.bbw, bbY + Hc / 2, X.ag, fy + Hc / 2, sel && lit ? 'way' : sel ? 'dim' : '');
+    f.nodes.forEach(function (n) {
+      var open = sel === n.id, h = open ? Hc + n.sw.length * 20 + 14 : Hc;
+      var isWay = sel && lit && (open || sel === 'BB-01' || f.aggs.indexOf(sel) >= 0);
+      var inner = '<span class="hd">' + cut(n.id) + (n.warn ? '<span class="wm">⚠ ' + n.warn + '</span>' : '') + '<span class="ct">' + (n.two ? '2↑ ' + n.two + ' · ' : '') + n.sw.length + '</span></span>' +
+        (open ? n.sw.map(function (s) { return '<span class="sw name-cut">' + esc(full(s[0])) + '</span>'; }).join('') : '');
+      cards += card(n.id, X.nd, y, X.ndw, h, inner, (open ? 'open' : '') + (sel && !isWay ? ' dim' : ''));
+      lines += line(X.ag + X.agw, fy + Hc / 2, X.nd, y + Hc / 2, isWay ? 'way' : sel ? 'dim' : '');
+      y += h + 8;
+    });
+    y += 14;
+  });
+  cards += card('BB-01', 0, bbY, X.bbw, Hc, cut('BB-01') + '<span class="chip role" style="height:18px;margin-left:auto">BB</span>', sel && sel !== 'BB-01' && !(selF && selF.bb) ? 'dim' : (sel && sel !== 'BB-01' ? 'way' : ''));
+  var left = a ? (dockOpen ? 24 : Math.max(24, Math.round((cw - TW) / 2))) : (dockOpen ? Math.round(324 * W / 1536) : Math.round((cw - TW) / 2) + 40);
+  var top = a ? 24 : Math.max(40, Math.round((ch - y) / 2));
+  var tree = '<div class="tree" style="left:' + left + 'px;top:' + top + 'px;width:' + TW + 'px;height:' + y + 'px"><svg width="' + TW + '" height="' + y + '">' + lines + '</svg>' +
+    '<span class="tcol" style="left:0;top:0">Backbone</span><span class="tcol" style="left:' + X.ag + 'px;top:0">Aggregation</span><span class="tcol" style="left:' + X.nd + 'px;top:0">Nodes</span>' + cards + '</div>';
+  var pi = PROBLEMS.indexOf(sel), step = '<span style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap"><button type="button" class="btn quiet icon xs" data-act="trStep" data-arg="-1" title="Previous problem">' + I.left + '</button>' + (pi >= 0 ? pi + 1 : '–') + ' of 2<button type="button" class="btn quiet icon xs" data-act="trStep" data-arg="1" title="Next problem">' + I.right + '</button></span>';
+  var zoom = '<div class="zoom"><span>+</span><span>−</span><span>⛶</span></div>';
+  if (a) {
+    var narrow = cw < 1150;
+    var kinds = KINDS.filter(function (k) { return !narrow || k[1]; }).map(function (k) { return '<button type="button" class="chip ' + (k[1] ? 'warn' : 'zero') + '" title="Keep only this kind on the tree">' + k[0] + ' ' + k[1] + '</button>'; }).join('') +
+      (narrow ? '<span class="chip zero" title="Chained only 0 · Only another network 0">2 kinds at 0</span>' : '');
+    var strip = '<div class="strip">' + netChip('a') + '<span class="counts">' +
+      [[narrow ? 'BB' : 'Backbone', 1], [narrow ? 'AGG' : 'Aggregation', 3], ['Nodes', 4], ['Switches', 9]].map(function (c) { return '<span>' + c[0] + '<b>' + c[1] + '</b></span>'; }).join('') + '</span>' +
+      '<span style="width:1px;height:20px;background:var(--border)"></span><b style="font:var(--type-section)">2 problems</b><span class="kinds">' + kinds + '</span>' + step +
+      '<span class="right"><button type="button" class="btn quiet sm">Key</button>' + seg(['Tree', 'List'], 'Tree') + '</span></div>';
+    return strip + '<div class="canvas">' + tree + zoom + '</div>';
+  }
+  var hc = '<div class="headcard"><div>' + netChip('a') + '</div><div class="muted">Backbone 1 · Aggregation 3 · Nodes 4 · Switches 9</div>' +
+    '<div class="row"><span class="chip" style="font-weight:600">2 problems</span>' + step + '</div>' +
+    '<div class="kinds">' + KINDS.map(function (k) { return '<span class="chip' + (k[1] ? '' : ' zero') + '">' + k[0] + ' ' + k[1] + '</span>'; }).join('') + '</div>' +
+    '<div class="row"><button type="button" class="btn quiet sm">Key</button>' + seg(['Tree', 'List'], 'Tree') + '</div></div>';
+  return '<div class="canvas">' + hc + tree + zoom + '</div>';
+}
+function detailsDock() {
+  var a = after(), id = TR.sel, n = trNode(id), body, sub;
+  if (n) {
+    sub = (a ? '<span class="name-cut" title="' + esc(full('Main Campus')) + '">' + nm('Main Campus') + '</span>' : nm('Main Campus') + ' · ') + '<span><b style="color:var(--text)">Network A</b> · ' + n.sw.length + ' switches</span>';
+    body = '<h3 style="font:var(--type-section)">Switches and their uplinks</h3><ul class="dlist">' + n.sw.map(function (s) {
+      var up = s[1] ? '→ ' + s[1] : '<span style="color:var(--warn-text);font-weight:600">⚠ no uplink</span>';
+      return a ? '<li><b class="clamp2">' + nm(s[0]) + '</b><div class="up">' + up + '</div></li>' : '<li><b>' + nm(s[0]) + '</b><span class="up">' + up + '</span></li>';
+    }).join('') + '</ul><p class="muted" style="font:var(--type-dense)">Uplinks are the first active device each switch reaches over real cables, through any panels and HDFs. Click a switch for its ports and the way.</p>';
+  } else {
+    var f = trFrameOf(id);
+    sub = '<span>Switch · ' + (id === 'BB-01' ? 'Backbone' : 'Aggregation') + ' · <b style="color:var(--text)">Network A</b></span>';
+    body = '<p style="font:var(--type-dense)">' + (id === 'BB-01' ? 'BB-01 is the top of Network A. 2 AGGs and 7 switches depend on it.' : id + (f && f.bb ? ' reaches BB-01 over 1 cable.' : ' has no cable to a BB.') + ' ' + (f ? f.nodes.length : 0) + ' node' + (f && f.nodes.length === 1 ? ' depends' : 's depend') + ' on it.') + '</p>' +
+      '<div style="display:flex;gap:8px;margin-top:12px"><button type="button" class="btn sm">Inspector</button><button type="button" class="btn sm">Find AGG / BB</button></div>';
+  }
+  return '<aside class="dock"><div class="dock-head"><h2 class="' + (a ? 'clamp2' : 'name-cut') + '">' + nm(id) + '</h2><span style="display:flex;gap:6px;align-items:start">' + (n ? '<span class="chip role">Node</span>' : '') +
+    '<button type="button" class="btn quiet icon" data-act="trClear" title="Close (Esc)">' + I.x + '</button></span><div class="sub" style="' + (a ? 'display:grid;gap:2px' : '') + '">' + sub + '</div></div>' +
+    '<div class="dock-body">' + body + '</div><div class="dock-foot"><button type="button" class="btn primary">Show in Physical</button></div></aside>';
+}
+function scrTree() {
+  var open = TR.sel !== null;
+  return frame({ view: 'Conceptual', net: 'Network A', rail: open ? 'Details' : '', railAct: { Details: 'trToggle' }, dock: open ? detailsDock() : '', page: treeArea(open) });
+}
+
+/* =========================================================== 6. inventory */
+var ROWS = [
+  ['AGG-03', 'Switch', 'Aggregation', 'a', 'Main Campus', 'Main Distribution', 'Rack Core 01', '8', 1, 23],
+  ['AGG-08', 'Switch', 'Aggregation', 'a', 'Main Campus', 'Main Distribution', 'Rack Core 01', '7', 1, 23],
+  ['AGG-12', 'Switch', 'Aggregation', 'b', 'DR Site', 'DR Distribution', 'Rack DR1', '8', 1, 23],
+  ['AGG-15', 'Switch', 'Aggregation', 'a', 'Main Campus', 'Main Distribution', 'Rack Core 02', '6', 0, 24],
+  ['BB-01', 'Switch', 'Backbone', 'a', 'Main Campus', 'Main Distribution', 'Rack Core 01', '10', 1, 23],
+  ['CM-A03', 'Cable manager', '', '', 'Main Campus', 'Building A', 'Rack A03', '42', null, null],
+  ['EDGE-17', 'Switch', 'Access', 'a', 'Main Campus', 'Building A', 'Rack A03', '40', 11, 13],
+  ['EDGE-22', 'Switch', 'Access', 'a', 'Main Campus', 'Building A', 'Rack A03', '39', 12, 36],
+  ['FW-01', 'Firewall', '', 'ab', 'Main Campus', 'Building A', 'Rack A03', '37', 0, 4, true],
+  ['HDF-01', 'HDF', 'Passive', '', 'Main Campus', 'North Sub-main', 'Rack SM01', '4', 4, 92],
+  ['HDF-03', 'HDF', 'Passive', '', 'Main Campus', 'Building A', 'Rack A03', '33–35', 9, 87],
+  ['KVM-CORE-01', 'Other · KVM', '', '', 'Main Campus', 'Main Distribution', 'Rack Core 01', '12', null, null],
+  ['PANEL-A', 'Panel', 'Passive', '', 'Main Campus', 'Building A', 'Rack A03', '41', 14, 10],
+  ['PANEL-DR', 'Panel', 'Passive', '', 'DR Site', 'DR Access', 'Rack DR2', '11', 1, 23],
+  ['SRV-01', 'Server', '', 'a', 'Main Campus', 'Building A', 'Rack A03', '36 left', 0, 2, true],
+  ['UPS-A03', 'UPS', '', '', 'Main Campus', 'Building A', 'Rack A03', '1–2', null, null]
+];
+var INV = { ticked: {}, showEmpty: false };
+function scrInventory() {
+  var a = after(), W = S.width, ids = Object.keys(INV.ticked), n = ids.length, dash = '<span class="faint">—</span>';
+  var q = function (icon, t, off, title) { return '<button type="button" class="btn quiet sm"' + (off ? ' disabled' : '') + (title ? ' title="' + title + '"' : '') + '>' + icon + t + '</button>'; };
+  var listCmds = q(I.plus, 'Add in a plan') + q(I.refresh, 'Refresh') + q(I.down, 'Export to CSV') + q(I.cols, 'Edit columns');
+  var rowCmds = q(I.info, 'Open details', n !== 1, 'Needs one row') + q(I.pin, 'Show on map', n !== 1, 'Needs one row') + q(I.rack, 'Show in Physical', n !== 1, 'Needs one row') +
+    q(I.edit, 'Edit details…', n < 1) + q(I.sw, 'Set model…', true, 'Set model in Installed') + q(I.trash, 'Delete' + (n > 1 ? ' ' + n : '') + '…', n < 1);
+  var why = 'Set model is off: set a model in Installed.' + (n > 1 ? ' Open details, Show on map and Show in Physical need one row.' : '');
+  var sel = '<span class="selinfo"><b>' + n + ' selected</b> · <u data-act="invClear" style="cursor:pointer">Clear</u></span>';
+  var lists = '<nav class="panel lists"><h3>Lists</h3>' + [['Equipment', 16, 1], ['Ports and positions', 606], ['Cables', 18], ['Racks', 8], ['Work list', 3], ['Problems', 10, 0, 1]].map(function (l) {
+    return '<button type="button" aria-current="' + !!l[2] + '">' + l[0] + '<span' + (l[3] ? ' class="warnct"' : '') + '>' + l[1] + '</span></button>';
+  }).join('') + '<p class="hint" style="padding:4px 10px">Counts follow the filters.</p></nav>';
+  var cols = a
+    ? (W > 1400 ? [['Name', 0], ['Type', 110], ['Role', 104], ['Network', 120], ['Place', 300], ['U', 80, 1], ['Ports used', 88, 1], ['Ports free', 88, 1]]
+      : [['Name', 0], ['Type', 96], ['Role', 96], ['Network', 104], ['Place', 180], ['U', 64, 1], ['Ports used', 80, 1], ['Ports free', 80, 1]]).concat(INV.showEmpty ? [['Model', 84], ['Serial number', 110], ['Status', 76]] : [])
+    : [['Name', 122], ['Type', 84], ['Role', 66], ['Network', 88], ['Site', 92], ['Node', 96], ['Rack', 58], ['U', 62, 1], ['Ports used', 92, 1], ['Ports free', 86, 1], ['Model', 82], ['Serial number', 112], ['Status', 78]];
+  var fixed = 34 + 40 + cols.reduce(function (s, c) { return s + c[1]; }, 0), boxW = W - 48 - 48 - 196 - 12 - 2;
+  var nameW = a ? Math.max(200, boxW - fixed) : 122, chipFits = a ? nameW >= 280 : true;
+  var thead = '<th><input type="checkbox" class="cb" data-act="invAll"' + (n === ROWS.length ? ' checked' : '') + ' aria-label="Select all"></th>' + cols.map(function (c, i) { return '<th class="' + (c[2] ? 'num' : '') + '">' + c[0] + (i === 0 ? ' ↑' : ' <span class="faint">↑↓</span>') + '</th>'; }).join('') + '<th></th>';
+  var body = ROWS.map(function (r) {
+    var net = r[3] === 'ab' ? '<i class="dot"></i> <i class="dot b"></i> A, B' : netCell(r[3]).replace('<span class="faint">—</span>', dash);
+    var name = '<span class="nmcell">' + (r[1] === 'Switch' ? I.sw : I.rack) + '<a class="name-cut" dir="auto" title="' + esc(full(r[0])) + '">' + esc(full(r[0])) + '</a>' + (r[10] && chipFits ? '<span class="chip proposed">Proposed</span>' : '') + '</span>';
+    var cells = a
+      ? [name, r[1], r[2] || dash, net, '<div class="place-cut name-cut" title="' + esc([r[4], r[5], r[6]].map(full).join(' › ')) + '"><bdi dir="ltr">' + place([r[4], r[5], r[6]]) + '</bdi></div>', r[7], r[8] === null ? dash : r[8], r[9] === null ? dash : r[9]].concat(INV.showEmpty ? [dash, dash, dash] : [])
+      : [name, r[1], r[2] || dash, net, '<b>' + nm(r[4]) + '</b>', '<b>' + nm(r[5]) + '</b>', '<b>' + nm(r[6]) + '</b>', r[7], r[8] === null ? dash : r[8], r[9] === null ? dash : r[9], dash, dash, dash];
+    return '<tr class="' + (INV.ticked[r[0]] ? 'sel ' : '') + (r[10] ? 'prop' : '') + '" data-act="invTick" data-arg="' + r[0] + '"><td><input type="checkbox" class="cb"' + (INV.ticked[r[0]] ? ' checked' : '') + ' aria-label="Select ' + r[0] + '"></td>' +
+      cells.map(function (c, i) { return '<td class="' + (cols[i][2] ? 'num mono' : '') + '">' + c + '</td>'; }).join('') + '<td class="faint">···</td></tr>';
+  }).join('');
+  var table = '<div class="tblbox" data-keep="invbox"><table class="tbl invtbl" style="min-width:' + (a ? fixed + 200 : fixed + 0) + 'px"><colgroup><col style="width:34px">' + cols.map(function (c) { return '<col' + (c[1] ? ' style="width:' + c[1] + 'px"' : '') + '>'; }).join('') + '<col style="width:40px"></colgroup><thead><tr>' + thead + '</tr></thead><tbody>' + body + '</tbody></table></div>';
+  var filter = '<div class="filterrow"><span class="fbox">' + I.search + 'Filter for any field...</span><button type="button" class="chip" style="height:26px">+ Filter</button></div>';
+  var meta = '<div class="metarow">Showing 1 to 16 of 16 records.<span class="r">' + I.star + 'Save view… &nbsp; Group by <span class="fakesel" style="min-width:120px">No grouping</span></span></div>';
+  var main;
+  if (a) {
+    main = '<div class="cmdbar" style="padding-bottom:4px">' + listCmds + '</div>' +
+      (n ? '<div class="selbar" role="toolbar" aria-label="Selected rows">' + sel + '<span class="vr" style="width:1px;height:20px;background:var(--border-strong);margin:0 6px"></span>' + rowCmds + '<span class="why" title="' + why + '">' + why + '</span></div>' : filter) +
+      meta + table + '<div class="tblfoot">' + (INV.showEmpty ? 'Model, Serial number and Status have no value in this list. <button type="button" class="link" data-act="invEmpty">Hide empty columns</button>' : '3 empty columns hidden. <button type="button" class="link" data-act="invEmpty">Show</button>') + '<span style="margin-left:auto">Page 1 of 1</span></div>';
+  } else {
+    main = '<div class="cmdbar">' + listCmds + '<span class="vr"></span>' + q(I.info, 'Open details', n !== 1) + q(I.pin, 'Show on map', n !== 1) + q(I.rack, 'Show in Physical', n !== 1) +
+      (n ? '<span class="vr"></span>' + sel : '') + q(I.edit, 'Edit details…', n < 1) + q(I.sw, 'Set model…', true) + q(I.trash, 'Delete…', n < 1) + '</div>' +
+      (n ? '<p class="offnote">' + why + '</p>' : '') + filter + meta + table + '<div class="tblfoot"><button type="button" class="btn sm" disabled>‹ Previous</button>Page 1 of 1<button type="button" class="btn sm" disabled>Next ›</button></div>';
+  }
+  var head = '<div class="page-head"><div class="crumbs"><span class="cr">net-top</span><span>›</span><span class="cr"><strong>Inventory</strong></span></div><div class="page-row"><h1 class="page-title">Inventory</h1>' +
+    (a ? facts([['16', 'equipment'], ['2', 'proposed']]) : '') + '<span class="page-meta" style="min-width:0;display:flex;gap:4px;white-space:nowrap">Plan ' + cut('Expansion') + ' · proposed items are marked</span></div></div>';
+  return frame({ view: 'Inventory', plan: 'Expansion', changes: 3, page: head + '<div class="inv">' + lists + '<section class="panel invmain">' + main + '</section></div>' });
+}
+
+/* =========================================================== 7. changes and review */
+var CHANGES = [
+  ['Equipment added', [['RTR-01', 'Router · Rack A03 U38'], ['FW-01', 'Firewall · Rack A03 U37'], ['SRV-01', 'Server · Rack A03 U36 left'], ['WLC-01', 'Wireless controller · Rack A03 U36 right'],
+    ['SRV-02', 'Server · Rack A03 U32'], ['LC-01', 'Lancast · Rack A03 U31'], ['SRV-09', 'Server · Rack A03 U30'], ['SRV-04', 'Server · Rack A03 U29 left']]],
+  ['Cables connected', [['EDGE-17', 'Port 4 ↔ SRV-01 · Port 1'], ['EDGE-22', 'Port 13 ↔ SRV-04 · Port 1']]]
+];
+var CH = { review: false, gone: {}, note: '' };
+function chCount() { return 10 - Object.keys(CH.gone).length; }
+function chList(undo) {
+  return CHANGES.map(function (g) {
+    var rows = g[1].filter(function (c) { return !CH.gone[c[0] + c[1]]; });
+    return rows.length ? '<div class="chg-group">▾ <b>' + g[0] + '</b> · ' + rows.length + '</div>' + rows.map(function (c) {
+      return '<div class="chg"><span class="what"><b class="' + (after() ? 'clamp2' : '') + '">' + nm(c[0]) + '</b><span class="rest" title="' + esc(c[1]) + '">' + (after() ? '' : ' · ') + c[1] + '</span></span>' +
+        (undo ? (after() ? '<button type="button" class="btn quiet icon xs" data-act="chUndo" data-arg="' + esc(c[0] + c[1]) + '" title="Undo this change">' + I.undo + '</button>' : '<button type="button" class="btn quiet sm" data-act="chUndo" data-arg="' + esc(c[0] + c[1]) + '">Undo</button>') : '') + '</div>';
+    }).join('') : '';
+  }).join('');
+}
+function reviewForm(side) {
+  return '<div class="note"><b>Only record what is physically done.</b>Recording updates Installed for everyone in one step and makes this plan read-only. Other drafts will show “Installed changed” and need Update draft.</div>' +
+    '<div class="field"><label for="rv-note">Note (required)</label><textarea id="rv-note" placeholder="e.g. Installed EDGE-18 in A03 U5, patched port 1 to PANEL-A 4">' + esc(CH.note) + '</textarea></div>' +
+    '<div class="field"><label for="rv-by">Recorded by</label><input id="rv-by" value="D. Levi"></div>' +
+    '<button type="button" class="btn primary" id="rv-go" data-act="chRecord" style="height:36px' + (side ? '' : ';width:100%') + '"' + (CH.note.trim() ? '' : ' disabled') + '>Record ' + chCount() + ' changes as installed</button>' +
+    '<p class="hint" id="rv-why" style="margin:0">' + (CH.note.trim() ? 'Base revision acceptance-1 · Installed revision acceptance-1' : 'Record is off: write the note first.') + '</p>';
+}
+function scrChanges() {
+  var a = after(), plan = 'Devices S2G17', n = chCount(), dock, page;
+  var ok = '<div class="okbox"' + (a ? '' : ' style="margin:12px 0"') + '><b>No problems found.</b> Every change fits the current Installed.</div>';
+  var draft = '<div style="display:flex;gap:8px;align-items:center"><span class="fakesel" style="flex:1;min-width:0;height:32px">' + cut(plan) + '<span class="muted" style="white-space:nowrap">· revision 11</span></span><button type="button" class="btn">New draft</button></div>';
+  if (a) {
+    dock = '<aside class="dock"><div class="dock-head"><h2>Changes</h2><button type="button" class="btn quiet icon" title="Close">' + I.x + '</button><div class="sub">Proposals stay separate from installed infrastructure</div></div>' +
+      '<div style="flex:none;padding:12px 16px 8px">' + draft + '<div style="display:flex;justify-content:space-between;margin-top:8px;font:var(--type-dense)"><span><b>' + n + ' changes</b></span><u>Fold all</u></div></div>' +
+      '<div class="dock-body" data-keep="chbody" style="padding-top:0">' + chList(true) + '</div>' +
+      '<div class="dock-foot"><button type="button" class="btn primary" style="flex:1;height:36px" data-act="chReview">Record as installed…</button><button type="button" class="btn icon danger-outline" title="Delete draft…">' + I.trash + '</button></div></aside>';
+    if (CH.review) {
+      page = '<div class="page-head"><div class="crumbs"><span class="back" data-act="chBack" style="cursor:pointer">← Back</span><span class="cr"><u>Changes</u></span><span>›</span><span class="cr"><strong>Review</strong></span></div>' +
+        '<div class="page-row"><h1 class="page-title clamp2">Record “' + nm(plan) + '” as installed</h1>' + facts([[n, 'changes'], ['0', 'conflicts'], ['<span class="mono" style="font-size:13px">acceptance-1</span>', 'base = installed revision']]) + '</div></div>' +
+        '<div class="review"><section class="panel left" data-keep="rvleft">' + ok + '<div class="in">' + chList(false) + '</div></section>' +
+        '<section class="panel right">' + reviewForm(true) + '<button type="button" class="btn quiet" data-act="chBack">Back to the draft</button></section></div>';
+      return frame({ view: 'Conceptual', net: 'Network A', plan: plan, changes: n, rail: '', railAct: { Changes: 'chBack' }, page: page });
+    }
+  } else {
+    var inner = CH.review
+      ? '<div class="faint" style="font:var(--type-label)">Review</div><h3 style="font:var(--type-section)">Record “' + nm(plan) + '” as installed</h3>' + ok +
+        '<div class="dockbox"><div style="text-align:right;font:var(--type-dense)">Fold all</div>' + chList(false) + '</div><div style="display:grid;gap:14px;margin-top:14px">' + reviewForm(false) + '<button type="button" class="btn" data-act="chBack">Back</button></div>'
+      : '<div class="field" style="margin-bottom:6px"><label>Draft</label></div>' + draft + '<p class="muted" style="font:var(--type-dense);margin:14px 0">' + n + ' changes.</p><div style="text-align:right;font:var(--type-dense)">Fold all</div>' + chList(true) +
+        '<button type="button" class="btn primary" style="width:100%;height:36px;margin-top:18px" data-act="chReview">Record as installed…</button><button type="button" class="btn danger-outline" style="width:100%;margin-top:8px">Delete draft…</button>';
+    dock = '<aside class="dock"><div class="dock-head"><h2>Changes</h2><button type="button" class="btn quiet icon" title="Close">' + I.x + '</button><div class="sub">Proposals stay separate from installed infrastructure</div></div><div class="dock-body" data-keep="chbody" style="padding:16px 40px">' + inner + '</div></aside>';
+  }
+  var keep = TR.sel; TR.sel = null; page = treeArea(true); TR.sel = keep;
+  return frame({ view: 'Conceptual', net: 'Network A', plan: plan, changes: n, rail: 'Changes', dock: dock, page: page });
+}
+
+/* =========================================================== notes, actions, wiring */
+var SCREENS = [
+  { t: 'Palette', fn: scrSamples, r: 'R2 · R3 · R4 · R10',
+    changed: ['<b>R4, the colours.</b> Wider steps between the greys, darker text, a much darker free jack. The table on the right measures the contrast from the colours on the page: flip Before and After and watch the numbers.',
+      '<b>R10, one mark for "chosen".</b> A chosen jack is a light key with a thick ink border. Its network stays as a bar along its bottom. A chosen rack unit, tree card and list row use the same ink mark. Blue is only the keyboard focus; green is only the route.',
+      '<b>R2, switches.</b> A chosen tab is a raised light segment. Only the one action of a screen is black (here: Connect).',
+      '<b>R3, depth.</b> Racks and faces get a rim and a shadow; cards get a small shadow. The grey well behind a face is gone.',
+      'Added while building: in dark the key is light, so its number needs a dark ink of its own (<code>--select-ink</code>). The report said <code>--text</code>, which would be light on light.',
+      'Dark, After: three rows of the table stay under their target. The report accepts two: faint labels (5.60), and sockets that the rim, not the fill, sets apart. The third is new: <b>error text in dark is 5.62:1</b>. The report did not list it.'],
+    ask: ['R4: take the new colour values? Check light and dark. Should dark error text also go to 7:1?', 'R10: one ink mark for every selection?', 'R2: raised segments, black only for the one action?', 'R3: shadows on hardware and cards?'],
+    scn: [] },
+  { t: 'Patching', fn: scrPatching, r: 'R1',
+    changed: ['The controls sit <b>above the faces</b>: the mode, the pending pair as two chips joined by an amber dashed line, then <b>Connect</b>. Undo last and Done are at the right.',
+      'The side panel is gone. <b>Made here</b> is a table under the faces. Point at a row: its two jacks light up.',
+      'Each face is <b>fitted</b> to its column. The 48-port switch and the 96-position HDF are whole at 1536 and at 1280.',
+      'A jack that already has a cable is pale and flat, so it cannot be confused with one you can click. The next To jack and the cables made here are amber: they are proposed.',
+      'The column head is the name and the rack only. Try Names: Hebrew.',
+      'Kept from today: a click on the right makes the cable at once (One at a time). In Range: click the first and the last port on the left; a click on the right sets where the range starts; the pairs are listed before Connect.'],
+    ask: ['R1: (a) keep today\'s layout and only fit the faces, (b) the bar on top but keep the side column, or (c) this screen?'],
+    scn: [['24 ports → panel', function () { PT.pair = '24'; }, function () { return PT.pair === '24'; }], ['48 ports → 96 HDF', function () { PT.pair = '48'; }, function () { return PT.pair === '48'; }], ['Reset cables', function () { ptReset(); }, function () { return false; }]] },
+  { t: 'Equipment', fn: scrEquipment, r: 'R5 · R7',
+    changed: ['<b>R5, the head.</b> The place is written once, in the breadcrumb. The sentence under the title becomes a strip of facts: 48 ports, 36 free, 1U, Access, Network A. The neighbours are two small ‹ › buttons with the names in their tooltips.',
+      '<b>R7, the ports table.</b> With no jack chosen the page is no longer empty: every port, its cable and its far end. A row chooses its jack, and a jack marks its row.',
+      'With a jack chosen the path card comes first and the table follows. Click port 1 or 2 for a path that reaches the AGG; 3 to 12 stop at the panel.',
+      'The face\'s label says the model, not the name again. The jack\'s card drops the device\'s name; Go to peer is the name, the port, and the rack on one line.'],
+    ask: ['R5: facts strip, or keep the sentence and only remove the place?', 'R7: the ports table under the face, or keep the one-line Path bar?'],
+    scn: [['Nothing chosen', function () { EQ.jack = null; }, function () { return EQ.jack === null; }], ['A jack chosen', function () { EQ.jack = 1; }, function () { return EQ.jack !== null; }]] },
+  { t: 'Rack', fn: scrRack, r: 'R6',
+    changed: ['The rack is <b>always on the left</b>. It no longer jumps when a unit is chosen (flip Before and After with a unit chosen, then without).',
+      'Alone, the right side <b>lists the rack</b>: unit, name, type, ports used, network. A row chooses its unit, as a block does.',
+      'Each block shows <b>one dot a port</b>: coloured when cabled, dark when free. You see how full a device is without opening it.',
+      'The head is facts: 42U, 9U used, 33U free, the largest gap. The other racks of the node are 120 px wide with two-line names; the current one has the ink mark, not green.',
+      'Changed from the report while building: beside a chosen unit the rack is 300 px, so the dots are 4 px there (5 px at 400), or the name would have no room.'],
+    ask: ['R6: the rack on the left with its list, or keep it centred?', 'Do the port dots help, or are they noise?'],
+    scn: [['Rack alone', function () { RK.unit = null; }, function () { return RK.unit === null; }], ['A unit chosen', function () { RK.unit = 3; }, function () { return RK.unit !== null; }]] },
+  { t: 'Tree', fn: scrTree, r: 'R11',
+    changed: ['The head is a <b>strip</b> across the top: the network, the counts, the problem kinds, ‹ ›, Key, Tree | List. The same content as today\'s card. A zero kind is quiet but readable.',
+      'The tree starts at the <b>top</b>, not in the middle of an empty field. Cards are taller, with a bolder name, a small shadow and the network\'s colour at their start.',
+      'A chosen card has the ink mark. Its way up stays green.',
+      'When the dock opens the tree <b>slides</b> so its first column is beside the dock. Today the Nodes column leaves the screen.',
+      'In Details a long name takes two lines, and each switch is two lines: the name, then its uplink.',
+      'Changed from the report while building: at 1280 with the dock open the strip is too narrow for one line. It then says BB and AGG, and folds the zero kinds into one quiet chip.'],
+    ask: ['R11: the strip, or keep the card?'],
+    scn: [['Nothing chosen', function () { TR.sel = null; }, function () { return TR.sel === null; }], ['A node chosen', function () { TR.sel = 'Building A'; }, function () { return TR.sel !== null; }]] },
+  { t: 'Inventory', fn: scrInventory, r: 'R8',
+    changed: ['<b>Two bars.</b> The toolbar keeps what acts on the list. Tick a row: a <b>selection bar</b> takes the filter row\'s place, with the row actions and why one is off.',
+      '<b>One Place column</b> instead of Site, Node and Rack. It is cut from its start, so the rack always shows; the whole place is in the tooltip. The three stay as filters, groupings and CSV columns.',
+      '<b>Empty columns are hidden</b> (Model, Serial number, Status here), with a line under the table to show them. Name takes the spare width.',
+      '<b>A proposed row</b> has a dashed amber bar and a soft amber name cell. The Proposed chip shows only when the name has room (it does at 1536, not at 1280).',
+      'Rows are 32 px. The chosen list on the left is a light fill with an ink bar, not a black block.',
+      'Not shown: Print labels… It belongs to the Cables list; the Equipment list has no such action today.'],
+    ask: ['R8: (a) only the selection bar, or (b) also the Place column and hiding empty columns?'],
+    scn: [['No rows ticked', function () { INV.ticked = {}; }, function () { return !Object.keys(INV.ticked).length; }], ['Two ticked', function () { INV.ticked = { 'AGG-03': 1, 'AGG-08': 1 }; }, function () { return Object.keys(INV.ticked).length > 0; }]] },
+  { t: 'Changes', fn: scrChanges, r: 'R9',
+    changed: ['A change is <b>one 32 px line</b>: the name in bold, the rest in grey, Undo as a small button at its end. Group heads stay in view while their group scrolls.',
+      '<b>A pinned foot</b>: Record as installed… is always on screen, with Delete draft… as a small button beside it. Today both are below the fold at ten changes.',
+      '<b>Review is a page.</b> Click Record as installed…: the changes are on the left; the warning, the note, Recorded by and the Record button stay on the right, always visible. Today it is a five-part form in the dock and the button is never on screen without scrolling.',
+      'Record stays off until the note is written, and says so.'],
+    ask: ['R9: (a) keep Review in the dock, with the pinned foot, or (b) Review as a page?'],
+    scn: [['The Changes list', function () { CH.review = false; }, function () { return !CH.review; }], ['Review', function () { CH.review = true; }, function () { return CH.review; }]] }
+];
+var ACT = {
+  smJack: function (i) { SM.jack = SM.jack === +i ? null : +i; },
+  ptMode: function (m) { PT.mode = m; var d = pd(); d.r0 = d.r1 = null; d.ts = null; },
+  ptSide: function (s) { PT.side = s; }, ptView: function (v) { PT.view = v; },
+  ptFrom: function (i) { var d = pd(); i = +i; if (PT.mode === 'Range') { if (d.r0 === null || d.r1 !== null) { d.r0 = i; d.r1 = null; } else d.r1 = i; } else d.sel = i; },
+  ptTo: function (k) { var d = pd(); k = +k; if (PT.mode === 'Range') d.ts = k; else if (d.sel !== null) ptConnect(d, [{ f: d.sel, t: k }]); },
+  ptConnect: function () { var d = pd(); ptConnect(d, ptPairs(d)); },
+  ptUndo: function (i) { pd().made.splice(+i, 1); flash = 'Undone · 1 cable'; },
+  ptUndoLast: function () { pd().made.pop(); flash = 'Undone · 1 cable'; },
+  ptDone: function () { flash = '(Demo) Done closes patching and returns to the rack.'; },
+  eqJack: function (i) { EQ.jack = EQ.jack === +i ? null : +i; }, eqClear: function () { EQ.jack = null; },
+  rkUnit: function (i) { RK.unit = RK.unit === +i ? null : +i; }, rkClear: function () { RK.unit = null; },
+  trSel: function (id) { TR.sel = TR.sel === id ? null : id; }, trClear: function () { TR.sel = null; },
+  trToggle: function () { TR.sel = TR.sel ? null : 'Building A'; },
+  trStep: function (dir) { var i = PROBLEMS.indexOf(TR.sel); TR.sel = PROBLEMS[(i + (+dir) + PROBLEMS.length + (i < 0 && +dir < 0 ? 1 : 0)) % PROBLEMS.length]; },
+  invTick: function (id) { if (INV.ticked[id]) delete INV.ticked[id]; else INV.ticked[id] = 1; },
+  invAll: function () { var all = Object.keys(INV.ticked).length === ROWS.length; INV.ticked = {}; if (!all) ROWS.forEach(function (r) { INV.ticked[r[0]] = 1; }); },
+  invClear: function () { INV.ticked = {}; }, invEmpty: function () { INV.showEmpty = !INV.showEmpty; },
+  chUndo: function (k) { CH.gone[k] = 1; flash = 'Undone · 1 change'; },
+  chReview: function () { CH.review = true; }, chBack: function () { CH.review = false; },
+  chRecord: function () { CH.review = false; flash = '(Demo) Recorded “' + full('Devices S2G17') + '” as installed · ' + chCount() + ' changes. The plan is now read-only.'; }
+};
+function render() {
+  studio.setAttribute('data-theme', S.theme); studio.setAttribute('data-look', S.look);
+  studio.style.setProperty('--frame-w', S.width + 'px'); studio.style.setProperty('--frame-h', (S.width === 1536 ? 864 : 720) + 'px');
+  var keep = {}; Array.prototype.forEach.call(studio.querySelectorAll('[data-keep]'), function (e) { keep[e.getAttribute('data-keep')] = e.scrollTop; });
+  var scr = SCREENS[S.screen - 1], r = scr.fn();
+  studio.className = 'studio ' + r.cls; studio.innerHTML = r.html;
+  Array.prototype.forEach.call(studio.querySelectorAll('[data-keep]'), function (e) { var v = keep[e.getAttribute('data-keep')]; if (v) e.scrollTop = v; });
+  Array.prototype.forEach.call(studio.querySelectorAll('.face'), function (f) { f.classList.toggle('cut', f.scrollWidth > f.clientWidth + 1); });
+  flash = '';
+  Array.prototype.forEach.call(document.querySelectorAll('.demo-bar [data-set]'), function (b) { b.setAttribute('aria-pressed', String(S[b.getAttribute('data-set')]) === b.getAttribute('data-val')); });
+  document.getElementById('scn').innerHTML = scr.scn.length ? '<span>This screen</span>' + scr.scn.map(function (s, i) { return '<button type="button" data-scn="' + i + '" aria-pressed="' + !!s[2]() + '">' + s[0] + '</button>'; }).join('') : '';
+  document.getElementById('notes-sum').textContent = 'Notes (key N) · screen ' + S.screen + ' of 7 · ' + scr.t + ' · ' + scr.r + ' · ' + (after() ? 'After' : 'Before');
+  document.getElementById('notes-body').innerHTML = (after() ? '<h3>What changed</h3><ul>' + scr.changed.map(function (c) { return '<li>' + c + '</li>'; }).join('') + '</ul>'
+    : '<p>This is <b>today\'s</b> screen, drawn from the 4c pictures (close, not exact). Press <b>After</b>, or the key <b>B</b>, to see the proposal in the same state.</p>') +
+    '<h3>The decision</h3><div class="ask">' + scr.ask.map(function (c) { return '<p>' + c + '</p>'; }).join('') + '</div>' +
+    '<p style="margin:10px 0 0;color:#5a4a8a">The fonts are the app\'s (Saira Semi Condensed) only if they are installed on this computer; otherwise a close condensed face stands in. Names: Hebrew shows the long names.</p>';
+  try { history.replaceState(null, '', '#' + [S.screen, S.look, S.theme, S.width, S.names].join('-')); } catch (e) { /* file:// may refuse */ }
+}
+document.getElementById('screens').innerHTML = SCREENS.map(function (s, i) { return '<button type="button" data-set="screen" data-val="' + (i + 1) + '">' + (i + 1) + ' ' + s.t + '</button>'; }).join('');
+document.querySelector('.demo-bar').addEventListener('click', function (e) {
+  var b = e.target.closest('button'); if (!b) return;
+  if (b.hasAttribute('data-set')) { var k = b.getAttribute('data-set'), v = b.getAttribute('data-val'); S[k] = k === 'screen' || k === 'width' ? +v : v; }
+  else if (b.hasAttribute('data-scn')) SCREENS[S.screen - 1].scn[+b.getAttribute('data-scn')][1]();
+  render();
+});
+studio.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
+  var f = ACT[b.getAttribute('data-act')]; if (f) { f(b.getAttribute('data-arg')); render(); }
+});
+studio.addEventListener('input', function (e) {
+  if (e.target.id !== 'rv-note') return;
+  CH.note = e.target.value; var on = !!CH.note.trim();
+  document.getElementById('rv-go').disabled = !on;
+  document.getElementById('rv-why').textContent = on ? 'Base revision acceptance-1 · Installed revision acceptance-1' : 'Record is off: write the note first.';
+});
+function lit(e, on) {
+  var tr = e.target.closest && e.target.closest('tr[data-f]'); if (!tr) return;
+  ['pf' + tr.getAttribute('data-f'), 'pt' + tr.getAttribute('data-t')].forEach(function (id) { var j = document.getElementById(id); if (j) j.classList.toggle('lit', on); });
+}
+studio.addEventListener('mouseover', function (e) { lit(e, true); });
+studio.addEventListener('mouseout', function (e) { lit(e, false); });
+document.addEventListener('keydown', function (e) {
+  var t = e.target, typing = t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT' || t.tagName === 'SELECT');
+  if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === 'b' || e.key === 'B') { S.look = after() ? 'before' : 'after'; render(); }
+  else if (e.key === 'Escape') { EQ.jack = null; RK.unit = null; TR.sel = null; if (S.screen === 7) CH.review = false; render(); }
+  else if (e.key === 'Enter' && S.screen === 2 && t.tagName !== 'BUTTON') { ACT.ptConnect(); render(); }
+  else if (e.key === 'n' || e.key === 'N') { var nt = document.getElementById('notes'); nt.open = !nt.open; }
+  else if (/^[1-7]$/.test(e.key)) { S.screen = +e.key; render(); }
+});
+window.addEventListener('resize', render);
+(function () {
+  var m = /^#([1-7])-(before|after)-(light|dark)-(1536|1280)-(short|he)(-x)?$/.exec(location.hash);
+  if (m) S = { screen: +m[1], look: m[2], theme: m[3], width: +m[4], names: m[5] };
+  if (/-x$/.test(location.hash) && SCREENS[S.screen - 1].scn[1]) SCREENS[S.screen - 1].scn[1][1]();
+  render();
+})();
+</script>
+</body>
+</html>
