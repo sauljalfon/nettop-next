@@ -80,6 +80,7 @@
 
 /* The hierarchy (D39): tops, AGGs and node cards in frames, drawn from real cables. */
 .hierarchy-surface {
+  --tree-panel-w: 280px;
   position: relative;
   height: 100%;
   background: var(--surface-page);
@@ -105,7 +106,7 @@
 .hierarchy-surface .hierarchy-panel {
   display: grid;
   gap: var(--s-3);
-  width: 280px;
+  width: var(--tree-panel-w);
   margin: var(--s-4) 0 0 var(--tree-panel-inset);
   padding: var(--s-3) var(--s-4);
   color: var(--text);
@@ -766,6 +767,87 @@ path.hline.lit.dim {
   font-family: var(--mono);
 }
 
-.hierarchy-key {
-  justify-self: start;
+/* Key on the left, Tree | List on the right, one row of the panel. */
+.hierarchy-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+/* Q2: List hides the canvas (kept mounted, so its view stays) and shows the
+   same tree as an indented list, right of the panel. */
+/* React Flow sets an inline visibility on every node: !important hides them too,
+   out of the Tab order and the accessibility tree, their measurements kept. */
+.hierarchy-surface[data-as='list'] .react-flow > :not(.hierarchy-panel),
+.hierarchy-surface[data-as='list'] .react-flow__node {
+  visibility: hidden !important;
+}
+.tree-list {
+  position: absolute;
+  top: var(--s-4);
+  right: var(--s-4);
+  bottom: var(--s-4);
+  left: calc(var(--tree-panel-inset) + var(--tree-panel-w) + var(--s-4));
+  z-index: 5;
+  overflow-y: auto;
+  padding: var(--s-3) var(--s-2);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+}
+.tree-list-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 28px;
+  padding: 0 var(--s-3);
+  font-size: var(--t-sm);
+  color: var(--text);
+  border-radius: var(--r-md);
+  cursor: default;
+}
+/* One step of indent per level; the outline is four deep at most. */
+.tree-list-row[aria-level='2'] {
+  padding-left: calc(var(--s-6) + var(--s-3));
+}
+.tree-list-row[aria-level='3'] {
+  padding-left: calc(2 * var(--s-6) + var(--s-3));
+}
+.tree-list-row[aria-level='4'] {
+  padding-left: calc(3 * var(--s-6) + var(--s-3));
+}
+.tree-list-row:hover {
+  background: var(--surface-hover);
+}
+.tree-list-row[aria-selected='true'] {
+  background: var(--surface-selected);
+  box-shadow: inset 3px 0 0 var(--text);
+}
+.tree-list-row:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.tree-list-twisty {
+  flex: none;
+  width: var(--s-5);
+  text-align: center;
+  color: var(--text-muted);
+}
+.tree-list-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tree-list-row[data-row-kind='frame'] .tree-list-name,
+.tree-list-row[data-row-kind='top'] .tree-list-name {
+  font-weight: 600;
+}
+.tree-list-meta {
+  font-size: var(--t-xs);
+  color: var(--text-muted);
+}
+.tree-list-row[data-proposed] .tree-list-name {
+  border-bottom: 1.5px dashed var(--proposed);
 }

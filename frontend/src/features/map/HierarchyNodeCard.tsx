@@ -3,6 +3,7 @@ import { memo, useContext, type CSSProperties, type ReactNode } from 'react'
 import Name from '../../shared/ui/Name'
 import { OPENER } from '../planning/useInlineDialog'
 import { HierarchyActions } from './hierarchyActions'
+import { NOT_IN_NODE_TEXT } from './hierarchyDetails'
 import {
   emphasisMarks,
   type HierarchyNodeData,
@@ -103,7 +104,7 @@ export default memo(function HierarchyNodeCard({
   const { onCard, onEquipment, onClose } = useContext(HierarchyActions)
   const state = `${data.proposed ? ' proposed' : ''}${data.onRoute ? ' on-route' : ''}${data.hot ? ' hot' : ''}`
   const name = data.noNode ? (
-    'Not in a node'
+    NOT_IN_NODE_TEXT
   ) : (
     <Name variant="chip" text={data.name} />
   )

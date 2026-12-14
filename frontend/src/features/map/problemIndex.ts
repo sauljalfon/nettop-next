@@ -3,7 +3,7 @@ import type {
   NetworkHierarchy,
   UplinkMark,
 } from './hierarchy'
-import { MARK_TEXT, markHeading } from './hierarchyDetails'
+import { MARK_TEXT, markHeading, NO_BB_TEXT } from './hierarchyDetails'
 
 /** The four kinds the tree marks: a card's switch marks, and an AGG with no BB. */
 export type ProblemKind = UplinkMark | 'no-bb'
@@ -25,7 +25,7 @@ export interface Problem {
 
 /** The count's label: the tree's own words (`MARK_TEXT`), and "No BB" for an AGG. */
 export const problemLabel = (kind: ProblemKind) =>
-  kind === 'no-bb' ? 'No BB' : markHeading(MARK_TEXT[kind])
+  markHeading(kind === 'no-bb' ? NO_BB_TEXT : MARK_TEXT[kind])
 
 /** The card has a switch with this mark. */
 export const cardHasKind = (
