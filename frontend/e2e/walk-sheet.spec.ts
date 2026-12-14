@@ -77,7 +77,9 @@ test('WS-02 (D50) a port with no cable leaves the path card as its one line, no 
   await openEdge17(page)
   await endpoint(page, 'edge-17:p4').click()
   await expect(plates(page)).toHaveCount(0)
-  await expect(pathBar(page)).toContainText('Select a cabled jack on the face')
+  await expect(pathBar(page)).toContainText(
+    'Port 4 has no cable, so it has no path.',
+  )
   await expect(pathBar(page).getByTestId('path-gap')).toHaveCount(0)
 })
 

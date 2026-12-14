@@ -936,6 +936,7 @@ const SIZE_TOKENS = [
   '--review-side',
   '--select-w',
   '--net-bar',
+  '--ports-max',
 ]
 
 // Lines inside `/* hardware geometry */ … /* end hardware geometry */`.

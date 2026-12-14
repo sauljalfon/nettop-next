@@ -187,9 +187,13 @@ test('AD-05 Rack A03 shows SRV-01 and WLC-01 side by side, RTR-01 with a two-col
   // LC-01 (a Lancast) names its sides by their medium.
   await openEquipmentPage(page, 'LC-01')
   const plate = page.locator('.faceplate[data-kind="panel"]')
+  // R5: on its own page the label strip says the type and count, its right the side.
+  await expect(
+    plate.locator('.plate-name .plate-piece').last(),
+  ).toHaveAttribute('data-name', /· 1 converter$/)
   await expect(plate.locator('.plate-meta')).toHaveAttribute(
     'data-meta',
-    'Front · copper · 1 converter',
+    'Front · copper',
   )
   const sides = page
     .getByTestId('equipment-bar')
@@ -200,7 +204,7 @@ test('AD-05 Rack A03 shows SRV-01 and WLC-01 side by side, RTR-01 with a two-col
   await sides.getByRole('button', { name: 'Rear · fiber' }).click()
   await expect(plate.locator('.plate-meta')).toHaveAttribute(
     'data-meta',
-    'Rear · fiber · 1 converter',
+    'Rear · fiber',
   )
 })
 
@@ -614,7 +618,7 @@ test('AD-11 Problems lists SRV-09 not cabled and SRV-04 in another network; dele
   await openEquipmentPage(page, 'WLC-01')
   const form = page.getByTestId('details-form')
   await page
-    .getByTestId('equipment-details')
+    .getByTestId('equipment-bar')
     .getByRole('button', { name: 'Edit details' })
     .click()
   const what = form.getByLabel('What it is')

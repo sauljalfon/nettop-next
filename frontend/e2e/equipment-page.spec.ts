@@ -78,11 +78,18 @@ test('EP-01 one heading: Back and the breadcrumb on one line above the title, th
   await expect(page.getByTestId('scope-note')).toHaveCount(0)
   await expect(page.getByTestId('rack-strip')).toHaveCount(0)
   await expect(page.locator('.face-head')).toHaveCount(0)
-  const details = page.getByTestId('equipment-details')
-  await expect(details).toContainText('HDF')
-  await expect(details).toContainText('Main Campus')
-  await expect(details).toContainText('North Sub-main')
-  await expect(details).toContainText('Rack SM01')
+  // R5: the facts strip says what it is; the place is the breadcrumb's alone.
+  const facts = page.getByTestId('equipment-facts')
+  await expect(facts).toContainText('positions')
+  await expect(facts).toContainText('free on the front')
+  await expect(facts).toContainText('rows')
+  await expect(facts).toContainText('height')
+  await expect(facts).not.toContainText('Rack SM01')
+  const crumbs = bar(page).getByRole('navigation', { name: 'Breadcrumbs' })
+  await expect(crumbs).toContainText('Main Campus')
+  await expect(crumbs).toContainText('North Sub-main')
+  await expect(crumbs).toContainText('Rack SM01')
+  await expect(page.getByTestId('equipment-details')).toHaveCount(0)
 })
 
 test('EP-02 ‹ › step through the rack', async ({ page }) => {
@@ -90,9 +97,12 @@ test('EP-02 ‹ › step through the rack', async ({ page }) => {
   // Rack A03 top to bottom: CM-A03, PANEL-A, EDGE-17, UPS-A03.
   const previous = page.getByRole('button', { name: 'Previous in this rack' })
   const next = page.getByRole('button', { name: 'Next in this rack' })
-  await expect(previous).toHaveText(/PANEL-A/)
-  await expect(next).toHaveText(/UPS-A03/)
-  // Named with the neighbour (Phys-13).
+  // R5: icon buttons, the neighbour's name in their tooltip and name (Phys-13).
+  await expect(previous).toHaveAttribute(
+    'title',
+    'Previous in this rack: PANEL-A',
+  )
+  await expect(next).toHaveAttribute('title', 'Next in this rack: UPS-A03')
   await expect(previous).toHaveAccessibleName('Previous in this rack: PANEL-A')
   await expect(next).toHaveAccessibleName('Next in this rack: UPS-A03')
   await next.click()
@@ -102,7 +112,7 @@ test('EP-02 ‹ › step through the rack', async ({ page }) => {
   )
   // The last one has no next.
   await expect(next).toHaveCount(0)
-  await expect(previous).toHaveText(/EDGE-17/)
+  await expect(previous).toHaveAccessibleName(/EDGE-17/)
   await previous.click()
   await expect(root(page)).toHaveAttribute(
     'data-location',
@@ -117,7 +127,7 @@ test('EP-02 ‹ › step through the rack', async ({ page }) => {
   await expect(root(page)).toHaveAttribute('data-location', /equipment:cm-a03$/)
   // The first one has no previous.
   await expect(previous).toHaveCount(0)
-  await expect(next).toHaveText(/PANEL-A/)
+  await expect(next).toHaveAccessibleName(/PANEL-A/)
 })
 
 test('EP-03 the ⋯ menu: Installed has History, a disabled Move, Print sheet and Show on map; a plan enables Move and adds Duplicate… and Delete…', async ({
@@ -212,17 +222,19 @@ test('EP-04 the bar fits at 1280×720 with a long Hebrew name', async ({
     ys.push(Math.round(box.y + box.height / 2))
   }
   expect(Math.max(...ys) - Math.min(...ys)).toBeLessThanOrEqual(2)
-  // The heading is two lines high: the crumbs, then the title with the controls.
+  // The heading is the crumbs, then the title (two lines at most, R5) with the facts and the controls.
   const barBox = (await bar(page).boundingBox())!
-  expect(barBox.height).toBeLessThan(100)
-  // The name of this page gives way last, and a Hebrew name is cut at its end, keeping its start.
+  expect(barBox.height).toBeLessThan(130)
+  // A Hebrew name keeps its start and its direction; the title is never more than two lines.
   const name = await bar(page)
-    .locator('h1 bdi')
-    .evaluate((e) => ({
-      shown: e.clientWidth / e.scrollWidth,
-      direction: getComputedStyle(e).direction,
+    .locator('h1')
+    .evaluate((h) => ({
+      lines: Math.round(
+        h.clientHeight / Number.parseFloat(getComputedStyle(h).lineHeight),
+      ),
+      direction: getComputedStyle(h.querySelector('bdi')!).direction,
     }))
-  expect(name.shown).toBeGreaterThanOrEqual(0.5)
+  expect(name.lines).toBeLessThanOrEqual(2)
   expect(name.direction).toBe('rtl')
   await page.screenshot({ path: 'test-results/workbench-2/hebrew-1280.png' })
 })
@@ -319,7 +331,7 @@ test('EP-07 the port actions come first', async ({ page, request }) => {
 const openUps = (page: Page) =>
   openEquipment(page, 'Main Campus', 'Building A', 'Rack A03', 'ups-a03')
 
-test('EP-09 a rack item’s page has the same bar and details line', async ({
+test('EP-09 a rack item’s page has the same bar; its facts are its height', async ({
   page,
   request,
 }) => {
@@ -331,14 +343,27 @@ test('EP-09 a rack item’s page has the same bar and details line', async ({
   // Last in Rack A03: a previous, no next.
   await expect(
     bar(page).getByRole('button', { name: 'Previous in this rack' }),
-  ).toHaveText(/EDGE-17/)
+  ).toHaveAccessibleName(/EDGE-17/)
   await expect(page.getByRole('group', { name: 'Side' })).toHaveCount(0)
   await expect(page.getByRole('group', { name: 'Numbers' })).toHaveCount(0)
-  const details = page.locator('p[data-testid="equipment-details"]')
-  await expect(details).toContainText('UPS')
-  await expect(details).toContainText('2U')
-  await expect(details).toContainText('Building A')
-  await expect(details).toContainText('Rack A03')
+  // R5: a rack item's facts are its height only; the place is the breadcrumb's.
+  await expect(page.getByTestId('equipment-facts')).toHaveText(
+    /^\s*height\s*2U\s*$/,
+  )
+  const crumbs = bar(page).getByRole('navigation', { name: 'Breadcrumbs' })
+  await expect(crumbs).toContainText('Building A')
+  await expect(crumbs).toContainText('Rack A03')
+  // Its type is in its details' Type field (UPS), and the head has no Edit details (the details have their own).
+  await expect(
+    page
+      .getByTestId('equipment-details')
+      .locator('.details-values > div')
+      .filter({ has: page.locator('dt', { hasText: /^Type$/ }) })
+      .locator('dd'),
+  ).toHaveText('UPS')
+  await expect(
+    bar(page).getByRole('button', { name: 'Edit details' }),
+  ).toHaveCount(0)
   await expect(page.getByTestId('no-ports').first()).toHaveText('No ports')
   await expect(page.locator('.equipment-page')).toContainText('Type')
   await expect(page.getByTestId('rack-strip')).toHaveCount(0)
@@ -485,8 +510,9 @@ test('EP-13 (D50) a selected jack’s path is drawn in the path card under the f
   page,
 }) => {
   await openEdge17(page)
-  await expect(pathBar(page)).toContainText('Select a cabled jack')
-  await expect(plates(page)).toHaveCount(0)
+  // R7: no jack, no path card: the ports table is under the face.
+  await expect(pathBar(page)).toHaveCount(0)
+  await expect(page.getByTestId('ports-table')).toBeVisible()
 
   await jack(page, 'edge-17:p1').click()
   await expect(pathBar(page)).toBeVisible()
@@ -549,13 +575,13 @@ test('EP-14 from an HDF position the path runs both ways', async ({ page }) => {
   await page.screenshot({ path: 'test-results/path/hdf-01-3c5.png' })
 })
 
-test('EP-15 (D50) a free jack leaves the path card as its one line; the jack card says it is free', async ({
+test('EP-15 (R7) a free jack leaves the path card as its one line; the jack card says it is free', async ({
   page,
 }) => {
   await openEdge17(page)
   await jack(page, 'edge-17:p4').click()
-  await expect(pathBar(page)).toContainText(
-    'Select a cabled jack on the face to draw its path to the AGG or BB.',
+  await expect(pathBar(page)).toHaveText(
+    'Port 4 has no cable, so it has no path.',
   )
   await expect(plates(page)).toHaveCount(0)
   await expect(pathBar(page)).not.toContainText('No cable on this jack')
@@ -592,7 +618,7 @@ test('EP-17 (D50) Close path on the path card clears the selection', async ({
   await expect(pathBar(page)).toBeVisible()
   await pathBar(page).getByRole('button', { name: 'Close path' }).click()
   await expect(plates(page)).toHaveCount(0)
-  await expect(pathBar(page)).toContainText('Select a cabled jack')
+  await expect(pathBar(page)).toHaveCount(0)
   await expect(panel(page)).toHaveCount(0)
   await expect(page.locator('[data-selected="true"]')).toHaveCount(0)
   await expect(jack(page, 'edge-17:p1')).toBeFocused()
@@ -909,7 +935,7 @@ test('Edit details: Cancel or Escape with a changed field asks first; unchanged 
   await openEquipmentPage(page, `SW-${label}`)
   const form = page.getByTestId('details-form')
   const edit = page
-    .getByTestId('equipment-details')
+    .getByTestId('equipment-bar')
     .getByRole('button', { name: 'Edit details' })
   await edit.click()
   // Unchanged: closes at once.
@@ -938,4 +964,118 @@ test('Edit details: Cancel or Escape with a changed field asks first; unchanged 
   await expect(edit).toBeFocused()
   await edit.click()
   await expect(form.getByLabel('Serial number')).toHaveValue('')
+})
+
+// R7: the ports table under the face and its side column.
+const portsTable = (page: Page) => page.getByTestId('ports-table')
+const portRow = (page: Page, id: string) =>
+  portsTable(page).locator(`tr[data-endpoint-id="${id}"]`)
+const faceJack = (page: Page, id: string) =>
+  page.locator(`[data-testid="face-endpoint"][data-endpoint-id="${id}"]`)
+
+test('EP-30 (R7) the ports table: cabled first; a row chooses its jack and a jack marks its row', async ({
+  page,
+}) => {
+  await openEdge17(page)
+  await expect(portsTable(page)).toBeVisible()
+  await expect(portsTable(page).getByTestId('ports-head')).toHaveText(
+    /^24 · \d+ cabled · \d+ free · a row chooses its jack$/,
+  )
+  const rows = portsTable(page).getByTestId('ports-row')
+  await expect(rows).toHaveCount(24)
+  // Cabled first: port 1 leads, its far end and network on the row.
+  await expect(rows.first()).toHaveAttribute('data-endpoint-id', 'edge-17:p1')
+  await expect(rows.first()).toHaveAttribute('data-state', 'cabled')
+  await expect(rows.first()).toContainText('PANEL-A')
+  await expect(rows.first()).toContainText('Network A')
+  await expect(rows.last()).toHaveAttribute('data-state', 'free')
+
+  // A row chooses its jack: the jack is the ink key, the row is marked.
+  await portRow(page, 'edge-17:p2').click()
+  await expect(root(page)).toHaveAttribute(
+    'data-selected-endpoint',
+    'edge-17:p2',
+  )
+  await expect(faceJack(page, 'edge-17:p2')).toHaveAttribute(
+    'data-selected',
+    'true',
+  )
+  await expect(portRow(page, 'edge-17:p2')).toHaveClass(/selected/)
+  // A cabled jack: the path card, then the table.
+  const path = page.getByRole('region', { name: 'Path' })
+  await expect(path.getByTestId('path-plate').first()).toBeVisible()
+  const pathBox = (await path.boundingBox())!
+  const tableBox = (await portsTable(page).boundingBox())!
+  expect(tableBox.y).toBeGreaterThanOrEqual(pathBox.y + pathBox.height - 1)
+
+  // A jack marks its row.
+  await faceJack(page, 'edge-17:p4').click()
+  await expect(portRow(page, 'edge-17:p4')).toHaveClass(/selected/)
+  await expect(portRow(page, 'edge-17:p2')).not.toHaveClass(/selected/)
+  await expect(path).toHaveText('Port 4 has no cable, so it has no path.')
+
+  // A free jack far down the table: its row scrolls into view inside the
+  // table's box only; the page (and the face) never moves.
+  // The page can scroll (the face, the side column and the table are taller
+  // than it), so "the page did not move" below means something.
+  expect(
+    await page
+      .locator('.equipment-page')
+      .evaluate((el) => el.scrollHeight > el.clientHeight),
+  ).toBe(true)
+  const pageTop = await page
+    .locator('.equipment-page')
+    .evaluate((el) => el.scrollTop)
+  await faceJack(page, 'edge-17:p24').click()
+  await expect(portRow(page, 'edge-17:p24')).toHaveClass(/selected/)
+  expect(
+    await page.locator('.equipment-page').evaluate((el) => el.scrollTop),
+  ).toBe(pageTop)
+  const faceBox = (await page.locator('.face-card').boundingBox())!
+  expect(faceBox.y).toBeGreaterThanOrEqual(0)
+  const scroller = portsTable(page).locator('.ports-box')
+  const inner = (await scroller.boundingBox())!
+  const rowBox = (await portRow(page, 'edge-17:p24').boundingBox())!
+  expect(rowBox.y + rowBox.height).toBeLessThanOrEqual(
+    inner.y + inner.height + 1,
+  )
+  await faceJack(page, 'edge-17:p4').click()
+
+  // One tab stop: ↑ ↓ move along the rows, Enter chooses.
+  const chosen = portRow(page, 'edge-17:p4').getByRole('button')
+  await expect(chosen).toHaveAttribute('tabindex', '0')
+  await chosen.focus()
+  await page.keyboard.press('ArrowDown')
+  await expect(portRow(page, 'edge-17:p5').getByRole('button')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(root(page)).toHaveAttribute(
+    'data-selected-endpoint',
+    'edge-17:p5',
+  )
+})
+
+test('EP-31 (R7) an HDF lists the positions of the side shown; a rack item has no table', async ({
+  page,
+}) => {
+  await openHdf01(page)
+  await expect(portsTable(page).getByTestId('ports-row')).not.toHaveCount(0)
+  const ids = await portsTable(page)
+    .getByTestId('ports-row')
+    .evaluateAll((rows) => rows.map((r) => r.getAttribute('data-endpoint-id')))
+  expect(ids.every((id) => id?.endsWith(':f'))).toBe(true)
+  await page
+    .getByRole('group', { name: 'Side' })
+    .getByRole('button', { name: 'Rear' })
+    .click()
+  await expect(
+    portsTable(page).getByTestId('ports-row').first(),
+  ).toHaveAttribute('data-endpoint-id', /:r$/)
+  // The row of a chosen rear position marks it on the face.
+  const first = portsTable(page).getByTestId('ports-row').first()
+  const id = (await first.getAttribute('data-endpoint-id'))!
+  await first.click()
+  await expect(faceJack(page, id)).toHaveAttribute('data-selected', 'true')
+
+  await openUps(page)
+  await expect(portsTable(page)).toHaveCount(0)
 })

@@ -16,8 +16,10 @@ import {
   equipmentSubtitle,
   pageFace,
   chainVerb,
-  freeText,
   neighbourPieces,
+  equipmentFacts,
+  plateTape,
+  type EquipmentFact,
 } from './equipmentModel'
 import { hdfFace, panelFace, switchBank } from './faces'
 import { routeMarks } from './inventory'
@@ -426,6 +428,11 @@ describe('PD-01 the connection drawn top to bottom, for a position', () => {
     expect(far).toMatchObject({ sub: 'Main Campus / Building A / Rack A03' })
   })
 
+  it('R5 Go to peer says the name and the port apart', () => {
+    const [far] = connectionChain(index, s.networks, 'HDF-01:3C/5:r')
+    expect(far).toMatchObject({ name: 'PANEL-A', port: '1 rear' })
+  })
+
   it('route hops along the chain are marked, and nothing else', () => {
     const items = connectionChain(index, s.networks, 'HDF-01:3C/5:r', marks)
     expect(items.every((i) => i.onRoute)).toBe(true)
@@ -557,20 +564,6 @@ describe('RI-09 a rack item has a subtitle and no face', () => {
   })
 })
 
-describe('Phys-22 the details line counts the free jacks of the side shown', () => {
-  it('a passive names its side', () => {
-    expect(freeText(3, 'front')).toBe('3 free on the front')
-    expect(freeText(1, 'rear')).toBe('1 free on the rear')
-  })
-  it('a switch has one face', () => {
-    expect(freeText(3)).toBe('3 free')
-  })
-  it('nothing free says nothing', () => {
-    expect(freeText(0, 'front')).toBeUndefined()
-    expect(freeText(0)).toBeUndefined()
-  })
-})
-
 describe('Phys-12 the two ways to move say their verb', () => {
   const box = (
     over: Partial<
@@ -613,5 +606,159 @@ describe('Phys-13 ‹ › are named with the neighbour', () => {
     expect(piecesText(neighbourPieces('next', 'EDGE-18'))).toBe(
       'Next in this rack: EDGE-18',
     )
+  })
+})
+
+describe('R5 the equipment page head is a facts strip', () => {
+  const eq = (id: string) => s.equipment.find((e) => e.id === id)!
+  const text = (f: EquipmentFact) => ('value' in f ? piecesText(f.value) : '')
+  const freeOf = (cells: { cabled: boolean; onRoute: boolean }[]) =>
+    String(cells.filter((c) => !c.cabled && !c.onRoute).length)
+
+  it('a switch: ports, free, height, role and its network, in that order', () => {
+    const face = faceFor(index, eq('EDGE-17'), undefined, {})
+    const cells = face.kind === 'switch' ? face.rows.flat() : []
+    const facts = equipmentFacts(eq('EDGE-17'), face, {
+      networks: s.networks,
+      networkIds: ['A'],
+    })
+    expect(facts.map((f) => f.label)).toEqual([
+      'ports',
+      'free',
+      'height',
+      'role',
+      'network',
+    ])
+    expect(text(facts[0])).toBe(String(cells.length))
+    expect(text(facts[1])).toBe(freeOf(cells))
+    expect(text(facts[2])).toBe('1U')
+    expect(text(facts[3])).toBe('Access')
+    expect(facts[4]).toEqual({
+      label: 'network',
+      networks: [{ id: 'A', name: 'Network A' }],
+    })
+  })
+
+  it('a router on two networks: no role, both networks with their dots', () => {
+    const router = { ...eq('EDGE-17'), deviceType: 'router' as const }
+    const face = faceFor(index, router, undefined, {})
+    const facts = equipmentFacts(router, face, {
+      networks: [
+        { id: 'A', name: 'Network A', color: '#111111' },
+        { id: 'B', name: 'רשת ב', color: '#222222' },
+      ],
+      networkIds: ['B', 'A'],
+    })
+    expect(facts.map((f) => f.label)).toEqual([
+      'ports',
+      'free',
+      'height',
+      'networks',
+    ])
+    expect(facts[3]).toEqual({
+      label: 'networks',
+      networks: [
+        { id: 'B', name: 'רשת ב' },
+        { id: 'A', name: 'Network A' },
+      ],
+    })
+  })
+
+  it('a panel: positions and the free ones of the side shown; no role, no network', () => {
+    const face = faceFor(index, eq('PANEL-A'), 'rear', {})
+    const cells = face.kind === 'panel' ? face.face.positions : []
+    const facts = equipmentFacts(eq('PANEL-A'), face, {
+      side: 'rear',
+      networks: s.networks,
+    })
+    expect(facts.map((f) => f.label)).toEqual([
+      'positions',
+      'free on the rear',
+      'height',
+    ])
+    expect(text(facts[0])).toBe(String(cells.length))
+    expect(text(facts[1])).toBe(freeOf(cells))
+  })
+
+  it('an HDF: positions, free on the side, rows and height', () => {
+    const face = faceFor(index, eq('HDF-01'), 'front', {})
+    const facts = equipmentFacts(eq('HDF-01'), face, {
+      side: 'front',
+      networks: s.networks,
+    })
+    expect(facts.map((f) => f.label)).toEqual([
+      'positions',
+      'free on the front',
+      'rows',
+      'height',
+    ])
+    expect(text(facts[0])).toBe('96')
+    expect(text(facts[2])).toBe('4')
+    expect(text(facts[3])).toBe('3U')
+  })
+
+  it('a server: no role, and no network fact when it has none', () => {
+    const server = {
+      ...eq('EDGE-17'),
+      deviceType: 'server' as const,
+      role: 'none',
+      networkId: undefined,
+    }
+    const face = faceFor(index, server, undefined, {})
+    expect(
+      equipmentFacts(server, face, {
+        networks: s.networks,
+        networkIds: [],
+      }).map((f) => f.label),
+    ).toEqual(['ports', 'free', 'height'])
+  })
+
+  it('a rack item: its height only', () => {
+    const ups = {
+      ...eq('EDGE-17'),
+      kind: 'rack_item' as const,
+      itemType: 'ups' as const,
+      height: 2,
+    }
+    expect(equipmentFacts(ups, undefined, { networks: s.networks })).toEqual([
+      { label: 'height', value: [{ text: '2U' }] },
+    ])
+  })
+})
+
+describe("R5 the face's label strip on its own page says the model, not the name", () => {
+  const base = s.equipment.find((e) => e.id === 'EDGE-17')!
+  it('the model, a name piece of its own, and the port count', () => {
+    expect(plateTape({ ...base, model: 'S-48' }, 48)).toEqual([
+      { name: 'S-48' },
+      { text: ' · 48 ports' },
+    ])
+    // A Hebrew-shaped model stays its own piece: the count is never inside it.
+    expect(plateTape({ ...base, model: ' מתג-ראשי 48 ' }, 48)).toEqual([
+      { name: 'מתג-ראשי 48' },
+      { text: ' · 48 ports' },
+    ])
+  })
+  it('with no model the type and the count', () => {
+    const t = (e: Parameters<typeof plateTape>[0], n: number) =>
+      piecesText(plateTape(e, n))
+    expect(plateTape({ ...base, model: undefined }, 48)).toEqual([
+      { text: 'Switch · 48 ports' },
+    ])
+    expect(t({ ...base, model: '  ' }, 1)).toBe('Switch · 1 port')
+    const panel = s.equipment.find((e) => e.id === 'PANEL-A')!
+    expect(t(panel, 24)).toBe('Panel · 24 positions')
+    expect(t({ ...panel, deviceType: 'lancast' }, 1)).toBe(
+      'Lancast · 1 converter',
+    )
+    const hdf = s.equipment.find((e) => e.id === 'HDF-01')!
+    expect(t(hdf, 96)).toBe('HDF · 96 positions')
+    // An Other device's "what it is" is user text: a name piece too.
+    expect(
+      plateTape(
+        { ...base, model: undefined, deviceType: 'other', deviceText: 'מצלמה' },
+        2,
+      ),
+    ).toEqual([{ name: 'מצלמה' }, { text: ' · 2 ports' }])
   })
 })

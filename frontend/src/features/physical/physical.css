@@ -9,12 +9,6 @@
 .physical-top {
   z-index: 30;
 }
-.neighbour {
-  display: inline-flex;
-  gap: var(--s-2);
-  max-width: 14em;
-  min-width: 0;
-}
 .more-menu {
   position: relative;
 }
@@ -66,15 +60,6 @@
 }
 .bar-boxes {
   margin-top: var(--s-3);
-}
-/* The details line under the bar: kind, size, role, free count, place. */
-.equipment-details {
-  font-size: var(--t-sm);
-  color: var(--text-muted);
-}
-.equipment-details b {
-  font-weight: 600;
-  color: var(--text);
 }
 .equipment-layout.no-strip {
   grid-template-columns: fit-content(900px);
@@ -735,6 +720,8 @@ button.mini-block {
 }
 .face-legend {
   margin-top: var(--s-4);
+  font: var(--type-small);
+  color: var(--text-muted);
 }
 .face-legend i {
   position: relative;
@@ -1110,9 +1097,15 @@ button.mini-block {
   font-weight: 500;
   line-height: 18px;
 }
-.plate-name::before {
+.plate-name::before,
+.plate-piece::before {
   content: attr(data-name);
   unicode-bidi: isolate;
+}
+/* The equipment page's strip (R5): each piece its own run, a name isolated in its own direction. */
+.plate-piece {
+  unicode-bidi: isolate;
+  white-space: pre;
 }
 .plate-meta {
   margin-left: auto;
@@ -1475,6 +1468,17 @@ button.mini-block {
 .chain-box strong {
   font-weight: 600;
 }
+/* Go to peer (R5): the name on two lines at most, the port under it, then the rack on one cut line. */
+.chain-box .peer-name {
+  overflow-wrap: anywhere;
+}
+.chain-box .peer-port {
+  font-size: var(--t-sm);
+}
+.chain-box .peer-rack {
+  min-width: 0;
+  overflow: hidden;
+}
 /* The move a box makes, as a visible caption above its name (Phys-12). */
 .chain-verb {
   font: var(--type-label);
@@ -1636,7 +1640,6 @@ button.mini-block {
   max-width: 900px;
 }
 /* The face sets the column's width; the lines under and over it only fill it. */
-.equipment-main > .equipment-details,
 .equipment-main .face-legend {
   width: 0;
   min-width: 100%;
@@ -1732,7 +1735,7 @@ button.mini-block {
 .connects-line {
   position: relative;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--s-3);
   width: 100%;
@@ -1768,12 +1771,9 @@ button.mini-block {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.connects-rack {
-  color: var(--text-muted);
-  font-size: var(--t-xs);
-  white-space: nowrap;
-}
 .connects-count {
+  flex: none; /* never clipped (R5, defect 8) */
+  white-space: nowrap;
   min-width: 22px;
   font-family: var(--mono);
   font-weight: 600;
@@ -1848,6 +1848,17 @@ button.mini-block {
    name truncates inside it. */
 .faceplate[data-fit] .plate-head {
   contain: inline-size;
+}
+/* Defect 4 (R5): a face with few ports (a server, a half-unit device) keeps its
+   label strip wide enough for its text, the count on one line. Its jacks never
+   fill the room, so the fit is not held by the width there. */
+.faceplate[data-fit][data-few='true'] .plate-head {
+  contain: none;
+  min-width: max-content;
+}
+.plate-meta {
+  flex: none;
+  white-space: nowrap;
 }
 .faceplate[data-fit] .plate-ports {
   grid-auto-columns: var(--j);
@@ -2429,4 +2440,98 @@ button.mini-block {
 }
 .rack-preview.ghost .grip {
   display: block;
+}
+
+/* ---------- The ports table (R7): under the face and its side column ---------- */
+.ports-table {
+  overflow: hidden;
+}
+.ports-table .panel-h {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-width: 0;
+  padding: var(--s-3) var(--s-4);
+}
+/* The table's own scroll box: its head sticks, the page never moves for a row. */
+.ports-box {
+  max-height: var(--ports-max);
+  overflow: auto;
+  border-top: 1px solid var(--border);
+  scroll-padding-top: var(
+    --row
+  ); /* a focused row never lands under the sticky head */
+}
+/* Under border-collapse a border does not stick with its cell: the head's line is a shadow. */
+.ports-box .tbl th {
+  border-bottom: 0;
+  box-shadow: inset 0 -1px 0 var(--border);
+}
+.ports-table .panel-h h3 {
+  font: var(--type-section);
+}
+.ports-table .panel-h .rest {
+  min-width: 0;
+  overflow: hidden;
+  font: var(--type-dense);
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ports-table .col-port {
+  width: 130px;
+}
+.ports-table .col-state {
+  width: 110px;
+}
+.ports-table .col-cable {
+  width: 160px;
+}
+.ports-table .col-network {
+  width: 150px;
+}
+.ports-table tbody tr {
+  cursor: pointer;
+}
+/* The row's button: the port's name, bold; the row is the target. */
+.ports-port {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--text);
+}
+.ports-up {
+  height: 18px;
+  margin-left: var(--s-2);
+}
+.ports-table .ports-network {
+  font-weight: 400;
+}
+/* State: a round shape, filled when cabled, empty when free (never colour alone). */
+.port-shape {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: var(--s-2);
+  vertical-align: middle;
+  border: 1.5px solid var(--text-muted);
+  border-radius: 50%;
+}
+.port-shape.on {
+  background: var(--text-muted);
+}
+.ports-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  vertical-align: middle;
+  border-radius: 50%;
+}
+.ports-muted {
+  color: var(--text-muted);
+}
+.ports-faint {
+  color: var(--text-faint);
 }

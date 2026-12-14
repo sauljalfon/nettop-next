@@ -7,8 +7,8 @@ const root = (page: Page) => page.locator('.physical-explorer')
 const jack = (page: Page, id: string) =>
   page.locator(`[data-testid="face-endpoint"][data-endpoint-id="${id}"]`)
 const peers = (page: Page) => page.getByTestId('peer-actions')
-const details = (page: Page) =>
-  page.locator('p[data-testid="equipment-details"]')
+/** The head's facts strip (R5), where the details line's counts went. */
+const details = (page: Page) => page.getByTestId('equipment-facts')
 
 async function openEquipment(
   page: Page,
@@ -171,7 +171,7 @@ test('PS-13b Go to peer from another equipment page lands the focus on a low row
   await expect(jack(page, 'hdf-01:sp-1A:2:f')).toBeFocused()
 })
 
-test('PS-14 ‹ › are named with the neighbour; Connects to counts devices and cables; the details line counts the free jacks of the side shown', async ({
+test('PS-14 ‹ › are named with the neighbour; Connects to counts devices and cables; the facts count the free jacks of the side shown', async ({
   page,
 }) => {
   await page.goto('/')
@@ -194,7 +194,9 @@ test('PS-14 ‹ › are named with the neighbour; Connects to counts devices and
     '1 device · 3 cables',
   )
   // A switch has one face: no side in its free count.
-  await expect(details(page)).toContainText(/ · \d+ free · /)
+  await expect(
+    details(page).locator('.fact', { hasText: /^\s*free\s*\d+\s*$/ }),
+  ).toHaveCount(1)
   await expect(details(page)).not.toContainText('free on the')
 
   await openHdf01(page)
@@ -203,7 +205,7 @@ test('PS-14 ‹ › are named with the neighbour; Connects to counts devices and
   )
   const side = page.getByRole('group', { name: 'Side' })
   await side.getByRole('button', { name: 'Front' }).click()
-  await expect(details(page)).toContainText(/\d+ free on the front/)
+  await expect(details(page)).toContainText(/free on the front\s*\d+/)
   await side.getByRole('button', { name: 'Rear' }).click()
-  await expect(details(page)).toContainText(/\d+ free on the rear/)
+  await expect(details(page)).toContainText(/free on the rear\s*\d+/)
 })

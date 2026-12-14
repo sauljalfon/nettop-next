@@ -314,6 +314,9 @@
   --review-side: 360px;
   --select-w: 3px; /* the chosen edge */
   --net-bar: 4px; /* a chosen jack's network bar */
+  --ports-max: calc(
+    var(--row) * 13
+  ); /* the ports table's box: its head and 12 rows; the rest scrolls inside it (R7) */
 
   font-synthesis: none;
 }
@@ -876,9 +879,19 @@ input[type='radio'] {
   min-width: 0;
 }
 .facts dd {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
   margin: 0;
   font: var(--type-card);
   white-space: nowrap;
+}
+/* A network's dot before its name in a fact. */
+.facts .fact-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
 }
 .facts dt {
   font: var(--type-small);
@@ -906,4 +919,10 @@ input[type='radio'] {
 }
 .page-actions .btn {
   height: 28px;
+}
+/* A button that is only an icon: square, named by its aria-label and title. */
+.page-actions .btn.icon {
+  width: 28px;
+  padding: 0;
+  flex: none;
 }

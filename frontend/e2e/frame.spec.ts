@@ -396,6 +396,12 @@ test('D52-01 at 1536×864 with the dock open nothing scrolls sideways and the pa
     'equipment',
   )
   expect(await sidewaysScroll(page)).toEqual([])
+  // R7: with no jack the page has no path card (the ports table is under the face); a cabled jack draws it.
+  await expect(page.getByTestId('path-bar')).toHaveCount(0)
+  await page
+    .locator('[data-testid="face-endpoint"][data-state="cabled"]')
+    .first()
+    .click()
   const card = page.getByTestId('path-bar')
   await expect(card).toBeVisible()
   const b = (await card.boundingBox())!
@@ -1157,7 +1163,7 @@ test('D52-16 in dark, named text on a rack, an equipment page with a jack and it
   await expectReadable(page, 'equipment page', [
     'h1.page-title',
     '.crumbs button',
-    '.equipment-details',
+    '[data-testid="equipment-facts"] dt',
     '.dock-head h2',
     '[data-testid="path-bar"] p, [data-testid="path-bar"] h3, [data-testid="path-bar"] h2',
   ])

@@ -173,9 +173,14 @@ describe('Phys-10 Pigtails: what a jack shows at its size (the owner, 2026-12-14
     expect(jackText(5, 'pigtails', 56)).toEqual(['9/10'])
     expect(jackText(6, 'pigtails', 56)).toEqual(['11/12'])
   })
-  it('from 26px two lines when the pair does not fit on one', () => {
-    expect(jackText(5, 'pigtails', 26)).toEqual(['9', '10'])
-    expect(jackText(6, 'pigtails', 40)).toEqual(['11', '12'])
+  it('from 26px the first fiber when the pair does not fit on one line (D61 (c))', () => {
+    expect(jackText(5, 'pigtails', 26)).toEqual(['9'])
+    expect(jackText(6, 'pigtails', 30)).toEqual(['11'])
+  })
+  it('"9/10" at 25, 26 and 40 px', () => {
+    expect(jackText(5, 'pigtails', 25)).toEqual(['9'])
+    expect(jackText(5, 'pigtails', 26)).toEqual(['9'])
+    expect(jackText(5, 'pigtails', 40)).toEqual(['9/10'])
   })
   it('a face that is not fitted keeps two lines', () => {
     expect(jackText(5, 'pigtails')).toEqual(['9', '10'])

@@ -376,7 +376,9 @@ test('PD-01 the HDF-01 3C/5 rear card draws the connection top to bottom, and ea
 
   // The header.
   await expect(detail(page)).toContainText('3C / 5')
-  await expect(detail(page)).toContainText('HDF-01 · rear')
+  // R5: the device is the page's title; the card says only the side.
+  await expect(detail(page).locator('.detail-sub')).toHaveText('rear')
+  await expect(detail(page).locator('.detail-sub')).not.toContainText('HDF-01')
   await expect(detail(page)).toContainText('Network A')
   await expect(detail(page)).toContainText('on route AGG-03')
   await expect(detail(page)).toContainText('9,10')
@@ -457,7 +459,8 @@ test('PD-02 (D50) a switch port is port → cable → far end; a side with no ca
   await openEquipment(page, 'Main Campus', 'Building A', 'Rack A03', 'edge-17')
   await endpoint(page, 'edge-17:p1').click()
   await expect(detail(page)).toContainText('Port 1')
-  await expect(detail(page)).toContainText('EDGE-17')
+  // R5: the card drops the device line (the name is the page's title).
+  await expect(detail(page)).not.toContainText('EDGE-17')
   await expect(detail(page)).toContainText('Network A')
   await expect(detail(page)).not.toContainText('Fiber pair')
   // A switch port's path is the Path bar's, not a chain or a walk sheet in the panel.
@@ -471,13 +474,17 @@ test('PD-02 (D50) a switch port is port → cable → far end; a side with no ca
 
   await page.getByRole('button', { name: 'Back', exact: true }).click()
   await endpoint(page, 'edge-17:p4').click()
-  await expect(pathBar(page)).toContainText('Select a cabled jack on the face')
+  await expect(pathBar(page)).toContainText(
+    'Port 4 has no cable, so it has no path.',
+  )
   await expect(plates(page)).toHaveCount(0)
 
   // A free position: no cable on either side, the path card is its one line.
   await openEquipment(page, 'Main Campus', 'Building A', 'Rack A03', 'panel-a')
   await endpoint(page, 'panel-a:10:f').click()
-  await expect(pathBar(page)).toContainText('Select a cabled jack on the face')
+  await expect(pathBar(page)).toContainText(
+    'Position 10 has no cable, so it has no path.',
+  )
   await expect(plates(page)).toHaveCount(0)
   await peers(page)
     .getByRole('button', { name: /^Switch to rear/ })

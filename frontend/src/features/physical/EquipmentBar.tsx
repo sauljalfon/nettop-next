@@ -3,15 +3,19 @@ import Name from '../../shared/ui/Name'
 import { piecesText } from '../../shared/textPieces'
 import { neighbourPieces } from './equipmentModel'
 import PageHead from '../../shared/ui/PageHead'
+import Facts, { type Fact } from '../../shared/ui/Facts'
+import Icon from '../../shared/ui/Icon'
 import type { Breadcrumb } from './history'
 import type { PhysicalLocation } from './location'
 import MoreMenu, { type MenuItem } from './MoreMenu'
 import NumberingSwitch from './NumberingSwitch'
 
 /**
- * The equipment page's heading: Back and the breadcrumb, the equipment's name as
- * the title, and on the right ‹ previous · next ›, Front/Rear, Pairs | Pigtails,
- * Open in inventory and the ⋯ menu. Long names truncate at their end.
+ * The equipment page's heading (R5): Back and the breadcrumb (the only place
+ * the path is written), the equipment's name as the title (two lines at most),
+ * its facts strip, and on the right ‹ › (icon buttons named with the
+ * neighbour), Front/Rear, Pairs | Pigtails, Edit details, Open in inventory and
+ * the ⋯ menu.
  */
 export default function EquipmentBar({
   crumbs,
@@ -27,9 +31,18 @@ export default function EquipmentBar({
   onSide,
   numberingIds,
   onOpenInventory,
+  facts,
+  onEditDetails,
+  editOpener,
   menuItems,
   menuOpenerKey,
 }: {
+  /** The facts strip on the title's line. */
+  facts?: Fact[]
+  /** Opens the details editor under the head. */
+  onEditDetails?: () => void
+  /** The `data-opener` key of Edit details: the editor gives the focus back to it. */
+  editOpener?: string
   /** Sites down to this equipment (the last one). */
   crumbs: readonly Breadcrumb[]
   canBack: boolean
@@ -67,7 +80,8 @@ export default function EquipmentBar({
         onClick:
           i < crumbs.length - 1 ? () => onNavigate(c.location) : undefined,
       }))}
-      title={<Name text={here.label} className="name-cut" />}
+      title={<Name text={here.label} />}
+      facts={facts && <Facts items={facts} testId="equipment-facts" />}
       meta={
         proposed && (
           <Chip kind="proposed" className="proposed-tag" testId="proposed-tag">
@@ -79,22 +93,24 @@ export default function EquipmentBar({
         <>
           {previous && (
             <button
-              className="btn neighbour"
+              type="button"
+              className="btn icon neighbour"
               aria-label={previousLabel}
               title={previousLabel}
               onClick={() => onOpen(previous.id)}
             >
-              ‹ <Name text={previous.name} className="name-cut" />
+              <Icon name="previous" />
             </button>
           )}
           {next && (
             <button
-              className="btn neighbour"
+              type="button"
+              className="btn icon neighbour"
               aria-label={nextLabel}
               title={nextLabel}
               onClick={() => onOpen(next.id)}
             >
-              <Name text={next.name} className="name-cut" /> ›
+              <Icon name="next" />
             </button>
           )}
           {side && (
@@ -115,8 +131,20 @@ export default function EquipmentBar({
           {numberingIds && numberingIds.length > 0 && (
             <NumberingSwitch equipmentIds={numberingIds} />
           )}
+          {onEditDetails && (
+            <button
+              type="button"
+              className="btn"
+              data-opener={editOpener}
+              onClick={onEditDetails}
+            >
+              <Icon name="edit" />
+              Edit details
+            </button>
+          )}
           {onOpenInventory && (
             <button type="button" className="btn" onClick={onOpenInventory}>
+              <Icon name="inventory" />
               Open in inventory
             </button>
           )}

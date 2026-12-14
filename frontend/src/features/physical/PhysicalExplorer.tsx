@@ -12,7 +12,7 @@ import {
 } from '../planning/containers'
 import CopyRackLayout from '../planning/CopyRackLayout'
 import type { PlanEdit } from '../planning/editing'
-import { networkColors } from '../map/networkColors'
+import { colorOf, networkColors } from '../map/networkColors'
 import type { SnapshotIndex } from '../map/snapshotIndex'
 import {
   filterRackPreviews,
@@ -37,7 +37,9 @@ import NetworksForm from '../planning/NetworksForm'
 import { hasNetworksForm } from '../planning/networksModel'
 import { locationTree } from '../patching/patching'
 import { hasPorts, sideLabel } from '../../shared/equipment'
-import { faceMarks, pageFace } from './equipmentModel'
+import { equipmentFacts, faceMarks, pageFace } from './equipmentModel'
+import { networksOf } from '../../shared/networks'
+import type { Fact } from '../../shared/ui/Facts'
 import PrintSheet from './PrintSheet'
 import { currentStep, routeName, trailSteps } from './trail'
 import { switchSide } from './detail'
@@ -301,6 +303,38 @@ export default function PhysicalExplorer({
     [onPage, index, equipment, location.side, location.endpointId, marks],
   )
   const faceMark = face ? faceMarks(face) : undefined
+  // The head's facts strip (R5): what the details sentence said, without the place.
+  const facts: Fact[] | undefined =
+    onPage && equipment
+      ? equipmentFacts(equipment, face, {
+          side:
+            face && face.kind !== 'switch'
+              ? (location.side ?? 'front')
+              : undefined,
+          networks: snapshot.networks,
+          networkIds: networksOf(index, equipment),
+        }).map((f) => ({
+          label: f.label,
+          value:
+            'networks' in f ? (
+              f.networks.map((n, i) => (
+                <span key={n.id} className="fact-network">
+                  {i > 0 && ', '}
+                  <i
+                    className="fact-dot"
+                    aria-hidden="true"
+                    style={{ background: colorOf(colors, n.id) }}
+                  />
+                  <Name text={n.name} />
+                </span>
+              ))
+            ) : (
+              <Pieces pieces={f.value} />
+            ),
+        }))
+      : undefined
+  // Edit details in the head opens the editor under it (a new number asks again).
+  const [editAsk, setEditAsk] = useState(0)
   const neighbours = useMemo(
     () =>
       onPage
@@ -534,6 +568,9 @@ export default function PhysicalExplorer({
               onOpenInventory={
                 face ? () => onOpenInInventory(equipment.name) : undefined
               }
+              facts={facts}
+              onEditDetails={face ? () => setEditAsk((n) => n + 1) : undefined}
+              editOpener={`details:${equipment.id}`}
               menuItems={menuItems}
               menuOpenerKey={menuKey}
             />
@@ -809,6 +846,7 @@ export default function PhysicalExplorer({
             routeName={routeNameText}
             focusRequest={peerFocus}
             onFocused={() => setPeerFocus(undefined)}
+            editAsk={editAsk}
           />
         )}
         {sheet && (
