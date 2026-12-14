@@ -2,9 +2,9 @@ import { expect, test, type Page } from './fixtures'
 import { fitted } from './helpers'
 import { command, freeUnit, newPlan, unique } from './plan-api'
 
-// M5d part 4b, the tree's screens (SC-…). The acceptance fixture's Network A:
-// its three AGGs reach no BB, its one switch is clean. Nothing here is saved.
-test.describe.configure({ mode: 'serial' })
+// M5d part 4b, the tree's screens (SCR-…). The acceptance fixture's Network A:
+// its three AGGs reach no BB, its one switch is clean. Nothing is recorded; SCR-04
+// makes its own draft. Each test starts from goto, so none needs serial mode.
 
 const root = (page: Page) => page.locator('[data-view="hierarchy"]')
 const panel = (page: Page) => page.locator('.hierarchy-panel')
@@ -23,7 +23,7 @@ async function toTree(page: Page) {
   await expect(root(page)).toHaveAttribute('data-network', 'net-a')
 }
 
-test('SC-01 the head of the tree: the network, its totals, a count per kind, a 0 greyed', async ({
+test('SCR-01 the head of the tree: the network, its totals, a count per kind, a 0 greyed', async ({
   page,
 }) => {
   await toTree(page)
@@ -35,20 +35,35 @@ test('SC-01 the head of the tree: the network, its totals, a count per kind, a 0
     'aria-pressed',
     'false',
   )
-  await expect(count(page, 'No BB 3')).toBeEnabled()
+  await expect(count(page, 'No BB 3')).not.toHaveAttribute('aria-disabled')
+  // A 0 is off but focusable (aria-disabled), its reason on its title; a click does nothing.
   for (const zero of [
     'No uplink 0',
     'Chained only 0',
     'Only another network 0',
-  ])
-    await expect(count(page, zero)).toBeDisabled()
+  ]) {
+    await expect(count(page, zero)).toHaveAttribute('aria-disabled', 'true')
+    await expect(count(page, zero)).toHaveAttribute(
+      'title',
+      'None of this kind in this network',
+    )
+  }
+  await count(page, 'No uplink 0').focus()
+  await expect(count(page, 'No uplink 0')).toBeFocused()
+  // Off, it stays in the Tab order; Enter and a forced click do nothing.
+  await page.keyboard.press('Enter')
+  await count(page, 'No uplink 0').click({ force: true })
+  await expect(count(page, 'No uplink 0')).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  )
   await expect(panel(page).locator('.hierarchy-step-at')).toHaveText('– of 3')
   await expect(
     panel(page).getByRole('button', { name: 'Previous problem: AGG-15' }),
   ).toBeVisible()
 })
 
-test('SC-01 No BB keeps only those AGGs; › selects the next one and its drawer opens; a second click shows everything', async ({
+test('SCR-01 No BB keeps only those AGGs; › selects the next one and its drawer opens; a second click shows everything', async ({
   page,
 }) => {
   await toTree(page)
@@ -160,7 +175,7 @@ async function selectBuildingA(page: Page) {
 }
 
 for (const scheme of ['light', 'dark'] as const)
-  test(`SC-03 (${scheme}) a dimmed AGG keeps its name readable: no opacity below 1, 4.5:1 on its fill`, async ({
+  test(`SCR-03 (${scheme}) a dimmed AGG keeps its name readable: no opacity below 1, 4.5:1 on its fill`, async ({
     page,
   }) => {
     await page.emulateMedia({ colorScheme: scheme })
@@ -185,7 +200,7 @@ for (const scheme of ['light', 'dark'] as const)
     await expect(frame(page, 'agg-15')).toHaveCSS('opacity', '1')
   })
 
-test('SC-04 a node with a Network B switch shows a Network B dot on its closed card, named "Also on Network B: 1 switch"', async ({
+test('SCR-04 a node with a Network B switch shows a Network B dot on its closed card, named "Also on Network B: 1 switch"', async ({
   page,
   request,
 }) => {
@@ -223,9 +238,20 @@ test('SC-04 a node with a Network B switch shows a Network B dot on its closed c
     'font-style',
     'normal',
   )
+  // The List says what the closed card's dot says, after the row's marks.
+  await panel(page)
+    .getByRole('group', { name: 'Show as' })
+    .getByRole('button', { name: 'List', exact: true })
+    .click()
+  const row = page
+    .getByRole('tree', { name: 'Network A as a list' })
+    .locator(`[role="treeitem"][data-row-key="${BUILDING_A}"]`)
+  await expect(row.locator('.tree-list-also')).toHaveText(
+    'Also on Network B: 1 switch',
+  )
 })
 
-test('SC-05 the key has the demo’s rows, each drawn with the tree’s own classes', async ({
+test('SCR-05 the key has the demo’s rows, each drawn with the tree’s own classes', async ({
   page,
 }) => {
   await toTree(page)
@@ -264,7 +290,7 @@ test('SC-05 the key has the demo’s rows, each drawn with the tree’s own clas
 
 // Task 3: Tree | List (Q2), the same tree as a keyboard list, kept per browser.
 
-test('SC-06 List: ↓ to Building A, Enter selects it as a click does and its drawer opens; back to Tree keeps it selected', async ({
+test('SCR-06 List: ↓ to Building A, Enter selects it as a click does and its drawer opens; back to Tree keeps it selected', async ({
   page,
 }) => {
   await toTree(page)
@@ -300,6 +326,8 @@ test('SC-06 List: ↓ to Building A, Enter selects it as a click does and its dr
   }
   await expect(item(BUILDING_A)).toHaveAttribute('aria-level', '2')
   await expect(item(BUILDING_A)).toHaveAttribute('aria-expanded', 'false')
+  // Building A's switches are all on Network A here: no "Also on" words.
+  await expect(item(BUILDING_A).locator('.tree-list-also')).toHaveCount(0)
 
   await item('bb-01').focus()
   await page.keyboard.press('End')
@@ -348,7 +376,7 @@ test('SC-06 List: ↓ to Building A, Enter selects it as a click does and its dr
   )
 })
 
-test('SC-07 List is kept per browser and honours the problem filter', async ({
+test('SCR-07 List is kept per browser and honours the problem filter', async ({
   page,
 }) => {
   await toTree(page)

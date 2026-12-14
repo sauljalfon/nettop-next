@@ -207,7 +207,7 @@ it('RB-03 the rebase session keeps conflicts per draft and tells listeners', () 
   expect(calls).toBe(2)
 })
 
-it('SC-21 a Drop trims the session and counts, so a check started before it is ignored', () => {
+it('SCR-21 a Drop trims the session and counts, so a check started before it is ignored', () => {
   const s = createRebaseSession()
   s.set('p', [
     { change: 'add_cable:c', reason: 'taken' },

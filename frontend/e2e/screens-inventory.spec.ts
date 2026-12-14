@@ -37,7 +37,7 @@ const valueRow = (picker: ReturnType<Page['getByRole']>, text: string) =>
     has: picker.page().getByLabel(text, { exact: true }),
   })
 
-test('SC-10 the Site picker counts each value; Only picks it alone; the pill reads "Site: Main Campus"', async ({
+test('SCR-10 the Site picker counts each value; Only picks it alone; the pill reads "Site: Main Campus"', async ({
   page,
 }) => {
   await openInventory(page)
@@ -77,7 +77,7 @@ test('SC-10 the Site picker counts each value; Only picks it alone; the pill rea
   expect(await total(page)).toBeGreaterThan(n)
 })
 
-test('SC-11 under Network A the menu and the picker count Network A’s rows; zero values are last', async ({
+test('SCR-11 under Network A the menu and the picker count Network A’s rows; zero values are last', async ({
   page,
 }) => {
   await openInventory(page)
@@ -127,7 +127,7 @@ test('SC-11 under Network A the menu and the picker count Network A’s rows; ze
   await expect(picker).toHaveCount(0)
 })
 
-test('SC-12 two values read "Node: … +1"; Select the N shown follows the find box', async ({
+test('SCR-12 two values read "Node: … +1"; Select the N shown follows the find box', async ({
   page,
 }) => {
   await openInventory(page)
@@ -176,7 +176,7 @@ test('SC-12 two values read "Node: … +1"; Select the N shown follows the find 
   expect(filters.equipment.every((v) => v.includes('EDGE'))).toBe(true)
 })
 
-test('SC-13 numbers sit right in their columns, digits aligned (INV-33)', async ({
+test('SCR-13 numbers sit right in their columns, digits aligned (INV-33)', async ({
   page,
 }) => {
   await openInventory(page)
@@ -211,7 +211,7 @@ const stored = (page: Page) =>
     VIEWS_KEY,
   )
 
-test('SC-14 tick a page, Select all N matching, the bar counts them; a filter change says what it hides and never grows the selection', async ({
+test('SCR-14 tick a page, Select all N matching, the bar counts them; a filter change says what it hides and never grows the selection', async ({
   page,
 }) => {
   await openInventory(page)
@@ -291,7 +291,7 @@ test('SC-14 tick a page, Select all N matching, the bar counts them; a filter ch
   await expect(head).not.toBeChecked()
 })
 
-test('SC-15 in Installed, Delete… is off with its sentence under the batch bar and as its description', async ({
+test('SCR-15 in Installed, Delete… is off with its sentence under the batch bar and as its description', async ({
   page,
 }) => {
   await openInventory(page)
@@ -315,7 +315,7 @@ test('SC-15 in Installed, Delete… is off with its sentence under the batch bar
   ).toBeEnabled()
 })
 
-test('SC-16 a saved view says "· changed"; Update keeps the name; Save as new… asks before replacing', async ({
+test('SCR-16 a saved view says "· changed"; Update keeps the name; Save as new… asks before replacing', async ({
   page,
 }) => {
   await openInventory(page)
@@ -374,7 +374,7 @@ for (const [width, height] of [
   [1536, 864],
   [1280, 720],
 ] as const)
-  test(`SC-17 at ${width}×${height} the first column stays put and no column sits under the ⋯ column unseen`, async ({
+  test(`SCR-17 at ${width}×${height} the first column stays put and no column sits under the ⋯ column unseen`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height })

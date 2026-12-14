@@ -50,7 +50,7 @@ async function oneConflict(request: APIRequestContext) {
   return { label, mine }
 }
 
-test('SC-20 a stale draft lists its conflict as soon as Changes opens, and Drop that change settles it', async ({
+test('SCR-20 a stale draft lists its conflict as soon as Changes opens, and Drop that change settles it', async ({
   page,
   request,
 }) => {
@@ -88,7 +88,7 @@ test('SC-20 a stale draft lists its conflict as soon as Changes opens, and Drop 
   expect((await getPlan(request, s.mine)).baseRevision).toBe(plan.baseRevision)
 })
 
-test('SC-21 Review of a stale draft keeps Record off with its reason while a conflict stands; Drop and Update draft work there', async ({
+test('SCR-21 Review of a stale draft keeps Record off with its reason while a conflict stands; Drop and Update draft work there', async ({
   page,
   request,
 }) => {
@@ -131,7 +131,7 @@ test('SC-21 Review of a stale draft keeps Record off with its reason while a con
   expect((await getPlan(request, id)).status).toBe('draft')
 })
 
-test('SC-22 a stale draft with no conflict says all its changes still fit and shows no red line', async ({
+test('SCR-22 a stale draft with no conflict says all its changes still fit and shows no red line', async ({
   page,
   request,
 }) => {
@@ -161,7 +161,7 @@ test('SC-22 a stale draft with no conflict says all its changes still fit and sh
   await expect(page.getByTestId('changes-head')).toHaveText('2 changes.')
 })
 
-test('SC-25 a conflicting change is marked "conflict" in the list and the status line counts it from the same check', async ({
+test('SCR-25 a conflicting change is marked "conflict" in the list and the status line counts it from the same check', async ({
   page,
   request,
 }) => {

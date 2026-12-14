@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { removeChange } from '../../shared/api'
 import type { Plan, PlanConflict, Snapshot } from '../../shared/types'
@@ -17,6 +17,7 @@ import {
 import { useUpdateDraft } from './useUpdateDraft'
 import './changes.css'
 import Name from '../../shared/ui/Name'
+import Pieces from '../../shared/ui/Pieces'
 import type { TextPiece } from '../../shared/textPieces'
 
 /**
@@ -128,6 +129,7 @@ export function ConflictBlock({
           <span>{conflictsTitle(n)}</span>
           {shown.map((c) => {
             const line = lineForKey(lines, c.change)
+            // Names stay pieces on screen; the joined text is for the label only.
             const what = line?.text ?? 'A change in this draft'
             return (
               <div
@@ -143,8 +145,10 @@ export function ConflictBlock({
                       className="link"
                       onClick={() => onGo(line.go!)}
                     >
-                      {line.text}
+                      <Pieces pieces={line.pieces} />
                     </button>
+                  ) : line ? (
+                    <Pieces pieces={line.pieces} />
                   ) : (
                     what
                   )}
@@ -199,7 +203,7 @@ export default function StaleChanges({
   const conflicts = useSyncExternalStore(rebaseSession.subscribe, () =>
     rebaseSession.conflicts(plan.id),
   )
-  const lines = planSummary(plan, installed)
+  const lines = useMemo(() => planSummary(plan, installed), [plan, installed])
   // The status line's query (one check per stale draft): it runs on open
   // (refetchOnMount), and again when the draft or Installed changes (its key).
   const check = useQuery({
@@ -212,6 +216,10 @@ export default function StaleChanges({
     if (check.data && checkHolds(plan.id, check.data))
       rebaseSession.set(plan.id, check.data.result.conflicts)
   }, [plan.id, check.data, check.dataUpdatedAt])
+  const conflictKeys = useMemo(
+    () => (checkError ? undefined : conflicts?.map((c) => c.change)),
+    [checkError, conflicts],
+  )
   return (
     <div className="changes" data-testid="stale-changes">
       <div className="head">
@@ -247,7 +255,7 @@ export default function StaleChanges({
         lines={lines}
         onGo={onGo}
         empty="No changes."
-        conflicts={checkError ? undefined : conflicts?.map((c) => c.change)}
+        conflicts={conflictKeys}
         cuts={{ installed }}
       />
       <div className="record">

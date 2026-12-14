@@ -122,6 +122,11 @@ export default function TreeList({
                 {m}
               </span>
             ))}
+            {r.also?.map((pieces, i) => (
+              <span key={i} className="tree-list-meta tree-list-also">
+                <Pieces pieces={pieces} />
+              </span>
+            ))}
           </div>
         )
       })}

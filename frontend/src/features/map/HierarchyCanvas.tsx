@@ -30,6 +30,7 @@ import { FIT, fitViewport, panToShowFirstFit } from './center'
 import { HierarchyActions } from './hierarchyActions'
 import {
   buildHierarchies,
+  hierarchiesOf,
   type InstalledSets,
   type NetworkHierarchy,
 } from './hierarchy'
@@ -236,7 +237,8 @@ function Canvas({
     [snapshot.context, installedIDs, installedLinkIDs, installedContainerIds],
   )
   const hierarchies = useMemo(
-    () => buildHierarchies(index, installed),
+    () =>
+      installed ? buildHierarchies(index, installed) : hierarchiesOf(index),
     [index, installed],
   )
   const h: NetworkHierarchy | undefined =

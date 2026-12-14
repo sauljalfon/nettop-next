@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createInventorySession } from './inventorySession'
+import { createInventorySession, underHeader } from './inventorySession'
 
 const key = (k: string) => ({ key: k })
 
@@ -482,6 +482,29 @@ describe('inventorySession', () => {
       expect(s.getSnapshot().lists.cables.filters).toEqual({})
       s.openView({ ...view, filters: { net: ['A', 'B'] } })
       expect(s.networkOfPill()).toBe('many')
+    })
+
+    it('M1 the menu counts by the session’s header: after a view of two networks it has none', () => {
+      const s = createInventorySession()
+      s.setHeaderNetwork('A')
+      expect(s.headerNetwork()).toBe('A')
+      s.openView({ ...view, filters: { net: ['A', 'B'] } })
+      expect(s.headerNetwork()).toBeUndefined()
+    })
+
+    it('M1 one rule for a list under the header, used by setList and the menu', () => {
+      // The header's network replaces the list's own.
+      expect(underHeader('ports', { net: ['B'], x: ['1'] }, 'A')).toEqual({
+        net: ['A'],
+        x: ['1'],
+      })
+      // With none, several networks stay and one goes.
+      expect(underHeader('ports', { net: ['A', 'B'] }, undefined)).toEqual({
+        net: ['A', 'B'],
+      })
+      expect(underHeader('ports', { net: ['A'] }, undefined)).toEqual({})
+      // A list with no Network pill never holds one.
+      expect(underHeader('racks', { net: ['A'] }, 'A')).toEqual({})
     })
 
     it('says to switch to a plan for a view of the Work list in Installed', () => {

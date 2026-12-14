@@ -10,9 +10,11 @@ import {
   type Problem,
   type ProblemFilter,
 } from './problemIndex'
+import { plural } from '../physical/text'
 
-const plural = (n: number, one: string, many = `${one}s`) =>
-  `${n} ${n === 1 ? one : many}`
+/** Why a count of 0 is off, on its title. */
+export const NO_PROBLEMS_TITLE = 'No problems in this network'
+export const NONE_OF_KIND_TITLE = 'None of this kind in this network'
 
 /** "Backbone 1 · Aggregation 3 · Nodes 4 · Switches 9"; the Backbone only when there is one. */
 export function summaryText(counts: NetworkHierarchy['counts']): string {
@@ -87,8 +89,14 @@ export default function HierarchyPanel({
 }) {
   const byKind = problemCounts(problems)
   const total = new Set(problems.map((p) => p.key)).size
-  const toggle = (kind: Exclude<ProblemFilter, null>) =>
+  // A count with nothing to show is off but stays focusable (aria-disabled, as
+  // the Inventory's commands), so "Another network 0" is read and says why.
+  const off = (n: number, kind: Exclude<ProblemFilter, null>) =>
+    n === 0 && problemKind !== kind
+  const toggle = (kind: Exclude<ProblemFilter, null>, n: number) => {
+    if (off(n, kind)) return
     onProblemKind(problemKind === kind ? null : kind)
+  }
   return (
     <Panel position="top-left" className="hierarchy-panel">
       <h2>
@@ -100,8 +108,9 @@ export default function HierarchyPanel({
           type="button"
           className="btn quiet hierarchy-count all"
           aria-pressed={problemKind === 'all'}
-          disabled={total === 0 && problemKind !== 'all'}
-          onClick={() => toggle('all')}
+          aria-disabled={off(total, 'all') || undefined}
+          title={off(total, 'all') ? NO_PROBLEMS_TITLE : undefined}
+          onClick={() => toggle('all', total)}
         >
           {plural(total, 'problem')}
         </button>
@@ -150,8 +159,9 @@ export default function HierarchyPanel({
             className="btn quiet hierarchy-count"
             data-problem-kind={kind}
             aria-pressed={problemKind === kind}
-            disabled={byKind[kind] === 0 && problemKind !== kind}
-            onClick={() => toggle(kind)}
+            aria-disabled={off(byKind[kind], kind) || undefined}
+            title={off(byKind[kind], kind) ? NONE_OF_KIND_TITLE : undefined}
+            onClick={() => toggle(kind, byKind[kind])}
           >
             {problemLabel(kind)} <span className="n">{byKind[kind]}</span>
           </button>

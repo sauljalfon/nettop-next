@@ -1,5 +1,7 @@
 import { isOnTree } from '../../shared/equipment'
+import { piecesText, type TextPiece } from '../../shared/textPieces'
 import type { SnapshotIndex } from './snapshotIndex'
+import { plural } from '../physical/text'
 
 /** One other network of a node: how many of the node's access switches are on it. */
 export interface OtherNetwork {
@@ -52,9 +54,18 @@ export function otherNetworks(
 }
 
 /** "1 switch", "2 switches". */
-export const switchCount = (n: number) =>
-  `${n} ${n === 1 ? 'switch' : 'switches'}`
+export const switchCount = (n: number) => plural(n, 'switch', 'switches')
 
-/** The dot's tooltip: "Also on Network B: 1 switch" (plain text; on screen the name is a `Name`). */
+/** "Also on Network B: 1 switch", the network's name its own piece: the List's node row (Q3). */
+export const alsoOnPieces = (
+  networkName: string,
+  switches: number,
+): TextPiece[] => [
+  { text: 'Also on ' },
+  { name: networkName },
+  { text: `: ${switchCount(switches)}` },
+]
+
+/** The dot's tooltip: the same words as plain text (on screen the name is a `Name`). */
 export const alsoOnTitle = (networkName: string, switches: number) =>
-  `Also on ${networkName}: ${switchCount(switches)}`
+  piecesText(alsoOnPieces(networkName, switches))

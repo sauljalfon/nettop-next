@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { Equipment, Snapshot } from '../../shared/types'
 import { acceptanceSnapshot } from './acceptanceFixture'
-import { alsoOnTitle, otherNetworks, switchCount } from './otherNetworks'
+import {
+  alsoOnPieces,
+  alsoOnTitle,
+  otherNetworks,
+  switchCount,
+} from './otherNetworks'
 import { indexSnapshot } from './snapshotIndex'
 
 const access = (
@@ -82,5 +87,11 @@ describe('otherNetworks (Q3: the other-network dots)', () => {
     expect(switchCount(1)).toBe('1 switch')
     expect(switchCount(2)).toBe('2 switches')
     expect(alsoOnTitle('Network B', 1)).toBe('Also on Network B: 1 switch')
+    // The same words as pieces, the network's name its own piece (the List's row).
+    expect(alsoOnPieces('Network B', 2)).toEqual([
+      { text: 'Also on ' },
+      { name: 'Network B' },
+      { text: ': 2 switches' },
+    ])
   })
 })

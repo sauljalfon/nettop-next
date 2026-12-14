@@ -214,6 +214,43 @@ describe('outline: the tree as an indented list, from the same hierarchy', () =>
     expect(at('frame:none').target).toBeUndefined()
   })
 
+  it('a node row says what its closed card’s dots say: "Also on Network B: 1 switch", after its marks', () => {
+    const f = hierarchyFixture()
+      .site('s1', 'Main')
+      .node('n1', 's1', 'Lab 1')
+      .node('n2', 's1', 'Lab 2')
+      .sw('BB1', 'backbone', 'A')
+      .sw('AGG1', 'aggregation', 'A')
+      .sw('S1', 'access', 'A', 'n1')
+      .sw('S2', 'access', 'A', 'n2')
+      .sw('SB', 'access', 'B', 'n1')
+      .sw('SC', 'access', 'C', 'n1')
+      .sw('SC2', 'access', 'C', 'n1')
+    f.run('BB1', 'AGG1')
+    f.run('S1', 'AGG1')
+    f.run('S2', 'AGG1')
+    const index = indexSnapshot(f.snapshot())
+    const rows = outline(buildHierarchies(index).get('A')!, index)
+    const lab1 = rows.find(
+      (r) => r.kind === 'card' && r.cardKey?.endsWith('|n1'),
+    )!
+    expect(lab1.also).toEqual([
+      [{ text: 'Also on ' }, { name: 'Network B' }, { text: ': 1 switch' }],
+      [{ text: 'Also on ' }, { name: 'Network C' }, { text: ': 2 switches' }],
+    ])
+    // A node with no other network, and every row that is no node, says nothing.
+    const lab2 = rows.find(
+      (r) => r.kind === 'card' && r.cardKey?.endsWith('|n2'),
+    )!
+    expect(lab2.also).toBeUndefined()
+    expect(rows.filter((r) => r.also).map((r) => r.key)).toEqual([lab1.key])
+    // The switch rows are this network's own: the card lists no other network's switch.
+    expect(rows.filter((r) => r.kind === 'switch').map((r) => r.key)).toEqual([
+      'S1',
+      'S2',
+    ])
+  })
+
   it('every mark is the tree’s own wording', () => {
     const { h, index } = tree()
     const marks = new Set(outline(h, index).flatMap((r) => r.marks))

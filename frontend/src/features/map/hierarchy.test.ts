@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { Snapshot } from '../../shared/types'
 import { acceptanceSnapshot } from './acceptanceFixture'
-import { buildHierarchies, type InstalledSets } from './hierarchy'
+import {
+  buildHierarchies,
+  type InstalledSets,
+  type NetworkHierarchy,
+} from './hierarchy'
 import { hierarchyFixture } from './hierarchyFixture'
 import { indexSnapshot } from './snapshotIndex'
 
@@ -9,6 +13,9 @@ const hierarchies = (s: Snapshot, installed?: InstalledSets) =>
   buildHierarchies(indexSnapshot(s), installed)
 const of = (s: Snapshot, net = 'A', installed?: InstalledSets) =>
   hierarchies(s, installed).get(net)!
+/** The marked access switches and the AGGs with no BB. */
+const markedOf = (h: NetworkHierarchy) =>
+  [...h.switches.values()].filter((w) => w.mark).length + h.noTop.size
 const groupKeys = (s: Snapshot, net = 'A') =>
   of(s, net).groups.map((g) => g.key)
 
@@ -82,7 +89,7 @@ describe('HI-01 levels', () => {
     expect(h.switches.get('s-2')!.uplinks).toHaveLength(1)
   })
 
-  it('counts the BBs, the AGGs, the node cards, the switches and the marked ones', () => {
+  it('counts the BBs, the AGGs, the node cards and the switches', () => {
     const f = base().sw('ACC', 'access', 'A', 'n1')
     f.run('BB1', 'AGG1')
     f.run('BB1', 'AGG2')
@@ -92,7 +99,6 @@ describe('HI-01 levels', () => {
       agg: 2,
       nodes: 1,
       switches: 1,
-      marked: 0,
     })
   })
 
@@ -340,8 +346,8 @@ describe('HI-03 groups', () => {
       agg: 3,
       nodes: 1,
       switches: 1,
-      marked: 3,
     })
+    expect(markedOf(h)).toBe(3)
     // EDGE-17 reaches AGG-03, AGG-08 and BB-01: three uplinks, no mark.
     const edge = h.switches.get('EDGE-17')!
     expect(edge.uplinks.map((u) => u.farId).sort()).toEqual([
@@ -368,7 +374,6 @@ describe('HI-03 groups', () => {
       agg: 1,
       nodes: 1,
       switches: 1,
-      marked: 0,
     })
   })
 
@@ -420,7 +425,8 @@ describe('HI-03 groups', () => {
       ['AGG-15|node-a', true],
     ])
     expect(h.groups[1].switches).toBe(1)
-    expect(h.counts).toMatchObject({ nodes: 2, switches: 2, marked: 3 })
+    expect(h.counts).toMatchObject({ nodes: 2, switches: 2 })
+    expect(markedOf(h)).toBe(3)
     // Both AGGs are installed, so no tier card is proposed.
     expect([...h.proposed]).toEqual([])
     // The line from AGG-15 to its frame stands only for the plan's cable.
@@ -448,7 +454,7 @@ describe('HI-04 marks', () => {
     }
     for (const card of h.groups.flatMap((g) => g.nodes))
       expect(card).toMatchObject({ twoUplinks: 0, problem: false })
-    expect(h.counts.marked).toBe(0)
+    expect(markedOf(h)).toBe(0)
   })
 
   it('flags a switch cabled to both AGGs of a pair as having two uplinks, with no mark', () => {
@@ -470,7 +476,7 @@ describe('HI-04 marks', () => {
       problem: false,
     })
     expect(h.groups[0].problemNodes).toBe(0)
-    expect(h.counts.marked).toBe(0)
+    expect(markedOf(h)).toBe(0)
   })
 
   it('flags a switch with an AGG and a BB uplink, and places it under the AGG’s group', () => {
@@ -545,13 +551,13 @@ describe('HI-04 marks', () => {
     expect(h.switches.get('UP')!.mark).toBeUndefined()
   })
 
-  it('puts a mid AGG with no cable to a BB in noTop and counts it as marked', () => {
+  it('puts a mid AGG with no cable to a BB in noTop', () => {
     const f = base().sw('ACC', 'access', 'A', 'n1')
     f.run('BB1', 'AGG1') // AGG2 has none
     f.run('ACC', 'AGG1')
     const h = of(f.snapshot())
     expect([...h.noTop]).toEqual(['AGG2'])
-    expect(h.counts.marked).toBe(1)
+    expect(markedOf(h)).toBe(1)
   })
 
   it('has an empty noTop in a network with no top', () => {
@@ -563,7 +569,7 @@ describe('HI-04 marks', () => {
     const h = of(f.snapshot())
     expect(h.topKind).toBe('none')
     expect([...h.noTop]).toEqual([])
-    expect(h.counts.marked).toBe(0)
+    expect(markedOf(h)).toBe(0)
   })
 
   it('marks a chained switch, with its parents and the AGGs of its parents', () => {
@@ -591,7 +597,7 @@ describe('HI-04 marks', () => {
       aggIds: ['AGG1', 'AGG2'],
     })
     expect(h.switches.get('TOPSW')!.mark).toBeUndefined()
-    expect(h.counts.marked).toBe(2)
+    expect(markedOf(h)).toBe(2)
     const cards = h.groups[0].nodes.map((n) => [n.key, n.chained])
     expect(cards).toEqual([
       ['AGG1+AGG2|n1', 1],
