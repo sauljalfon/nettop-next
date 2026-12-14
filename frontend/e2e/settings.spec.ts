@@ -171,7 +171,7 @@ test('ST-06 a flip is one HDF’s own: HDF-01 shows Pigtails on its page and on 
   const hdf01 = jack(page, 'hdf-01:sp-3C:5:f')
   await expect(hdf01).toHaveText('5')
   await numbers(page).getByRole('button', { name: 'Pigtails' }).click()
-  await expect(hdf01.locator('.jack-line')).toHaveText(['9', '10'])
+  await expect(hdf01).toHaveText('9/10')
   // The default is untouched: HDF-02 is on Pairs.
   await openEquipmentPage(page, 'HDF-02')
   await expect(
@@ -229,13 +229,11 @@ test('ST-07 patching’s own switch flips both faces shown, and a face flipped b
   await expect(patching(page)).toHaveCount(0)
   // HDF-02 flips back on its own page; HDF-01 stays on Pigtails.
   await openEquipmentPage(page, 'HDF-02')
-  await expect(jack(page, 'hdf-02:sp-1C:5:f').locator('.jack-line')).toHaveText(
-    ['9', '10'],
-  )
+  await expect(jack(page, 'hdf-02:sp-1C:5:f')).toHaveText('9/10')
   await numbers(page).getByRole('button', { name: 'Pairs' }).click()
   await expect(jack(page, 'hdf-02:sp-1C:5:f')).toHaveText('5')
   await openEquipmentPage(page, 'HDF-01')
-  await expect(hdf01Jack(page).locator('.jack-line')).toHaveText(['9', '10'])
+  await expect(hdf01Jack(page)).toHaveText('9/10')
 })
 
 test('ST-08 the default for HDFs and panels is kept, and a flip stays over it', async ({
@@ -246,15 +244,13 @@ test('ST-08 the default for HDFs and panels is kept, and a flip stays over it', 
   await openSettings(page)
   await radio(page, 'Pigtails').click()
   await openEquipmentPage(page, 'HDF-02')
-  await expect(jack(page, 'hdf-02:sp-1C:5:f').locator('.jack-line')).toHaveText(
-    ['9', '10'],
-  )
+  await expect(jack(page, 'hdf-02:sp-1C:5:f')).toHaveText('9/10')
   await page.goto('/')
   await fitted(page)
   await openSettings(page)
   await expect(radio(page, 'Pigtails')).toHaveAttribute('aria-checked', 'true')
   await openEquipmentPage(page, 'HDF-01')
-  await expect(hdf01Jack(page).locator('.jack-line')).toHaveText(['9', '10'])
+  await expect(hdf01Jack(page)).toHaveText('9/10')
 })
 
 const hdf01Jack = (page: Page) => jack(page, 'hdf-01:sp-3C:5:f')

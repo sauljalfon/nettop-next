@@ -68,7 +68,9 @@ test('PS-15 the path card shows a cable’s label above its line and the other c
     card.getByRole('button', { name: /^Cable cable-a02/ }),
   ).toBeFocused()
 
-  // The Trace page's drawing stays as it is until part 6: no names.
+  // The Trace page's drawing stays as it is until part 6: no names. Find AGG / BB
+  // is the Details panel's (in Physical, Explore opens the equipment page instead).
+  await page.getByRole('button', { name: 'Conceptual', exact: true }).click()
   await findAggBb(page)
   const trace = page.getByTestId('trace-page')
   await expect(trace.getByTestId('path-cable').first()).toBeVisible()

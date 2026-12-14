@@ -32,6 +32,22 @@ const plateNames = (page: Page) =>
 const side = (page: Page) => page.getByRole('group', { name: 'Side' })
 const box = async (page: Page, id: string) =>
   (await endpoint(page, id).boundingBox())!
+/** True when every line of the jack's text lies inside the jack. */
+const textInside = (jack: ReturnType<typeof endpoint>) =>
+  jack.evaluate((j) => {
+    const b = j.getBoundingClientRect()
+    const range = document.createRange()
+    range.selectNodeContents(j)
+    return [...range.getClientRects()]
+      .filter((r) => r.width > 0)
+      .every(
+        (r) =>
+          r.left >= b.left - 0.5 &&
+          r.right <= b.right + 0.5 &&
+          r.top >= b.top - 0.5 &&
+          r.bottom <= b.bottom + 0.5,
+      )
+  })
 
 async function openEquipment(
   page: Page,
@@ -161,18 +177,11 @@ test('PB-07 Pairs | Pigtails changes the numbers of this face and a reload forge
     'true',
   )
   await numbers.getByRole('button', { name: 'Pigtails' }).click()
-  await expect(jack.locator('.jack-line')).toHaveText(['9', '10'])
-  const j = (await jack.boundingBox())!
-  const lines = jack.locator('.jack-line')
-  for (let i = 0; i < 2; i++) {
-    const l = (await lines.nth(i).boundingBox())!
-    expect(l.y).toBeGreaterThanOrEqual(j.y - 0.5)
-    expect(l.y + l.height).toBeLessThanOrEqual(j.y + j.height + 0.5)
-    expect(l.x).toBeGreaterThanOrEqual(j.x - 0.5)
-    expect(l.x + l.width).toBeLessThanOrEqual(j.x + j.width + 0.5)
-  }
-  const lowerTop = (await lines.nth(1).boundingBox())!.y
-  expect(lowerTop).toBeGreaterThan((await lines.nth(0).boundingBox())!.y)
+  // D61 Q7 (the owner, 2026-12-14): a jack of 26px or more reads its pair on
+  // one line when it fits ("9/10"), inside the jack.
+  await expect(jack).toHaveText('9/10')
+  expect((await jack.boundingBox())!.width).toBeGreaterThanOrEqual(26)
+  expect(await textInside(jack)).toBe(true)
   const name = (await jack.getAttribute('aria-label')) ?? ''
   expect(name).toContain('3C')
   expect(name).toContain('5')
@@ -484,25 +493,16 @@ test('D48-01 Pairs | Pigtails is on every panel and is that panel’s own flip, 
     'true',
   )
   await numbers.getByRole('button', { name: 'Pigtails' }).click()
-  await expect(jack.locator('.jack-line')).toHaveText(['1', '2'])
+  // D61 Q7: from 26px the pair on one line when it fits ("1/2"), inside the jack.
+  await expect(jack).toHaveText('1/2')
   expect((await jack.getAttribute('aria-label')) ?? '').toContain(
     'pigtails 1,2',
   )
-  await expect(endpoint(page, 'panel-a:3:f').locator('.jack-line')).toHaveText([
-    '5',
-    '6',
-  ])
+  await expect(endpoint(page, 'panel-a:3:f')).toHaveText('5/6')
   const j = (await jack.boundingBox())!
   expect(Math.abs(j.width - j.height)).toBeLessThanOrEqual(1) // fitted: square (D50)
-  expect(j.width).toBeGreaterThanOrEqual(18)
-  const lines = jack.locator('.jack-line')
-  for (let i = 0; i < 2; i++) {
-    const l = (await lines.nth(i).boundingBox())!
-    expect(l.y).toBeGreaterThanOrEqual(j.y - 0.5)
-    expect(l.y + l.height).toBeLessThanOrEqual(j.y + j.height + 0.5)
-    expect(l.x).toBeGreaterThanOrEqual(j.x - 0.5)
-    expect(l.x + l.width).toBeLessThanOrEqual(j.x + j.width + 0.5)
-  }
+  expect(j.width).toBeGreaterThanOrEqual(26)
+  expect(await textInside(jack)).toBe(true)
   await page.screenshot({ path: 'test-results/d48/panel-a-pigtails.png' })
 
   // The panel's own flip: the HDF keeps the default.

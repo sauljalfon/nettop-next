@@ -131,7 +131,9 @@ test('PR-01 the rack sheet is a one-page PDF with the header band and the equipm
   for (const line of [
     'Rack SM01',
     'Main Campus / North Sub-main',
-    `Installed - ${today()}`,
+    // The band gains the installed revision and the rack's fill line (D61, Phys-20).
+    `Installed revision acceptance-1 - ${today()}`,
+    '12U - 3U used - 9U free - largest gap 6U',
     'Unit | Name | Type | Role | Network',
     'U4-6 | HDF-01 | HDF | passive |',
   ])
@@ -150,7 +152,10 @@ test('PR-01 in a plan the header says Proposed with the plan name', async ({
   await openRackInPhysical(page, 'Main Campus', 'Building A', 'Rack A03')
   const { bytes } = await printSheet(page)
   const text = bytes.toString('latin1')
-  expect(text).toContain(`Proposed: Expansion - ${today()}`)
+  // The plan's installed base is named too (D61, Phys-20).
+  expect(text).toContain(
+    `Proposed: Expansion - on installed revision acceptance-1 - ${today()}`,
+  )
   expect(text).toContain('EDGE-18 | Switch | access | Network A')
 })
 
@@ -167,7 +172,7 @@ test('PR-02 the HDF-01 sheet lists its four cabled positions, both sides, with c
   for (const line of [
     'HDF-01',
     'Main Campus / North Sub-main / Rack SM01',
-    `Installed - ${today()}`,
+    `Installed revision acceptance-1 - ${today()}`,
   ])
     expect(text).toContain(line)
   expect(text).toContain('Position | Side | Cable | Far end | Far location')
