@@ -1,4 +1,3 @@
-import { Trash2, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { APIError } from '../../shared/api'
 import type { TextPiece } from '../../shared/textPieces'
@@ -20,6 +19,7 @@ import {
   type ModelType,
 } from './model'
 import ModelPreview from './ModelPreview'
+import Icon from '../../shared/ui/Icon'
 
 /** What a new model starts as (the demo's): 24 copper ports of one group. */
 const NEW_ROWS: GroupRow[] = [
@@ -309,7 +309,7 @@ export default function ModelEditor({
                       setRows((rs) => rs.filter((_, k) => k !== i))
                     }
                   >
-                    <X size={14} aria-hidden />
+                    <Icon name="close" />
                   </button>
                 </td>
               </tr>
@@ -362,7 +362,7 @@ export default function ModelEditor({
             {...{ [OPENER]: `model:delete:${model.id}` }}
             onClick={() => setAsking(true)}
           >
-            <Trash2 size={14} aria-hidden />
+            <Icon name="delete" />
             Delete…
           </button>
         )}

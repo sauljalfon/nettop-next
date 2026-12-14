@@ -317,13 +317,15 @@
   color: var(--text);
 }
 
-/* Jack tones on the faceplates (FaceView's `decorate`): a pair is the chosen mark with its
+/* Jack tones on the faceplates (FaceView's `decorate`): a pair is the chosen key (D66) with its
    number, one that cannot be made has a red ring, a cable made here a teal ring
    and the next one a dashed paper outline. */
 .face-cell.tone-preview {
-  color: var(--on-ink);
-  background: var(--select-on-steel);
-  border: 1px solid var(--select-on-steel);
+  font-weight: 600;
+  color: var(--select-ink);
+  background: var(--select-fill);
+  border: var(--select-w) solid var(--select);
+  box-shadow: var(--shadow-2);
 }
 .face-cell.tone-blocked {
   color: var(--danger);
@@ -337,8 +339,9 @@
   border: 0;
   box-shadow: inset 0 0 0 3px var(--route);
 }
+/* The far end to pick next: a dashed steel ring, neither chosen (ink) nor the accent (Task 4 redraws it). */
 .face-cell.tone-next {
-  outline: 2px dashed var(--focus-on-steel);
+  outline: 2px dashed var(--steel-8);
   outline-offset: 1px;
 }
 .face-cell .pair-badge {

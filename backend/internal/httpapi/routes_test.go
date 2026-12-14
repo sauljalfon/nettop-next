@@ -70,6 +70,12 @@ func (stubRepo) SaveNodePosition(context.Context, string, string, float64, float
 	return errStub
 }
 func (stubRepo) ResetSiteLayout(context.Context, string) error { return errStub }
+func (stubRepo) NodeRackLayout(context.Context, string) ([]topology.RackPlace, error) {
+	return nil, errStub
+}
+func (stubRepo) SaveNodeRackLayout(context.Context, string, []topology.RackPlace) error {
+	return errStub
+}
 func (stubRepo) CreateNetwork(context.Context, string, string) (topology.Network, error) {
 	return topology.Network{}, errStub
 }
@@ -114,6 +120,7 @@ var wantNeeds = map[string]need{
 	"GET /api/plans/{id}":                           viewer,
 	"POST /api/plans/{id}/check":                    viewer,
 	"GET /api/sites/{siteId}/layout":                viewer,
+	"GET /api/nodes/{nodeId}/rack-layout":           viewer,
 	"GET /api/networks/{id}/usage":                  viewer,
 	"GET /api/switch-models":                        viewer,
 	"GET /api/change-log":                           viewer,
@@ -123,6 +130,7 @@ var wantNeeds = map[string]need{
 	"POST /api/plans/{id}/rebase":                   planner,
 	"PUT /api/sites/{siteId}/layout/nodes/{nodeId}": planner,
 	"DELETE /api/sites/{siteId}/layout":             planner,
+	"PUT /api/nodes/{nodeId}/rack-layout":           planner,
 	"PATCH /api/installed/{kind}/{id}":              planner,
 	"POST /api/installed/fixes":                     planner,
 	"POST /api/plans/{id}/record":                   editor,

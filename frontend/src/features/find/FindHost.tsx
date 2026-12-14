@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import type { Lazy } from '../../shared/lazy'
 import { typing } from '../frame/typing'
 import FindDialog from './FindDialog'
@@ -17,16 +17,21 @@ export default function FindHost({
   loading,
   onOpen,
   onShowOnMap,
+  disabled = false,
 }: {
   items?: Lazy<FindItems>
   loading?: boolean
   onOpen?: (row: FindRow) => void
   onShowOnMap?: (equipmentId: string) => void
+  /** While a node's racks are arranged (C2) its keys open nothing. */
+  disabled?: boolean
 }) {
   const open = useFindOpen()
+  const off = useRef(disabled)
+  off.current = disabled
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.defaultPrevented) return
+      if (event.defaultPrevented || off.current) return
       const k = event.key
       if ((event.ctrlKey || event.metaKey) && !event.altKey && /^k$/i.test(k)) {
         event.preventDefault()

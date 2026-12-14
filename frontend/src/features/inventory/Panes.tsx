@@ -1,8 +1,8 @@
-import { Download } from 'lucide-react'
 import { useInlineDialog } from '../planning/useInlineDialog'
 import { COLUMNS, type Column, type InventoryList } from './columns'
 import { toCsv } from './csv'
 import type { InventoryRow } from './rows'
+import Icon from '../../shared/ui/Icon'
 
 export const LIST_TITLES: Record<InventoryList, string> = {
   equipment: 'Equipment',
@@ -81,7 +81,7 @@ export function CsvPane({
       footer={
         <>
           <button className="btn primary" onClick={onDownload}>
-            <Download size={16} aria-hidden="true" />
+            <Icon name="download" />
             Download
           </button>
           <button className="btn" onClick={onClose}>

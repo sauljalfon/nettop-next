@@ -1,4 +1,3 @@
-import { AlertTriangle } from 'lucide-react'
 import { useState } from 'react'
 import { APIError, deleteNetwork } from '../../shared/api'
 import type { Network, NetworkUsage } from '../../shared/types'
@@ -9,6 +8,7 @@ import { useInlineDialog } from '../planning/useInlineDialog'
 import { failure, isGone } from './failure'
 import { ErrorLine, opener } from './NetworkRow'
 import type { TextPiece } from '../../shared/textPieces'
+import Icon from '../../shared/ui/Icon'
 
 /** What the usage call found: how it is used, or that the network is already gone. */
 export type RemoveCheck =
@@ -92,7 +92,7 @@ export default function RemoveNetwork({
   if (usage && inUse(usage))
     return (
       <div className="network-well network-refuse" role="alert" {...dialog}>
-        <AlertTriangle size={14} aria-hidden />
+        <Icon name="warning" />
         <div>
           <p className="network-sentence">
             <Name text={network.name} /> can't be removed. Used by{' '}

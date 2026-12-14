@@ -1,4 +1,3 @@
-import { Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { deletePlan } from '../../shared/api'
 import type { Plan } from '../../shared/types'
@@ -9,6 +8,7 @@ import { planMissing } from './draftGone'
 import { lostLine } from './draftLost'
 import { useAsyncAction } from './useAsyncAction'
 import './editing.css'
+import Icon from '../../shared/ui/Icon'
 
 /**
  * "Delete draft…" with its inline confirm in place of the button. Only a draft
@@ -34,7 +34,7 @@ export default function DeleteDraft({
           data-opener={key}
           onClick={() => setAsking(true)}
         >
-          <Trash2 size={14} aria-hidden />
+          <Icon name="delete" />
           Delete draft…
         </button>
       )}

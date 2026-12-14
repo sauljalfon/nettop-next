@@ -1,4 +1,3 @@
-import { Plus } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { EditError } from './ConfirmShell'
 import { DEFAULT_RACK_UNITS, type ContainerKind } from './containers'
@@ -8,6 +7,7 @@ import { useInlineDialog } from './useInlineDialog'
 import Chip from '../../shared/ui/Chip'
 import Field from '../../shared/ui/Field'
 import './editing.css'
+import Icon from '../../shared/ui/Icon'
 
 const LABEL: Record<ContainerKind, string> = {
   site: 'Add site',
@@ -48,7 +48,7 @@ export default function AddContainer({
           data-testid={`add-${kind}`}
           onClick={() => setOpen(true)}
         >
-          <Plus size={14} aria-hidden />
+          <Icon name="add" />
           {LABEL[kind]}
         </button>
       )}

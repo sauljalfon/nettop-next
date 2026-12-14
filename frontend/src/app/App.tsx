@@ -26,10 +26,19 @@ import { usePages } from './usePages'
 import { usePlanActions } from './usePlanActions'
 import { usePlanData } from './usePlanData'
 import Workspace, { type FindHandlers } from './Workspace'
+import {
+  arrangeSession,
+  useArranging,
+} from '../features/physical/arrangeSession'
 
 export default function App() {
   const dock = useDock()
   const refreshing = useRefreshMark()
+  // Arranging a node's racks (C2): the rest of the frame is dimmed and inert, its
+  // global keys open nothing, and a change of view, plan or place asks first when
+  // it would drop unsaved moves.
+  const arranging = useArranging()
+  const guarded = arrangeSession.leave
   const [findHandlers, setFindHandlers] = useState<FindHandlers | null>(null)
   const {
     view,
@@ -96,7 +105,9 @@ export default function App() {
   })
   return (
     <DockProvider>
-      <div className={`studio ${context === 'planned' ? 'in-plan' : ''}`}>
+      <div
+        className={`studio ${context === 'planned' ? 'in-plan' : ''}${arranging ? ' arranging' : ''}`}
+      >
         <a
           className="skip-link"
           href="#page"
@@ -109,15 +120,16 @@ export default function App() {
         </a>
         <StudioHeader
           view={view}
-          onView={setView}
+          onView={(next) => guarded(() => setView(next))}
           networks={networks}
           networkId={networkId}
           mapNetworkId={mapNetworkId}
           pillNetworks={pillNetworks}
           onNetworkChoice={setNetworkChoice}
           context={context}
-          onMode={setMode}
+          onMode={(next) => guarded(() => setMode(next))}
           selectedPlan={selectedPlan}
+          inert={arranging}
         />
         {refreshing && (
           <div
@@ -132,6 +144,7 @@ export default function App() {
           planName={context === 'planned' ? selectedPlan?.name : undefined}
         />
         <Rail
+          inert={arranging}
           open={!isPage(view) && dock.open ? dock.tab : undefined}
           planned={context === 'planned'}
           changes={changeCount(selectedPlan)}
@@ -148,7 +161,7 @@ export default function App() {
           }}
         />
         {/* Before the page in the DOM, so Tab goes rail, dock, page; the grid keeps it between them. */}
-        <Dock suppressed={isPage(view)} />
+        <Dock suppressed={isPage(view)} inert={arranging} />
         <main
           id="page"
           tabIndex={-1}
@@ -244,12 +257,21 @@ export default function App() {
             />
           </DockBody>
         )}
-        <ShortcutsSheet />
+        <ShortcutsSheet disabled={arranging} />
         <FindHost
+          disabled={arranging}
           items={findHandlers?.items}
           loading={!installed.data || !plans.data}
-          onOpen={findHandlers?.open}
-          onShowOnMap={findHandlers?.showOnMap}
+          onOpen={
+            findHandlers
+              ? (row) => guarded(() => findHandlers.open(row))
+              : undefined
+          }
+          onShowOnMap={
+            findHandlers
+              ? (id) => guarded(() => findHandlers.showOnMap(id))
+              : undefined
+          }
         />
         <StatusLine
           plan={context === 'planned' ? selectedPlan : undefined}

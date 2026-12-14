@@ -26,12 +26,12 @@ const DEFAULTS = [
   '#7f5bdd',
   '#017ab0',
   '#a252b9',
-  '#1f3f7a',
+  '#163f7d',
   '#cddc39',
-  '#f38fb7',
+  '#ee91ca',
   '#c39def',
   '#373ba7',
-  '#85204a',
+  '#7f1c51',
 ]
 const rgb = (hex: string) =>
   `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`

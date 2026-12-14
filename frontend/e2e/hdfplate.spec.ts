@@ -128,7 +128,7 @@ test('PB-04 the HDF is one steel chassis: letters above, row numbers at the left
     'data-state',
     'free',
   )
-  // States: cabled in the network's color, route teal, free white; selected ring.
+  // States: cabled in the network's color, route teal, free white; selected the ink key (D66).
   await expect(endpoint(page, 'hdf-01:sp-3C:2:f')).toHaveCSS(
     'background-color',
     'rgb(154, 79, 199)',
@@ -147,10 +147,16 @@ test('PB-04 the HDF is one steel chassis: letters above, row numbers at the left
     'true',
   )
   await expect(endpoint(page, 'hdf-01:sp-3C:5:f')).toHaveCSS(
-    'box-shadow',
-    new RegExp(
-      (await tokenColor(page, '--focus-on-steel')).replace(/[()]/g, '\\$&'),
-    ),
+    'background-color',
+    await tokenColor(page, '--select-fill'),
+  )
+  await expect(endpoint(page, 'hdf-01:sp-3C:5:f')).toHaveCSS(
+    'border-top-color',
+    await tokenColor(page, '--select'),
+  )
+  await expect(endpoint(page, 'hdf-01:sp-3C:5:f')).toHaveCSS(
+    'color',
+    await tokenColor(page, '--select-ink'),
   )
   // Front / Rear and the accessible names are as before.
   await side(page).getByRole('button', { name: 'Rear' }).click()

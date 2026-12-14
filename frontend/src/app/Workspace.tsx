@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
-import { X } from 'lucide-react'
+import Icon from '../shared/ui/Icon'
 import type { Plan, Snapshot } from '../shared/types'
 import type { TextPiece } from '../shared/textPieces'
 import { useIdleLazy, type Lazy } from '../shared/lazy'
@@ -414,7 +414,7 @@ export default function Workspace({
                 className="icon-button"
                 aria-label="Dismiss placement error"
               >
-                <X size={16} />
+                <Icon name="close" />
               </button>
             </div>
           )}
@@ -426,7 +426,7 @@ export default function Workspace({
               className="icon-button"
               aria-label="Dismiss error"
             >
-              <X size={16} />
+              <Icon name="close" />
             </button>
           </div>
         )}

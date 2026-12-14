@@ -120,6 +120,8 @@ npm run test:e2e
 
 The Playwright config has two projects: `main` (every spec except `*.recording.spec.ts`) and `recording`, which depends on `main` and runs after it, on the same lanes. Recording a plan changes its lane's installed revision and makes every other draft on that lane stale, so specs that record or make drafts stale must be named `*.recording.spec.ts`, build their own drafts, and not depend on each other's order. Recording specs on a lane share its Installed in any order, so one that places equipment in a fixture rack takes a unit Installed leaves free (`freeUnit` in `e2e/plan-api.ts`; units a spec takes by hand in the UI are listed in its `TAKEN_BY_HAND`), and one that needs a stale draft makes it in a rack of its own (`staleDraft`). If a `main` spec fails, `recording` does not run.
 
+`e2e/arranging-racks.spec.ts` (C2-01 to C2-09, arranging racks) saves places on Main Distribution, so its `beforeEach` and `afterEach` clear that node's places through the API; a spec that reads that node's rack order relies on this.
+
 `go run ./cmd/testserver -fixture campus` and `go run ./cmd/db seed -fixture campus` use the generated campus fixture (development only); `SCALE=1 npx playwright test -c playwright.scale.config.ts` runs the opt-in scale spec against it.
 
 `src/shared/theme.test.ts` is the look's rule test (D33): colours, font sizes under 11px and uppercase transforms are allowed in `theme.css` only (its allowlist of unconverted files is empty), the retired names (`--purple`, `--line`, `--muted`, `--green`, `.button`, `.outline-button`) are gone, and every token has its planned value. It runs with `npm test`.

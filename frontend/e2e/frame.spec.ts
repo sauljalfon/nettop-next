@@ -989,7 +989,7 @@ test('D52-13 a node card on the site screen takes the keyboard: Tab to it, Enter
   await expect(explorer(page)).toHaveAttribute('data-physical-level', 'node')
 })
 
-test('D52-15 the page title is 20px on every page; a fitted jack number is 11 to 16px', async ({
+test('D52-15 the page title is 24px on every page (D66 identity); a fitted jack number is 11 to 16px', async ({
   page,
   request,
 }) => {
@@ -999,7 +999,7 @@ test('D52-15 the page title is 20px on every page; a fitted jack number is 11 to
         .locator('h1.page-title')
         .evaluate((e) => getComputedStyle(e).fontSize),
       `${name}: title size`,
-    ).toBe('20px')
+    ).toBe('24px')
   await page.setViewportSize({ width: 1920, height: 1080 })
   await page.goto('/')
   await expect(canvas(page)).toBeVisible()

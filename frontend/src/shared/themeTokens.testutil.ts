@@ -11,9 +11,12 @@ function themeCss(): string {
 }
 function blockBody(css: string, selector: string): string {
   const norm = (x: string) => x.replace(/\s+/g, '').replace(/"/g, "'")
-  for (const m of css.matchAll(/([^{};]+)\{([^{}]*)\}/g))
-    if (norm(m[1]) === norm(selector)) return m[2]
-  throw new Error(`no block for ${selector}`)
+  // Every block with this selector, in order (the identity block repeats the theme selectors).
+  const bodies = [...css.matchAll(/([^{};]+)\{([^{}]*)\}/g)]
+    .filter((m) => norm(m[1]) === norm(selector))
+    .map((m) => m[2])
+  if (bodies.length === 0) throw new Error(`no block for ${selector}`)
+  return bodies.join('\n')
 }
 export function themeTokens(theme: 'light' | 'dark'): Record<string, string> {
   const css = themeCss()

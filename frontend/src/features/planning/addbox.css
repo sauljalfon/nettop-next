@@ -145,8 +145,13 @@
   color: var(--text);
 }
 .library-item.picked {
-  border-color: var(--g12);
-  box-shadow: 0 0 0 2px var(--border);
+  outline: var(--select-w) solid var(--select);
+  outline-offset: 2px;
+}
+/* Chosen and focused (D66 R10): the ink edge stays an outline and the focus ring is a band
+   of box-shadow around it, so neither hides the other. */
+.library-item.picked:focus-visible {
+  box-shadow: 0 0 0 calc(2px + var(--select-w) + 2px) var(--focus);
 }
 /* the library card's mini faceplate is a 40 by 18 icon whose jack bars sit 1px apart, drawn by hand rather than to scale */
 /* hardware geometry */

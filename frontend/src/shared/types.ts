@@ -545,6 +545,17 @@ export interface SiteLayout {
   siteId: string
   positions: NodePosition[]
 }
+/** Where a rack stands in its node's room: a row from 1, a column 1–5. */
+export interface RackPlace {
+  rackId: string
+  row: number
+  col: number
+}
+/** Only racks the user has arranged have a place; by row, then column. */
+export interface NodeRackLayout {
+  nodeId: string
+  places: RackPlace[]
+}
 export interface Rack extends RackDetails {
   nodeId: string
   id: string

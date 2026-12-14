@@ -1,16 +1,6 @@
-import {
-  Box,
-  Crosshair,
-  GitFork,
-  Network,
-  PanelTop,
-  Server,
-  Table2,
-} from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import {
   hasPorts,
-  isPassiveEquipment,
   typeIsName,
   typeLabel,
   unitText,
@@ -38,6 +28,7 @@ import './inspector.css'
 import Name from '../../shared/ui/Name'
 import { PlaceSep } from '../../shared/ui/PlacePath'
 import Chip from '../../shared/ui/Chip'
+import Icon, { kindIcon } from '../../shared/ui/Icon'
 
 interface Props {
   snapshot: Snapshot
@@ -107,9 +98,7 @@ export default function Inspector({
   const location = inspectorLocation(index, equipment.id)
   const colors = useMemo(() => networkColors(snapshot.networks), [snapshot])
   const summary = index.summaries.get(equipment.id) ?? { cabled: 0, total: 0 }
-  const passive = isPassiveEquipment(equipment)
   const ported = hasPorts(equipment)
-  const Icon = !ported ? Box : passive ? PanelTop : Network
   const hierarchies = hierarchiesOf(index)
   // A server or other device: the switch it is cabled to, then that switch's way up.
   const endWay = ported
@@ -123,7 +112,7 @@ export default function Inspector({
       <header className="inspector-header">
         <div className="inspector-badges">
           <span className="equipment-icon" aria-hidden="true">
-            <Icon />
+            <Icon name={kindIcon(equipment.kind)} />
           </span>
           <Chip kind="role">
             {typeIsName(equipment) ? (
@@ -266,7 +255,7 @@ export default function Inspector({
             aria-label={`Find AGG / BB from ${equipment.name}`}
             onClick={onFindFromDevice}
           >
-            <GitFork size={14} />
+            <Icon name="find-up" />
             Find AGG / BB
           </button>
         )}
@@ -275,7 +264,7 @@ export default function Inspector({
           aria-label={`Open in Physical: ${equipment.name}`}
           onClick={() => onShowInPhysical(equipment.id)}
         >
-          <Server size={14} />
+          <Icon name="rack" />
           Open in Physical
         </button>
         {ported && (
@@ -284,7 +273,7 @@ export default function Inspector({
             aria-label={`Show on map: ${equipment.name}`}
             onClick={() => onShowOnMap(equipment.id)}
           >
-            <Crosshair size={14} />
+            <Icon name="show-on-map" />
             Show on map
           </button>
         )}
@@ -293,7 +282,7 @@ export default function Inspector({
           aria-label={`Open in inventory: ${equipment.name}`}
           onClick={() => onOpenInInventory(equipment.name)}
         >
-          <Table2 size={14} />
+          <Icon name="inventory" />
           Open in inventory
         </button>
       </div>

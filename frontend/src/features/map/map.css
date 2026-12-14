@@ -334,6 +334,7 @@ path.hline.lit.dim {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
+  box-shadow: var(--shadow-1);
   cursor: pointer;
   pointer-events: auto;
 }
@@ -523,9 +524,29 @@ path.hline.lit.dim {
 .hcard-switch[data-lit] {
   color: var(--route-text);
 }
-.hcard[data-selected],
+/* Chosen (D66 R10): an ink edge 2px off the card; its way up stays green. */
+.hcard[data-selected] {
+  outline: var(--select-w) solid var(--select);
+  outline-offset: 2px;
+}
+/* A chosen card on the way up drops only the way-up border; a proposed or on-route card keeps its own. */
+.hcard[data-selected][data-lit]:not(.proposed):not(.on-route) {
+  border: 1px solid var(--border);
+}
+/* An AGG inside its frame: the edge is drawn inside, so the frame's neighbours stay clear. */
 .hframe-agg[data-selected] {
-  box-shadow: inset 0 0 0 2px var(--route);
+  outline: var(--select-w) solid var(--select);
+  outline-offset: calc(-1 * var(--select-w));
+}
+/* Chosen and focused (D66 R10): the ink edge stays an outline and the focus ring is a band
+   of box-shadow around it, so neither hides the other. */
+.hcard[data-selected]:focus-visible {
+  box-shadow:
+    0 0 0 calc(2px + var(--select-w) + 2px) var(--focus),
+    var(--shadow-1);
+}
+.hframe-agg[data-selected]:focus-visible {
+  box-shadow: inset 0 0 0 calc(var(--select-w) + 2px) var(--focus);
 }
 .hcard-switch[data-selected] .hcard-switch-name {
   font-weight: 600;
@@ -639,7 +660,7 @@ path.hline.lit.dim {
 }
 .hd-switch.selected > button {
   background: var(--surface-selected);
-  box-shadow: inset 3px 0 0 var(--select-on-steel);
+  box-shadow: inset var(--select-w) 0 0 var(--select);
 }
 .hd-name {
   font-weight: 600;
@@ -826,7 +847,7 @@ path.hline.lit.dim {
 }
 .tree-list-row[aria-selected='true'] {
   background: var(--surface-selected);
-  box-shadow: inset 3px 0 0 var(--text);
+  box-shadow: inset var(--select-w) 0 0 var(--select);
 }
 .tree-list-row:focus-visible {
   outline: 2px solid var(--focus);

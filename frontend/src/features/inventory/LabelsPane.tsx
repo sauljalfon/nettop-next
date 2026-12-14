@@ -1,4 +1,3 @@
-import { Download } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Endpoint, Plan } from '../../shared/types'
 import Name from '../../shared/ui/Name'
@@ -22,6 +21,7 @@ import {
 } from './labels'
 import { Pane } from './Panes'
 import type { EndpointPieces, InventoryRow } from './rows'
+import Icon from '../../shared/ui/Icon'
 
 const SOURCE_TEXT: Record<LabelSource, string> = {
   selected: 'Selected',
@@ -152,7 +152,7 @@ export default function LabelsPane({
               setPrinting(true)
             }}
           >
-            <Download size={16} aria-hidden="true" />
+            <Icon name="download" />
             Download PDF
           </button>
           <button className="btn" onClick={onClose}>

@@ -126,13 +126,14 @@
   color: var(--text);
   text-align: left;
   text-decoration: underline;
-  text-decoration-color: var(--border);
+  text-decoration-color: var(--accent);
   text-underline-offset: 3px;
   background: none;
   border: 0;
 }
 .link-button:hover {
-  text-decoration-color: var(--text);
+  color: var(--accent-strong);
+  text-decoration-color: var(--accent-strong);
 }
 
 /* Sites */
@@ -346,7 +347,7 @@
   gap: var(--s-3);
   width: 200px;
   padding: var(--s-4);
-  background: var(--hw-well);
+  background: var(--surface-sunk);
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
 }
@@ -504,8 +505,18 @@ button.mini-block {
   box-shadow: inset 0 0 0 1px var(--route);
 }
 .rack-block[data-selected='true'] {
-  outline: 2px solid var(--focus-on-steel);
-  outline-offset: 1px;
+  outline: var(--select-w) solid var(--select);
+  outline-offset: 2px;
+}
+/* Chosen and focused (D66 R10): the ink edge stays an outline and the focus ring is a band
+   of box-shadow around it, so neither hides the other. */
+.rack-block[data-selected='true']:focus-visible {
+  box-shadow: 0 0 0 calc(2px + var(--select-w) + 2px) var(--focus);
+}
+.rack-block[data-selected='true'][data-on-route='true']:focus-visible {
+  box-shadow:
+    inset 0 0 0 1px var(--route),
+    0 0 0 calc(2px + var(--select-w) + 2px) var(--focus);
 }
 .rack-block[data-proposed='true'] {
   background: var(--proposed-steel-bg);
@@ -533,8 +544,8 @@ button.mini-block {
   display: flex;
   align-items: flex-end;
   gap: var(--s-3);
-  /* Room on every side for the focus ring (2px, 2px off), which a scrolling row would clip. */
-  padding: var(--s-2);
+  /* Room on every side for the chosen edge (3px, 2px off), which a scrolling row would clip. */
+  padding: var(--s-3);
   overflow-x: auto;
 }
 .room-rack {
@@ -546,7 +557,7 @@ button.mini-block {
   font: inherit;
   color: inherit;
   text-align: start;
-  background: var(--hw-well);
+  background: var(--surface-sunk);
   border: 2px solid transparent;
   border-radius: var(--r-md);
   cursor: pointer;
@@ -561,15 +572,21 @@ button.mini-block {
   border-color: var(--border-strong);
 }
 .room-rack[aria-current='page'] {
-  border-color: var(--route);
+  outline: var(--select-w) solid var(--select);
+  outline-offset: 2px;
   cursor: default;
+}
+/* Chosen and focused (D66 R10): the ink edge stays an outline and the focus ring is a band
+   of box-shadow around it, so neither hides the other. */
+.room-rack[aria-current='page']:focus-visible {
+  box-shadow: 0 0 0 calc(2px + var(--select-w) + 2px) var(--focus);
 }
 /* A rack only in this plan: dashed, as its node card (the current one keeps its colour, dashed). */
 .room-rack.proposed {
   background: var(--proposed-soft);
   border-style: dashed;
 }
-.room-rack.proposed:not([aria-current='page']) {
+.room-rack.proposed {
   border-color: var(--proposed);
 }
 /* "Proposed", "On route": words under the rack (the border is the current rack's). */
@@ -665,9 +682,12 @@ button.mini-block {
   min-width: 0;
   max-width: 900px;
   padding: var(--s-5);
-  background: var(--hw-well); /* the well behind a face */
+  background: var(
+    --surface
+  ); /* a face sits on a panel (D66: the well is gone) */
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
+  box-shadow: var(--shadow-1);
 }
 .face-head {
   display: flex;
@@ -730,11 +750,9 @@ button.mini-block {
   background: var(--route-jack);
 }
 .face-legend i.is-selected {
-  /* Its ring is drawn 3px outside the swatch: keep it clear of the label. */
-  margin-inline: var(--s-1);
-  box-shadow:
-    0 0 0 2px var(--surface),
-    0 0 0 3px var(--g12);
+  background: var(--select-fill);
+  border: 2px solid var(--select);
+  box-shadow: none;
 }
 /* The selected jack's card, in the side column. */
 .endpoint-detail {
@@ -800,7 +818,9 @@ button.mini-block {
   padding: 14px 20px 14px 12px;
   background: var(--steel-1);
   border-radius: 6px;
-  box-shadow: inset 0 0 0 1px var(--hw-rim);
+  box-shadow:
+    inset 0 0 0 1px var(--hw-rim),
+    var(--shadow-2);
 }
 /* end hardware geometry */
 .rack-cabinet .rail {
@@ -1072,7 +1092,9 @@ button.mini-block {
   overflow-x: auto;
   background: var(--steel-1);
   border-radius: var(--r-md);
-  box-shadow: inset 0 0 0 1px var(--hw-rim);
+  box-shadow:
+    inset 0 0 0 1px var(--hw-rim),
+    var(--shadow-2);
 }
 .plate-head {
   display: flex;
@@ -1182,12 +1204,24 @@ button.mini-block {
   color: var(--on-fill);
   pointer-events: none;
 }
-/* Selected: a 2px paper ring set off by 2px of steel (ink would vanish on the plate). */
-.faceplate .face-cell.is-selected {
+/* On the chosen key the arrow takes the key's ink (Task 1 review, finding 3). */
+.face-cell.is-selected .uplink-arrow {
+  color: var(--select-ink);
+}
+/* Chosen (D66 R10): the ink key, its network a bar along the bottom (FaceView sets --jack-net).
+   A 1px ink line above the bar and a 2px ring of the plate's colour round the edge keep the key
+   apart from any network colour, the light ones in dark included (Task 1 review, finding 6). */
+.faceplate .face-cell.jack.is-selected {
+  font-weight: 600;
+  color: var(--select-ink);
+  /* background-color only: a state's hatch (faulty, reserved, disabled) stays on the key (D55). */
+  background-color: var(--select-fill);
+  border: var(--select-w) solid var(--select);
   box-shadow:
-    var(--socket-well),
+    inset 0 calc(-1 * var(--net-bar)) 0 var(--jack-net, transparent),
+    inset 0 calc(-1 * var(--net-bar) - 1px) 0 var(--select-ink),
     0 0 0 2px var(--steel-1),
-    0 0 0 4px var(--focus-on-steel);
+    var(--shadow-2);
 }
 .face-cell:focus-visible {
   outline: 2px solid var(--focus-on-steel);
@@ -1205,21 +1239,21 @@ button.mini-block {
 .mini-block[data-kind='hdf'] {
   background-image: repeating-linear-gradient(
     0deg,
-    color-mix(in srgb, var(--focus-on-steel) 13%, transparent) 0 1px,
+    color-mix(in srgb, var(--steel-6) 13%, transparent) 0 1px,
     transparent 1px 3px
   );
 }
 .mini-block[data-kind='panel'] {
   background-image: repeating-linear-gradient(
     90deg,
-    color-mix(in srgb, var(--focus-on-steel) 19%, transparent) 0 2px,
+    color-mix(in srgb, var(--steel-6) 19%, transparent) 0 2px,
     transparent 2px 4px
   );
 }
 .mini-block[data-kind='switch'] {
   background-image: radial-gradient(
     circle,
-    color-mix(in srgb, var(--focus-on-steel) 25%, transparent) 0.8px,
+    color-mix(in srgb, var(--steel-6) 25%, transparent) 0.8px,
     transparent 1.2px
   );
   background-size: 4px 4px;
@@ -1717,7 +1751,7 @@ button.mini-block {
 }
 .connects-line[aria-pressed='true'] {
   background: var(--surface-selected);
-  box-shadow: inset 3px 0 0 var(--select-on-steel);
+  box-shadow: inset var(--select-w) 0 0 var(--select);
 }
 .connects-dots {
   display: flex;
@@ -1757,7 +1791,7 @@ button.mini-block {
   opacity: 0.28;
 }
 [data-picking='true'] .face-cell[data-lit='true']:not(:focus-visible) {
-  outline: 2px solid var(--select-on-steel);
+  outline: var(--select-w) solid var(--select);
   outline-offset: 1px;
 }
 
@@ -1776,6 +1810,8 @@ button.mini-block {
   font: inherit;
   color: var(--text);
   text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 3px;
   cursor: pointer;
 }
 
@@ -2104,4 +2140,293 @@ button.mini-block {
 .rack-open:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 1px;
+}
+
+/* C2: the node's racks in rows of 5 places, as they stand in the room (the approved demo).
+   A gap is blank space; while arranging it is a dotted place. Racks stand on the floor. */
+.rack-room {
+  display: grid;
+  /* hardware geometry */
+  grid-template-columns: auto repeat(5, 200px);
+  /* end hardware geometry */
+  gap: var(--s-5);
+  justify-content: start;
+  margin-top: var(--s-4);
+}
+.rack-row-label {
+  align-self: center;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font: var(--type-label);
+  letter-spacing: var(--ls-label);
+  color: var(--text-faint);
+  text-align: center;
+}
+.rack-place {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 140px;
+}
+.rack-place .rack-preview {
+  width: auto;
+}
+.rack-place.empty {
+  align-items: center;
+  justify-content: center;
+  font: var(--type-small);
+  color: transparent;
+  border: 2px dotted transparent;
+  border-radius: var(--r-lg);
+}
+.node-level[data-arranging='true'] .rack-place.empty {
+  color: var(--text-faint);
+  border-color: var(--border-strong);
+}
+.node-level[data-arranging='true'] .rack-place.empty.new-row {
+  border-color: var(--border);
+}
+.node-level.dragging .rack-place.empty {
+  background: var(--surface-sunk);
+}
+.rack-preview.sliding {
+  position: relative;
+  z-index: 2;
+}
+/* The name bar: one line, the name cut (whole in its tooltip), the grip always visible. */
+.rack-preview header .rack-name-line {
+  display: flex;
+  max-width: 100%;
+  min-width: 0;
+}
+.name-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+}
+.name-bar .grip {
+  display: none;
+  flex: none;
+  width: 8px;
+  height: 14px;
+  background-image: radial-gradient(
+    circle,
+    var(--text-faint) 1.1px,
+    transparent 1.4px
+  );
+  background-size: 4px 4px;
+}
+/* Arranging: the name bar is the handle (grip, grab cursor); a click no longer opens the rack. */
+.node-level[data-arranging='true'] .name-bar {
+  width: 100%;
+  height: 28px;
+  margin: calc(-1 * var(--s-2)) calc(-1 * var(--s-2)) 0;
+  padding: 0 var(--s-2);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.node-level[data-arranging='true'] .rack-name-line {
+  width: 100%;
+}
+.node-level[data-arranging='true'] .name-bar .grip {
+  display: block;
+}
+.node-level[data-arranging='true'] .name-bar:hover {
+  background: var(--surface-hover);
+  border-color: var(--border);
+}
+.node-level[data-arranging='true'] .name-bar:hover .name-cut {
+  text-decoration: none;
+}
+.node-level[data-arranging='true'] .name-bar[data-draft='true'] {
+  cursor: not-allowed;
+}
+.node-level[data-arranging='true'] .name-bar[data-draft='true']:hover {
+  background: none;
+  border-color: transparent;
+}
+.node-level[data-arranging='true'] .name-bar[data-draft='true'] .grip {
+  display: none;
+}
+.node-level[data-arranging='true'] .mini-rack {
+  cursor: default;
+}
+/* While dragging: the place it will land (a dashed, rack-sized hole in neutral tones: green is the
+   route's alone, D66 R10), and the lifted rack under the pointer, raised above the resting --shadow-2. */
+.rack-preview.lifted {
+  background: var(--surface-sunk);
+  border: 2px dashed var(--border-strong);
+  box-shadow: none;
+}
+.rack-preview.lifted > * {
+  visibility: hidden;
+}
+.rack-preview.ghost {
+  position: fixed;
+  z-index: 40;
+  margin: 0;
+  pointer-events: none;
+  box-shadow: var(--shadow-3);
+  transform: rotate(1deg) scale(1.02);
+}
+.node-level:has(.lifted),
+.node-level:has(.lifted) * {
+  cursor: grabbing;
+}
+/* A drag over a draft-only rack: no swap, and why. */
+.rack-place-refuse {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: var(--s-3);
+  background: color-mix(in srgb, var(--warn-soft) 85%, transparent);
+  border: 2px dashed var(--warn-edge);
+  border-radius: var(--r-lg);
+  pointer-events: none;
+}
+.rack-place-refuse span {
+  max-width: 92%;
+  padding: var(--s-1) var(--s-3);
+  font: var(--type-label);
+  letter-spacing: var(--ls-label);
+  color: var(--warn-text);
+  text-align: center;
+  background: var(--warn-soft);
+  border: 1px solid var(--warn-edge);
+  border-radius: var(--r-sm);
+}
+
+/* The quiet entry: no fill, muted text; a faint border only on hover or focus. */
+.btn.quiet.arrange-entry:hover,
+.btn.quiet.arrange-entry:focus-visible {
+  color: var(--text);
+  background: none;
+  border-color: var(--border);
+}
+.arrange-icon {
+  flex: none;
+}
+/* Arranging: the heading's calm bar. */
+.arrange-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-4);
+  margin-top: var(--s-3);
+  padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-1);
+}
+.arrange-bar-text {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  font: var(--type-dense);
+  color: var(--text-muted);
+}
+.arrange-bar-text b {
+  font-weight: 600;
+  color: var(--text);
+}
+.arrange-bar-count {
+  font: var(--type-small);
+  color: var(--text-faint);
+}
+.arrange-bar-actions {
+  display: flex;
+  gap: var(--s-2);
+  margin-left: auto;
+}
+/* "Discard the new arrangement?": a modal dialog over the dimmed page (the demo). */
+.arrange-discard {
+  width: 360px;
+  padding: var(--s-5) var(--s-5) var(--s-4);
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-3);
+}
+.arrange-discard::backdrop {
+  background: var(--scrim);
+}
+.arrange-discard h2 {
+  margin: 0 0 var(--s-2);
+  font: var(--type-card);
+}
+.arrange-discard p {
+  margin: 0 0 var(--s-5);
+  font: var(--type-body);
+  color: var(--text-muted);
+}
+.arrange-discard-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--s-2);
+}
+/* Off until the saved places are read (focusable; its title says why). */
+.btn.quiet.arrange-entry[aria-disabled='true'],
+.btn.quiet.arrange-entry[aria-disabled='true']:hover {
+  color: var(--text-disabled);
+  border-color: transparent;
+  cursor: default;
+}
+/* The rest of the heading is dimmed while arranging (Back stays). */
+.physical-explorer[data-arranging='true']
+  .page-head
+  .crumbs
+  > :not(.crumb-back),
+.physical-explorer[data-arranging='true'] .page-head .page-meta {
+  opacity: 0.4;
+  transition: opacity 160ms ease-out;
+}
+
+/* The rack level's strip: "Row 2 of Main Distribution", and its gaps. */
+.room-strip-label {
+  margin: 0 0 var(--s-2);
+  font: var(--type-label);
+  letter-spacing: var(--ls-label);
+  color: var(--text-muted);
+}
+.room-gap {
+  display: flex;
+  flex: none;
+  align-items: center;
+  align-self: flex-end;
+  justify-content: center;
+  /* hardware geometry */
+  width: 78px;
+  height: 72px;
+  /* end hardware geometry */
+  font: var(--type-hw);
+  color: var(--text-faint);
+  border: 1px dashed var(--border);
+  border-radius: var(--r-md);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rack-preview.ghost {
+    transform: none;
+  }
+  .physical-explorer[data-arranging='true']
+    .page-head
+    .crumbs
+    > :not(.crumb-back),
+  .physical-explorer[data-arranging='true'] .page-head .page-meta {
+    transition: none;
+  }
+}
+.rack-preview.ghost .grip {
+  display: block;
 }

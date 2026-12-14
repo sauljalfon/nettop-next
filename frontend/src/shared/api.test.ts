@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
+import { QueryClient } from '@tanstack/react-query'
 import {
   getHealth,
   getSnapshot,
@@ -605,10 +606,51 @@ it('sends X-Net-Top: 1 on every call, reads and deletes too (the API refuses a c
   await deleteNetwork('n')
   await deleteSwitchModel('m')
   await resetSiteLayout('s')
-  expect(fetchMock).toHaveBeenCalledTimes(6)
+  await client.saveNodeRackLayout('n', [])
+  expect(fetchMock).toHaveBeenCalledTimes(7)
   for (const [, init] of fetchMock.mock.calls)
     expect(init.headers['X-Net-Top']).toBe('1')
   expect(fetchMock.mock.calls[1][1].headers['Content-Type']).toBe(
     'application/json',
   )
+})
+
+it('C2 client: reads and replaces a node rack layout by ID, then refreshes the read', async () => {
+  const fetchMock = vi.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({ nodeId: 'n/1', places: [] }),
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  await expect(client.getNodeRackLayout('n/1')).resolves.toEqual({
+    nodeId: 'n/1',
+    places: [],
+  })
+  expect(fetchMock.mock.calls[0][0]).toBe('/api/nodes/n%2F1/rack-layout')
+  fetchMock.mockResolvedValue({ ok: true, status: 204 })
+  const places = [{ rackId: 'rack-1', row: 1, col: 5 }]
+  await client.saveNodeRackLayout('n/1', places)
+  const [url, init] = fetchMock.mock.calls[1]
+  expect(url).toBe('/api/nodes/n%2F1/rack-layout')
+  expect(init.method).toBe('PUT')
+  expect(JSON.parse(init.body)).toEqual({ nodeId: 'n/1', places })
+  fetchMock.mockResolvedValue({
+    ok: false,
+    status: 422,
+    json: async () => ({ error: 'two racks in row 1, column 5' }),
+  })
+  await expect(client.saveNodeRackLayout('n/1', places)).rejects.toMatchObject({
+    status: 422,
+    message: 'two racks in row 1, column 5',
+  })
+
+  const queries = new QueryClient()
+  queries.setQueryData(client.nodeRackLayoutKey('n/1'), { places: [] })
+  queries.setQueryData(client.nodeRackLayoutKey('n/2'), { places: [] })
+  await client.rackLayoutSaved(queries, 'n/1')
+  expect(
+    queries.getQueryState(client.nodeRackLayoutKey('n/1'))?.isInvalidated,
+  ).toBe(true)
+  expect(
+    queries.getQueryState(client.nodeRackLayoutKey('n/2'))?.isInvalidated,
+  ).toBe(false)
 })

@@ -23,12 +23,12 @@ describe('C1 default colours', () => {
       '#7f5bdd',
       '#017ab0',
       '#a252b9',
-      '#1f3f7a',
+      '#163f7d',
       '#cddc39',
-      '#f38fb7',
+      '#ee91ca',
       '#c39def',
       '#373ba7',
-      '#85204a',
+      '#7f1c51',
     ])
     expect(DEFAULT_COLORS.map((c) => c.name)).toEqual([
       'Blue',
@@ -68,6 +68,16 @@ describe('D55 default colours against the states', () => {
           `${d.name} ${d.hex} vs ${s.name} (${s.theme}) ${s.hex}`,
         ).toBeGreaterThanOrEqual(10)
     })
+  // Navy, Pink and Wine moved (the owner, 2026-12-15) so the picker is quiet on its own presets.
+  it('the picker warns about no preset (against the states)', () => {
+    for (const d of DEFAULT_COLORS) {
+      const c = checkColor(d.hex, undefined, [])
+      expect(
+        c.valid && c.warnings.filter((w) => w.startsWith('Looks like')),
+        d.name,
+      ).toEqual([])
+    }
+  })
   it('every pair of defaults is 8 or more apart', () => {
     for (const [i, a] of DEFAULT_COLORS.entries())
       for (const b of DEFAULT_COLORS.slice(i + 1))
@@ -92,6 +102,7 @@ describe('C1 STATE_COLORS match theme.css', () => {
     warn: '--warn',
     proposed: '--proposed',
     danger: '--danger',
+    'fault light': '--fault-light',
     success: '--success',
     unresolved: '--unresolved',
     'free socket': '--socket',
@@ -176,7 +187,7 @@ describe('C1 checkColor', () => {
     const plates = (['light', 'dark'] as const).map(
       (t) => themeTokens(t)['--steel-1'],
     )
-    expect(plates).toEqual(['#c9ccd1', '#08090b'])
+    expect(plates).toEqual(['#cdd1d6', '#08090b'])
     expect(c.steelContrast).toBeCloseTo(
       Math.min(...plates.map((p) => contrast('#e9c46a', p))),
       5,

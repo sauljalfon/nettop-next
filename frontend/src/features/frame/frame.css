@@ -71,3 +71,18 @@
 .dock-body.dock-details {
   padding: 0;
 }
+
+/* Arranging a node's racks (C2): the header, the rail and the dock are dimmed (and inert). */
+.studio.arranging .studio-header > *,
+.studio.arranging .tool-rail,
+.studio.arranging .dock {
+  opacity: 0.4;
+  transition: opacity 160ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio.arranging .studio-header > *,
+  .studio.arranging .tool-rail,
+  .studio.arranging .dock {
+    transition: none;
+  }
+}

@@ -1,4 +1,3 @@
-import { Trash2 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { ConfirmShell, EditError } from './ConfirmShell'
 import { NOT_EMPTY_HINT, type ContainerKind } from './containers'
@@ -6,6 +5,7 @@ import type { PlanEdit } from './editing'
 import { useAsyncAction } from './useAsyncAction'
 import './editing.css'
 import Name from '../../shared/ui/Name'
+import Icon from '../../shared/ui/Icon'
 
 /**
  * The foot of a site, node or rack card in a plan: "Delete" when it is empty
@@ -51,7 +51,7 @@ export default function ContainerFoot({
             aria-label={`Delete ${kind} ${name}`}
             onClick={() => setAsking(true)}
           >
-            <Trash2 size={13} aria-hidden /> Delete
+            <Icon name="delete" /> Delete
           </button>
           {children}
         </div>

@@ -24,8 +24,15 @@ export const SHORTCUTS: readonly { keys: string; what: string }[] = [
  * The shortcuts list (D57): "?" outside a field opens it, Esc closes it and
  * focus returns to where it was. Mounted once in App.
  */
-export default function ShortcutsSheet() {
+export default function ShortcutsSheet({
+  disabled = false,
+}: {
+  /** While a node's racks are arranged (C2) "?" opens nothing. */
+  disabled?: boolean
+} = {}) {
   const [open, setOpen] = useState(false)
+  const off = useRef(disabled)
+  off.current = disabled
   const returnTo = useRef<HTMLElement | null>(null)
   const close = useRef<HTMLButtonElement>(null)
 
@@ -33,6 +40,7 @@ export default function ShortcutsSheet() {
     const onKey = (event: KeyboardEvent) => {
       if (
         event.defaultPrevented ||
+        off.current ||
         event.key !== '?' ||
         event.ctrlKey ||
         event.metaKey ||

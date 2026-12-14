@@ -9,7 +9,6 @@ import {
   type ReactNode,
 } from 'react'
 import { createPortal } from 'react-dom'
-import { X } from 'lucide-react'
 import {
   TAB_SUBTITLES,
   dockSession,
@@ -21,6 +20,7 @@ import {
 import { typing } from './typing'
 import { forget, returnFocus, takeFocusRequest } from './dockFocus'
 import './frame.css'
+import Icon from '../../shared/ui/Icon'
 
 interface Slots {
   body: HTMLElement | null
@@ -88,9 +88,12 @@ export function DockBody({
  */
 export default function Dock({
   suppressed = false,
+  inert,
 }: {
   /** The Trace page has the whole window: the dock is kept (its slots stay) but not drawn. */
   suppressed?: boolean
+  /** While a node's racks are arranged (C2): dimmed and out of reach. */
+  inert?: boolean
 }) {
   const dock = useDock()
   const { setBody, setDetails } = useContext(SetSlotsContext)
@@ -144,6 +147,7 @@ export default function Dock({
       ref={aside}
       className="dock"
       aria-label={title}
+      inert={inert || undefined}
       hidden={!dock.open || suppressed}
     >
       <button
@@ -152,7 +156,7 @@ export default function Dock({
         aria-label={`Close ${title}`}
         onClick={close}
       >
-        <X size={18} />
+        <Icon name="close" size={18} />
       </button>
       <div className="dock-bodies">
         <div className="dock-body" ref={setBody} hidden={onNode} />

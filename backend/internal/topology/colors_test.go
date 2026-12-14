@@ -47,7 +47,7 @@ func TestNetworkColorListsArePinned(t *testing.T) {
 	if want := [6]string{"#2f6fdb", "#9a4fc7", "#c2542d", "#3a8f3a", "#c0306b", "#6b7a1f"}; TodaysNetworkColors != want {
 		t.Fatal(TodaysNetworkColors)
 	}
-	want := [12]string{"#2f6fdb", "#00a3a3", "#c33e94", "#7f5bdd", "#017ab0", "#a252b9", "#1f3f7a", "#cddc39", "#f38fb7", "#c39def", "#373ba7", "#85204a"}
+	want := [12]string{"#2f6fdb", "#00a3a3", "#c33e94", "#7f5bdd", "#017ab0", "#a252b9", "#163f7d", "#cddc39", "#ee91ca", "#c39def", "#373ba7", "#7f1c51"}
 	if !reflect.DeepEqual(DefaultNetworkColors, want) {
 		t.Fatal(DefaultNetworkColors)
 	}
