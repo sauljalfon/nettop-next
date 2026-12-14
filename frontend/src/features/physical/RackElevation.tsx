@@ -10,13 +10,22 @@ import type { Snapshot } from '../../shared/types'
 import { networksOf } from '../../shared/networks'
 import { unitText } from '../../shared/equipment'
 import { stripeBackground, stripeOf, stripeText } from '../map/networkColors'
-import { blockDetail, compactUnitPx, labelEvery, unitLabel } from './cabinet'
+import {
+  blockDetail,
+  compactUnitPx,
+  labelEvery,
+  unitColumnText,
+  unitLabel,
+} from './cabinet'
+import { blockFacts, blockLines, blockName } from './blockLines'
 import { DRAG_TYPE, dropInto, type DropHandlers } from './drops'
 import { unitOpener } from '../planning/AddBox'
 import { addSession } from '../planning/addSession'
 import type { NewItem } from '../planning/boxModel'
 import {
   compactRack,
+  freeHalfText,
+  freeText,
   rowCells,
   type ElevationRow,
   type EquipmentCell,
@@ -45,7 +54,7 @@ interface Props extends DropHandlers {
   colors: ReadonlyMap<string, string>
   /** In a plan: free units are drop targets and equipment can be dragged. */
   canEdit: boolean
-  /** The slim rack of the rack level (D50): fitted to the room, free runs folded in Installed. */
+  /** The rack of the rack level (D50, D61): fitted to the room, free runs folded in Installed. */
   compact?: boolean
   /** Compact: pixels kept free under the rack (the path card's height and gap). */
   keepBelow?: number
@@ -65,15 +74,17 @@ interface Props extends DropHandlers {
 
 /**
  * One rack as a steel cabinet with rails, top unit first. Compact (the rack
- * level, D50): 190-250 px wide, the unit height (12-26 px) fitted to the room
- * above the path card, the free runs of three or more folded into one dashed
- * row in Installed, a click picks a unit and a double-click opens it. Not
- * compact (the print sheet): the full elevation at `fixedUnitPx`. Each
- * equipment is one faceplate spanning its units: a switch with port dots, an
- * HDF with a grid texture and its row count, a panel with a row of jacks. Route
- * equipment has a teal border, the selected one a paper ring, proposed equipment
- * is dashed and tagged, other networks' devices are muted. In a plan the same drops
- * as before apply, with the same `rack-slot-<rack>-<unit>` test IDs.
+ * level, D50 with D61's sizes): 300 px wide beside a chosen unit (up to 400 px
+ * alone), the unit height (32-40 px) fitted to the room above the path card and
+ * scrolling inside its box past that, the free runs of three or more folded
+ * into one dashed row in Installed; every block shows two lines, its name over
+ * its type and size (`blockLines`). A click picks a unit, a double-click (or
+ * Enter on the chosen one) opens it. Not compact (the print sheet): the full
+ * elevation at `fixedUnitPx`, each equipment a faceplate with port dots, an HDF
+ * grid or a row of jacks. Route equipment has a teal border, the selected one a
+ * paper ring, proposed equipment is dashed, another network's device has a
+ * grey stripe and a quieter plate (never opacity). In a plan the same drops as
+ * before apply, with the same `rack-slot-<rack>-<unit>` test IDs.
  */
 export default function RackElevation({
   snapshot,
@@ -96,7 +107,8 @@ export default function RackElevation({
   const hintBox = useRef<HTMLParagraphElement>(null)
   const [room, setRoom] = useState(600)
   const shown: RackRow[] = useMemo(
-    () => (compact ? compactRack(rows, !canEdit) : rows),
+    // The printed sheet folds free runs as Installed does (D61); the rack level only outside a plan.
+    () => compactRack(rows, compact ? !canEdit : true),
     [compact, rows, canEdit],
   )
   // Rows drawn, in units of the grid: a free unit and a run are one, equipment its height.
@@ -160,19 +172,15 @@ export default function RackElevation({
     else if (b.bottom > c.bottom)
       cab.scrollTop += b.bottom - c.bottom + COMPACT_FRAME_PX
   }, [compact, selectedId, boxMax, total])
-  // Per-equipment facts for the faceplates, one pass over the snapshot.
-  const facts = useMemo(() => {
-    const endpoints = new Map<string, number>()
-    for (const p of snapshot.endpoints)
-      endpoints.set(p.equipmentId, (endpoints.get(p.equipmentId) ?? 0) + 1)
-    const hdfRows = new Map<string, number>()
-    for (const s of snapshot.subpanels)
-      hdfRows.set(
-        s.equipmentId,
-        Math.max(hdfRows.get(s.equipmentId) ?? 0, s.row),
-      )
-    return { endpoints, hdfRows }
-  }, [snapshot.endpoints, snapshot.subpanels])
+  // Per-equipment facts for the faceplates and the blocks' lines, one pass over the snapshot.
+  const facts = useMemo(
+    () =>
+      blockFacts({
+        endpoints: snapshot.endpoints,
+        subpanels: snapshot.subpanels,
+      }),
+    [snapshot.endpoints, snapshot.subpanels],
+  )
 
   const rack = snapshot.racks.find((r) => r.id === rackId)
   if (!rack) return null
@@ -204,7 +212,7 @@ export default function RackElevation({
         ? rack.units - row.topUnit + 1
         : row.kind === 'free' || row.kind === 'shared'
           ? rack.units - row.unit + 1
-          : cursor
+          : rack.units - row.top + 1
     cursor += span(row)
     return { row, start }
   })
@@ -213,23 +221,26 @@ export default function RackElevation({
   const block = (cell: EquipmentCell, half?: 'left' | 'right') => {
     const e = equipment.get(cell.equipmentId)!
     const blockPx = cell.height * unitPx + (cell.height - 1) * gap
-    // A half is narrow: its name only.
-    const detail = half
-      ? blockPx >= 12
-        ? 'name'
-        : 'none'
-      : compact
+    // The rack level: two lines on every block (D61 Q2). The printed sheet: a
+    // half its name only, a full block the name and the small line from 30 px.
+    const detail = compact
+      ? 'lines'
+      : half
         ? blockPx >= 12
           ? 'name'
           : 'none'
         : blockDetail(blockPx)
     const pieces = elevationSubtitlePieces(e, snapshot.networks)
     const subtitle = piecesText(pieces)
-    const ports = facts.endpoints.get(e.id) ?? 0
-    const stripe =
-      e.role !== 'passive' && e.networkId
-        ? stripeOf(colors, networksOf(snapshot, e))
-        : undefined
+    const fact = facts.get(e.id)
+    const ports = fact?.ports ?? 0
+    const lines = blockLines(e, fact ?? {})
+    const networkIds =
+      e.role !== 'passive' && e.networkId ? networksOf(snapshot, e) : []
+    const networkNames = networkIds.map(
+      (id) => snapshot.networks.find((n) => n.id === id)?.name ?? id,
+    )
+    const stripe = networkIds.length ? stripeOf(colors, networkIds) : undefined
     const many = stripe && stripeText(stripe)
     return (
       <button
@@ -250,6 +261,9 @@ export default function RackElevation({
         }
         data-stripe-many={many}
         draggable={canEdit}
+        aria-label={piecesText(
+          blockName(e, { proposed: cell.proposed }, networkNames),
+        )}
         title={`${e.name} · ${subtitle}${many ? ` · ${many}` : ''}${cell.proposed ? ' · Proposed' : ''}`}
         style={{
           ['--stripe' as string]: stripe
@@ -262,8 +276,26 @@ export default function RackElevation({
         }}
         onClick={() => onPick?.(e.id)}
         onDoubleClick={() => onOpen?.(e.id)}
+        onKeyDown={(event) => {
+          // Enter on the chosen unit opens its page; on another it chooses it (the click).
+          if (event.key !== 'Enter' || !cell.selected || !onOpen) return
+          event.preventDefault()
+          // A held Enter (after choosing) never opens the page.
+          if (event.repeat) return
+          onOpen(e.id)
+        }}
       >
-        {detail !== 'none' && (
+        {detail === 'lines' && (
+          <span className="block-text block-lines">
+            <span className="tape" title={e.name}>
+              <Name variant="chip" className="name-cut" text={e.name} />
+            </span>
+            <small className="block-second" title={piecesText(lines.second)}>
+              <Pieces pieces={lines.second} />
+            </small>
+          </span>
+        )}
+        {(detail === 'full' || detail === 'name') && (
           <span className="block-text">
             <span className="rack-block-name">
               <span className="tape" title={e.name}>
@@ -283,12 +315,12 @@ export default function RackElevation({
             )}
           </span>
         )}
-        {!half && (
+        {!half && !compact && (
           <Plate
             kind={e.kind}
             itemType={e.itemType}
             count={e.kind === 'hdf' ? 0 : ports}
-            rows={facts.hdfRows.get(e.id) ?? 0}
+            rows={fact?.rows ?? 0}
           />
         )}
       </button>
@@ -344,9 +376,16 @@ export default function RackElevation({
                 <div
                   className="rack-slot free run"
                   data-testid={`rack-run-${rackId}-${row.top}-${row.bottom}`}
-                  style={{ gridColumn: '1 / span 2', gridRow: start }}
+                  style={
+                    compact
+                      ? { gridColumn: '1 / span 2', gridRow: start }
+                      : {
+                          gridColumn: 2,
+                          gridRow: `${start} / span ${row.top - row.bottom + 1}`,
+                        }
+                  }
                 >
-                  {row.top}–{row.bottom} · {row.top - row.bottom + 1}U free
+                  {freeText(row.bottom, row.top)}
                 </div>
               </Fragment>
             )
@@ -382,7 +421,7 @@ export default function RackElevation({
                   }}
                   {...slotDrop(row.unit)}
                 >
-                  {!compact && unitPx >= 18 && 'Available'}
+                  {!compact && unitPx >= 18 && freeText(row.unit, row.unit)}
                 </div>
               </Fragment>
             )
@@ -426,7 +465,9 @@ export default function RackElevation({
                           if (canEdit) addSession.openAt(rackId, row.unit, half)
                         }}
                       >
-                        {!compact && unitPx >= 18 && 'Available'}
+                        {!compact &&
+                          unitPx >= 18 &&
+                          freeHalfText(row.unit, half)}
                       </button>
                     )
                   })}
@@ -443,7 +484,7 @@ export default function RackElevation({
                     gridRow: `${start} / span ${row.height}`,
                   }}
                 >
-                  {row.height > 1 ? `${row.topUnit}–${row.unit}` : row.unit}
+                  {unitColumnText(row.unit, row.height)}
                 </span>
               )}
               <div
@@ -474,18 +515,6 @@ export default function RackElevation({
   return (
     <div className="rack-level" style={{ paddingBottom: 25 }}>
       {figure}
-      <aside className="rack-notes side-note">
-        <div className="panel">
-          <p>A 3U HDF is one object spanning its three units.</p>
-          <p>Teal = equipment on the selected route.</p>
-          {canEdit && (
-            <p>
-              Free units accept drops from the library or another rack of this
-              node.
-            </p>
-          )}
-        </div>
-      </aside>
     </div>
   )
 }
@@ -521,7 +550,9 @@ function Plate({
     <span
       className="plate"
       data-plate={kind}
-      style={{ width: Math.min(count, 24) * 5 }}
+      style={{
+        width: `calc(${Math.min(count, 24)} * var(--rack-plate-dot))`,
+      }}
       aria-hidden
     />
   )

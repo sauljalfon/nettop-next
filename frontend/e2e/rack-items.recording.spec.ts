@@ -50,10 +50,7 @@ test('RI-13 a rack item is dragged in from the library, moved, recorded, and del
   })
   const ups = block(page, added.id)
   await expect(ups).toHaveAttribute('data-proposed', 'true')
-  await expect(ups.locator('[data-plate="rack-item"]')).toHaveAttribute(
-    'data-item-type',
-    'ups',
-  )
+  await expect(ups.locator('.block-second')).toHaveText('UPS')
   await shot(page, 'added')
 
   // Moved by a drag, like any equipment.

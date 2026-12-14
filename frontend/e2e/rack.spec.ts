@@ -65,13 +65,13 @@ test('F04 (D50) a 3U HDF is one object over U4–6, with real unit numbers and f
   await expect(hdf).toHaveAttribute('data-height', '3')
   await expect(hdf).toContainText('HDF-01')
   await expect(hdf).toHaveAttribute('title', /passive · 3U at U4–6/)
-  // Unit labels run from the top down, without "U"; Installed folds a free run of 3 or more into one row (D50).
-  await expect(page.locator('.rack-cabinet .unit-label')).toHaveText(['6–4'])
+  // Unit labels run from the top down, without "U", a tall device low to high (D61); Installed folds a free run of 3 or more into one row (D50).
+  await expect(page.locator('.rack-cabinet .unit-label')).toHaveText(['4–6'])
   await expect(page.getByTestId('rack-run-rack-sm01-12-7')).toContainText(
-    '12–7 · 6U free',
+    'U7–12 · 6U free',
   )
   await expect(page.getByTestId('rack-run-rack-sm01-3-1')).toContainText(
-    '3–1 · 3U free',
+    'U1–3 · 3U free',
   )
   await expect(slot(page, 'rack-sm01', 4)).toContainText('HDF-01')
   // Only this rack.
@@ -138,6 +138,9 @@ test('PHY-05 a chosen network mutes other networks’ equipment in the rack and 
   await expectMark(page, 'data-rack-equipment', 'panel-dr edge-22')
   await expect(block(page, 'edge-22')).toHaveAttribute('data-muted', 'true')
   await expect(block(page, 'panel-dr')).toHaveAttribute('data-muted', 'false')
+  // Muted is a grey stripe and a quieter plate, never opacity (Phys-9).
+  await expect(block(page, 'edge-22')).toHaveCSS('opacity', '1')
+  await expect(block(page, 'edge-22')).toBeVisible()
 })
 
 test('PHY-06 a library drop and a move between two racks of Main Distribution propose placements; Installed is unchanged', async ({

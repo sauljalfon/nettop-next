@@ -696,10 +696,10 @@ test('D52-09 a rack opens as the rack only; a click shows a unit, Esc or empty s
   expect(
     Math.abs(only.x + only.width / 2 - (area.x + area.width / 2)),
   ).toBeLessThanOrEqual(30)
-  // Units are 12–26px and nothing scrolls.
+  // Units are 32–40px (D61 Q1) and nothing scrolls.
   const px = Number(await cab.getAttribute('data-unit-px'))
-  expect(px).toBeGreaterThanOrEqual(12)
-  expect(px).toBeLessThanOrEqual(26)
+  expect(px).toBeGreaterThanOrEqual(32)
+  expect(px).toBeLessThanOrEqual(40)
   expect(await screen.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(
     false,
   )
@@ -709,7 +709,7 @@ test('D52-09 a rack opens as the rack only; a click shows a unit, Esc or empty s
   await expect(chosenUnit(page)).toHaveAttribute('data-equipment-id', 'edge-17')
   await expect(page.getByTestId('path-bar')).toBeVisible()
   const slim = (await cab.boundingBox())!
-  expect(slim.width).toBeLessThanOrEqual(250)
+  expect(Math.round(slim.width)).toBe(300)
   // Esc hides it again.
   await page.keyboard.press('Escape')
   await expect(chosenUnit(page)).toHaveCount(0)

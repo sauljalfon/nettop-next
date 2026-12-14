@@ -37,7 +37,7 @@
   --steel-3: #b9bdc3; /* dashed free slots, module borders */
   --steel-4: #a7acb3; /* a block's border, grid lines */
   --steel-5: #8e949c; /* a hover border, the stripe of a passive device */
-  --steel-6: #50555c; /* U numbers, port dots, "Available" */
+  --steel-6: #50555c; /* U numbers, port dots, free units */
   --steel-7: #3a3e44; /* secondary text on steel */
   --steel-8: #25282c; /* every fifth U number, column letters */
   --steel-hi: #f3f3f4;
@@ -232,13 +232,16 @@
   --work-side: 340px; /* the equipment page's side column (Connects to, the jack's card) */
   --work-side-wide: 400px; /* the same from 1700px of page width */
   --work-gap: 14px;
-  --rack-w: clamp(190px, 13vw, 250px); /* the rack level's slim rack */
+  --rack-w: 300px; /* the rack level's rack beside a chosen unit (D61 Q1): a half reads "SRV-01" over "Server" */
   --rack-w-only: clamp(
     300px,
     26vw,
     400px
   ); /* the rack alone (D52): wide enough to read names */
   --rack-unit-label: 26px; /* its unit-number column */
+  --rack-unit-min: 32px; /* its unit height, never smaller (cabinet.ts COMPACT_MIN_UNIT_PX) */
+  --rack-unit-max: 40px; /* and never taller (COMPACT_MAX_UNIT_PX) */
+  --rack-plate-dot: 5px; /* one port dot on a block's plate (the printed sheet) */
   --work-connects-max: 330px; /* Connects to scrolls inside itself past this */
 
   --s-1: 2px;

@@ -1,10 +1,15 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
+  COMPACT_MAX_UNIT_PX,
+  COMPACT_MIN_UNIT_PX,
   blockDetail,
   compactUnitPx,
   labelEvery,
   previewUnitPx,
   rackMetrics,
+  unitColumnText,
   unitLabel,
 } from './cabinet'
 
@@ -94,14 +99,40 @@ describe('node previews use a fixed small height', () => {
   })
 })
 
-describe('D50 the compact rack fits its rows to the room, 12 to 26 px a unit', () => {
+describe('Q1 (D61) the rack level fits its rows to the room, 32 to 40 px a unit', () => {
   it('takes what fits, less the 2 px gaps', () => {
-    expect(compactUnitPx(500, 20)).toBe(Math.floor((500 - 19 * 2) / 20))
+    expect(compactUnitPx(800, 20)).toBe(Math.floor((800 - 19 * 2) / 20))
   })
-  it('never goes above 26 or below 12', () => {
-    expect(compactUnitPx(2000, 12)).toBe(26)
-    expect(compactUnitPx(100, 44)).toBe(12)
-    expect(compactUnitPx(0, 10)).toBe(12)
-    expect(compactUnitPx(300, 0)).toBe(26)
+  it('never goes above 40 or below 32: a tall rack scrolls inside its box instead', () => {
+    expect(compactUnitPx(2000, 12)).toBe(40)
+    expect(compactUnitPx(500, 20)).toBe(32)
+    expect(compactUnitPx(100, 44)).toBe(32)
+    expect(compactUnitPx(0, 10)).toBe(32)
+    expect(compactUnitPx(300, 0)).toBe(40)
+    for (const rows of [1, 5, 12, 24, 42])
+      for (const room of [0, 200, 430, 700, 1400]) {
+        expect(compactUnitPx(room, rows)).toBeGreaterThanOrEqual(32)
+        expect(compactUnitPx(room, rows)).toBeLessThanOrEqual(40)
+      }
+  })
+  it('every block is tall enough for its two lines (30 px)', () => {
+    expect(COMPACT_MIN_UNIT_PX).toBeGreaterThanOrEqual(30)
+  })
+  it('the constants are the theme’s --rack-unit-min and --rack-unit-max', () => {
+    const theme = readFileSync(
+      join(process.cwd(), 'src/shared/theme.css'),
+      'utf8',
+    )
+    const token = (name: string) =>
+      Number(new RegExp(`${name}:\\s*(\\d+)px`).exec(theme)?.[1])
+    expect(token('--rack-unit-min')).toBe(COMPACT_MIN_UNIT_PX)
+    expect(token('--rack-unit-max')).toBe(COMPACT_MAX_UNIT_PX)
+  })
+})
+
+describe('D61 the number column writes a tall device low to high', () => {
+  it('"4–6" for a 3U device at U4, a bare "8" for 1U', () => {
+    expect(unitColumnText(4, 3)).toBe('4–6')
+    expect(unitColumnText(8, 1)).toBe('8')
   })
 })

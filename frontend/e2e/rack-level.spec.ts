@@ -22,7 +22,7 @@ async function openCore01(page: Page) {
   await expect(level(page)).toHaveAttribute('data-physical-level', 'rack')
 }
 
-test('D50-07 every unit fits, a free run is one row, and a click shows the unit beside a slim rack', async ({
+test('D50-07 every unit fits, a free run is one row, and a click shows the unit beside the 300px rack (D61)', async ({
   page,
 }) => {
   await openCore01(page)
@@ -33,7 +33,7 @@ test('D50-07 every unit fits, a free run is one row, and a click shows the unit 
   expect(scrolls).toBe(false)
   // A free run of three or more is one dashed row; the hint is one line.
   const run = page.getByTestId('rack-run-rack-core-01-11-9')
-  await expect(run).toContainText('11–9 · 3U free')
+  await expect(run).toContainText('U9–11 · 3U free')
   await expect(slot(page, 'rack-core-01', 10)).toHaveCount(0)
   await expect(cabinet(page)).not.toContainText('Available')
   await expect(page.locator('.unit-label').first()).toHaveText('12')
@@ -43,12 +43,11 @@ test('D50-07 every unit fits, a free run is one row, and a click shows the unit 
   // D52: nothing is chosen until a unit is clicked (rack only).
   const chosen = page.getByTestId('rack-chosen')
   await expect(chosen).toHaveCount(0)
-  // A click on AGG-03 shows its face beside the slim rack; the level stays the rack.
+  // A click on AGG-03 shows its face beside the rack (300px, D61 Q1); the level stays the rack.
   await block(page, 'agg-03').click()
   await expect(chosen).toHaveAttribute('data-equipment-id', 'agg-03')
   const box = (await cabinet(page).boundingBox())!
-  expect(box.width).toBeLessThanOrEqual(250)
-  expect(box.width).toBeGreaterThanOrEqual(190)
+  expect(Math.round(box.width)).toBe(300)
   await expect(chosen.getByRole('heading', { name: 'AGG-03' })).toBeVisible()
   const face = (await chosen.locator('.face-card').boundingBox())!
   const rack = (await cabinet(page).boundingBox())!

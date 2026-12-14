@@ -31,10 +31,8 @@ test('RI-14 the fixture’s UPS opens in the inspector and on its page with "No 
   const block = page.locator('.rack-block[data-equipment-id="ups-a03"]')
   await expect(block).toHaveAttribute('data-kind', 'rack_item')
   await expect(block).toHaveAttribute('data-height', '2')
-  await expect(block.locator('[data-plate="rack-item"]')).toHaveAttribute(
-    'data-item-type',
-    'ups',
-  )
+  // The rack level draws no plate: the second line names the type (D61 Q2).
+  await expect(block.locator('.block-second')).toHaveText('UPS')
   await block.dblclick()
   await expect(level(page)).toHaveAttribute('data-physical-level', 'equipment')
   await expect(page.getByTestId('no-ports').first()).toBeVisible()

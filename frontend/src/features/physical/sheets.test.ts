@@ -4,6 +4,7 @@ import { physicalSnapshot, withFullHdf } from './testFixture'
 import { buildInventory } from './inventory'
 import {
   asciiLine,
+  installedRevisionOf,
   equipmentSheetRows,
   rackSheetRows,
   sheetFileName,
@@ -114,6 +115,37 @@ describe('the sheet header and file names', () => {
         date: '2026-10-08',
       }).lines[1],
     ).toBe('Proposed: Expansion · 2026-10-08')
+  })
+
+  it('the band gains the installed revision and, for a rack, its fill line (Phys-20)', () => {
+    expect(
+      sheetHeader({
+        title: 'Rack A03',
+        location: 'Main Campus / Building A',
+        date: '2026-10-08',
+        revision: '7',
+        fill: '12U · 5U used · 7U free · largest gap 5U (U3–7)',
+      }).lines,
+    ).toEqual([
+      'Main Campus / Building A',
+      'Installed revision 7 · 2026-10-08',
+      '12U · 5U used · 7U free · largest gap 5U (U3–7)',
+    ])
+    expect(
+      sheetHeader({
+        title: 'Rack A03',
+        location: 'Main Campus / Building A',
+        plan: 'Expansion',
+        date: '2026-10-08',
+        revision: '7',
+      }).lines[1],
+    ).toBe('Proposed: Expansion · on installed revision 7 · 2026-10-08')
+  })
+
+  it('the installed revision of a snapshot, a plan’s included', () => {
+    expect(installedRevisionOf('7')).toBe('7')
+    expect(installedRevisionOf('7/plan-1@3')).toBe('7')
+    expect(installedRevisionOf('')).toBeUndefined()
   })
 
   it('file names use safe characters only', () => {

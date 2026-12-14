@@ -5,10 +5,13 @@ import type { SnapshotIndex } from '../map/snapshotIndex'
 import { exportSheet } from './exportSheet'
 import { rackElevation } from './elevation'
 import EquipmentFaceStatic from './EquipmentFaceStatic'
-import type { Inventory } from './inventory'
+import { rackEquipment, type Inventory } from './inventory'
 import RackElevation from './RackElevation'
+import { fillPieces, rackFill } from './rackFill'
+import { piecesText } from '../../shared/textPieces'
 import {
   equipmentSheetRows,
+  installedRevisionOf,
   rackSheetRows,
   sheetFileName,
   sheetHeader,
@@ -64,6 +67,13 @@ export default function PrintSheet({
     location,
     plan: planName,
     date: new Date().toLocaleDateString('en-CA'),
+    revision: installedRevisionOf(snapshot.revision),
+    fill:
+      kind === 'rack' && rack
+        ? piecesText(
+            fillPieces(rackFill(rack.units, rackEquipment(inv, rack.id))),
+          )
+        : undefined,
   })
   const columns =
     kind === 'rack'

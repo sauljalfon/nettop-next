@@ -401,8 +401,8 @@ test('ED-11 the HDF box adds a 4-row HDF in a rack, refuses a clash in words, an
   await expect(block(page, newId)).toHaveAttribute('data-unit', '8')
   await expect(block(page, newId)).toHaveAttribute('data-height', '3')
   await expect(block(page, newId)).toHaveAttribute('data-proposed', 'true')
-  await expect(block(page, newId).locator('[data-plate="hdf"]')).toHaveText(
-    '4 rows',
+  await expect(block(page, newId).locator('.block-second')).toHaveText(
+    'HDF · 4 rows',
   )
 })
 

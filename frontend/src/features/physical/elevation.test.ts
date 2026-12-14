@@ -5,6 +5,8 @@ import { physicalSnapshot } from './testFixture'
 import { buildInventory, routeMarks } from './inventory'
 import {
   compactRack,
+  freeHalfText,
+  freeText,
   rackElevation,
   rackNeighbours,
   type ElevationRow,
@@ -275,5 +277,20 @@ describe('compactRack', () => {
     expect(compactRack(freeRange(12, 1), true)).toEqual([
       { kind: 'run', top: 12, bottom: 1 },
     ])
+  })
+})
+
+describe('Q6 (D61) a free run reads low to high with one U', () => {
+  it('"U9–11 · 3U free"; one free unit "U5 · 1U free"', () => {
+    expect(freeText(9, 11)).toBe('U9–11 · 3U free')
+    expect(freeText(1, 42)).toBe('U1–42 · 42U free')
+    expect(freeText(5, 5)).toBe('U5 · 1U free')
+  })
+})
+
+describe('D61 a free half on the printed sheet', () => {
+  it('"U5 right · free"', () => {
+    expect(freeHalfText(5, 'right')).toBe('U5 right · free')
+    expect(freeHalfText(5, 'left')).toBe('U5 left · free')
   })
 })

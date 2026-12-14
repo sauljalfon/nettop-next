@@ -494,26 +494,6 @@ button.mini-block {
   background: var(--proposed-steel-bg);
   border: 1.5px dashed var(--proposed-on-steel);
 }
-.rack-block[data-muted='true'] {
-  opacity: 0.45;
-}
-.rack-notes {
-  max-width: 420px;
-  padding-top: var(--s-3);
-}
-.rack-notes .panel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-3);
-  padding: var(--s-4);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-}
-.rack-notes p {
-  font-size: var(--t-sm);
-  color: var(--text-muted);
-}
 .mini-block.proposed {
   background: var(--proposed-steel-bg);
   border-top: 1px dashed var(--proposed-on-steel);
@@ -823,6 +803,13 @@ button.mini-block {
   background: var(--stripe, var(--steel-5));
   border-radius: var(--r-hw);
 }
+/* Another network's device (Phys-9): a grey stripe and a quieter plate, its name at full contrast; never opacity. */
+.rack-block[data-muted='true']:not([data-proposed='true']) {
+  background: var(--steel-2);
+}
+.rack-block[data-muted='true']::before {
+  background: var(--steel-5);
+}
 .rack-block:hover:not([data-on-route='true']) {
   border-color: var(--steel-5);
 }
@@ -852,13 +839,13 @@ button.mini-block {
 }
 .plate[data-plate='switch'] {
   background: radial-gradient(circle, var(--steel-6) 1.3px, transparent 1.7px) 0
-    center / 5px 5px repeat-x;
+    center / var(--rack-plate-dot) var(--rack-plate-dot) repeat-x;
 }
 .plate[data-plate='panel'] {
   background: repeating-linear-gradient(
     90deg,
     var(--steel-6) 0 3px,
-    transparent 3px 5px
+    transparent 3px var(--rack-plate-dot)
   );
   border-radius: var(--r-hw);
 }
@@ -1158,9 +1145,6 @@ button.mini-block {
 .sheet-table td {
   padding: var(--s-2) var(--s-3);
   border-bottom: 1px solid #eef1f6;
-}
-.print-sheet .rack-notes {
-  display: none;
 }
 /* end fixed-colors */
 
@@ -1809,7 +1793,7 @@ button.mini-block {
   }
 }
 
-/* ---------- The rack level (D50): the slim rack | the chosen unit, the path card across both ---------- */
+/* ---------- The rack level (D50, D61): the rack | the chosen unit, the path card across both ---------- */
 .rack-screen {
   height: 100%;
   padding: var(--s-4) var(--s-6) var(--s-6) var(--s-6);
@@ -1878,17 +1862,32 @@ button.mini-block {
   font-size: var(--t-xs);
   line-height: 1;
 }
-/* a compact unit row */
+/* a compact unit row: two lines, the name's tape over its type and size (D61 Q2) */
 /* hardware geometry */
 .rack-cabinet.compact .rack-block {
   gap: 6px;
   padding: 0 6px 0 12px;
   line-height: 1;
 }
-/* end hardware geometry */
-.rack-cabinet.compact .plate:not([data-plate='hdf']) {
-  display: none;
+.rack-cabinet.compact .rack-slot.shared > .rack-block {
+  padding: 0 4px 0 12px;
 }
+.block-lines {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0;
+}
+.block-lines .tape {
+  max-width: 100%;
+  height: 16px;
+  line-height: 16px;
+}
+.block-lines .block-second {
+  max-width: 100%;
+  line-height: 14px;
+}
+/* end hardware geometry */
 .rack-pick {
   min-width: 0;
   container: equipment-area / inline-size;

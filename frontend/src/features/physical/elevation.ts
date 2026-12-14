@@ -1,3 +1,4 @@
+import { unitText } from '../../shared/equipment'
 import type { Inventory, RouteMarks } from './inventory'
 
 /** One equipment as a rack draws it: where it sits and how it is marked. */
@@ -184,3 +185,11 @@ export function compactRack(
   }
   return out
 }
+
+/** A free run's text, low to high with one U (D61 Q6): "U9–11 · 3U free", "U5 · 1U free". */
+export const freeText = (bottom: number, top: number): string =>
+  `${unitText({ unit: bottom, height: top - bottom + 1 })} · ${top - bottom + 1}U free`
+
+/** A free half on the printed sheet: "U5 right · free". */
+export const freeHalfText = (unit: number, half: 'left' | 'right'): string =>
+  `${unitText({ unit, half })} · free`

@@ -48,14 +48,14 @@ test.beforeEach(async ({ page }) => {
   await fitted(page)
 })
 
-test('RK-01 (D50) a 12U rack is compact with numbers without U and its free runs folded, and a node preview of a 42U rack is a small fixed drawing', async ({
+test('RK-01 (D50, D61) a 12U rack has 40px units with numbers without U and its free runs folded, and a node preview of a 42U rack is a small fixed drawing', async ({
   page,
 }) => {
   await openRackInPhysical(page, 'Main Campus', 'North Sub-main', 'Rack SM01')
   const cabinet = page.locator('.rack-cabinet')
-  await expect(cabinet).toHaveAttribute('data-unit-px', '26')
-  // Compact rack (D50): numbers without "U", the free runs folded.
-  await expect(cabinet.locator('.unit-label')).toHaveText(['6–4'])
+  await expect(cabinet).toHaveAttribute('data-unit-px', '40')
+  // Compact rack (D50): numbers without "U", low to high (D61), the free runs folded.
+  await expect(cabinet.locator('.unit-label')).toHaveText(['4–6'])
   await expect(
     page.locator('[data-testid^="rack-run-rack-sm01-"]'),
   ).toHaveCount(2)
@@ -74,7 +74,7 @@ test('RK-01 (D50) a 12U rack is compact with numbers without U and its free runs
   // The 42U rack itself is VP-03 (visual-pass.spec.ts).
 })
 
-test('RK-02 (D50) each kind of equipment has its own faceplate; the name shows and the small line is in the tooltip', async ({
+test('RK-02 (D50, D61) each block shows its name over its type and size; the small line is in the tooltip', async ({
   page,
 }) => {
   await openRackInPhysical(
@@ -84,15 +84,16 @@ test('RK-02 (D50) each kind of equipment has its own faceplate; the name shows a
     'Rack Core 01',
   )
   await expect(block(page, 'agg-03')).toHaveAttribute('data-kind', 'switch')
-  await expect(
-    block(page, 'agg-03').locator('.plate[data-plate="switch"]'),
-  ).toHaveCount(1)
+  // The rack level draws no plate: the second line says what it would (D61 Q2).
+  await expect(block(page, 'agg-03').locator('.block-second')).toHaveText(
+    /^Switch · \d+ ports?$/,
+  )
   await expect(block(page, 'hdf-02')).toHaveAttribute('data-kind', 'hdf')
-  await expect(
-    block(page, 'hdf-02').locator('.plate[data-plate="hdf"]'),
-  ).toContainText('3 rows')
+  await expect(block(page, 'hdf-02').locator('.block-second')).toHaveText(
+    'HDF · 3 rows',
+  )
   await expect(block(page, 'agg-03')).toContainText('AGG-03')
-  // The compact rack shows the name only; the small line is in the tooltip (D50).
+  // The network and the unit are not on the block; they are in the tooltip (D50).
   await expect(block(page, 'agg-03')).toHaveAttribute(
     'title',
     /AGG · Network A · 1U at U8/,
@@ -108,23 +109,24 @@ test('RK-02 (D50) each kind of equipment has its own faceplate; the name shows a
   await page.getByRole('button', { name: 'Back', exact: true }).click()
   await openRackInPhysical(page, 'Main Campus', 'Building A', 'Rack A03')
   await expect(block(page, 'panel-a')).toHaveAttribute('data-kind', 'panel')
-  await expect(
-    block(page, 'panel-a').locator('.plate[data-plate="panel"]'),
-  ).toHaveCount(1)
+  await expect(block(page, 'panel-a').locator('.block-second')).toHaveText(
+    /^Patch panel · \d+$/,
+  )
 
-  // Short of room, the small line moves to the tooltip.
+  // Short of room the units stay 32px and two lines; the rack scrolls inside its box (D61 Q1).
   await page.setViewportSize({ width: 1440, height: 430 })
   await expect(page.locator('.rack-cabinet')).toHaveAttribute(
     'data-unit-px',
-    /^(1[2-9]|2[0-6])$/,
+    /^(3[2-9]|40)$/,
   )
   const edge = block(page, 'edge-17')
   await expect(edge).toContainText('EDGE-17')
+  await expect(edge.locator('.block-second')).toBeVisible()
   await expect(edge).not.toContainText('Network A')
   await expect(edge).toHaveAttribute('title', /access · Network A · 1U at U8/)
 })
 
-test('RK-02 (D50) states: route teal, selected paper ring, proposed dashed with a tag, other networks muted', async ({
+test('RK-02 (D50) states: route teal, selected paper ring, proposed dashed, other networks greyed without opacity', async ({
   page,
 }) => {
   await traceAgg03(page)
@@ -154,7 +156,13 @@ test('RK-02 (D50) states: route teal, selected paper ring, proposed dashed with 
   await page
     .getByRole('combobox', { name: 'Show network' })
     .selectOption({ label: 'Network B' })
-  await expect(block(page, 'edge-17')).toHaveCSS('opacity', '0.45')
+  // Muted (Phys-9): a grey stripe and a quieter plate, never opacity.
+  await expect(block(page, 'edge-17')).toHaveAttribute('data-muted', 'true')
+  await expect(block(page, 'edge-17')).toHaveCSS('opacity', '1')
+  await expect(block(page, 'edge-17')).toHaveCSS(
+    'background-color',
+    await tokenColor(page, '--steel-2'),
+  )
   await expect(block(page, 'edge-17')).toBeVisible() // muted, not hidden
 })
 
@@ -425,7 +433,7 @@ test('RK-01 (D50) an empty 42U rack is one free run in Installed, beside the doc
   await openInspector(page)
   await expect(dock).toBeVisible()
   await expect(page.getByTestId('rack-run-rack-t42-42-1')).toContainText(
-    '42–1 · 42U free',
+    'U1–42 · 42U free',
   )
   await expect
     .poll(async () => {

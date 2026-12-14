@@ -41,7 +41,7 @@ const WORK_GAP = 14
 
 /**
  * The rack level (D50, D52): the rack alone, centred and wide, until a unit is
- * clicked; then the slim rack, that unit beside it (its head and
+ * clicked; then the 300px rack, that unit beside it (its head and
  * `EquipmentWork`: the face and the side column), and the path card across
  * both. A click on the rack's empty space or Esc shows the rack alone again; a
  * double-click or Open page opens the unit's page. The chosen unit and its jack

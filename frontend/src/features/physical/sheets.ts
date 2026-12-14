@@ -88,21 +88,43 @@ export function equipmentSheetRows(
     .map((k) => k.row)
 }
 
-/** The band above a sheet: the name, "Site / Node / Rack", then Installed (or Proposed: plan) and the date. */
+/**
+ * The band above a sheet: the name, "Site / Node / Rack", then Installed (or
+ * Proposed: plan) with the installed revision and the date, and for a rack its
+ * fill line (Phys-20).
+ */
 export function sheetHeader(input: {
   title: string
   location: string
   plan?: string
   date: string
+  /** The installed revision the sheet was drawn from. */
+  revision?: string
+  /** A rack's fill line ("12U · 5U used · …"). */
+  fill?: string
 }): ExportHeader {
+  const state = input.plan
+    ? `Proposed: ${input.plan}${input.revision ? ` · on installed revision ${input.revision}` : ''}`
+    : input.revision
+      ? `Installed revision ${input.revision}`
+      : 'Installed'
   return {
     title: input.title,
     lines: [
       input.location,
-      `${input.plan ? `Proposed: ${input.plan}` : 'Installed'} · ${input.date}`,
+      `${state} · ${input.date}`,
+      ...(input.fill ? [input.fill] : []),
     ],
   }
 }
+
+/**
+ * The installed revision of a snapshot: its own, or a plan's base. A plan's
+ * snapshot carries the server's overlay revision "base/plan@rev"
+ * (`planning/overlay.go`), so "7/plan@3" → "7".
+ */
+export const installedRevisionOf = (revision: string): string | undefined =>
+  revision.split('/')[0] || undefined
 
 /** rack-Rack-SM01.pdf, equipment-HDF-01.pdf: safe characters only. */
 export function sheetFileName(kind: 'rack' | 'equipment', name: string) {

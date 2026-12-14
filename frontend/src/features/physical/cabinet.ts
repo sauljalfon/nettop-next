@@ -39,12 +39,14 @@ export function blockDetail(blockPx: number): 'full' | 'name' | 'none' {
 export const previewUnitPx = (units: number): number =>
   Math.min(11, 260 / Math.max(units, 1))
 
-export const COMPACT_MIN_UNIT_PX = 12
-export const COMPACT_MAX_UNIT_PX = 26
+/** The theme's `--rack-unit-min` and `--rack-unit-max` (Q1, D61): every block has room for two lines. */
+export const COMPACT_MIN_UNIT_PX = 32
+export const COMPACT_MAX_UNIT_PX = 40
 
 /**
- * The unit height of the rack level's slim rack (D50): what `rows` unit-high
- * rows fit in `room` pixels with a 2 px gap between them, from 12 to 26 px.
+ * The unit height of the rack level's rack (D50, sizes from D61 Q1): what
+ * `rows` unit-high rows fit in `room` pixels with a 2 px gap between them, from
+ * 32 to 40 px. Never smaller: a rack taller than the room scrolls inside its box.
  */
 export function compactUnitPx(room: number, rows: number): number {
   if (rows <= 0) return COMPACT_MAX_UNIT_PX
@@ -54,3 +56,7 @@ export function compactUnitPx(room: number, rows: number): number {
     Math.max(COMPACT_MIN_UNIT_PX, Number.isFinite(fit) ? fit : 0),
   )
 }
+
+/** The number column's text for a block (a ruler, bare numbers, D61): low to high, "4–6"; "8" for 1U. */
+export const unitColumnText = (unit: number, height: number): string =>
+  height > 1 ? `${unit}–${unit + height - 1}` : String(unit)

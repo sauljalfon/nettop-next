@@ -12,7 +12,10 @@ export const SHORTCUTS: readonly { keys: string; what: string }[] = [
   { keys: 'Esc', what: 'Closes the dock, a menu, a dialog or Find' },
   { keys: '↑ ↓ Home End', what: 'Move along the rail' },
   { keys: 'Arrow keys', what: 'On a faceplate, move between jacks' },
-  { keys: 'Enter', what: 'In patching, connects; in Find, opens the result' },
+  {
+    keys: 'Enter',
+    what: 'In patching, connects; in Find, opens the result; on the chosen rack unit, opens its page',
+  },
   { keys: 'Alt+Enter', what: 'In Find, shows a switch on the map' },
   { keys: '← →', what: 'Change the choice in Settings' },
 ]

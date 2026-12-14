@@ -139,8 +139,8 @@ test('VP-02 on the map the inspector sits beside the canvas, on the left, and no
   expect(drawer.x + drawer.width).toBeLessThanOrEqual(canvas.x + 1)
 })
 
-// VP-03 (D33, D50): in a plan every free unit of Rack T42 is its own row, 12px or more; the rack screen scrolls when they do not fit.
-test('VP-03 (D50) Rack T42 in a plan keeps rows of 12px or more and labels every unit without U', async ({
+// VP-03 (D33, D50, D61): in a plan every free unit of Rack T42 is its own row, 32px or more; the cabinet scrolls inside its box when they do not fit.
+test('VP-03 (D50, D61) Rack T42 in a plan keeps rows of 32px or more and labels every unit without U', async ({
   page,
 }) => {
   await page.goto('/?plan=expansion')
@@ -149,12 +149,12 @@ test('VP-03 (D50) Rack T42 in a plan keeps rows of 12px or more and labels every
   const cabinet = page.locator('.rack-cabinet')
   expect(
     Number(await cabinet.getAttribute('data-unit-px')),
-  ).toBeGreaterThanOrEqual(12)
+  ).toBeGreaterThanOrEqual(32)
   for (let unit = 1; unit <= 42; unit++) {
     const slot = (await page
       .getByTestId(`rack-slot-rack-t42-${unit}`)
       .boundingBox())!
-    expect(slot.height, `U${unit}`).toBeGreaterThanOrEqual(12)
+    expect(slot.height, `U${unit}`).toBeGreaterThanOrEqual(32)
   }
   await expect(cabinet.locator('.unit-label')).toHaveText(
     Array.from({ length: 42 }, (_, i) => `${42 - i}`),
@@ -172,6 +172,10 @@ test('VP-03 (D50) scrolled to the bottom in a plan, U1 is fully visible beside t
   await expect(dock).toBeVisible()
   const level = page.locator('.rack-screen')
   await level.evaluate((el) => (el.scrollTop = el.scrollHeight))
+  // A 42U rack at 32px a unit scrolls inside its own box (D61 Q1).
+  await page
+    .locator('.rack-cabinet')
+    .evaluate((el) => (el.scrollTop = el.scrollHeight))
   await expect
     .poll(async () => {
       const slot = (await page
@@ -195,13 +199,16 @@ test('VP-03 on Rack A03 no name is clipped on its label strip', async ({
   page,
 }) => {
   await openRackInPhysical(page, 'Main Campus', 'Building A', 'Rack A03')
-  const strips = await page.locator('.rack-cabinet .tape').evaluateAll((els) =>
-    els.map((el) => ({
-      text: el.textContent ?? '',
-      title: el.getAttribute('title') ?? '',
-      clipped: el.scrollWidth > el.clientWidth + 1,
-    })),
-  )
+  // The name inside the tape (`.name-cut`) is the element that cuts.
+  const strips = await page
+    .locator('.rack-cabinet .tape .name-cut')
+    .evaluateAll((els) =>
+      els.map((el) => ({
+        text: el.textContent ?? '',
+        title: el.getAttribute('title') ?? '',
+        clipped: el.scrollWidth > el.clientWidth + 1,
+      })),
+    )
   expect(strips.length).toBeGreaterThan(0)
   for (const s of strips)
     if (s.clipped) expect(s.title, s.text).toContain(s.text)

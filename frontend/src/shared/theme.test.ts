@@ -137,6 +137,10 @@ const TOKENS: Record<string, string> = {
   '--h-control': '32px',
   '--h-control-lg': '36px',
   '--h-input': '34px',
+  '--rack-w': '300px',
+  '--rack-unit-min': '32px',
+  '--rack-unit-max': '40px',
+  '--rack-plate-dot': '5px',
 }
 
 function cssFiles(dir: string): string[] {
