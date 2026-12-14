@@ -24,6 +24,7 @@ import TraceCanvas from './TraceCanvas'
 import TraceDrawing, { type DrawnLine } from './TraceDrawing'
 import {
   portOutcomes,
+  reachedLines,
   resultCounts,
   resultGroups,
   routeLine,
@@ -31,7 +32,13 @@ import {
   walkRows,
   type ResultItem,
 } from './model'
-import { countsLine, countsPhrases, pickItem, portsPhrase } from './page'
+import {
+  countsLine,
+  countsPhrases,
+  pickItem,
+  portsPhrase,
+  stopsPhrase,
+} from './page'
 import './trace.css'
 
 type Installed = {
@@ -58,6 +65,8 @@ interface Props {
   onOpen: (equipmentId: string, endpointId?: string) => void
   /** The tree, with the chosen route lit in place. */
   onShowOnMap: () => void
+  /** A server's search: Open EDGE-17's trace (Find AGG / BB from that device). */
+  onTraceDevice?: (equipmentId: string) => void
   planName?: string
   /** A muted line, for example that the selected route is not in this context. */
   note?: string
@@ -236,6 +245,7 @@ export default function TracePage(props: Props) {
 
   const stacked = view === 'all' && result.routes.length > 0
   const counts = resultCounts(result)
+  const reached = reachedLines(index, result)
   const groups = resultGroups(result)
   const notice = truncationNotice(result)
   // Point-to-point routes have no destination role: one group of their own.
@@ -278,11 +288,36 @@ export default function TracePage(props: Props) {
           {notice}
         </p>
       )}
-      {counts.routes + counts.mismatches === 0 && (
-        <p className="sub" data-testid="trace-none">
-          {result.reason || 'No route found.'}
-        </p>
-      )}
+      {counts.routes + counts.mismatches === 0 &&
+        (reached.length > 0 ? (
+          // A server's search: where each port stops, in place of the reason.
+          reached.map((r) => (
+            <div
+              key={r.switchId}
+              className="tp-reached"
+              data-testid="trace-reached"
+            >
+              <p className="sub">
+                <Pieces pieces={r.pieces} />
+              </p>
+              {props.onTraceDevice && (
+                <button
+                  type="button"
+                  className="btn"
+                  aria-label={`Open ${r.switchName}'s trace`}
+                  onClick={() => props.onTraceDevice!(r.switchId)}
+                >
+                  Open <Name text={r.switchName} />
+                  &apos;s trace
+                </button>
+              )}
+            </div>
+          ))
+        ) : (
+          <p className="sub" data-testid="trace-none">
+            {result.reason || 'No route found.'}
+          </p>
+        ))}
       {(
         [
           ['AGG', groups.aggregation],
@@ -736,6 +771,11 @@ function Outcomes({
         <div>
           <span>{portsPhrase(counts.unresolved_network)}</span>
           <span>network unresolved</span>
+        </div>
+      )}
+      {counts.reached_device > 0 && (
+        <div>
+          <span>{stopsPhrase(counts.reached_device)}</span>
         </div>
       )}
     </details>

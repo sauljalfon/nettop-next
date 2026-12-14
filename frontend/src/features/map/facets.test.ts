@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { acceptanceSnapshot } from './acceptanceFixture'
-import { endpointLookup, facetKey, facetLabel } from './facets'
+import { endpointLookup, facetKey, facetLabel, portText } from './facets'
 
 describe('facet key and label', () => {
   const snapshot = acceptanceSnapshot()
@@ -19,6 +19,16 @@ describe('facet key and label', () => {
     expect(facetLabel(lookup, endpoint('EDGE-17:p1'))).toBe(
       endpoint('EDGE-17:p1').label,
     )
+  })
+
+  it('gives a port as a number without its "Port " word, so a line reads "EDGE-17 port 5"', () => {
+    const p = (label: string) => ({ id: 'x', equipmentId: 'e', label })
+    expect(portText(lookup, p('Port 5'))).toBe('5')
+    expect(portText(lookup, p('port 12'))).toBe('12')
+    expect(portText(lookup, p('5'))).toBe('5')
+    expect(portText(lookup, p('Gi1/0/5'))).toBe('Gi1/0/5')
+    expect(portText(lookup, p('Port'))).toBe('Port')
+    expect(portText(lookup, endpoint('PANEL-A:1:f'))).toBe('1')
   })
 })
 

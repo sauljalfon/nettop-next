@@ -5,6 +5,7 @@ import {
   fitted,
   openEquipmentPage,
   openRackInPhysical,
+  selectEquipment,
   traceRoutes,
 } from './helpers'
 import { addBox, boxAdd, libraryEntry, openLibrary } from './add-box'
@@ -25,6 +26,8 @@ test('AD-01 the active devices added through the API open in a draft and Rack A0
     'WLC-01',
     'SRV-02',
     'LC-01',
+    'SRV-09',
+    'SRV-04',
   ])
   expect(plan.equipmentNetworks).toEqual([
     { equipmentId: added.router, networkId: 'net-b' },
@@ -41,10 +44,11 @@ test('AD-02 a Network B access switch cabled to RTR-01 (Networks A and B) finds 
 }) => {
   const id = await newPlan(request, unique('Active'))
   const added = await addActiveDevices(request, id)
-  // EDGE-22 is on Network B and has a free port 2; RTR-01's second port is free.
+  // EDGE-22 is on Network B; the helper's SRV-04 takes its port 2, so port 3 is
+  // free; RTR-01's second port is free.
   await command(request, id, {
     type: 'add_cable',
-    cable: { a: 'edge-22:p2', b: `${added.router}:p2` },
+    cable: { a: 'edge-22:p3', b: `${added.router}:p2` },
   })
   await page.goto(`/?plan=${id}`)
   await fitted(page)
@@ -320,4 +324,59 @@ test('AD-06 add a router in Networks A and B and a server on a free half through
   await expect(
     page.getByTestId('rack-slot-rack-a03-4').locator('.rack-block'),
   ).toHaveCount(2)
+})
+
+// Find AGG / BB from SRV-01 needs the backend's reached_device (2b Part 2, Task 2).
+test('AD-07 a server’s way up names its switch; Show on map selects that switch; Find AGG / BB stops there and opens its trace', async ({
+  page,
+  request,
+}) => {
+  const id = await newPlan(request, unique('Active'))
+  await addActiveDevices(request, id)
+  await page.goto(`/?plan=${id}`)
+  await fitted(page)
+
+  // The card: the switch port it is cabled to, then that switch's way up.
+  // Explore chooses SRV-01 itself (its card), and selects nothing on the tree.
+  await selectEquipment(page, 'SRV-01')
+  await expect(page.locator('.dock-head h2')).toHaveText('SRV-01')
+  await expect(
+    page.locator('[data-card-switch="edge-17"]'),
+  ).not.toHaveAttribute('data-selected', 'true')
+  const way = page.getByTestId('inspector-way-up')
+  await expect(way).toContainText(/Connected to EDGE-17 port \d+/)
+  await expect(way).toContainText("then EDGE-17's way up: ")
+
+  // Show on map selects EDGE-17 (a server is on no tree).
+  await page.getByRole('button', { name: 'Show on map: SRV-01' }).click()
+  await expect(page.locator('[data-view="hierarchy"]')).toBeVisible()
+  await expect(page.locator('[data-card-switch="edge-17"]')).toHaveAttribute(
+    'data-selected',
+    'true',
+  )
+
+  // An uncabled server stays where it is and says why in the status line.
+  await selectEquipment(page, 'SRV-09')
+  await expect(page.getByTestId('inspector-way-up')).toHaveText(
+    'Not cabled: a Problem in the Inventory',
+  )
+  await page.getByRole('button', { name: 'Show on map: SRV-09' }).click()
+  await expect(page.locator('.status-line')).toContainText(
+    "SRV-09 is not cabled, so it is on no network's tree.",
+  )
+  // Its card stays (the owner's call 4).
+  await expect(page.locator('.dock-head h2')).toHaveText('SRV-09')
+  await expect(page.getByTestId('inspector-card')).toBeVisible()
+
+  // Find AGG / BB from SRV-01 stops at EDGE-17, then opens EDGE-17's own trace.
+  await findAggBb(page, 'SRV-01')
+  const list = page.getByTestId('trace-list')
+  await expect(list.getByTestId('trace-reached')).toContainText(
+    /Reaches EDGE-17 port \d+ \(a switch\)\. A server stops at the first active device\./,
+  )
+  await list.getByRole('button', { name: "Open EDGE-17's trace" }).click()
+  await expect(traceRoutes(page).filter({ hasText: 'AGG-03' })).not.toHaveCount(
+    0,
+  )
+  await expect(list.getByTestId('trace-reached')).toHaveCount(0)
 })

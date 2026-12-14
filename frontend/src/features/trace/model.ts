@@ -1,5 +1,6 @@
 import type { Route, StartOutcomeName, TraceResult } from '../../shared/types'
-import { facetLabel } from '../map/facets'
+import type { TextPiece } from '../../shared/textPieces'
+import { facetLabel, portText } from '../map/facets'
 import type { SnapshotIndex } from '../map/snapshotIndex'
 import { walkOfRoute } from '../paths/follow'
 import {
@@ -233,6 +234,46 @@ export function portOutcomes(
     })
   }
   return { lines, counts }
+}
+
+export type ReachedLine = {
+  /** The active device the server's port stops at. */
+  switchId: string
+  switchName: string
+  pieces: TextPiece[]
+}
+
+/**
+ * A server's or other device's search (D59, 2b): one line per active device its
+ * ports stop at ("Reaches EDGE-17 port 5 (a switch). …"), at the first port
+ * that reached it, in the order of the starts. Empty for any other search.
+ */
+export function reachedLines(
+  index: SnapshotIndex,
+  result: TraceResult,
+): ReachedLine[] {
+  const lines: ReachedLine[] = []
+  const seen = new Set<string>()
+  for (const s of result.starts) {
+    if (s.outcome !== 'reached_device' || !s.reached) continue
+    const switchId = index.owner.get(s.reached) ?? ''
+    if (seen.has(switchId)) continue
+    seen.add(switchId)
+    const switchName = index.equipment.get(switchId)?.name ?? switchId
+    const p = index.lookup.endpoints.get(s.reached)
+    lines.push({
+      switchId,
+      switchName,
+      pieces: [
+        { text: 'Reaches ' },
+        { name: switchName },
+        { text: ' port ' },
+        { name: p ? portText(index.lookup, p) : s.reached },
+        { text: ' (a switch). A server stops at the first active device.' },
+      ],
+    })
+  }
+  return lines
 }
 
 /**

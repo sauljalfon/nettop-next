@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { endDevices } from './endDevices'
+import { withEndDevices } from './endDeviceFixture'
+import { endDevices, firstActive, mapTarget } from './endDevices'
 import { hierarchyFixture } from './hierarchyFixture'
 import { indexSnapshot } from './snapshotIndex'
 
@@ -70,5 +71,45 @@ describe('endDevices', () => {
   it('is computed once per index', () => {
     const index = indexSnapshot(build().snapshot())
     expect(endDevices(index)).toBe(endDevices(index))
+  })
+})
+
+describe('firstActive', () => {
+  const index = indexSnapshot(withEndDevices())
+  it('is a server’s first link’s switch', () => {
+    expect(firstActive(index, 'SRV-01')).toBe('EDGE-17')
+    expect(firstActive(index, 'SRV-02')).toBe('EDGE-17')
+  })
+  it('is the first active device a Lancast reaches', () => {
+    expect(firstActive(index, 'LC-01')).toBe('EDGE-17')
+  })
+  it('is undefined for an uncabled server, a switch, a panel or an unknown ID', () => {
+    expect(firstActive(index, 'SRV-09')).toBeUndefined()
+    expect(firstActive(index, 'EDGE-17')).toBeUndefined()
+    expect(firstActive(index, 'PANEL-A')).toBeUndefined()
+    expect(firstActive(index, 'nothing')).toBeUndefined()
+  })
+})
+
+describe('mapTarget', () => {
+  const index = indexSnapshot(withEndDevices())
+  it('is the equipment itself for a switch, a panel, an HDF or an unknown ID', () => {
+    expect(mapTarget(index, 'EDGE-17')).toEqual({ id: 'EDGE-17' })
+    expect(mapTarget(index, 'PANEL-A')).toEqual({ id: 'PANEL-A' })
+    expect(mapTarget(index, 'HDF-01')).toEqual({ id: 'HDF-01' })
+    expect(mapTarget(index, 'nothing')).toEqual({ id: 'nothing' })
+  })
+  it('is the first active device for a server or a Lancast, and says so', () => {
+    expect(mapTarget(index, 'SRV-01')).toEqual({
+      id: 'EDGE-17',
+      through: 'SRV-01',
+    })
+    expect(mapTarget(index, 'LC-01')).toEqual({
+      id: 'EDGE-17',
+      through: 'LC-01',
+    })
+  })
+  it('is none for a server on no tree', () => {
+    expect(mapTarget(index, 'SRV-09')).toEqual({ none: 'SRV-09' })
   })
 })
