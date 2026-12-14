@@ -10,6 +10,8 @@ import { getPlan, installedRevision, newPlan, record, unique } from './plan-api'
 
 // Rack A03 (12U) in the fixture: UPS-A03 U1–2, EDGE-17 U8, PANEL-A U11,
 // CM-A03 U12; U3–7 and U9–10 are free.
+// RI-13 takes U4–7 by hand; they are listed in plan-api's TAKEN_BY_HAND so no
+// other recording spec's `freeUnit` hands them out.
 
 const shot = (page: Page, name: string) =>
   page.screenshot({ path: `test-results/ri-${name}.png` })
