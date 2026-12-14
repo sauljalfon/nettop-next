@@ -8,6 +8,7 @@ import {
   copySummary,
   duplicateLines,
   sourceGroups,
+  freeHalfSlots,
   freeUnits,
   nextNames,
   MAX_COPIES,
@@ -703,5 +704,188 @@ describe('Names a Hebrew name stays its own piece in a problem', () => {
       { text: ' → ' },
       { name: H },
     ])
+  })
+})
+
+describe('2b Part 2 Task 6: Duplicate keeps the type, networks and half', () => {
+  // Rack New (12U): RTR-01 (Networks A, B and a C removed meanwhile) at U3,
+  // SRV-01 on U5's left half, WLC-01 (other, "Wireless controller") on its
+  // right half, SRV-02 at U6. Rack Tiny (4U): a full device at U1 and U4, a
+  // half device on U3's left. Rack Empty (12U) is empty.
+  const ports = (id: string, n: number) =>
+    Array.from({ length: n }, (_, i) => ({
+      id: `${id}:p${i + 1}`,
+      equipmentId: id,
+      label: String(i + 1),
+      position: i + 1,
+    }))
+  const device = (
+    id: string,
+    rackId: string,
+    unit: number,
+    more: Partial<Snapshot['equipment'][number]> = {},
+  ): Snapshot['equipment'][number] => ({
+    id,
+    name: id,
+    kind: 'switch',
+    role: 'access',
+    deviceType: 'server',
+    networkId: 'A',
+    rackId,
+    unit,
+    height: 1,
+    ...more,
+  })
+  const active = (): Snapshot => {
+    const s = snap()
+    const added = [
+      device('RTR-01', 'rack-new', 3, {
+        role: 'backbone',
+        deviceType: 'router',
+      }),
+      device('SRV-01', 'rack-new', 5, { half: 'left' }),
+      device('WLC-01', 'rack-new', 5, {
+        half: 'right',
+        deviceType: 'other',
+        deviceText: 'Wireless controller',
+      }),
+      device('SRV-02', 'rack-new', 6),
+      device('T-1', 'rack-tiny', 1),
+      device('T-3', 'rack-tiny', 3, { half: 'left' }),
+      device('T-4', 'rack-tiny', 4),
+    ]
+    return {
+      ...s,
+      racks: [
+        ...s.racks,
+        { id: 'rack-empty', nodeId: 'node-a', name: 'Rack Empty', units: 12 },
+      ],
+      equipment: [...s.equipment, ...added],
+      endpoints: [
+        ...s.endpoints,
+        ...ports('RTR-01', 4),
+        ...added.slice(1).flatMap((e) => ports(e.id, 2)),
+      ] as Snapshot['endpoints'],
+      equipmentNetworks: [
+        { equipmentId: 'RTR-01', networkId: 'B' },
+        { equipmentId: 'RTR-01', networkId: 'C' },
+      ],
+    }
+  }
+  const equipmentOf = (l: { command?: unknown }) =>
+    (l.command as { equipment: Record<string, unknown> }).equipment
+
+  it('a router copy keeps its type and its networks that still exist, never a removed one', () => {
+    const [line] = duplicateLines(active(), 'RTR-01', 1, 'rack-new', 4)
+    expect(line.problem).toBeUndefined()
+    expect(line.command).toEqual({
+      type: 'add_equipment',
+      equipment: {
+        name: 'RTR-02',
+        kind: 'switch',
+        role: 'backbone',
+        deviceType: 'router',
+        networkIds: ['A', 'B'],
+        rackId: 'rack-new',
+        unit: 4,
+        height: 1,
+        portCount: 4,
+      },
+    })
+  })
+
+  it('a half device: the copies take the next free halves going up, keeping the type, text and half', () => {
+    const lines = duplicateLines(active(), 'WLC-01', 2, 'rack-new', 6)
+    expect(lines.map((l) => [l.name, l.unit, l.half, l.problem])).toEqual([
+      ['WLC-02', 7, 'left', undefined],
+      ['WLC-03', 7, 'right', undefined],
+    ])
+    expect(equipmentOf(lines[0])).toMatchObject({
+      kind: 'switch',
+      deviceType: 'other',
+      deviceText: 'Wireless controller',
+      networkId: 'A',
+      unit: 7,
+      half: 'left',
+    })
+    expect(equipmentOf(lines[0]).networkIds).toBeUndefined()
+  })
+
+  it('freeHalfSlots: the other half of the source unit first, each unit left then right, wrapping from the bottom; the shortfall counts halves', () => {
+    const s = active()
+    expect(freeHalfSlots(s, 'rack-new', 3, { unit: 5, half: 'right' })).toEqual(
+      {
+        slots: [
+          { unit: 7, half: 'left' },
+          { unit: 7, half: 'right' },
+          { unit: 8, half: 'left' },
+        ],
+        shortfall: 0,
+      },
+    )
+    // Rack Tiny: U3's right, then U4 (full), then U1 (full), U2 left and right.
+    expect(freeHalfSlots(s, 'rack-tiny', 5, { unit: 3, half: 'left' })).toEqual(
+      {
+        slots: [
+          { unit: 3, half: 'right' },
+          { unit: 2, half: 'left' },
+          { unit: 2, half: 'right' },
+        ],
+        shortfall: 2,
+      },
+    )
+    // On a free unit the source's other half comes first.
+    expect(
+      freeHalfSlots(s, 'rack-empty', 2, { unit: 4, half: 'left' }).slots,
+    ).toEqual([
+      { unit: 4, half: 'right' },
+      { unit: 4, half: 'left' },
+    ])
+  })
+
+  it('a half device into a nearly full rack: the lines with no free half say so', () => {
+    const lines = duplicateLines(active(), 'WLC-01', 4, 'rack-tiny', 1)
+    expect(lines.map((l) => [l.unit, l.half])).toEqual([
+      [2, 'left'],
+      [2, 'right'],
+      [3, 'right'],
+      [undefined, undefined],
+    ])
+    expect(lines[3].problem).toBe('Rack Tiny has no free half for WLC-05')
+  })
+
+  it('a full device copies to free units only: never a unit holding a half device', () => {
+    const lines = duplicateLines(active(), 'SRV-02', 2, 'rack-new', 4)
+    expect(lines.map((l) => [l.unit, l.half])).toEqual([
+      [4, undefined],
+      [7, undefined],
+    ])
+    expect(equipmentOf(lines[0]).half).toBeUndefined()
+  })
+
+  it('a server copy with a network override sends that one network, as for a switch', () => {
+    const [line] = duplicateLines(active(), 'SRV-02', 1, 'rack-new', 7, {
+      networkId: 'B',
+    })
+    expect(equipmentOf(line)).toMatchObject({
+      deviceType: 'server',
+      networkId: 'B',
+    })
+    expect(equipmentOf(line).networkIds).toBeUndefined()
+  })
+
+  it('Copy rack layout keeps each source on its half, and its line reads the half', () => {
+    const { lines, problem } = copyLayout(active(), 'rack-new', 'rack-empty')
+    expect(problem).toBeUndefined()
+    const srv = lines.find((l) => l.sourceName === 'SRV-01')!
+    expect([srv.unit, srv.half]).toEqual([5, 'left'])
+    expect(equipmentOf(srv)).toMatchObject({
+      deviceType: 'server',
+      unit: 5,
+      half: 'left',
+    })
+    expect(piecesText(copyLineText(srv))).toBe('U5 left  SRV-01 → SRV-03')
+    const rtr = lines.find((l) => l.sourceName === 'RTR-01')!
+    expect(equipmentOf(rtr).networkIds).toEqual(['A', 'B'])
   })
 })
