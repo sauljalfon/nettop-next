@@ -4,6 +4,7 @@ import { acceptanceSnapshot } from './acceptanceFixture'
 import { buildHierarchies, type NetworkHierarchy } from './hierarchy'
 import { hierarchyFixture } from './hierarchyFixture'
 import { hierarchyLayout, selectionBoxes } from './hierarchyLayout'
+import type { ProblemFilter } from './problemIndex'
 import { indexSnapshot } from './snapshotIndex'
 
 const hierarchyOf = (s: Snapshot, net = 'A') =>
@@ -11,9 +12,9 @@ const hierarchyOf = (s: Snapshot, net = 'A') =>
 const layoutOf = (
   s: Snapshot,
   net = 'A',
-  onlyProblems = false,
+  problemKind: ProblemFilter = null,
   open: ReadonlySet<string> = new Set(),
-) => hierarchyLayout(hierarchyOf(s, net), { onlyProblems, open })
+) => hierarchyLayout(hierarchyOf(s, net), { problemKind, open })
 
 interface Box {
   x: number
@@ -136,10 +137,21 @@ describe('OV-02 the hierarchy layout, left to right', () => {
     expect([...b.boxes.keys()]).toEqual(['AGG-12|node-dr1'])
   })
 
+  it('treats an undefined problemKind like null: everything is laid out', () => {
+    const h = hierarchyOf(wide(3))
+    const every = hierarchyLayout(h, { problemKind: null, open: none })
+    const l = hierarchyLayout(h, {
+      problemKind: undefined as unknown as null,
+      open: none,
+    })
+    expect([...l.boxes.keys()]).toEqual([...every.boxes.keys()])
+    expect(l.frames.size).toBe(every.frames.size)
+  })
+
   it('stacks cards 22 high with 4 between them, and frames 12 more apart', () => {
     const s = wide(3)
     const h = hierarchyOf(s)
-    const l = hierarchyLayout(h, { onlyProblems: false, open: none })
+    const l = hierarchyLayout(h, { problemKind: null, open: none })
     const cards = h.groups[0].nodes.map((c) => l.boxes.get(c.key)!)
     expect(cards[1].y - (cards[0].y + cards[0].h)).toBe(4)
     expect(cards[2].y - (cards[1].y + cards[1].h)).toBe(4)
@@ -150,7 +162,7 @@ describe('OV-02 the hierarchy layout, left to right', () => {
 
   it('has no two boxes overlap, frames included', () => {
     for (const s of [wide(7), wide(50), acceptanceSnapshot(), crowded(2)]) {
-      const l = layoutOf(s, 'A', false, new Set(['AGG1|n1']))
+      const l = layoutOf(s, 'A', null, new Set(['AGG1|n1']))
       const all = [...l.boxes.values(), ...l.frames.values()]
       for (let i = 0; i < all.length; i++)
         for (let j = i + 1; j < all.length; j++)
@@ -167,7 +179,7 @@ describe('OV-02 the hierarchy layout, left to right', () => {
     expect(empty.y).toBeGreaterThan(card.y + card.h)
     const wideS = wide(4)
     const h = hierarchyOf(wideS)
-    const w = hierarchyLayout(h, { onlyProblems: false, open: none })
+    const w = hierarchyLayout(h, { problemKind: null, open: none })
     const cards = h.groups[0].nodes.map((c) => w.boxes.get(c.key)!)
     const top = cards[0].y
     const bottom = cards[3].y + cards[3].h
@@ -181,17 +193,17 @@ describe('OV-02 the hierarchy layout, left to right', () => {
     expect(card.switchIds).toHaveLength(3)
     expect(card.elsewhere.length).toBeGreaterThan(0)
     const open = hierarchyLayout(h, {
-      onlyProblems: false,
+      problemKind: null,
       open: new Set([card.key]),
     })
     expect(open.boxes.get(card.key)!.h).toBe(42 + 3 * 20 + 30)
-    const closed = hierarchyLayout(h, { onlyProblems: false, open: none })
+    const closed = hierarchyLayout(h, { problemKind: null, open: none })
     expect(closed.boxes.get(card.key)!.h).toBe(22)
     // With nothing elsewhere, no quiet line.
     const t = h.groups.find((g) => g.key === 'AGG2')!.nodes[0]
     expect(t.elsewhere).toEqual([])
     const openT = hierarchyLayout(h, {
-      onlyProblems: false,
+      problemKind: null,
       open: new Set([t.key]),
     })
     expect(openT.boxes.get(t.key)!.h).toBe(42 + 1 * 20)
@@ -201,9 +213,9 @@ describe('OV-02 the hierarchy layout, left to right', () => {
     const s = wide(4)
     const h = hierarchyOf(s)
     const keys = h.groups[0].nodes.map((c) => c.key)
-    const closed = hierarchyLayout(h, { onlyProblems: false, open: none })
+    const closed = hierarchyLayout(h, { problemKind: null, open: none })
     const open = hierarchyLayout(h, {
-      onlyProblems: false,
+      problemKind: null,
       open: new Set([keys[1]]),
     })
     const grow = open.boxes.get(keys[1])!.h - closed.boxes.get(keys[1])!.h
@@ -250,7 +262,7 @@ describe('OV-02 the hierarchy layout, left to right', () => {
   it('lays out a 50-node group without overlap, the size holding everything', () => {
     const s = wide(50)
     const h = hierarchyOf(s)
-    const l = hierarchyLayout(h, { onlyProblems: false, open: none })
+    const l = hierarchyLayout(h, { problemKind: null, open: none })
     const cards = h.groups[0].nodes.map((c) => l.boxes.get(c.key)!)
     expect(cards).toHaveLength(50)
     for (const b of [...l.boxes.values(), ...l.frames.values()]) {
@@ -269,7 +281,7 @@ describe('OV-02 the hierarchy layout, left to right', () => {
     f.run('BBONLY', 'BB1')
     const h = hierarchyOf(f.snapshot())
     expect(h.groups.map((g) => g.key)).toEqual(['top', 'none'])
-    const l = hierarchyLayout(h, { onlyProblems: false, open: none })
+    const l = hierarchyLayout(h, { problemKind: null, open: none })
     expect(l.frames.has('top')).toBe(true)
     expect(l.frames.has('none')).toBe(true)
     expect(l.boxes.has('none')).toBe(false)
@@ -277,7 +289,7 @@ describe('OV-02 the hierarchy layout, left to right', () => {
     expect(l.boxes.has('top|n1')).toBe(true)
   })
 
-  it('with Only problems lays out only the cards with a mark', () => {
+  it('with a problem filter lays out only the cards with a mark', () => {
     const f = hierarchyFixture()
       .site('s1', 'Main')
       .node('n1', 's1', 'Hall 1')
@@ -297,8 +309,8 @@ describe('OV-02 the hierarchy layout, left to right', () => {
     f.run('FINE', 'AGG1')
     f.run('FINE', 'AGG2')
     const h = hierarchyOf(f.snapshot())
-    const all = hierarchyLayout(h, { onlyProblems: false, open: none })
-    const some = hierarchyLayout(h, { onlyProblems: true, open: none })
+    const all = hierarchyLayout(h, { problemKind: null, open: none })
+    const some = hierarchyLayout(h, { problemKind: 'all', open: none })
     expect([...all.boxes.keys()].filter((k) => k.includes('|'))).toHaveLength(3)
     expect([...some.boxes.keys()].filter((k) => k.includes('|'))).toEqual([
       'AGG1+AGG2|n1',
@@ -306,7 +318,39 @@ describe('OV-02 the hierarchy layout, left to right', () => {
     expect(some.frames.has('AGG1+AGG2')).toBe(true)
   })
 
-  it('with Only problems keeps a frame whose AGG has no BB, and drops a clean frame', () => {
+  it('with one kind lays out only the cards of that kind, and for No BB only the frames', () => {
+    const f = hierarchyFixture()
+      .site('s1', 'Main')
+      .node('n1', 's1', 'Hall 1')
+      .node('n2', 's1', 'Hall 2')
+      .node('n3', 's1', 'Hall 3')
+      .sw('BB1', 'backbone', 'A')
+      .sw('AGG1', 'aggregation', 'A')
+      .sw('AGG2', 'aggregation', 'A') // no cable to the BB
+      .sw('S1', 'access', 'A', 'n1')
+      .sw('CH', 'access', 'A', 'n2') // chained behind S1
+      .sw('LOST', 'access', 'A', 'n3') // no cable at all
+      .sw('S2', 'access', 'A', 'n3')
+    f.run('BB1', 'AGG1')
+    f.run('S1', 'AGG1')
+    f.run('CH', 'S1')
+    f.run('S2', 'AGG2')
+    const h = hierarchyOf(f.snapshot())
+    const cards = (kind: ProblemFilter) =>
+      [
+        ...hierarchyLayout(h, { problemKind: kind, open: none }).boxes.keys(),
+      ].filter((k) => k.includes('|'))
+    expect(cards('chained')).toEqual(['AGG1|n2'])
+    expect(cards('no-uplink')).toEqual(['none|n3'])
+    expect(cards('other-network')).toEqual([])
+    expect(cards('no-bb')).toEqual([])
+    const noBB = hierarchyLayout(h, { problemKind: 'no-bb', open: none })
+    expect([...noBB.frames.keys()]).toEqual(['AGG2'])
+    const chained = hierarchyLayout(h, { problemKind: 'chained', open: none })
+    expect([...chained.frames.keys()]).toEqual(['AGG1'])
+  })
+
+  it('with a problem filter keeps a frame whose AGG has no BB, and drops a clean frame', () => {
     const f = hierarchyFixture()
       .site('s1', 'Main')
       .node('n1', 's1', 'Hall 1')
@@ -321,12 +365,12 @@ describe('OV-02 the hierarchy layout, left to right', () => {
     f.run('S2', 'AGG2')
     const h = hierarchyOf(f.snapshot())
     expect([...h.noTop]).toEqual(['AGG2'])
-    const l = hierarchyLayout(h, { onlyProblems: true, open: none })
+    const l = hierarchyLayout(h, { problemKind: 'all', open: none })
     expect([...l.frames.keys()]).toEqual(['AGG2'])
     expect([...l.boxes.keys()].filter((k) => k.includes('|'))).toEqual([])
     // A clean network shows no frame at all.
     const clean = hierarchyOf(wide(2))
-    const none2 = hierarchyLayout(clean, { onlyProblems: true, open: none })
+    const none2 = hierarchyLayout(clean, { problemKind: 'all', open: none })
     expect(none2.frames.size).toBe(0)
   })
 
@@ -341,7 +385,7 @@ describe('OV-02 the hierarchy layout, left to right', () => {
       lines: [],
       noTop: new Set(),
     }
-    const l = hierarchyLayout(empty, { onlyProblems: false, open: none })
+    const l = hierarchyLayout(empty, { problemKind: null, open: none })
     expect(l.boxes.size).toBe(0)
     expect(l.frames.size).toBe(0)
     expect(l.labels).toEqual([])
@@ -355,7 +399,7 @@ describe('OV-07 what a selection pans to', () => {
     const h = hierarchyOf(s)
     return {
       h,
-      layout: hierarchyLayout(h, { onlyProblems: false, open: none }),
+      layout: hierarchyLayout(h, { problemKind: null, open: none }),
     }
   }
 

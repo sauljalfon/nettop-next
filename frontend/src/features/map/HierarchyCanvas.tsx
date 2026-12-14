@@ -53,6 +53,12 @@ import { dockSession } from '../frame/dock'
 import { returnFocusSoon } from '../frame/dockFocus'
 import { shouldClearOnEscape } from './keys'
 import { mapSession, type MapSession } from './mapSession'
+import {
+  problemAt,
+  problemIndex,
+  problemStep,
+  problemTargets,
+} from './problemIndex'
 import { colorOf, networkColors } from './networkColors'
 import { indexSnapshot, type SnapshotIndex } from './snapshotIndex'
 import TierCard from './TierCard'
@@ -171,7 +177,7 @@ function besidePanel(
  * The hierarchy of one network: tops, AGGs and node cards in frames, drawn from
  * real cables only. Nothing is dragged or saved. It fits once per session and
  * again when the shown network changes (the provider is keyed on it); a refetch,
- * the trace and Only problems never refit or move a card.
+ * the trace and the problem filter never refit or move a card.
  */
 /** Clears the tree's selection; if Details was showing that node it goes with it (back to the panel before, else closed with focus back on the rail). */
 function clearAndLeave(session: { clear: () => void }) {
@@ -217,9 +223,9 @@ function Canvas({
     () => networkColors(snapshot.networks),
     [snapshot.networks],
   )
-  const onlyProblems = useSyncExternalStore(
+  const problemKind = useSyncExternalStore(
     session.subscribe,
-    session.onlyProblems,
+    session.problemKind,
   )
   const keyShown = useSyncExternalStore(session.subscribe, session.keyShown)
 
@@ -252,8 +258,14 @@ function Canvas({
 
   const open = useSyncExternalStore(session.subscribe, session.openNodes)
   const layout = useMemo(
-    () => (h ? hierarchyLayout(h, { onlyProblems, open }) : undefined),
-    [h, onlyProblems, open],
+    () => (h ? hierarchyLayout(h, { problemKind, open }) : undefined),
+    [h, problemKind, open],
+  )
+  // The tree's problems in its order, once per hierarchy; ‹ › step through the shown ones.
+  const problems = useMemo(() => (h ? problemIndex(h) : []), [h])
+  const targets = useMemo(
+    () => problemTargets(problems, problemKind),
+    [problems, problemKind],
   )
 
   // The selection: a node card or a device, from a click or Show on map. What it
@@ -482,6 +494,36 @@ function Canvas({
     ],
   )
 
+  // Where ‹ › stand: the selected card or AGG among the problems shown.
+  const selectedKey =
+    selection?.kind === 'card'
+      ? selection.networkId === h?.networkId
+        ? selection.key
+        : undefined
+      : selection?.id
+  const step = problemStep(
+    targets,
+    problemAt(targets, selectedKey, lit?.scrollTo),
+  )
+  const targetName = (key: string) => {
+    const agg = index.equipment.get(key)
+    if (agg) return agg.name
+    const ref = h && cardByKey(h, key)
+    const nodeId = ref?.kind === 'node' ? ref.card.nodeId : undefined
+    return nodeId ? (index.nodes.get(nodeId)?.name ?? nodeId) : 'Not in a node'
+  }
+  const named = (key: string | undefined) =>
+    key === undefined ? undefined : { key, name: targetName(key) }
+  const stepping = {
+    total: targets.length,
+    at: step.at,
+    previous: named(step.previous),
+    next: named(step.next),
+  }
+  // A step selects as a click would: an AGG with no BB, or a card.
+  const onStep = (key: string) =>
+    index.equipment.has(key) ? actions.onEquipment(key) : actions.onCard(key)
+
   const empty = !h
   const message =
     networkId === undefined ? (
@@ -540,11 +582,17 @@ function Canvas({
             />
             <Controls showInteractive={false} onFitView={fitVisible} />
             <HierarchyPanel
-              networkName={networkName(h.networkId)}
+              network={{
+                name: networkName(h.networkId),
+                color: colorOf(colors, h.networkId),
+              }}
               counts={h.counts}
-              onlyProblems={onlyProblems}
-              onOnlyProblems={session.setOnlyProblems}
-              nothing={onlyProblems && layout?.frames.size === 0}
+              problems={problems}
+              problemKind={problemKind}
+              onProblemKind={session.setProblemKind}
+              stepping={stepping}
+              onStep={onStep}
+              nothing={problemKind !== null && layout?.frames.size === 0}
               keyShown={keyShown}
               onKey={session.setKeyShown}
             />

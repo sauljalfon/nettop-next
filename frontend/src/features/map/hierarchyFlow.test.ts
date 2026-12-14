@@ -12,6 +12,7 @@ import {
 import { hierarchyLayout } from './hierarchyLayout'
 import { litBy, type Selection } from './hierarchySelection'
 import { networkColors } from './networkColors'
+import type { ProblemFilter } from './problemIndex'
 import { indexSnapshot } from './snapshotIndex'
 
 const none = routeMarks(indexSnapshot(acceptanceSnapshot()), undefined)
@@ -22,7 +23,7 @@ function project(
     net?: string
     route?: boolean
     hot?: ReadonlySet<string>
-    onlyProblems?: boolean
+    problemKind?: ProblemFilter
     open?: ReadonlySet<string>
     installed?: InstalledSets
     selection?: Selection
@@ -31,7 +32,10 @@ function project(
   const index = indexSnapshot(s)
   const h = buildHierarchies(index, opts.installed).get(opts.net ?? 'A')!
   const open = opts.open ?? new Set<string>()
-  const layout = hierarchyLayout(h, { onlyProblems: !!opts.onlyProblems, open })
+  const layout = hierarchyLayout(h, {
+    problemKind: opts.problemKind ?? null,
+    open,
+  })
   const hs = buildHierarchies(index, opts.installed)
   const out = projectHierarchy({
     selection: opts.selection,
@@ -371,7 +375,7 @@ describe('OV-02 the hierarchy projection', () => {
     const s = acceptanceSnapshot()
     const index = indexSnapshot(s)
     const h = buildHierarchies(index).get('A')!
-    const layout = hierarchyLayout(h, { onlyProblems: false, open: new Set() })
+    const layout = hierarchyLayout(h, { problemKind: null, open: new Set() })
     // A route from EDGE-17 straight to BB-01: the card and the BB, no AGG.
     const marks = {
       ...none,
@@ -408,7 +412,7 @@ describe('OV-02 the hierarchy projection', () => {
       sourceNetworkId: 'A',
       hops: [{ linkId: link, from: 'BB1:p1', to: 'AGG1:p1', kind: 'cable' }],
     })
-    const layout = hierarchyLayout(h, { onlyProblems: false, open: new Set() })
+    const layout = hierarchyLayout(h, { problemKind: null, open: new Set() })
     const { edges } = projectHierarchy({
       h,
       layout,
@@ -473,13 +477,13 @@ describe('OV-02 the hierarchy projection', () => {
     for (const e of edges) expect(e.style?.stroke).not.toBe('var(--warn)')
   })
 
-  it('with Only problems keeps only the frames with a marked card or an AGG with no BB', () => {
+  it('with a problem filter keeps only the frames with a marked card or an AGG with no BB', () => {
     const s = acceptanceSnapshot()
-    const { nodes } = project(s, { onlyProblems: true })
+    const { nodes } = project(s, { problemKind: 'all' })
     // Every AGG of the fixture has no BB: the frames stay, the clean card goes.
     expect(nodes.some((n) => n.id === 'frame:AGG-03+AGG-08')).toBe(true)
     expect(nodes.some((n) => n.id === 'AGG-03+AGG-08|node-a')).toBe(false)
-    const clean = project(twoTops(), { onlyProblems: true })
+    const clean = project(twoTops(), { problemKind: 'all' })
     expect(clean.nodes.some((n) => n.type === 'hierarchyFrame')).toBe(false)
   })
 
@@ -496,7 +500,7 @@ describe('OV-02 the hierarchy projection', () => {
       topKind: 'none' as const,
     }
     const layout = hierarchyLayout(empty, {
-      onlyProblems: false,
+      problemKind: null,
       open: new Set(),
     })
     const out = projectHierarchy({

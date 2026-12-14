@@ -108,16 +108,26 @@ describe('HI-07 the hierarchy in the session', () => {
     expect(calls).toBe(2)
   })
 
-  it('remembers Only problems, off at first, and notifies on a change only', () => {
+  it('remembers the problem filter, none at first, and notifies on a change only', () => {
     const session = createMapSession()
-    expect(session.onlyProblems()).toBe(false)
+    expect(session.problemKind()).toBeNull()
     let calls = 0
     session.subscribe(() => calls++)
-    session.setOnlyProblems(true)
-    session.setOnlyProblems(true)
-    expect(session.onlyProblems()).toBe(true)
-    session.setOnlyProblems(false)
-    expect(calls).toBe(2)
+    session.setProblemKind('all')
+    session.setProblemKind('all')
+    expect(session.problemKind()).toBe('all')
+    session.setProblemKind('no-bb')
+    expect(session.problemKind()).toBe('no-bb')
+    session.setProblemKind(null)
+    expect(calls).toBe(3)
+  })
+
+  it("reads a stored true (today's Only problems) as all problems", () => {
+    const session = createMapSession()
+    session.setProblemKind(true)
+    expect(session.problemKind()).toBe('all')
+    session.setProblemKind(false)
+    expect(session.problemKind()).toBeNull()
   })
 
   it('remembers whether the Key is shown, hidden at first, and notifies on a change only', () => {

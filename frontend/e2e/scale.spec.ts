@@ -757,7 +757,7 @@ test('INV-16 the new lists and commands at campus size', async ({ page }) => {
     )[0]
     const [layoutMs, laid] = time(() =>
       layout.hierarchyLayout(biggest, {
-        onlyProblems: false,
+        problemKind: null,
         open: new Set(),
       }),
     )
