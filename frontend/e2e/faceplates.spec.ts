@@ -126,7 +126,7 @@ test('RK-02 (D50, D61) each block shows its name over its type and size; the sma
   await expect(edge).toHaveAttribute('title', /access · Network A · 1U at U8/)
 })
 
-test('RK-02 (D50) states: route teal, selected paper ring, proposed dashed, other networks greyed without opacity', async ({
+test('RK-02 (D50, D66) states: route teal, selected ink edge, proposed dashed, other networks greyed without opacity', async ({
   page,
 }) => {
   await traceAgg03(page)
@@ -144,8 +144,9 @@ test('RK-02 (D50) states: route teal, selected paper ring, proposed dashed, othe
   await expect(block(page, 'edge-17')).toHaveAttribute('data-selected', 'true')
   await expect(block(page, 'edge-17')).toHaveCSS(
     'outline-color',
-    await tokenColor(page, '--focus-on-steel'),
+    await tokenColor(page, '--select'),
   )
+  await expect(block(page, 'edge-17')).toHaveCSS('outline-width', '3px')
 
   await page.goto('/?plan=expansion')
   await fitted(page)

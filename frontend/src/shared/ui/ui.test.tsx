@@ -4,6 +4,7 @@ import Name from './Name'
 import PlacePath from './PlacePath'
 import Pieces from './Pieces'
 import Chip from './Chip'
+import Facts from './Facts'
 import NetworkBadge from '../../features/map/NetworkBadge'
 
 const bdis = (html: string) =>
@@ -96,5 +97,27 @@ describe('NetworkBadge', () => {
     expect(html).toContain('network-badge')
     expect(bdis(html)).toEqual(['קליקנט'])
     expect(html).toContain('class="dot"')
+  })
+})
+
+describe('Facts', () => {
+  it('renders a dl.facts, each fact its value over its label', () => {
+    const html = renderToStaticMarkup(
+      <Facts
+        items={[
+          { value: '48', label: 'Ports' },
+          { value: <b>U7–9</b>, label: 'Units' },
+        ]}
+      />,
+    )
+    expect(html).toBe(
+      '<dl class="facts">' +
+        '<div class="fact"><dt>Ports</dt><dd>48</dd></div>' +
+        '<div class="fact"><dt>Units</dt><dd><b>U7–9</b></dd></div>' +
+        '</dl>',
+    )
+  })
+  it('renders nothing for no facts', () => {
+    expect(renderToStaticMarkup(<Facts items={[]} />)).toBe('')
   })
 })

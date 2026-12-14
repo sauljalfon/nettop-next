@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
-import { Building2, MapPin, Search, Server } from 'lucide-react'
+import Icon from '../../shared/ui/Icon'
 import type { Snapshot } from '../../shared/types'
 import { dockSession } from '../frame/dock'
 import { searchExplore, type SearchItems } from './portSearch'
@@ -76,7 +76,7 @@ export default function Explorer({
   return (
     <>
       <label className="search">
-        <Search size={17} />
+        <Icon name="explore" />
         <input
           aria-label="Find equipment"
           placeholder="Find equipment…"
@@ -171,7 +171,7 @@ const ExplorerTree = memo(
         {tree.map(({ site, nodes }) => (
           <section key={site.id} className="explorer-site">
             <h3>
-              <MapPin size={16} />
+              <Icon name="site" />
               <button
                 className="location-name"
                 aria-label={`Open ${site.name} in Physical`}
@@ -184,7 +184,7 @@ const ExplorerTree = memo(
             {nodes.map(({ node, racks }) => (
               <section key={node.id} className="explorer-node">
                 <h4>
-                  <Building2 size={15} />
+                  <Icon name="node" />
                   <button
                     className="location-name"
                     aria-label={`Open ${node.name} in Physical`}
@@ -200,7 +200,7 @@ const ExplorerTree = memo(
                       className="rack-link"
                       onClick={() => onOpenRack(rack.id)}
                     >
-                      <Server size={15} />
+                      <Icon name="rack" />
                       <Name text={rack.name} />
                       <small>{rack.units}U ↗</small>
                     </button>

@@ -19,7 +19,6 @@ import {
   type NodeChange,
   type NodeProps,
 } from '@xyflow/react'
-import { GripVertical } from 'lucide-react'
 import AddContainer from '../planning/AddContainer'
 import ContainerFoot from '../planning/ContainerFoot'
 import { installedHint } from '../planning/containers'
@@ -59,6 +58,7 @@ import { NetworkChip } from './SitesGrid'
 import { plural } from './text'
 import Name from '../../shared/ui/Name'
 import Chip from '../../shared/ui/Chip'
+import Icon from '../../shared/ui/Icon'
 
 const TEAL = 'var(--route)'
 const MIXED = 'var(--mixed-networks)'
@@ -126,7 +126,7 @@ const SiteNodeCard = memo(function SiteNodeCard({ data }: NodeProps<CardNode>) {
             </Chip>
           )}
         </span>
-        <GripVertical size={14} className="grip" aria-hidden />
+        <Icon name="grip" className="grip" />
       </div>
       <strong className="node-name">
         <Name text={data.name} />

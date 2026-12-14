@@ -6,6 +6,7 @@ import { cableNetwork, endpointNetwork } from '../map/circuitNetwork'
 import { endDevices } from '../map/endDevices'
 import { hierarchiesOf } from '../map/hierarchy'
 import type { SnapshotIndex } from '../map/snapshotIndex'
+import { kindIcon } from '../../shared/ui/Icon'
 import type { InventoryRow } from './rows'
 
 /**
@@ -35,7 +36,7 @@ export function buildProblems(
       key,
       equipmentId,
       ...extra,
-      icon: index.equipment.get(equipmentId)?.kind,
+      icon: kindIcon(index.equipment.get(equipmentId)?.kind),
       proposed: planned && !installedIDs.has(equipmentId),
       i: rows.length,
       values: {

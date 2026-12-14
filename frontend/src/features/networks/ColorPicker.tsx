@@ -1,4 +1,3 @@
-import { AlertTriangle, Check } from 'lucide-react'
 import { useState, type CSSProperties } from 'react'
 import { updateNetwork } from '../../shared/api'
 import type { Network } from '../../shared/types'
@@ -9,6 +8,7 @@ import { checkColor, DEFAULT_COLORS } from './colors'
 import { failure } from './failure'
 import { ErrorLine, opener } from './NetworkRow'
 import type { TextPiece } from '../../shared/textPieces'
+import Icon from '../../shared/ui/Icon'
 
 const HEX = /^#[0-9a-fA-F]{6}$/
 const one = (n: number) => n.toFixed(1)
@@ -52,13 +52,13 @@ function Verdict({
       </p>
       {check.warnings.length === 0 ? (
         <div className="network-ok">
-          <Check size={14} aria-hidden />
+          <Icon name="check" />
           Easy to tell apart from the other networks and the state colours, in
           light and in dark.
         </div>
       ) : (
         <div className="network-warn" role="status">
-          <AlertTriangle size={14} aria-hidden />
+          <Icon name="warning" />
           <div>
             <ul>
               {check.warnings.map((w) => (

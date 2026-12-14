@@ -245,10 +245,16 @@
     0 0 0 2px var(--surface),
     0 0 0 4px var(--warn-edge);
 }
+/* The start plate's ink edge (pathBar.css) sits outside the shared ring. */
 .pn.here.shared {
+  outline-offset: 5px;
+}
+/* Focused too: the focus band lies outside the ink edge (5px + 3px + 2px). */
+.pn.here.shared:focus-visible {
   box-shadow:
     0 0 0 2px var(--surface),
-    0 0 0 4px var(--g12);
+    0 0 0 4px var(--warn-edge),
+    0 0 0 10px var(--focus);
 }
 .tp-pic-route {
   display: grid;

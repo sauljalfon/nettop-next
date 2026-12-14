@@ -1,8 +1,8 @@
-import { X } from 'lucide-react'
 import type { Snapshot, TraceRequest, TraceResult } from '../../shared/types'
 import type { TextPiece } from '../../shared/textPieces'
 import Pieces from '../../shared/ui/Pieces'
 import { endpointPieces } from '../pathfinding/projection'
+import Icon from '../../shared/ui/Icon'
 
 /** What the chip says: the chosen route's two ends, else what was searched. */
 export function chipPieces(
@@ -74,7 +74,7 @@ export default function RouteChip(props: Props) {
         title="Clear trace"
         onClick={onClear}
       >
-        <X size={14} />
+        <Icon name="close" />
       </button>
     </div>
   )

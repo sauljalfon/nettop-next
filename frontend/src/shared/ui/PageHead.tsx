@@ -1,14 +1,14 @@
-import { ArrowLeft } from 'lucide-react'
 import { Fragment, type ReactNode } from 'react'
 import type { TextPiece } from '../textPieces'
 import Pieces from './Pieces'
 import { PlaceSep } from './PlacePath'
+import Icon from './Icon'
 
 export type Crumb = { pieces: TextPiece[]; onClick?: () => void }
 
 /**
  * The one heading of a page: Back and the breadcrumb above, then the title, a
- * meta line and the page's actions on the right. The last crumb is the current
+ * facts strip or a meta line, and the page's actions on the right. The last crumb is the current
  * page. Exactly one h1 per page; dock panels keep their own `.dock-head`.
  */
 export default function PageHead({
@@ -16,6 +16,7 @@ export default function PageHead({
   back,
   title,
   meta,
+  facts,
   aside,
   actions,
   bar,
@@ -31,6 +32,8 @@ export default function PageHead({
   }
   title: ReactNode
   meta?: ReactNode
+  /** The facts strip (`Facts`), on the title's line after the title; the title is then cut at two lines. */
+  facts?: ReactNode
   /** On the title's line after the meta, in the room left (it scrolls inside itself, never adds a line). */
   aside?: ReactNode
   actions?: ReactNode
@@ -50,7 +53,7 @@ export default function PageHead({
               data-opener={back.opener}
               onClick={back.onClick}
             >
-              <ArrowLeft size={13} aria-hidden />
+              <Icon name="back" />
               {back.label}
             </button>
           )}
@@ -78,8 +81,9 @@ export default function PageHead({
           ))}
         </nav>
       )}
-      <div className="page-row">
-        <h1 className="page-title">{title}</h1>
+      <div className={facts ? 'page-row has-facts' : 'page-row'}>
+        <h1 className={facts ? 'page-title clamp2' : 'page-title'}>{title}</h1>
+        {facts}
         {meta && <p className="page-meta">{meta}</p>}
         {aside && <div className="page-aside">{aside}</div>}
         {actions && <div className="page-actions">{actions}</div>}

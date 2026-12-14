@@ -1,4 +1,4 @@
-import { Check, X } from 'lucide-react'
+import Icon from '../../shared/ui/Icon'
 
 /** The text field with ✓ (save) and ✕ (cancel); Enter saves. Escape is the dialog's. */
 export default function InlineField({
@@ -41,7 +41,7 @@ export default function InlineField({
           disabled={busy}
           onClick={onSave}
         >
-          <Check size={14} />
+          <Icon name="check" />
         </button>
         <button
           className="row-action"
@@ -50,7 +50,7 @@ export default function InlineField({
           disabled={busy}
           onClick={onCancel}
         >
-          <X size={14} />
+          <Icon name="close" />
         </button>
       </span>
     </>

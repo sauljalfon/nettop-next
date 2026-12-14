@@ -237,9 +237,10 @@ test('FD-05 a faulty port: Edit port details in Physical, the jack is hatched, a
   // The quiet fault (D55): a steel hatch and a small --fault-light dot, no network fill, no link light.
   await expect(jack).not.toHaveAttribute('data-link', /.*/)
   await expect(jack).toHaveCSS('background-image', /repeating-linear-gradient/)
+  // The jack is chosen: the one selection fill (D66 R10), the fault's hatch still on it.
   await expect(jack).toHaveCSS(
     'background-color',
-    await tokenColor(page, '--socket'),
+    await tokenColor(page, '--select-fill'),
   )
   const dot = await jack.evaluate((el) => {
     const s = getComputedStyle(el, '::after')

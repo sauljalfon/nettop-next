@@ -1,10 +1,10 @@
-import { Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { Snapshot } from '../../shared/types'
 import type { SnapshotIndex } from '../map/snapshotIndex'
 import { DeleteEquipmentConfirm } from './EditConfirms'
 import type { PlanEdit } from './editing'
 import './editing.css'
+import Icon from '../../shared/ui/Icon'
 
 /**
  * "Delete…" for one equipment in a plan, with its inline confirm below the
@@ -50,7 +50,7 @@ export default function DeleteEquipment({
           aria-label={`Delete ${index.equipment.get(equipmentId)?.name ?? ''}…`}
           onClick={() => setAsking(true)}
         >
-          <Trash2 size={14} aria-hidden />
+          <Icon name="delete" />
           Delete…
         </button>
       )}

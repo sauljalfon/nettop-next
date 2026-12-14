@@ -10,12 +10,12 @@ export const DEFAULT_COLORS: readonly { name: string; hex: string }[] = [
   { name: 'Violet', hex: '#7f5bdd' },
   { name: 'Cerulean', hex: '#017ab0' },
   { name: 'Orchid', hex: '#a252b9' },
-  { name: 'Navy', hex: '#1f3f7a' },
+  { name: 'Navy', hex: '#163f7d' },
   { name: 'Chartreuse', hex: '#cddc39' },
-  { name: 'Pink', hex: '#f38fb7' },
+  { name: 'Pink', hex: '#ee91ca' },
   { name: 'Lilac', hex: '#c39def' },
   { name: 'Indigo', hex: '#373ba7' },
-  { name: 'Wine', hex: '#85204a' },
+  { name: 'Wine', hex: '#7f1c51' },
 ]
 
 /** The Go rule: the first default no network uses, else default[count mod 12]. */
@@ -62,21 +62,23 @@ export const STATE_COLORS: readonly {
   { name: 'plan edge', hex: '#f0b429', theme: 'dark' },
   { name: 'warn', hex: '#b8430c', theme: 'light' },
   { name: 'warn', hex: '#ff8a3d', theme: 'dark' },
-  { name: 'proposed', hex: '#8f5600', theme: 'light' },
+  { name: 'proposed', hex: '#7a4900', theme: 'light' },
   { name: 'proposed', hex: '#f0b429', theme: 'dark' },
-  { name: 'danger', hex: '#b8312a', theme: 'light' },
-  { name: 'danger', hex: '#ff5a4f', theme: 'dark' },
-  { name: 'success', hex: '#127a43', theme: 'light' },
+  { name: 'danger', hex: '#9d2620', theme: 'light' },
+  { name: 'danger', hex: '#ff857c', theme: 'dark' },
+  { name: 'fault light', hex: '#b8312a', theme: 'light' },
+  { name: 'fault light', hex: '#ff5a4f', theme: 'dark' },
+  { name: 'success', hex: '#0e6338', theme: 'light' },
   { name: 'success', hex: '#3ddc84', theme: 'dark' },
   { name: 'unresolved', hex: '#9bacc0', theme: 'both' },
-  { name: 'free socket', hex: '#686d73', theme: 'light' },
-  { name: 'free socket', hex: '#262b31', theme: 'dark' },
+  { name: 'free socket', hex: '#353a41', theme: 'light' },
+  { name: 'free socket', hex: '#2c3239', theme: 'dark' },
   { name: 'ink', hex: '#17191c', theme: 'light' },
   { name: 'ink', hex: '#dce3e8', theme: 'dark' },
 ]
 
 /** The steel plate (--steel-1) in light and in dark; a test keeps them equal to theme.css. */
-const STEEL_PLATES = ['#c9ccd1', '#08090b'] as const
+const STEEL_PLATES = ['#cdd1d6', '#08090b'] as const
 const NEAR_NETWORK = 8
 const NEAR_STATE = 10
 const MIN_NUMBER = 4.5

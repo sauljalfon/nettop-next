@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { EditError } from '../planning/ConfirmShell'
 import Pieces from '../../shared/ui/Pieces'
+import Icon from '../../shared/ui/Icon'
 import { WORDS, movedText } from './arrangeModel'
 import type { Arrange } from './useArrange'
 
@@ -8,16 +9,6 @@ import type { Arrange } from './useArrange'
 export const BAR_HINT_ID = 'arrange-bar-hint'
 /** The `data-opener` of the node level's Back: the discard question returns focus to it. */
 export const NODE_BACK = 'node:back'
-
-/** The demo's mark: four places, one of them dashed. */
-const ArrangeIcon = () => (
-  <svg viewBox="0 0 16 16" aria-hidden="true" className="arrange-icon">
-    <rect x="2" y="2" width="5" height="5" rx="1" />
-    <rect x="9" y="2" width="5" height="5" rx="1" />
-    <rect x="2" y="9" width="5" height="5" rx="1" />
-    <rect x="9" y="9" width="5" height="5" rx="1" strokeDasharray="2 1.5" />
-  </svg>
-)
 
 /** "Arrange racks": the quiet button in the node's heading (no fill, muted text, a border only on hover or focus). */
 export function ArrangeEntry({
@@ -39,7 +30,7 @@ export function ArrangeEntry({
         if (off === undefined) onClick()
       }}
     >
-      <ArrangeIcon />
+      <Icon name="arrange" className="arrange-icon" />
       {WORDS.entry}
     </button>
   )
@@ -60,7 +51,7 @@ export function ArrangeBar({ arrange }: { arrange: Arrange }) {
         data-testid="arrange-bar"
       >
         <span className="arrange-bar-text">
-          <ArrangeIcon />
+          <Icon name="arrange" className="arrange-icon" />
           <span>
             <b>{WORDS.barLead}</b>
             {WORDS.barRest}

@@ -9,7 +9,7 @@ import {
   type ChangeGroup,
   type ChangeLine,
 } from '../planning/summary'
-import type { TypeIconKind } from './icons'
+import { kindIcon, type IconName } from '../../shared/ui/Icon'
 import type { InventoryRow } from './rows'
 
 export type WorkAction =
@@ -118,7 +118,7 @@ export function buildWorkList(
     let equipmentId = ''
     let endpointId: string | undefined
     let cableId: string | undefined
-    let icon: TypeIconKind = 'switch'
+    let icon: IconName = 'switch'
     let place: InventoryRow['place']
     let gone = false
 
@@ -126,7 +126,7 @@ export function buildWorkList(
     const onEquipment = () => {
       if (!equipment) return
       equipmentId = equipment.id
-      icon = equipment.kind
+      icon = kindIcon(equipment.kind)
       const p = placePieces(index, {
         rackId: equipment.rackId,
         unit: equipment.unit,

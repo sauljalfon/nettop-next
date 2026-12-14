@@ -1,4 +1,3 @@
-import { X } from 'lucide-react'
 import { useEffect, useMemo, useRef } from 'react'
 import Name from '../../shared/ui/Name'
 import NetworkBadge from '../map/NetworkBadge'
@@ -8,6 +7,7 @@ import type { NumberingOf } from '../physical/hdfNumbering'
 import { pathLine, type PathPlate } from './pathLine'
 import { PathStepCell, jackName, type PathEnv } from './PathPlates'
 import './pathBar.css'
+import Icon from '../../shared/ui/Icon'
 
 type Installed = {
   equipment: ReadonlySet<string>
@@ -139,7 +139,7 @@ export default function PathBar({
           title="Close path"
           onClick={onClose}
         >
-          <X size={14} />
+          <Icon name="close" />
         </button>
       </div>
       <div className="pathline" data-testid="path-line" ref={line}>

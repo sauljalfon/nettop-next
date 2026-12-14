@@ -1,4 +1,4 @@
-import { GitBranch, Network as NetworkIcon, Search } from 'lucide-react'
+import Icon, { BrandMark } from '../shared/ui/Icon'
 import type { Context, Network, Plan } from '../shared/types'
 import Name from '../shared/ui/Name'
 import EnvironmentBadge from '../features/environment/EnvironmentBadge'
@@ -44,7 +44,7 @@ export default function StudioHeader({
     <header className="studio-header" inert={inert || undefined}>
       <div className="brand">
         <span className="brand-mark">
-          <NetworkIcon size={21} />
+          <BrandMark />
         </span>
         net<span>top</span>
       </div>
@@ -68,7 +68,7 @@ export default function StudioHeader({
         aria-haspopup="dialog"
         onClick={() => findSession.open()}
       >
-        <Search size={14} aria-hidden="true" />
+        <Icon name="explore" />
         <span>Find equipment, a port, a cable label</span>
         <kbd>{findKeyLabel()}</kbd>
       </button>
@@ -85,7 +85,7 @@ export default function StudioHeader({
           aria-pressed={context === 'planned'}
           onClick={() => onMode('planned')}
         >
-          <GitBranch size={14} />
+          <Icon name="plan" />
           Plan: {selectedPlan ? <Name text={selectedPlan.name} /> : 'New draft'}
         </button>
       </div>

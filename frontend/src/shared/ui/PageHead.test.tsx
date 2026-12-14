@@ -84,4 +84,24 @@ describe('PageHead', () => {
     )
     expect(h).toMatch(/<button[^>]*disabled/)
   })
+
+  it("draws a facts strip on the title's line, after the title, and clamps the title", () => {
+    const h = renderToStaticMarkup(
+      <PageHead
+        title="SW-ACC-01"
+        facts={<dl className="facts" />}
+        actions={<button>Open</button>}
+      />,
+    )
+    expect(h).toContain('<div class="page-row has-facts">')
+    expect(h).toMatch(
+      /<h1 class="page-title clamp2">SW-ACC-01<\/h1><dl class="facts"><\/dl><div class="page-actions">/,
+    )
+  })
+
+  it('without facts the row and the title are as before', () => {
+    const h = renderToStaticMarkup(<PageHead title="Sites" meta="3 sites" />)
+    expect(h).toContain('<div class="page-row">')
+    expect(h).toContain('<h1 class="page-title">Sites</h1>')
+  })
 })
