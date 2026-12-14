@@ -27,6 +27,7 @@ const ACTIONS: Record<string, WorkAction> = {
   add_equipment: 'Add',
   rename_equipment: 'Rename',
   update_details: 'Edit',
+  set_networks: 'Edit',
   add_cable: 'Connect',
   remove_cable: 'Disconnect',
 }
@@ -227,7 +228,8 @@ export function buildWorkList(
         if (was) detail = [text('Was '), name(was)]
         break
       }
-      case 'update_details': {
+      case 'update_details':
+      case 'set_networks': {
         onEquipment()
         detail = line.pieces
         break

@@ -342,6 +342,63 @@ describe('INV-11 work list', () => {
   })
 })
 
+describe('a Networks… change in the work list', () => {
+  // An installed router of its own (made up for this test) and a Network C.
+  const withRouter: Snapshot = {
+    ...installed,
+    networks: [
+      ...installed.networks,
+      { id: 'C', name: 'Network C', color: '#16834b' },
+    ],
+    equipment: [
+      ...installed.equipment,
+      {
+        id: 'rtr-01',
+        name: 'RTR-01',
+        kind: 'switch',
+        role: 'backbone',
+        deviceType: 'router',
+        networkId: 'A',
+        rackId: 'rack-a03',
+        unit: 40,
+        height: 1,
+      },
+    ],
+    equipmentNetworks: [{ equipmentId: 'rtr-01', networkId: 'B' }],
+  }
+  const plan: Plan = {
+    ...empty,
+    networkChanges: [{ equipmentId: 'rtr-01', networkIds: ['A', 'C'] }],
+  }
+  const proposed: Snapshot = {
+    ...withRouter,
+    context: 'planned',
+    equipmentNetworks: [{ equipmentId: 'rtr-01', networkId: 'C' }],
+  }
+
+  it('is an Edit row on the router, with its place and the Changes line as its detail', () => {
+    const rows = buildWorkList(
+      plan,
+      withRouter,
+      indexSnapshot(withRouter),
+      proposed,
+      indexSnapshot(proposed),
+    )
+    expect(rows).toHaveLength(1)
+    const row = rows[0]
+    expect(row.key).toBe('set_networks:rtr-01')
+    expect(row.equipmentId).toBe('rtr-01')
+    expect(row.proposed).toBe(true)
+    expect(row.values).toMatchObject({
+      what: 'RTR-01',
+      action: 'Edit',
+      detail: 'Changed networks: RTR-01, Network A, Network C',
+    })
+    expect(row.values.where).toContain('Rack A03')
+    expect(row.parts?.detail).toContainEqual({ name: 'Network C' })
+  })
+})
+
 describe('RI-12 rack items in the work list', () => {
   const ups = {
     id: 'ups-1',

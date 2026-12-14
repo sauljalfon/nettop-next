@@ -1,6 +1,7 @@
 import { expect, test } from './fixtures'
 import {
   addActiveDevices,
+  chooseMore,
   findAggBb,
   fitted,
   openEquipmentPage,
@@ -379,4 +380,76 @@ test('AD-07 a server’s way up names its switch; Show on map selects that switc
     0,
   )
   await expect(list.getByTestId('trace-reached')).toHaveCount(0)
+})
+
+test('AD-08 Networks… on RTR-01: untick Network B, tick Network C, Change networks; the tree of Network C has RTR-01 at the top', async ({
+  page,
+  request,
+}) => {
+  const netC = `Network C ${unique('AD08')}`
+  const made = await request.post('/api/networks', { data: { name: netC } })
+  expect(made.status()).toBe(201)
+  const netCId = (await made.json()).id as string
+  const id = await newPlan(request, unique('Active'))
+  try {
+    const added = await addActiveDevices(request, id)
+    await page.goto(`/?plan=${id}`)
+    await fitted(page)
+    await openEquipmentPage(page, 'RTR-01')
+    await chooseMore(page, 'Networks…')
+
+    const form = page.getByRole('form', { name: 'Networks of RTR-01' })
+    await expect(form).toBeVisible()
+    await expect(form).toContainText(
+      "Router RTR-01 is on the tree of each network ticked, at the top. It keeps the router's ports and cables, and goes into this plan's Changes.",
+    )
+    await expect(form).toContainText(
+      'To make it another kind of device, delete it and add it again.',
+    )
+    const ticks = form.getByRole('group', {
+      name: 'Networks (at least one, all equal)',
+    })
+    const save = form.getByRole('button', { name: 'Change networks' })
+    // Unchanged ticks: nothing to save.
+    await expect(ticks.getByLabel('Network A')).toBeChecked()
+    await expect(ticks.getByLabel('Network B')).toBeChecked()
+    await expect(save).toBeDisabled()
+    // Nothing ticked: the error, and nothing to save.
+    await ticks.getByLabel('Network A').uncheck()
+    await ticks.getByLabel('Network B').uncheck()
+    await expect(form.getByRole('alert')).toContainText(
+      'Tick at least one network.',
+    )
+    await expect(save).toBeDisabled()
+    await ticks.getByLabel('Network A').check()
+    await ticks.getByLabel(netC).check()
+    await save.click()
+    await expect(form).toHaveCount(0)
+
+    // RTR-01 is added by this draft, so its addition carries the networks
+    // (no networkChanges entry, so no "Changed networks:" line).
+    const plan = await getPlan(request, id)
+    expect(
+      plan.equipment.find((e: { id: string }) => e.id === added.router),
+    ).toMatchObject({ networkId: 'net-a' })
+    expect(plan.equipmentNetworks).toEqual([
+      { equipmentId: added.router, networkId: netCId },
+    ])
+    expect(plan.networkChanges ?? []).toEqual([])
+
+    // The tree of Network C has RTR-01 at the top.
+    await page.getByRole('button', { name: 'Conceptual', exact: true }).click()
+    await page
+      .getByRole('combobox', { name: 'Show network' })
+      .selectOption({ label: netC })
+    const root = page.locator('[data-view="hierarchy"]')
+    await expect(root).toHaveAttribute('data-network', netCId)
+    await expect(
+      page.locator(`[data-card-key="${added.router}"]`),
+    ).toContainText('RTR-01')
+  } finally {
+    // Network C can be removed only once no draft uses it.
+    await request.delete(`/api/plans/${id}`)
+    await request.delete(`/api/networks/${netCId}`)
+  }
 })

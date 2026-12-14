@@ -95,3 +95,12 @@ it("counts a draft's detail edits, one per object", () => {
     }),
   ).toBe(1)
 })
+
+it('counts a Networks… change of an installed router (its only change)', () => {
+  expect(
+    changeCount({
+      ...empty,
+      networkChanges: [{ equipmentId: 'rtr-01', networkIds: ['A', 'C'] }],
+    }),
+  ).toBe(1)
+})
