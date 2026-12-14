@@ -30,3 +30,11 @@ One way fits the decisions: a stored place per rack per node, read with the snap
 ## Left to the builder
 
 The exact table and endpoint names, where the grid model lives, the announcement words (proposed, marked), the demo's data.
+
+## Amended 2026-12-14 (owner, from the demo, approved)
+
+The demo `docs/history/demos/arranging-racks-demo.html` is approved and replaces "saved at drop":
+- Racks never move outside **arrange mode**. A quiet **Arrange racks** button in the node's heading (ghost: icon and muted text, a border only on hover or focus) enters it; from M7 only people who can plan see it.
+- In arrange mode: a calm bar ("Arranging racks · drag a rack, or use the arrow keys", "N racks moved", **Cancel** and **Done**), grips on the name bars, dotted empty places, a **New row** at the bottom; the rest of the page dimmed and inert; Esc = Cancel.
+- Smooth: the dragged rack lifts and follows the pointer, the others slide into a live preview (about 180 ms ease-out); swaps, keys, the drop and Cancel slide; none of it with reduced motion.
+- **Nothing saves while arranging; Done saves the whole arrangement once** ("Saved · racks arranged"); Cancel restores; Back with unsaved moves asks "Discard the new arrangement?" (Keep arranging / Discard).
