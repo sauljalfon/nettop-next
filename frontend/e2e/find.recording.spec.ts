@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures'
 import { fitted } from './helpers'
-import { addSwitch, newPlan, record, unique } from './plan-api'
+import { staleDraft } from './plan-api'
 
 test('FD-20 a cable label finds the cable and opens its card with that label', async ({
   page,
@@ -24,11 +24,7 @@ test('FD-22 on a stale draft’s card Ctrl K opens Find at once, Esc closes it, 
   page,
   request,
 }) => {
-  const id = await newPlan(request, unique('STALE'))
-  await addSwitch(request, id, 'rack-a03', unique('SW'), 6)
-  const other = await newPlan(request, unique('OTHER'))
-  await addSwitch(request, other, 'rack-a03', unique('SW2'), 6)
-  await record(request, other)
+  const id = await staleDraft(request)
   await page.goto(`/?plan=${id}`)
   await expect(page.getByTestId('stale-card')).toBeVisible()
   const find = page.getByRole('dialog', { name: 'Find anything' })

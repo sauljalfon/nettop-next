@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from './fixtures'
 import { fitted, selectEquipment, openNodeRacks } from './helpers'
-import { addSwitch, newPlan, unique } from './plan-api'
+import { addSwitch, freeUnit, newPlan, unique } from './plan-api'
 
 // VP-01: Hebrew names read correctly everywhere. The renames are direct fixes
 // of installed objects (change-log rows), so this spec runs in the recording
@@ -102,7 +102,13 @@ test('VP-01 Hebrew names sit in their own bdi, and a location reads site › nod
   // The Changes drawer: a draft that adds a switch to the renamed rack.
   const label = unique('VP')
   const planId = await newPlan(request, `Names ${label}`)
-  await addSwitch(request, planId, HEBREW.racks.id, `SW-${label}`, 6)
+  await addSwitch(
+    request,
+    planId,
+    HEBREW.racks.id,
+    `SW-${label}`,
+    await freeUnit(request, HEBREW.racks.id),
+  )
   await page.goto('/')
   await fitted(page)
   await page.getByRole('button', { name: /^Plan:/ }).click()
