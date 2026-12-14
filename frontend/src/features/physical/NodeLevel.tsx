@@ -4,13 +4,12 @@ import ContainerFoot from '../planning/ContainerFoot'
 import { installedHint } from '../planning/containers'
 import type { PlanEdit } from '../planning/editing'
 import '../planning/editing.css'
-import { unitText } from '../../shared/equipment'
-import { stripeBackground, stripeOf } from '../map/networkColors'
 import { DRAG_TYPE, dropInto, type DropHandlers } from './drops'
 import { previewUnitPx } from './cabinet'
 import type { RackPreview } from './explorerModel'
 import { fillLine } from './rackFill'
 import Name from '../../shared/ui/Name'
+import MiniRack from './MiniRack'
 import Chip from '../../shared/ui/Chip'
 
 /** The Node level: only the node's own racks, each a scaled elevation. */
@@ -19,6 +18,7 @@ export default function NodeLevel({
   onMoveEquipment,
   onCreateEquipment,
   previews,
+  empty,
   colors,
   onOpen,
   onOpenEquipment,
@@ -41,7 +41,10 @@ export default function NodeLevel({
   installed: boolean
   /** In a plan, a preview accepts the drops a free unit accepts, so equipment moves between racks of this node. */
   canEdit: boolean
+  /** The racks shown (the search may leave out some). */
   previews: RackPreview[]
+  /** The node has no racks at all (Phys-18). */
+  empty: boolean
   colors: ReadonlyMap<string, string>
   onOpen: (rackId: string) => void
   /** A click on an equipment block opens its rack with that unit chosen (D52), not its page. */
@@ -103,52 +106,14 @@ export default function NodeLevel({
                 {rack.proposedCount > 0 && ` · ${rack.proposedCount} proposed`}
               </small>
             </header>
-            {/* Not a button: its blocks are buttons (and can be dragged in a plan); the heading's name opens the rack. */}
-            <div
-              className="mini-rack"
-              style={{ height: rack.units * previewUnitPx(rack.units) + 8 }}
+            <MiniRack
+              rack={rack}
+              unitPx={previewUnitPx(rack.units)}
+              colors={colors}
+              canEdit={canEdit}
+              onOpenEquipment={onOpenEquipment}
               onClick={() => onOpen(rack.rackId)}
-            >
-              {rack.blocks.map((b) => (
-                <button
-                  type="button"
-                  key={b.equipmentId}
-                  className={`mini-block ${b.onRoute ? 'on-route' : ''} ${b.muted ? 'muted' : ''} ${b.proposed ? 'proposed' : ''}`}
-                  data-equipment-id={b.equipmentId}
-                  data-kind={b.kind}
-                  data-height={b.height}
-                  data-half={b.half}
-                  data-muted={b.muted}
-                  data-on-route={b.onRoute}
-                  data-proposed={b.proposed}
-                  draggable={canEdit}
-                  onDragStart={(event) => {
-                    event.dataTransfer.setData(
-                      DRAG_TYPE,
-                      `equipment:${b.equipmentId}`,
-                    )
-                    event.dataTransfer.effectAllowed = 'copyMove'
-                  }}
-                  onClick={(event) => {
-                    event.stopPropagation()
-                    onOpenEquipment(b.equipmentId)
-                  }}
-                  title={`${b.name} · ${b.half ? '½' : b.height}U · ${unitText(b)}${b.proposed ? ' · Proposed' : ''}`}
-                  style={{
-                    bottom: 4 + (b.unit - 1) * previewUnitPx(rack.units),
-                    height: b.height * previewUnitPx(rack.units) - 1,
-                    // Too small to read: the tooltip has the name.
-                    fontSize: previewUnitPx(rack.units) < 9 ? 0 : undefined,
-                    ['--stripe' as string]: stripeBackground(
-                      stripeOf(colors, b.networkIds),
-                    ),
-                  }}
-                >
-                  <i className="mini-stripe" aria-hidden="true" />
-                  <Name variant="chip" text={b.name} />
-                </button>
-              ))}
-            </div>
+            />
             {edit && (
               <ContainerFoot
                 kind="rack"
@@ -164,7 +129,11 @@ export default function NodeLevel({
           </article>
         ))}
         {edit && <AddContainer kind="rack" parentId={nodeId} edit={edit} />}
-        {previews.length === 0 && <p className="muted">No racks match.</p>}
+        {previews.length === 0 && (
+          <p className="muted" data-testid="no-racks">
+            {empty ? 'No racks in this node yet.' : 'No racks match.'}
+          </p>
+        )}
       </div>
       {installed && (
         <p className="installed-hint" data-testid="installed-hint">

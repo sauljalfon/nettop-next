@@ -182,7 +182,7 @@ test('F03 a node shows only its own racks, and the route marks the racks it uses
   const hdf = rack('rack-core-01').locator('[data-equipment-id="hdf-02"]')
   await expect(hdf).toHaveCount(1)
   await expect(hdf).toHaveAttribute('data-height', '3')
-  // Only twelve racks or fewer: no search box.
+  // Three racks and few equipment (under 4 racks and 30 equipment): no search box.
   await expect(page.getByLabel('Search racks')).toHaveCount(0)
   // Opening a rack shows today's single-rack elevation.
   await rack('rack-core-01')

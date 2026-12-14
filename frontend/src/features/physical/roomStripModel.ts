@@ -1,0 +1,61 @@
+import { sortedByName, type FreeRun } from './explorerModel'
+
+/**
+ * The node's racks in a row above the rack (Q5): in name order (numbers as
+ * numbers), and the index of the current rack (-1 when it is not among them).
+ * Part 5 replaces the order with the room's own.
+ */
+export function roomStrip<T extends { rackId: string; name: string }>(
+  previews: readonly T[],
+  currentRackId: string,
+): { racks: T[]; current: number } {
+  const racks = sortedByName(previews)
+  return { racks, current: racks.findIndex((r) => r.rackId === currentRackId) }
+}
+
+/** The strip shows only for a node of two racks or more: one rack would repeat the rack below. */
+export const showsStrip = (racks: readonly unknown[]): boolean =>
+  racks.length > 1
+
+/**
+ * The strip is one Tab stop (roving, like the rail): where ← → Home End move
+ * the focus from `at` among `count` racks, wrapping; undefined for any other key.
+ */
+export function stripKeyTarget(
+  key: string,
+  at: number,
+  count: number,
+): number | undefined {
+  if (at < 0 || count <= 0) return undefined
+  const to =
+    key === 'ArrowRight'
+      ? at + 1
+      : key === 'ArrowLeft'
+        ? at - 1
+        : key === 'Home'
+          ? 0
+          : key === 'End'
+            ? count - 1
+            : undefined
+  return to === undefined ? undefined : (to + count) % count
+}
+
+/** The strip's racks share one height: at most 6px a unit, a tall rack scaled into 96px. */
+export const STRIP_RACK_PX = 96
+export const stripUnitPx = (units: number): number =>
+  Math.min(6, STRIP_RACK_PX / Math.max(units, 1))
+
+/** A mini rack block shows its name only from 2U, and only when it is this tall. */
+export const MINI_NAME_PX = 14
+export const miniShowsName = (
+  block: { height: number; half?: 'left' | 'right' },
+  unitPx: number,
+): boolean =>
+  !block.half && block.height >= 2 && block.height * unitPx >= MINI_NAME_PX
+
+/** A free run says its size ("9U") when it is this tall (Phys-8). */
+export const FREE_LABEL_PX = 18
+export function freeRunLabel(run: FreeRun, unitPx: number): string | undefined {
+  const size = run.top - run.bottom + 1
+  return size * unitPx >= FREE_LABEL_PX ? `${size}U` : undefined
+}

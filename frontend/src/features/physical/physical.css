@@ -395,27 +395,30 @@ button.mini-block {
   cursor: pointer;
 }
 /* hardware geometry */
-/* A mini rack block scales with the rack; its stripe is 4px. */
-.mini-block {
+/* A mini rack block and a free run sit between the rack's 4px rails; a block's network stripe is 2px (C2). */
+.mini-block,
+.mini-free {
   position: absolute;
   right: 4px;
   left: 4px;
   display: flex;
   align-items: center;
-  padding: 0 var(--s-2) 0 calc(var(--s-2) + 4px);
   overflow: hidden;
-  /* Too small to read: the name is the tooltip. */
+  border-radius: var(--r-hw);
+}
+.mini-block {
+  padding: 0 var(--s-2) 0 calc(var(--s-2) + 2px);
+  /* Too small to read: the name is the tooltip (and the block's label). */
   font-size: 0;
   color: var(--steel-8);
   background: var(--steel-3);
-  border-radius: var(--r-hw);
 }
 .mini-block .mini-stripe {
   position: absolute;
   top: 0;
   bottom: 0;
   left: 0;
-  width: 4px;
+  width: 2px;
   background: var(--stripe, var(--steel-5));
 }
 /* A half-width device takes one side of its unit. */
@@ -426,11 +429,25 @@ button.mini-block {
   left: 50%;
 }
 /* end hardware geometry */
+/* Only a block of 2U or more, tall enough to read, carries its name. */
+.mini-block.named {
+  font: var(--type-hw);
+}
+/* A long free run: faint, with its size when it is tall enough (Phys-8). */
+.mini-free {
+  justify-content: center;
+  font: var(--type-hw);
+  color: var(--steel-6);
+  border: 1px dashed var(--steel-3);
+  pointer-events: none;
+}
 .mini-block.on-route {
   outline: 2px solid var(--route);
 }
+/* Another network's block: grey stripe (the default) and a quieter plate; its name at full contrast, never opacity (Phys-9). */
 .mini-block.muted {
-  opacity: 0.4;
+  color: var(--steel-8);
+  background-color: var(--steel-2);
 }
 
 /* A line's pill and tooltip stay above the cards, even where a card lies on the line. */
@@ -505,6 +522,80 @@ button.mini-block {
 }
 .mini-rack {
   cursor: pointer;
+}
+
+/* The node's racks in a row above the rack (Q5): each a mini rack, the current one marked. */
+.room-strip {
+  margin-bottom: var(--s-4);
+}
+.room-row {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--s-3);
+  /* Room on every side for the focus ring (2px, 2px off), which a scrolling row would clip. */
+  padding: var(--s-2);
+  overflow-x: auto;
+}
+.room-rack {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--s-1);
+  padding: var(--s-2);
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  background: var(--hw-well);
+  border: 2px solid transparent;
+  border-radius: var(--r-md);
+  cursor: pointer;
+}
+/* hardware geometry */
+/* A strip rack is the demo's small rack: 78px wide whatever its height in units. */
+.room-rack {
+  width: 78px;
+}
+/* end hardware geometry */
+.room-rack:hover {
+  border-color: var(--border-strong);
+}
+.room-rack[aria-current='page'] {
+  border-color: var(--route);
+  cursor: default;
+}
+/* A rack only in this plan: dashed, as its node card (the current one keeps its colour, dashed). */
+.room-rack.proposed {
+  background: var(--proposed-soft);
+  border-style: dashed;
+}
+.room-rack.proposed:not([aria-current='page']) {
+  border-color: var(--proposed);
+}
+/* "Proposed", "On route": words under the rack (the border is the current rack's). */
+.room-rack-marks {
+  display: flex;
+  flex-direction: column;
+  font: var(--type-hw);
+  color: var(--text-muted);
+}
+.room-rack-route {
+  color: var(--route-text);
+  font-weight: 600;
+}
+.room-rack-name {
+  display: flex;
+  min-width: 0;
+  font: var(--type-label);
+}
+.room-rack .mini-rack {
+  cursor: inherit;
+}
+/* The chosen unit's networks, as chips in its head (Phys-27). */
+.rack-pick-networks {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
 }
 
 /* Equipment page */

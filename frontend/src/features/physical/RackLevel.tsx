@@ -35,6 +35,9 @@ import { switchSide } from './detail'
 import RackElevation from './RackElevation'
 import type { TextPiece } from '../../shared/textPieces'
 import Pieces from '../../shared/ui/Pieces'
+import Chip from '../../shared/ui/Chip'
+import type { RackPreview } from './explorerModel'
+import RoomStrip from './RoomStrip'
 
 /** The gap of `.rack-work`'s grid: between the work area and the path card. */
 const WORK_GAP = 14
@@ -72,6 +75,10 @@ export default function RackLevel({
   networkId,
   onManageNetworks,
   onEquipmentAdded,
+  nodeName,
+  nodeRacks,
+  onOpenRack,
+  proposedRacks,
 }: DropHandlers & {
   snapshot: Snapshot
   index: SnapshotIndex
@@ -98,6 +105,12 @@ export default function RackLevel({
   onManageNetworks: () => void
   /** Equipment was added through the box. */
   onEquipmentAdded: () => void
+  /** The rack's node and its racks: the row of mini racks above the rack. */
+  nodeName: string
+  nodeRacks: readonly RackPreview[]
+  onOpenRack: (rackId: string) => void
+  /** Racks that are only in this plan: dashed in the row. */
+  proposedRacks: ReadonlySet<string>
 }) {
   const view = useSyncExternalStore(session.subscribe, () =>
     session.rackView(rackId),
@@ -258,6 +271,11 @@ export default function RackLevel({
     if (other) selectJack(other.endpointId)
     else clearJack()
   }
+  const networkIds = useMemo(
+    () => (equipment ? networksOf(index, equipment) : []),
+    [index, equipment],
+  )
+  // The type and size; the networks are the head's chips, never repeated as text (Phys-27).
   const meta =
     equipment && face
       ? faceMeta(equipment, {
@@ -270,9 +288,13 @@ export default function RackLevel({
                 : undefined,
           side,
           networks: snapshot.networks,
-          networkIds: networksOf(index, equipment),
+          networkIds: [],
         })
       : undefined
+  const headNetworks = networkIds.flatMap((id) => {
+    const n = snapshot.networks.find((x) => x.id === id)
+    return n ? [n] : []
+  })
   const keepBelow = face ? pathH + WORK_GAP : 0
 
   return (
@@ -292,6 +314,14 @@ export default function RackLevel({
           session.clearUnit(rackId)
       }}
     >
+      <RoomStrip
+        nodeName={nodeName}
+        previews={nodeRacks}
+        rackId={rackId}
+        colors={colors}
+        proposedIds={proposedRacks}
+        onOpen={onOpenRack}
+      />
       <div className={`rack-work${chosenId ? '' : ' only'}`}>
         <RackElevation
           compact
@@ -323,6 +353,18 @@ export default function RackLevel({
                   {meta ? <Pieces pieces={meta} /> : 'No ports'} ·{' '}
                   {unitText(equipment)}
                 </span>
+                {headNetworks.length > 0 && (
+                  <span
+                    className="rack-pick-networks"
+                    data-testid="rack-pick-networks"
+                  >
+                    {headNetworks.map((n) => (
+                      <Chip key={n.id} kind="network" color={colors.get(n.id)}>
+                        <Name text={n.name} />
+                      </Chip>
+                    ))}
+                  </span>
+                )}
                 <button
                   type="button"
                   className="btn primary"

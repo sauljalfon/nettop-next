@@ -1,0 +1,185 @@
+import { expect, test, type Page } from './fixtures'
+import { fitted, openNodeRacks, openRackInPhysical } from './helpers'
+import { command, newPlan, unique } from './plan-api'
+
+// Building A has one installed rack, Rack A03 (12U): UPS-A03 U1–2, EDGE-17 U8,
+// PANEL-A U11 and CM-A03 U12; U3–7 (5U) and U9–10 are free. The specs add
+// racks to the node in a draft of their own.
+
+const strip = (page: Page) =>
+  page.getByRole('navigation', { name: 'Racks in Building A' })
+
+/** A draft with Rack A10 and Rack A04 (empty, 12U) beside Rack A03 in Building A. */
+async function planWithRacks(request: Parameters<typeof newPlan>[0]) {
+  const id = await newPlan(request, unique('Room'))
+  for (const name of ['Rack A10', 'Rack A04'])
+    await command(request, id, {
+      type: 'add_rack',
+      rack: { nodeId: 'node-building-a', name, units: 12 },
+    })
+  return id
+}
+
+test('PS-09 Rack A03’s level shows Building A’s racks in a row, in name order, A03 current', async ({
+  page,
+  request,
+}) => {
+  const id = await planWithRacks(request)
+  await page.goto(`/?plan=${id}`)
+  await fitted(page)
+  await openRackInPhysical(page, 'Main Campus', 'Building A', 'Rack A03')
+  await expect(strip(page)).toBeVisible()
+  const racks = strip(page).getByRole('button')
+  await expect(racks).toHaveCount(3)
+  // Name order, numbers as numbers: A03, A04, A10.
+  await expect(racks.nth(0)).toHaveAccessibleName('Open Rack A03')
+  await expect(racks.nth(1)).toHaveAccessibleName('Open Rack A04')
+  await expect(racks.nth(2)).toHaveAccessibleName('Open Rack A10')
+  await expect(racks.nth(0)).toHaveAttribute('aria-current', 'page')
+  await expect(racks.nth(1)).not.toHaveAttribute('aria-current', /.+/)
+  // The draft's racks are dashed and say so; Rack A03 is installed.
+  await expect(racks.nth(0)).toHaveAttribute('data-proposed', 'false')
+  await expect(racks.nth(1)).toHaveAttribute('data-proposed', 'true')
+  await expect(racks.nth(1)).toHaveCSS('border-top-style', 'dashed')
+  await expect(racks.nth(1)).toContainText('Proposed')
+  // The strip sits above the rack and the page does not scroll sideways.
+  const row = (await strip(page).boundingBox())!
+  const cabinet = (await page.locator('.rack-cabinet').boundingBox())!
+  expect(row.y + row.height).toBeLessThanOrEqual(cabinet.y)
+  expect(
+    await page
+      .locator('.rack-screen')
+      .evaluate((el) => el.scrollWidth <= el.clientWidth),
+  ).toBe(true)
+})
+
+test('PS-09 a node of one rack has no row: in Installed, Building A has only Rack A03', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await fitted(page)
+  await openRackInPhysical(page, 'Main Campus', 'Building A', 'Rack A03')
+  await expect(page.getByTestId('rack-fill')).toBeVisible()
+  await expect(page.getByTestId('room-strip')).toHaveCount(0)
+})
+
+test('PS-10 the row is one Tab stop: ← → Home End move, Enter opens', async ({
+  page,
+  request,
+}) => {
+  const id = await planWithRacks(request)
+  await page.goto(`/?plan=${id}`)
+  await fitted(page)
+  await openRackInPhysical(page, 'Main Campus', 'Building A', 'Rack A03')
+  const button = (name: string) =>
+    strip(page).getByRole('button', { name: `Open ${name}`, exact: true })
+  // Only the current rack is in the Tab order.
+  await expect(button('Rack A03')).toHaveAttribute('tabindex', '0')
+  await expect(button('Rack A04')).toHaveAttribute('tabindex', '-1')
+  await expect(button('Rack A10')).toHaveAttribute('tabindex', '-1')
+  await button('Rack A03').focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(button('Rack A04')).toBeFocused()
+  await page.keyboard.press('End')
+  await expect(button('Rack A10')).toBeFocused()
+  await page.keyboard.press('ArrowRight')
+  await expect(button('Rack A03')).toBeFocused()
+  await page.keyboard.press('ArrowLeft')
+  await expect(button('Rack A10')).toBeFocused()
+  await page.keyboard.press('Home')
+  await expect(button('Rack A03')).toBeFocused()
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('Enter')
+  await expect(page.getByTestId('rack-fill')).toHaveText(
+    '12U · 0U used · 12U free · largest gap 12U (U1–12)',
+  )
+  await expect(button('Rack A04')).toHaveAttribute('aria-current', 'page')
+})
+
+test('PS-10 a click on the next rack in the row opens it (Phys-14)', async ({
+  page,
+  request,
+}) => {
+  const id = await planWithRacks(request)
+  await page.goto(`/?plan=${id}`)
+  await fitted(page)
+  await openRackInPhysical(page, 'Main Campus', 'Building A', 'Rack A03')
+  await strip(page)
+    .getByRole('button', { name: 'Open Rack A04', exact: true })
+    .click()
+  const explorer = page.locator('.physical-explorer')
+  await expect(explorer).toHaveAttribute('data-physical-level', 'rack')
+  await expect(page.getByTestId('rack-fill')).toHaveText(
+    '12U · 0U used · 12U free · largest gap 12U (U1–12)',
+  )
+  await expect(
+    strip(page).getByRole('button', { name: 'Open Rack A04', exact: true }),
+  ).toHaveAttribute('aria-current', 'page')
+  // Back returns to Rack A03.
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await expect(
+    strip(page).getByRole('button', { name: 'Open Rack A03', exact: true }),
+  ).toHaveAttribute('aria-current', 'page')
+})
+
+test('PS-11 a mini rack names no 1U block and shows a long free run faintly', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await fitted(page)
+  await openRackInPhysical(page, 'Main Campus', 'Building A', 'Rack A03')
+  // Back to the node's cards: the preview of Rack A03 (11px a unit).
+  await page
+    .getByRole('navigation', { name: 'Breadcrumbs' })
+    .getByRole('button', { name: 'Building A', exact: true })
+    .click()
+  const preview = page.locator(
+    '[data-testid="rack-preview"][data-rack-id="rack-a03"]',
+  )
+  // EDGE-17 (1U): no name drawn, still a named button; UPS-A03 (2U): its name.
+  const edge = preview.locator('[data-equipment-id="edge-17"]')
+  await expect(edge).toHaveText('')
+  await expect(edge).toHaveAccessibleName('EDGE-17')
+  await expect(preview.locator('[data-equipment-id="ups-a03"]')).toHaveText(
+    'UPS-A03',
+  )
+  // U3–7 is a faint run that says its size; U9–10 is too short to draw.
+  const runs = preview.locator('.mini-free')
+  await expect(runs).toHaveCount(1)
+  await expect(runs).toHaveText('5U')
+  await expect(runs).toHaveAttribute('data-free-units', '5')
+  // A mini rack's block is never drawn transparent (Phys-9).
+  expect(
+    await edge.evaluate((el) => Number(getComputedStyle(el).opacity)),
+  ).toBe(1)
+})
+
+test('PS-11 a node with no racks says so, with Add rack in a plan (Phys-18)', async ({
+  page,
+  request,
+}) => {
+  const id = await newPlan(request, unique('Empty node'))
+  const name = unique('Hall')
+  await command(request, id, {
+    type: 'add_node',
+    node: { siteId: 'site-main-campus', name },
+  })
+  await page.goto(`/?plan=${id}`)
+  await fitted(page)
+  await page.getByRole('button', { name: 'Physical', exact: true }).click()
+  const sites = page
+    .getByRole('navigation', { name: 'Breadcrumbs' })
+    .getByRole('button', { name: 'Sites', exact: true })
+  if (await sites.count()) await sites.click()
+  await page
+    .getByRole('button', { name: 'Open Main Campus', exact: true })
+    .click()
+  await openNodeRacks(page, name)
+  await expect(page.getByTestId('no-racks')).toHaveText(
+    'No racks in this node yet.',
+  )
+  await expect(
+    page.getByRole('button', { name: 'Add rack', exact: true }),
+  ).toBeVisible()
+  await expect(page.getByLabel('Search racks')).toHaveCount(0)
+})

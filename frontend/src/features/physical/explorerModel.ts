@@ -221,7 +221,48 @@ export interface RackPreview {
   proposedCount: number
   onRoute: boolean
   blocks: RackBlock[]
+  /** Free runs of 3U or more, low to high, drawn faint (Phys-8). */
+  freeRuns: FreeRun[]
 }
+
+/** Whole free units from `bottom` to `top`. */
+export interface FreeRun {
+  bottom: number
+  top: number
+}
+
+/**
+ * The runs of 3 or more free units of a rack of `units`, low to high. A unit
+ * with one half taken is not free (a full-width device cannot go there).
+ */
+export function freeRuns(
+  units: number,
+  placed: readonly { unit: number; height?: number; half?: 'left' | 'right' }[],
+): FreeRun[] {
+  const taken = new Set<number>()
+  for (const e of placed) {
+    const height = e.half ? 1 : Math.max(1, e.height ?? 1)
+    for (let u = e.unit; u < e.unit + height; u++) taken.add(u)
+  }
+  const runs: FreeRun[] = []
+  let bottom = 0
+  for (let u = 1; u <= units + 1; u++) {
+    const free = u <= units && !taken.has(u)
+    if (free && !bottom) bottom = u
+    if (!free && bottom) {
+      if (u - bottom >= 3) runs.push({ bottom, top: u - 1 })
+      bottom = 0
+    }
+  }
+  return runs
+}
+
+/** The node level's rack search: from 4 racks, or 30 equipment in fewer (Phys-19). */
+export const showsRackSearch = (
+  previews: readonly Pick<RackPreview, 'equipmentCount'>[],
+): boolean =>
+  previews.length >= 4 ||
+  previews.reduce((n, r) => n + r.equipmentCount, 0) >= 30
 
 /** The racks of one node as scaled elevations, in snapshot order. */
 export function rackPreviews(
@@ -259,11 +300,13 @@ export function rackPreviews(
           }
         }),
     )
+    const placed = rackEquipment(inv, rackId)
     return {
       rackId,
       name: names.get(rackId) ?? rackId,
       units: rack.units,
-      fill: rackFill(rack.units, rackEquipment(inv, rackId)),
+      fill: rackFill(rack.units, placed),
+      freeRuns: freeRuns(rack.units, placed),
       equipmentCount: rack.equipment,
       proposedCount: blocks.filter((b) => b.proposed).length,
       onRoute: options.marks?.racks.has(rackId) ?? false,

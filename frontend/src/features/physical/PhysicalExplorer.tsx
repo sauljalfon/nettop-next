@@ -14,6 +14,7 @@ import {
   locationKey,
   openLocation,
   rackPreviews,
+  showsRackSearch,
   scopeNote,
 } from './explorerModel'
 import { breadcrumbs } from './history'
@@ -167,24 +168,19 @@ export default function PhysicalExplorer({
   }
 
   const nodeId = location.nodeId ?? ''
+  // The node's racks: its cards, and the row of mini racks above a rack.
+  // The same on both levels, so node → rack keeps them.
+  const wantsRacks = location.level === 'node' || location.level === 'rack'
   const previews = useMemo(
     () =>
-      location.level === 'node'
+      wantsRacks
         ? rackPreviews(snapshot, inv, nodeId, {
             marks,
             networkId: selectedNetwork,
             installedIds,
           })
         : [],
-    [
-      location.level,
-      snapshot,
-      inv,
-      nodeId,
-      marks,
-      selectedNetwork,
-      installedIds,
-    ],
+    [wantsRacks, snapshot, inv, nodeId, marks, selectedNetwork, installedIds],
   )
   const rackId = location.rackId ?? ''
   const rack = snapshot.racks.find((r) => r.id === rackId)
@@ -344,7 +340,8 @@ export default function PhysicalExplorer({
   const trailAt = currentStep(trail, location)
   const routeNameText = routeName(index, route)
   const text = search.node === nodeId ? search.text : ''
-  const shown = filterRackPreviews(previews, text)
+  const shown =
+    location.level === 'node' ? filterRackPreviews(previews, text) : []
 
   return (
     <div
@@ -514,7 +511,7 @@ export default function PhysicalExplorer({
             }
             actions={
               location.level === 'node' ? (
-                previews.length > 12 && (
+                showsRackSearch(previews) && (
                   <label className="rack-search">
                     <Search size={13} />
                     <input
@@ -587,6 +584,7 @@ export default function PhysicalExplorer({
             onMoveEquipment={onMoveEquipment}
             onCreateEquipment={onCreateEquipment}
             previews={shown}
+            empty={previews.length === 0}
             colors={colors}
             onOpen={(rackId) => go({ rackId })}
             onOpenEquipment={openUnitInRack}
@@ -618,6 +616,10 @@ export default function PhysicalExplorer({
             networkId={networkId}
             onManageNetworks={onManageNetworks}
             onEquipmentAdded={onEquipmentAdded}
+            nodeName={index.nodes.get(nodeId)?.name ?? ''}
+            nodeRacks={previews}
+            onOpenRack={(id) => go({ rackId: id })}
+            proposedRacks={proposedIds}
           />
         )}
         {onPage && equipment && (face || !hasPorts(equipment)) && (

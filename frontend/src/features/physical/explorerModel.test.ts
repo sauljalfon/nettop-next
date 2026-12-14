@@ -11,6 +11,7 @@ import {
   elevationSubtitle,
   elevationSubtitlePieces,
   filterRackPreviews,
+  freeRuns,
   locationKey,
   mixOf,
   nodePositions,
@@ -20,6 +21,7 @@ import {
   positionMarks,
   rackPreviews,
   scopeNote,
+  showsRackSearch,
   sortedByName,
   siteLineWidth,
   withSavedPosition,
@@ -481,5 +483,59 @@ describe('RI-09 a rack item in the elevation', () => {
         s.networks,
       ),
     ).toEqual([{ text: 'Other · ' }, { name: 'KVM switch' }, { text: ' · 1U' }])
+  })
+})
+
+describe('PS-11 a mini rack shows its long free runs (Phys-8)', () => {
+  it('keeps runs of 3U or more, low to high; a run of 2 is not drawn', () => {
+    // 16U: U1–2 free (2), U3 taken, U4–6 free (3), U7–8 a 2U device,
+    // U9–15 free, U16 half taken.
+    expect(
+      freeRuns(16, [
+        { unit: 3, height: 1 },
+        { unit: 7, height: 2 },
+        { unit: 16, height: 1, half: 'left' },
+      ]),
+    ).toEqual([
+      { bottom: 4, top: 6 },
+      { bottom: 9, top: 15 },
+    ])
+  })
+
+  it('a unit with one half taken is not free; nothing free, no runs', () => {
+    expect(freeRuns(12, [{ unit: 4, height: 1, half: 'right' }])).toEqual([
+      { bottom: 1, top: 3 },
+      { bottom: 5, top: 12 },
+    ])
+    expect(freeRuns(2, [])).toEqual([])
+    expect(freeRuns(3, [])).toEqual([{ bottom: 1, top: 3 }])
+    expect(freeRuns(4, [{ unit: 1, height: 4 }])).toEqual([])
+  })
+
+  it('a nine-unit run', () => {
+    expect(freeRuns(10, [{ unit: 10, height: 1 }])).toEqual([
+      { bottom: 1, top: 9 },
+    ])
+  })
+
+  it('rack previews carry them: Core 01 has U1–3 and U9–12 free', () => {
+    const [core01] = rackPreviews(s, inv, 'node-core', {})
+    expect(core01.freeRuns).toEqual([
+      { bottom: 1, top: 3 },
+      { bottom: 9, top: 12 },
+    ])
+  })
+})
+
+describe('PS-09 the rack search appears from 4 racks or 30 equipment (Phys-19)', () => {
+  const rack = (equipmentCount: number) => ({ equipmentCount })
+  it('three small racks: no search', () => {
+    expect(showsRackSearch([rack(2), rack(3), rack(1)])).toBe(false)
+    expect(showsRackSearch([])).toBe(false)
+  })
+  it('four racks, or 30 equipment in fewer', () => {
+    expect(showsRackSearch([rack(0), rack(0), rack(0), rack(0)])).toBe(true)
+    expect(showsRackSearch([rack(20), rack(10)])).toBe(true)
+    expect(showsRackSearch([rack(20), rack(9)])).toBe(false)
   })
 })
