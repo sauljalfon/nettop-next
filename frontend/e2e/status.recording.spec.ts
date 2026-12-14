@@ -1,6 +1,6 @@
 import { expect, test, type Page } from './fixtures'
 import { fitted, openEquipmentPage } from './helpers'
-import { addSwitch, newPlan, record, unique } from './plan-api'
+import { staleDraft, unique } from './plan-api'
 
 const footer = (page: Page) => page.locator('footer.status-line')
 const message = (page: Page) => footer(page).getByRole('status')
@@ -34,14 +34,7 @@ test('FR-24 a stale draft shows its conflicts count in the status line', async (
   page,
   request,
 }) => {
-  const id = await newPlan(request, unique('STALE'))
-  await addSwitch(request, id, 'rack-a03', unique('SW'), 9)
-  // Another draft takes the same unit and is recorded first, so this one is on an
-  // older Installed and its switch no longer fits. (U9: no other recording spec
-  // records there; specs on one lane share its Installed.)
-  const other = await newPlan(request, unique('OTHER'))
-  await addSwitch(request, other, 'rack-a03', unique('SW2'), 9)
-  await record(request, other)
+  const id = await staleDraft(request)
   await page.goto(`/?plan=${id}`)
   await expect(page.getByTestId('stale-card')).toBeVisible()
   await expect(page.getByTestId('status-conflicts')).toContainText('conflict')
@@ -51,11 +44,7 @@ test('FR-25 dropping the conflicting change refreshes the conflicts count', asyn
   page,
   request,
 }) => {
-  const id = await newPlan(request, unique('STALE'))
-  await addSwitch(request, id, 'rack-core-03', unique('SW'), 11)
-  const other = await newPlan(request, unique('OTHER'))
-  await addSwitch(request, other, 'rack-core-03', unique('SW2'), 11)
-  await record(request, other)
+  const id = await staleDraft(request)
   await page.goto(`/?plan=${id}`)
   await expect(page.getByTestId('status-conflicts')).toContainText('1 conflict')
   await page

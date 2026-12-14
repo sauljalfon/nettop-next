@@ -28,6 +28,7 @@ import { colorOf, networkColors } from '../map/networkColors'
 import type { SnapshotIndex } from '../map/snapshotIndex'
 import {
   canFindFromDevice,
+  endDeviceWayUp,
   inspectorHeader,
   inspectorLocation,
   modelLine,
@@ -110,7 +111,12 @@ export default function Inspector({
   const ported = hasPorts(equipment)
   const Icon = !ported ? Box : passive ? PanelTop : Network
   const hierarchies = useMemo(() => buildHierarchies(index), [index])
-  const wayUp = ported ? wayUpLine(hierarchies, index, equipment.id) : undefined
+  // A server or other device: the switch it is cabled to, then that switch's way up.
+  const endWay = ported
+    ? endDeviceWayUp(hierarchies, index, equipment.id)
+    : undefined
+  const wayUp =
+    ported && !endWay ? wayUpLine(hierarchies, index, equipment.id) : undefined
   const model = modelLine(equipment)
   return (
     <div className="inspector" data-testid="inspector-card">
@@ -213,13 +219,36 @@ export default function Inspector({
             <dd data-testid="no-ports">No ports</dd>
           </div>
         )}
-        {wayUp && (
+        {endWay === 'not-cabled' ? (
+          <div>
+            <dt>Way up</dt>
+            <dd data-testid="inspector-way-up" className="way-up-warn">
+              Not cabled: a Problem in the Inventory
+            </dd>
+          </div>
+        ) : endWay ? (
           <div>
             <dt>Way up</dt>
             <dd data-testid="inspector-way-up">
-              <Pieces pieces={wayUp} />
+              <span>
+                <Pieces pieces={endWay.links} />
+              </span>
+              {endWay.then && (
+                <span className="way-up-then">
+                  <Pieces pieces={endWay.then} />
+                </span>
+              )}
             </dd>
           </div>
+        ) : (
+          wayUp && (
+            <div>
+              <dt>Way up</dt>
+              <dd data-testid="inspector-way-up">
+                <Pieces pieces={wayUp} />
+              </dd>
+            </div>
+          )
         )}
         {model && (
           <div>

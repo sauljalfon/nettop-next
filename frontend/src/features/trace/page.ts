@@ -39,6 +39,10 @@ const plural = (n: number, one: string, many: string) =>
 /** "1 port", "2 ports". */
 export const portsPhrase = (n: number) => plural(n, 'port', 'ports')
 
+/** A server's search: "1 port stops at …", "2 ports stop at …". */
+export const stopsPhrase = (n: number) =>
+  `${portsPhrase(n)} ${n === 1 ? 'stops' : 'stop'} at the first active device`
+
 /** The list's first line: "3 routes · 1 mismatch". */
 export function countsLine(counts: {
   routes: number

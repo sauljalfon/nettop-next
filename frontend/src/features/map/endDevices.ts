@@ -69,3 +69,51 @@ export function endDevices(index: SnapshotIndex): EndDevices {
   cache.set(index, result)
   return result
 }
+
+const sideOrder = (e: Endpoint) => (e.side === 'rear' ? 1 : 0)
+
+/**
+ * The first active device on the tree that an equipment off the tree leads to,
+ * for Show on map: a server's or other device's first link (`wayUp[0]`); a
+ * Lancast's first active device reached by `followPort` from its jacks in port
+ * order, front before rear. Undefined for anything else, or when none is reached.
+ */
+export function firstActive(
+  index: SnapshotIndex,
+  id: string,
+): string | undefined {
+  const e = index.equipment.get(id)
+  if (!e) return undefined
+  if (isEndDevice(e)) return endDevices(index).wayUp.get(id)?.[0]?.switchId
+  if (e.kind !== 'panel' || e.deviceType !== 'lancast') return undefined
+  const jacks = [...(index.lookup.byEquipment.get(id) ?? [])].sort(
+    (a, b) =>
+      (a.position ?? Infinity) - (b.position ?? Infinity) ||
+      sideOrder(a) - sideOrder(b) ||
+      portOrder(a, b),
+  )
+  for (const p of jacks) {
+    if (!index.cableByEndpoint.has(p.id)) continue
+    const end = followPort(index, p.id).end
+    if (end.kind !== 'switch' && end.kind !== 'destination') continue
+    const far = index.equipment.get(index.owner.get(end.endpointId) ?? '')
+    if (far && isOnTree(far)) return far.id
+  }
+  return undefined
+}
+
+/**
+ * What Show on map selects on the tree for an equipment: itself (`{id}`); for a
+ * server, other device or Lancast, its first active device (`{id, through}`);
+ * none (`{none}`) when such a device reaches no active device. Explore chooses
+ * the equipment itself and uses this only to know whether it is on a tree.
+ */
+export function mapTarget(
+  index: SnapshotIndex,
+  id: string,
+): { id: string; through?: string } | { none: string } {
+  const e = index.equipment.get(id)
+  if (!e || !(isEndDevice(e) || e.deviceType === 'lancast')) return { id }
+  const first = firstActive(index, id)
+  return first ? { id: first, through: id } : { none: id }
+}

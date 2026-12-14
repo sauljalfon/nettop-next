@@ -7,8 +7,11 @@ import {
 } from '../map/acceptanceFixture'
 import { indexSnapshot } from '../map/snapshotIndex'
 import type { PathPlate, PathStep } from '../paths/pathLine'
+import { withEndDevices } from '../map/endDeviceFixture'
+import { piecesText } from '../../shared/textPieces'
 import {
   nodeFrames,
+  reachedLines,
   portOutcomes,
   resultCounts,
   resultGroups,
@@ -359,13 +362,19 @@ describe('portOutcomes', () => {
       no_destination: 2,
       disconnected: 1,
       unresolved_network: 1,
+      reached_device: 0,
     })
   })
 
   it('an empty result has no lines and zero counts', () => {
     expect(portOutcomes(indexOf(), empty())).toEqual({
       lines: [],
-      counts: { no_destination: 0, disconnected: 0, unresolved_network: 0 },
+      counts: {
+        no_destination: 0,
+        disconnected: 0,
+        unresolved_network: 0,
+        reached_device: 0,
+      },
     })
   })
 })
@@ -406,5 +415,85 @@ describe('sharedEquipment', () => {
     const noPanel = c.filter((s) => s.kind !== 'plate' || s.name !== 'HDF-01')
     expect(sharedEquipment([a, b, noPanel]).has('HDF-01')).toBe(false)
     expect(sharedEquipment([a, b, noPanel]).has('PANEL-A')).toBe(true)
+  })
+})
+
+describe('2b a server’s search stops at the first active device', () => {
+  const index = indexSnapshot(withEndDevices())
+  const server = (starts: TraceResult['starts']): TraceResult => ({
+    ...empty(),
+    reason:
+      'A server stops at the first active device: 2 ports reach a switch.',
+    starts,
+  })
+  const r = server([
+    { endpoint: 'SRV-02:p1', outcome: 'reached_device', reached: 'EDGE-17:p6' },
+    { endpoint: 'SRV-02:p2', outcome: 'reached_device', reached: 'EDGE-18:p1' },
+    { endpoint: 'SRV-02:p3', outcome: 'disconnected' },
+  ])
+
+  it('one line per reached device, the switch and its port kept as names', () => {
+    const lines = reachedLines(index, r)
+    expect(lines.map((l) => l.switchId)).toEqual(['EDGE-17', 'EDGE-18'])
+    expect(lines[0].pieces).toEqual([
+      { text: 'Reaches ' },
+      { name: 'EDGE-17' },
+      { text: ' port ' },
+      { name: '6' },
+      { text: ' (a switch). A server stops at the first active device.' },
+    ])
+    expect(lines[0].switchName).toBe('EDGE-17')
+    expect(piecesText(lines[1].pieces)).toBe(
+      'Reaches EDGE-18 port 1 (a switch). A server stops at the first active device.',
+    )
+  })
+
+  it('names a device once, at the first port that reached it', () => {
+    const twice = server([
+      {
+        endpoint: 'SRV-02:p1',
+        outcome: 'reached_device',
+        reached: 'EDGE-17:p6',
+      },
+      {
+        endpoint: 'SRV-01:p1',
+        outcome: 'reached_device',
+        reached: 'EDGE-17:p5',
+      },
+    ])
+    expect(reachedLines(index, twice).map((l) => piecesText(l.pieces))).toEqual(
+      [
+        'Reaches EDGE-17 port 6 (a switch). A server stops at the first active device.',
+      ],
+    )
+  })
+
+  it('marks a line whose device the index does not hold (no trace to open)', () => {
+    const lines = reachedLines(
+      index,
+      server([
+        {
+          endpoint: 'SRV-02:p1',
+          outcome: 'reached_device',
+          reached: 'GONE:p1',
+        },
+      ]),
+    )
+    expect(lines).toHaveLength(1)
+    expect(lines[0].known).toBe(false)
+    expect(reachedLines(index, r).every((l) => l.known)).toBe(true)
+  })
+
+  it('has no line for a switch’s search', () => {
+    expect(reachedLines(index, edge17Result())).toEqual([])
+  })
+
+  it('counts the ports that reached a device', () => {
+    expect(portOutcomes(index, r).counts).toEqual({
+      no_destination: 0,
+      disconnected: 1,
+      unresolved_network: 0,
+      reached_device: 2,
+    })
   })
 })

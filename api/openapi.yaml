@@ -55,6 +55,8 @@ paths:
 
         A destination is an endpoint of an `aggregation` or `backbone` device other than the starting device. A destination on the source network is a **route**; one on another network is a **mismatch**, listed separately and never as a route. The source network of a device or device-port start is the device's network. For a panel/HDF start it is the network of the access device on the same circuit (either direction); it is never taken from the panel or a name. With no access device on the circuit (or access devices on different networks) it is unresolved: every reached destination is a route carrying its own network, `sourceNetworkId` is omitted, and the start outcome is `unresolved_network`.
 
+        A server or other device (`deviceType` `server` or `other`) stops at the first active device: a port of one whose circuit reaches no destination but an active port of a switch, router or firewall (never another server or other device) has the outcome `reached_device`, and `reached` names that port (the first by endpoint ID). It adds or removes no route or mismatch; a start from any other device never gets it.
+
         Routes are ordered by destination role (`aggregation` before `backbone`), then start endpoint ID, then destination endpoint ID; mismatches by start then destination; `starts` by endpoint ID. Distinct start/destination pairs are never merged. At most 1,000 routes plus mismatches are returned (routes are kept first); `truncated` is true only when results were dropped, and a limit is never reported as unreachable. `status` is `reached` when any route exists, otherwise `unreachable`, with a `reason` derived from the start outcomes.
 
         Malformed JSON, unknown fields, and extra JSON values return 400. Invalid requests for a mode return 422 with a stable message: unknown or non-switch device, unknown endpoint, both or neither of `device`/`start`, `end` given to `distribution`, or an unsupported mode. The `aggregation` mode no longer exists and returns 422.
@@ -105,7 +107,7 @@ paths:
     get:
       operationId: listPlans
       summary: List saved plans, or the recorded plans that changed one object
-      description: Without parameters, every plan (drafts and recorded) ordered by creation. With objectId, only the recorded plans that added, moved or removed that site, node, rack, equipment or cable, newest first (the object's history). An empty objectId is 400.
+      description: Without parameters, every plan (drafts and recorded) ordered by creation. With objectId, only the recorded plans that added, moved or removed that site, node, rack, equipment or cable, or changed that router's or firewall's networks (set_networks), newest first (the object's history). An empty objectId is 400.
       parameters:
         - name: objectId
           in: query
@@ -462,7 +464,7 @@ paths:
     delete:
       operationId: deleteNetwork
       summary: Remove a network nothing uses
-      description: Removes the network only when no installed equipment is on it and no plan that is not recorded (a draft, stale ones included) adds a switch on it; placements and recorded plans never count. The topology revision and every draft are unchanged. When something uses it the answer is 409 with the readable message and the usage.
+      description: Removes the network only when no installed equipment is on it and no plan that is not recorded (a draft, stale ones included) adds an active device on it (by any of a router's or firewall's networks) or puts an installed router or firewall on it with set_networks; placements and recorded plans never count. The topology revision and every draft are unchanged. When something uses it the answer is 409 with the readable message and the usage.
       responses:
         '204': {description: Removed}
         '404': {$ref: '#/components/responses/Error'}
@@ -486,7 +488,7 @@ paths:
     get:
       operationId: networkUsage
       summary: What uses a network
-      description: Counts installed equipment on the network and, per plan that is not recorded (stale drafts included, in plan creation order), the switches it adds on it. Takes no lock.
+      description: Counts installed equipment on the network and, per plan that is not recorded (stale drafts included, in plan creation order), its active devices on it, both those it adds (by any of a router's or firewall's networks) and the installed routers and firewalls its set_networks changes put on it. Takes no lock.
       responses:
         '200':
           description: The usage
@@ -694,6 +696,14 @@ components:
       properties:
         id: {type: string}
         name: {type: string, minLength: 1, maxLength: 100}
+    PlanNetworkChange:
+      type: object
+      additionalProperties: false
+      required: [equipmentId, networkIds]
+      description: The networks an installed router or firewall is on after the plan (set_networks).
+      properties:
+        equipmentId: {type: string}
+        networkIds: {type: array, minItems: 1, items: {type: string}, description: In the networks' order; the first is the equipment's networkId and the rest its extra networks.}
     Site:
       type: object
       required: [id, name]
@@ -775,6 +785,10 @@ components:
           type: array
           description: rename_equipment changes on equipment the plan adds, one entry per equipment, holding its proposed name (undo with remove_change rename_equipment:<id>). The equipment entry keeps the name it was added with. Omitted when empty.
           items: {$ref: '#/components/schemas/Rename'}
+        networkChanges:
+          type: array
+          description: set_networks changes on installed routers and firewalls, one entry per equipment, holding its networks after the plan (undo with remove_change set_networks:<id>; deleting the equipment drops it). A router or firewall the plan adds has its addition rewritten instead and makes no entry. Omitted when empty; a plan saved before this field has none and reads and applies unchanged.
+          items: {$ref: '#/components/schemas/PlanNetworkChange'}
         equipmentNetworks:
           type: array
           description: The networks beyond networkId of the routers and firewalls the plan adds (a router or firewall is on one or more networks, all equal; networkId is the first in the networks' order). Omitted when empty; a plan saved before this field has none and reads and applies unchanged.
@@ -1069,6 +1083,20 @@ components:
             name: {type: string}
         - type: object
           additionalProperties: false
+          required: [type, expectedRevision, target, networkIds]
+          description: "Sets the networks of a router or firewall (Networks…), one or more, in any order. For equipment the plan adds, its addition is rewritten (networkId is the first by the networks' order, the rest are its extra networks). For an installed one the plan keeps one set_networks entry (Plan.networkChanges), and setting it back to its installed networks removes the entry. Refused with 422 in words: other equipment ('Only a router's or firewall's networks can be changed here.'), an empty list ('Tick at least one network.'), an unknown network ('unknown network <id>'), unknown equipment ('unknown equipment <id>') and the set it already has ('RTR-01 is already in Network A and Network B'). Its change key is set_networks:<equipmentId>; remove_change undoes it, deleting the router drops it, and Check names it when the router or a network is gone after Update draft. Recording writes the networks and lists the equipment in its history as changed networks. Not allowed in a batch. A top-level networkIds on any other command is 422."
+          properties:
+            type: {const: set_networks}
+            expectedRevision: {type: string, minLength: 1}
+            target:
+              type: object
+              additionalProperties: false
+              required: [id]
+              properties:
+                id: {type: string}
+            networkIds: {type: array, items: {type: string}}
+        - type: object
+          additionalProperties: false
           required: [type, expectedRevision, batch]
           description: "Applies 1–500 commands in order, all or nothing, with one revision bump, one expectedRevision and nothing persisted on failure. Each inner command is one of add_equipment, add_hdf, add_cable, move_equipment, add_site, add_node, add_rack, update_details, rename_equipment, delete_equipment, disconnect_cable, delete_rack, delete_node, delete_site, without its own expectedRevision; batch itself (no nesting) and remove_change are refused. Each command is checked against the draft as the earlier commands left it, so later commands see their effect (a unit freed by a delete can be used). A command cannot refer to an object created earlier in the same batch: the IDs are allocated by the server and are only known from the response. 422 names the failing command by its 1-based position and the reason in names, for example: command 7 (add_cable): HDF-02 · 2B/3 rear is already cabled (cable-a04). Empty or more than 500 commands is 422; a stale revision or a recorded plan is 409. The response is {plan, ids}."
           properties:
@@ -1098,11 +1126,11 @@ components:
               properties:
                 key:
                   type: string
-                  description: "The \"<kind>:<id>\" key a conflict or the summary names: add_site, add_node, add_rack, add_equipment, place_equipment, add_cable, update_details, rename_equipment, remove_equipment, remove_cable, remove_rack, remove_node, remove_site. Dependents removed with it - add_equipment:X also its cables (add_cable) and placement; add_rack:R also the plan's equipment in R and placements into R; add_node:N its racks; add_site:S its nodes. Every other key removes only itself (undoing a removal restores the object)."
+                  description: "The \"<kind>:<id>\" key a conflict or the summary names: add_site, add_node, add_rack, add_equipment, place_equipment, add_cable, update_details, rename_equipment, set_networks, remove_equipment, remove_cable, remove_rack, remove_node, remove_site. Dependents removed with it - add_equipment:X also its cables (add_cable) and placement; add_rack:R also the plan's equipment in R and placements into R; add_node:N its racks; add_site:S its nodes. Every other key removes only itself (undoing a removal restores the object)."
         - type: object
           additionalProperties: false
           required: [type, expectedRevision, target]
-          description: delete_equipment removes the equipment with its endpoints, bridges, subpanels and every cable on them (the draft's own cables on it are dropped). disconnect_cable removes one cable; bridges (internal links) are refused. delete_rack, delete_node and delete_site are refused unless the object is empty after the draft, with the reason in the error. Deleting something the draft itself added deletes the addition.
+          description: delete_equipment removes the equipment with its endpoints, bridges, subpanels and every cable on them (the draft's own cables on it are dropped, and so is the draft's Networks… change of it, set_networks). disconnect_cable removes one cable; bridges (internal links) are refused. delete_rack, delete_node and delete_site are refused unless the object is empty after the draft, with the reason in the error. Deleting something the draft itself added deletes the addition.
           properties:
             type: {enum: [delete_equipment, disconnect_cable, delete_rack, delete_node, delete_site]}
             expectedRevision: {type: string, minLength: 1}
@@ -1198,14 +1226,14 @@ components:
         installed: {type: integer, minimum: 0, description: Installed equipment on the network.}
         drafts:
           type: array
-          description: Plans that are not recorded and add switches on the network, in plan creation order; never null.
+          description: Plans that are not recorded and have active devices on the network (added, or an installed router or firewall put on it by set_networks), in plan creation order; never null.
           items:
             type: object
             required: [planId, name, switches]
             properties:
               planId: {type: string}
               name: {type: string}
-              switches: {type: integer, minimum: 1}
+              switches: {type: integer, minimum: 1, description: "Its active devices on the network (the field keeps its old name)."}
     SwitchModelInput:
       type: object
       additionalProperties: false
@@ -1357,8 +1385,11 @@ components:
         outcome:
           type: string
           description: |
-            `reached`: at least one route. `mismatch`: only destinations on another network. `no_destination`: connected, but the circuit ends at a non-destination endpoint or a passive dead end. `disconnected`: the circuit has no external cable. `unresolved_network`: a passive start whose source network cannot be resolved (results are still returned).
-          enum: [reached, mismatch, no_destination, disconnected, unresolved_network]
+            `reached`: at least one route. `mismatch`: only destinations on another network. `no_destination`: connected, but the circuit ends at a non-destination endpoint or a passive dead end. `disconnected`: the circuit has no external cable. `unresolved_network`: a passive start whose source network cannot be resolved (results are still returned). `reached_device`: a server's or other device's port that reaches no destination but stops at an active port of a switch, router or firewall, named in `reached` (a port that reaches only another server or other device is `no_destination`).
+          enum: [reached, mismatch, no_destination, disconnected, unresolved_network, reached_device]
+        reached:
+          type: string
+          description: Only with `reached_device`. The endpoint ID of the first active port of a switch, router or firewall on the circuit.
     TraceResult:
       type: object
       required: [context, revision, mode, status, reason, routes, mismatches, starts, truncated]

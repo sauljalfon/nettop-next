@@ -1,10 +1,13 @@
-import { expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import type { Endpoint, Link, Snapshot } from '../../shared/types'
 import { piecesText } from '../../shared/textPieces'
 import { acceptanceSnapshot } from '../map/acceptanceFixture'
+import { hierarchyFixture } from '../map/hierarchyFixture'
 import { indexSnapshot } from '../map/snapshotIndex'
 import {
   circuitsCut,
+  cutOffEndDevices,
+  cutOffLine,
   deleteLines,
   disconnectLines,
   equipmentDeletePreview,
@@ -71,19 +74,21 @@ it('equipment without cables cuts nothing', () => {
   const p = equipmentDeletePreview(snapshot, index, idOf('AGG-15'))!
   expect(p.cableIds).toEqual([])
   expect(p.circuits).toEqual([])
-  expect(deleteLines(p, false).cutsTitle).toBe('No circuit runs through it.')
+  expect(deleteLines(p, false, index).cutsTitle).toBe(
+    'No circuit runs through it.',
+  )
 })
 
 it('writes the confirm text for installed and for proposed equipment', () => {
   const p = equipmentDeletePreview(snapshot, index, idOf('PANEL-A'))!
-  const installed = deleteLines(p, false)
+  const installed = deleteLines(p, false, index)
   expect(piecesText(installed.title)).toBe('Delete PANEL-A?')
   expect(piecesText(installed.headline)).toBe(
     'Removes PANEL-A, its 48 positions and their front/rear bridges and 6 cables (A01, A02, A05, A06, A09, A10).',
   )
   expect(installed.cutsTitle).toBe('Cuts 3 circuits:')
   expect(installed.footer).toContain('unchanged until the plan is recorded')
-  const proposed = deleteLines(p, true)
+  const proposed = deleteLines(p, true, index)
   expect(piecesText(proposed.headline)).toContain(
     'only in this plan, so its addition is dropped',
   )
@@ -91,6 +96,7 @@ it('writes the confirm text for installed and for proposed equipment', () => {
   const edge = deleteLines(
     equipmentDeletePreview(snapshot, index, idOf('EDGE-17'))!,
     false,
+    index,
   )
   expect(piecesText(edge.headline)).toContain('its 24 ports and 3 cables')
   expect(piecesText(edge.headline)).not.toContain('bridges')
@@ -232,13 +238,15 @@ it('RI-12 deleting a rack item says it has no ports or cables', () => {
   }
   const s = { ...snapshot, equipment: [...snapshot.equipment, ups] }
   const p = equipmentDeletePreview(s, indexSnapshot(s), 'ups-1')!
-  expect(piecesText(deleteLines(p, false).headline)).toBe(
+  expect(piecesText(deleteLines(p, false, index).headline)).toBe(
     'Removes UPS-A03. It has no ports or cables.',
   )
-  expect(piecesText(deleteLines(p, true).headline)).toBe(
+  expect(piecesText(deleteLines(p, true, index).headline)).toBe(
     'UPS-A03 is only in this plan, so its addition is dropped. It has no ports or cables.',
   )
-  expect(deleteLines(p, false).cutsTitle).toBe('No circuit runs through it.')
+  expect(deleteLines(p, false, index).cutsTitle).toBe(
+    'No circuit runs through it.',
+  )
 })
 
 it('Plan-18 an interface is shown as stored: Gi1/0/49 stays Gi1/0/49', () => {
@@ -263,6 +271,7 @@ it('Names a Hebrew equipment name stays its own piece in the confirm and in the 
   const lines = deleteLines(
     equipmentDeletePreview(hebrew, i, idOf('PANEL-A'))!,
     false,
+    i,
   )
   expect(lines.title).toEqual([
     { text: 'Delete ' },
@@ -292,4 +301,80 @@ it('Names a Hebrew equipment name stays its own piece in the confirm and in the 
     { text: ' ' },
     { name: 'Port 1' },
   ])
+})
+
+describe('2b Part 2: the devices a delete leaves with no way up', () => {
+  const build = () => {
+    const f = hierarchyFixture()
+      .site('s1')
+      .node('n1', 's1')
+      .sw('AGG', 'aggregation', 'A', 'n1')
+      .sw('edge-17', 'access', 'A', 'n1', 'EDGE-17')
+      .sw('edge-18', 'access', 'A', 'n1', 'EDGE-18')
+      .sw('srv-01', 'access', 'A', 'n1', 'SRV-01')
+      .type('srv-01', 'server')
+      .sw('srv-03', 'access', 'A', 'n1', 'SRV-03')
+      .type('srv-03', 'server')
+      .sw('srv-02', 'access', 'A', 'n1', 'SRV-02')
+      .type('srv-02', 'server')
+      .sw('srv-09', 'access', 'A', 'n1', 'SRV-09')
+      .type('srv-09', 'server')
+      .sw('wlc-01', 'access', 'A', 'n1', 'WLC-01')
+      .type('wlc-01', 'other')
+    f.run('edge-17', 'AGG')
+    f.run('edge-18', 'AGG')
+    f.run('srv-03', 'edge-17')
+    f.run('srv-01', 'edge-17')
+    f.run('srv-02', 'edge-17')
+    f.run('srv-02', 'edge-18')
+    f.run('wlc-01', 'edge-17')
+    const s = f.snapshot()
+    s.equipment = s.equipment.map((e) =>
+      e.id === 'wlc-01' ? { ...e, deviceText: 'Wireless controller' } : e,
+    )
+    return s
+  }
+  const s = build()
+  const i = indexSnapshot(s)
+
+  it('names, by name, the end devices whose every way up goes through what is deleted', () => {
+    expect(cutOffEndDevices(i, new Set(['edge-17']))).toEqual([
+      'srv-01',
+      'srv-03',
+      'wlc-01',
+    ])
+    // Deleted with its switch: not left behind. Never cabled: had no way up to lose.
+    expect(cutOffEndDevices(i, new Set(['edge-17', 'srv-01']))).toEqual([
+      'srv-03',
+      'wlc-01',
+    ])
+    expect(cutOffEndDevices(i, new Set(['edge-17', 'edge-18']))).toEqual([
+      'srv-01',
+      'srv-02',
+      'srv-03',
+      'wlc-01',
+    ])
+    expect(cutOffEndDevices(i, new Set(['edge-18']))).toEqual([])
+  })
+
+  it('says it under the cut circuits, type and name', () => {
+    const p = equipmentDeletePreview(s, i, 'edge-17')!
+    expect(p.cutOff).toEqual(['srv-01', 'srv-03', 'wlc-01'])
+    const lines = deleteLines(p, false, i)
+    expect(piecesText(lines.cutOff!)).toBe(
+      'Leaves 3 devices with no way up: Server SRV-01, Server SRV-03, Wireless controller WLC-01.',
+    )
+    expect(lines.cutOff!.filter((x) => 'name' in x)).toEqual([
+      { name: 'SRV-01' },
+      { name: 'SRV-03' },
+      { name: 'Wireless controller' },
+      { name: 'WLC-01' },
+    ])
+    expect(piecesText(cutOffLine(i, ['srv-01'])!)).toBe(
+      'Leaves 1 device with no way up: Server SRV-01.',
+    )
+    expect(
+      deleteLines(equipmentDeletePreview(s, i, 'edge-18')!, false, i).cutOff,
+    ).toBeUndefined()
+  })
 })

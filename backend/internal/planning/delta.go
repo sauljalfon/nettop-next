@@ -29,6 +29,9 @@ type Delta struct {
 	// The extra networks of the routers and firewalls added and removed (those of
 	// removed equipment go with it in the database too).
 	AddedEquipmentNetworks, RemovedEquipmentNetworks []topology.EquipmentNetwork
+	// Renetworked holds, as proposed, the routers and firewalls present in both
+	// whose NetworkID or extra networks changed (their rows are in the two lists above).
+	Renetworked []topology.Equipment
 }
 
 // Diff compares installed with proposed. Any change to an existing object other
@@ -55,7 +58,10 @@ func Diff(installed, proposed topology.Snapshot) (Delta, error) {
 	d.RemovedEquipment, d.AddedEquipment, err = byID("equipment", installed.Equipment, proposed.Equipment, func(e topology.Equipment) string { return e.ID }, func(a, b topology.Equipment) bool {
 		a, b = topology.Normalize(a), topology.Normalize(b)
 		if a != b {
-			a.RackID, a.Unit, a.Half = b.RackID, b.Unit, b.Half // a placement is the one allowed change
+			a.RackID, a.Unit, a.Half = b.RackID, b.Unit, b.Half // a placement is allowed
+			if a.DeviceType == "router" || a.DeviceType == "firewall" {
+				a.NetworkID = b.NetworkID // so is the networks change of a router or firewall
+			}
 			return a == b
 		}
 		return true
@@ -74,6 +80,15 @@ func Diff(installed, proposed topology.Snapshot) (Delta, error) {
 	}
 	if d.AddedEquipmentNetworks, d.RemovedEquipmentNetworks, err = diffEquipmentNetworks(installed, proposed); err != nil {
 		return d, err
+	}
+	rows := map[string]bool{} // routers and firewalls in both whose extra networks changed
+	for _, x := range append(slices.Clone(d.AddedEquipmentNetworks), d.RemovedEquipmentNetworks...) {
+		rows[x.EquipmentID] = true
+	}
+	for _, e := range proposed.Equipment {
+		if old, ok := was[e.ID]; ok && (old.NetworkID != e.NetworkID || rows[e.ID]) {
+			d.Renetworked = append(d.Renetworked, e)
+		}
 	}
 	d.RemovedSubpanels, d.AddedSubpanels, err = byID("subpanel", installed.Subpanels, proposed.Subpanels, func(s topology.Subpanel) string { return s.ID }, func(a, b topology.Subpanel) bool { return a == b })
 	if err != nil {
@@ -124,38 +139,50 @@ func byID[T any](kind string, old, new []T, id func(T) string, same func(a, b T)
 	return removed, added, nil
 }
 
-// diffEquipmentNetworks finds the extra networks of added and removed equipment.
-// Equipment in both must keep its networks: changing them is not a placement.
+// diffEquipmentNetworks finds the extra networks of added and removed equipment,
+// and of a router or firewall present in both: its added and removed rows (its
+// NetworkID is compared by Diff). Any other equipment in both must keep its
+// networks: changing them is not a placement.
 func diffEquipmentNetworks(installed, proposed topology.Snapshot) (added, removed []topology.EquipmentNetwork, err error) {
 	was, now := map[string]bool{}, map[string]bool{}
 	for _, e := range installed.Equipment {
 		was[e.ID] = true
 	}
+	renetworkable := map[string]bool{}
 	for _, e := range proposed.Equipment {
 		now[e.ID] = true
+		if t := topology.Normalize(e).DeviceType; t == "router" || t == "firewall" {
+			renetworkable[e.ID] = true
+		}
 	}
 	had := map[topology.EquipmentNetwork]bool{}
 	has := map[topology.EquipmentNetwork]bool{}
 	for _, x := range installed.EquipmentNetworks {
 		had[x] = true
-		if !now[x.EquipmentID] {
+	}
+	for _, x := range proposed.EquipmentNetworks {
+		has[x] = true
+	}
+	for _, x := range installed.EquipmentNetworks {
+		switch {
+		case !now[x.EquipmentID]:
+			removed = append(removed, x)
+		case !has[x]:
+			if !renetworkable[x.EquipmentID] {
+				return nil, nil, fmt.Errorf("equipment %s changed in place; only placements may change (its network %s was taken away)", x.EquipmentID, x.NetworkID)
+			}
 			removed = append(removed, x)
 		}
 	}
 	for _, x := range proposed.EquipmentNetworks {
-		has[x] = true
-		if !was[x.EquipmentID] {
+		switch {
+		case !was[x.EquipmentID]:
 			added = append(added, x)
-		}
-	}
-	for x := range had {
-		if now[x.EquipmentID] && !has[x] {
-			return nil, nil, fmt.Errorf("equipment %s changed in place; only placements may change (its network %s was taken away)", x.EquipmentID, x.NetworkID)
-		}
-	}
-	for x := range has {
-		if was[x.EquipmentID] && !had[x] {
-			return nil, nil, fmt.Errorf("equipment %s changed in place; only placements may change (it gained network %s)", x.EquipmentID, x.NetworkID)
+		case !had[x]:
+			if !renetworkable[x.EquipmentID] {
+				return nil, nil, fmt.Errorf("equipment %s changed in place; only placements may change (it gained network %s)", x.EquipmentID, x.NetworkID)
+			}
+			added = append(added, x)
 		}
 	}
 	return added, removed, nil

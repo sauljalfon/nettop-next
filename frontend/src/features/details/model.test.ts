@@ -19,6 +19,7 @@ import {
   equipmentValues,
   fixLine,
   hasChanges,
+  missingRequired,
   optionsFor,
   portFields,
   portValues,
@@ -422,5 +423,78 @@ describe('Model-2 connector and speed are free text with suggestions', () => {
       { speed: ' 40G QSFP+ ' },
     )
     expect(fix.details).toEqual({ speed: '40G QSFP+' })
+  })
+})
+
+describe('2b Part 2: What it is of an Other device', () => {
+  const wlc: Equipment = {
+    ...agg,
+    id: 'wlc-01',
+    name: 'WLC-01',
+    role: 'access',
+    deviceType: 'other',
+    deviceText: 'Wireless controller',
+  }
+  const server: Equipment = { ...wlc, id: 'srv-01', name: 'SRV-01' }
+  delete server.deviceText
+  server.deviceType = 'server'
+
+  it('is a required name field after Name, for an Other device only', () => {
+    expect(
+      equipmentFields('fix', wlc)
+        .map((f) => f.key)
+        .slice(0, 2),
+    ).toEqual(['name', 'deviceText'])
+    const field = equipmentFields('fix', wlc)[1]
+    expect(field).toMatchObject({
+      key: 'deviceText',
+      label: 'What it is',
+      kind: 'text',
+      name: true,
+      required: true,
+      // The server's MaxDeviceText.
+      maxLength: 100,
+    })
+    expect(EQUIPMENT_FIELDS.some((f) => f.maxLength !== undefined)).toBe(false)
+    expect(equipmentFields('none', wlc)[0].key).toBe('deviceText')
+    expect(equipmentFields('fix', server).map((f) => f.key)).not.toContain(
+      'deviceText',
+    )
+    expect(equipmentFields('fix', agg).map((f) => f.key)).not.toContain(
+      'deviceText',
+    )
+  })
+
+  it('holds the text, and a change sends details.deviceText', () => {
+    const before = equipmentValues(wlc)
+    expect(before.deviceText).toBe('Wireless controller')
+    expect(equipmentValues(server)).not.toHaveProperty('deviceText')
+    const after = { ...before, deviceText: ' Access point controller ' }
+    expect(changedFix(equipmentFields('fix', wlc), before, after)).toEqual({
+      details: { deviceText: 'Access point controller' },
+    })
+  })
+
+  it('refuses a blank before sending', () => {
+    const fields = equipmentFields('fix', wlc)
+    const before = equipmentValues(wlc)
+    expect(missingRequired(fields, before)).toBeUndefined()
+    expect(missingRequired(fields, { ...before, deviceText: '  ' })).toBe(
+      'What it is is required.',
+    )
+  })
+
+  it('History reads the field as What it is', () => {
+    expect(
+      fixLine({
+        id: 9,
+        at: '2026-12-14T09:00:00Z',
+        entityKind: 'equipment',
+        entityId: 'wlc-01',
+        field: 'deviceText',
+        oldValue: 'Wireless controller',
+        newValue: 'Access point controller',
+      }),
+    ).toMatchObject({ field: 'What it is' })
   })
 })

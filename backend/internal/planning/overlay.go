@@ -57,6 +57,16 @@ type Plan struct {
 	// firewalls the plan adds (they have one or more, all equal). A plan saved
 	// before 2b has none.
 	EquipmentNetworks []topology.EquipmentNetwork `json:"equipmentNetworks,omitempty"`
+	// NetworkChanges are the Networks… changes of installed routers and firewalls:
+	// one entry per equipment, holding its networks after the plan (in the
+	// network order). A router the plan adds has its addition rewritten instead.
+	NetworkChanges []NetworkChange `json:"networkChanges,omitempty"`
+}
+
+// NetworkChange is the networks an installed router or firewall is on after the plan.
+type NetworkChange struct {
+	EquipmentID string   `json:"equipmentId"`
+	NetworkIDs  []string `json:"networkIds"`
 }
 
 // Rename is the new name of one piece of equipment the plan adds.
@@ -133,7 +143,7 @@ func Apply(base topology.Snapshot, plan Plan) (topology.Snapshot, error) {
 		return topology.Snapshot{}, err
 	}
 	next := cloneSnapshot(base)
-	for _, s := range steps(plan) {
+	for _, s := range steps(plan, &cableIndex{}) {
 		if err := s.run(&next); err != nil {
 			return topology.Snapshot{}, err
 		}
@@ -159,13 +169,15 @@ func Check(base topology.Snapshot, plan Plan) []Conflict {
 	if err := topology.Validate(base); err != nil {
 		return []Conflict{{Change: "installed:" + base.Revision, Reason: err.Error()}}
 	}
-	all := steps(plan)
+	// Every run is over a fresh copy of base, so it takes fresh steps (their
+	// cable index follows one snapshot); the list is the same each time.
+	all := steps(plan, &cableIndex{})
 	reasons := map[int]string{}
 	reason := func(err error) string { return strings.TrimPrefix(err.Error(), ErrInvalid.Error()+": ") }
 	for {
 		work := cloneSnapshot(base)
 		var applied []int
-		for i, s := range all {
+		for i, s := range steps(plan, &cableIndex{}) {
 			if _, out := reasons[i]; out {
 				continue
 			}
@@ -181,8 +193,9 @@ func Check(base topology.Snapshot, plan Plan) []Conflict {
 		// prefix[n] is valid for n = 0 (base) and invalid for n = len(applied).
 		prefix := func(n int) error {
 			w := cloneSnapshot(base)
+			fresh := steps(plan, &cableIndex{})
 			for _, i := range applied[:n] {
-				_ = all[i].run(&w) // succeeded in the pass above, in the same order
+				_ = fresh[i].run(&w) // succeeded in the pass above, in the same order
 			}
 			return topology.Validate(w)
 		}
@@ -271,6 +284,7 @@ func (p Plan) remove(base, current topology.Snapshot, kind RemovalKind, id strin
 			next.Removals.Links = nil
 		}
 		next.Removals.Equipment = addOnce(next.Removals.Equipment, id)
+		next.NetworkChanges = dropNetworkChanges(next.NetworkChanges, id)
 	case RemoveLink:
 		i := slices.IndexFunc(current.Links, func(l topology.Link) bool { return l.ID == id })
 		if i < 0 {
@@ -371,6 +385,7 @@ func (p Plan) clone() Plan {
 	p.Details = slices.Clone(p.Details)
 	p.Renames = slices.Clone(p.Renames)
 	p.EquipmentNetworks = slices.Clone(p.EquipmentNetworks)
+	p.NetworkChanges = slices.Clone(p.NetworkChanges)
 	return p
 }
 
@@ -397,8 +412,10 @@ func cloneSnapshot(s topology.Snapshot) topology.Snapshot {
 	return s
 }
 
-// steps lists the plan's changes in the apply order.
-func steps(plan Plan) []step {
+// steps lists the plan's changes in the apply order. The cable additions check
+// and update cabled, which is true for one run of the steps over one snapshot:
+// running them again from a fresh snapshot takes fresh steps.
+func steps(plan Plan, cabled *cableIndex) []step {
 	var out []step
 	// Equipment this plan moves or removes does not stand in the way of another
 	// change at its old units: the steps run in a fixed order, not in the order
@@ -493,6 +510,10 @@ func steps(plan Plan) []step {
 		})
 	}
 
+	for _, nc := range plan.NetworkChanges {
+		add("set_networks:"+nc.EquipmentID, networksStep(plan, nc).run)
+	}
+
 	for _, id := range plan.Removals.Links {
 		add("remove_cable:"+id, func(s *topology.Snapshot) error {
 			i := slices.IndexFunc(s.Links, func(l topology.Link) bool { return l.ID == id })
@@ -550,10 +571,11 @@ func steps(plan Plan) []step {
 
 	for _, l := range cables {
 		add("add_cable:"+l.ID, func(s *topology.Snapshot) error {
-			if problem := cableProblem(*s, l.A, l.B, plan.Labels); problem != "" {
+			if problem := cableProblem(*s, l.A, l.B, plan.Labels, cabled); problem != "" {
 				return invalidf("%s", problem)
 			}
 			s.Links = append(s.Links, l)
+			cabled.added(l)
 			return nil
 		})
 	}

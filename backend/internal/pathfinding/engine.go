@@ -39,11 +39,17 @@ const (
 	OutcomeNoDestination     = "no_destination"
 	OutcomeDisconnected      = "disconnected"
 	OutcomeUnresolvedNetwork = "unresolved_network"
+	// OutcomeReachedDevice: a server's or other device's port reached no
+	// destination but stops at another device's active port (Reached).
+	OutcomeReachedDevice = "reached_device"
 )
 
 type StartOutcome struct {
 	Endpoint string `json:"endpoint"`
 	Outcome  string `json:"outcome"`
+	// Reached is the first active port of another device on the circuit, set
+	// only with the reached_device outcome.
+	Reached string `json:"reached,omitempty"`
 }
 type Result struct {
 	Context  string  `json:"context"`

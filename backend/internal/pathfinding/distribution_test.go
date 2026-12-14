@@ -9,6 +9,7 @@ import (
 
 	"nettop.local/backend/internal/acceptance"
 	"nettop.local/backend/internal/pathfinding"
+	"nettop.local/backend/internal/sample"
 	"nettop.local/backend/internal/topology"
 )
 
@@ -496,5 +497,207 @@ func TestLoopbackToTheStartingDeviceIsNotADestination(t *testing.T) {
 	only := distribution(t, b.s, pathfinding.Request{Start: "agg:p1"})
 	if only.Status != "unreachable" || len(only.Routes) != 0 || !strings.Contains(only.Reason, "non-destination") {
 		t.Fatalf("loopback-only search: %s %q", only.Status, only.Reason)
+	}
+}
+
+// asType gives an equipment of the builder a device type (server, other, …).
+func asType(b *builder, id, deviceType, text string) *builder {
+	for i := range b.s.Equipment {
+		if b.s.Equipment[i].ID == id {
+			b.s.Equipment[i].DeviceType = deviceType
+			b.s.Equipment[i].DeviceText = text
+		}
+	}
+	return b
+}
+
+func startsByPort(r pathfinding.Result) map[string]pathfinding.StartOutcome {
+	m := map[string]pathfinding.StartOutcome{}
+	for _, s := range r.Starts {
+		m[s.Endpoint] = s
+	}
+	return m
+}
+
+// 2b Part 2: a server's port stops at the first active device. Find AGG / BB
+// names that device's port (reached_device) instead of a bare no_destination;
+// no route or mismatch is added or removed by it.
+func TestServerPortReachesTheFirstActiveDevice(t *testing.T) {
+	b := newBuilder().
+		sw("srv-01", "access", "a", 3).sw("edge-17", "access", "a", 6).sw("agg-03", "aggregation", "a", 2).
+		panel("pp", 2).
+		cable("srv-01:p1", "pp:1:f").cable("pp:1:r", "edge-17:p5").cable("edge-17:p1", "agg-03:p1").
+		cable("srv-01:p3", "pp:2:f").cable("pp:2:r", "srv-01:p2") // patched back to itself
+	asType(b, "srv-01", "server", "")
+	r := distribution(t, b.s, pathfinding.Request{Device: "srv-01"})
+	if len(r.Routes) != 0 || len(r.Mismatches) != 0 || r.Status != "unreachable" {
+		t.Fatalf("a server never passes its switch: %s routes %v mismatches %v", r.Status, summary(r.Routes), summary(r.Mismatches))
+	}
+	byPort := startsByPort(r)
+	if got := byPort["srv-01:p1"]; got.Outcome != pathfinding.OutcomeReachedDevice || got.Reached != "edge-17:p5" {
+		t.Fatalf("srv-01:p1 = %+v, want reached_device at edge-17:p5", got)
+	}
+	// Patched back to itself: its own port is not another device.
+	if got := byPort["srv-01:p3"]; got.Outcome != pathfinding.OutcomeNoDestination || got.Reached != "" {
+		t.Fatalf("srv-01:p3 = %+v, want no_destination", got)
+	}
+	// With other outcomes too, the reason says where the server stops first.
+	if want := "A server stops at the first active device: 1 port(s) reach a switch. No AGG or BB destination in the source network was reached: 2 port(s) end at a non-destination endpoint."; r.Reason != want {
+		t.Fatalf("reason = %q, want %q", r.Reason, want)
+	}
+
+	// One exact port: only reached_device ports, so the reason says so.
+	one := distribution(t, b.s, pathfinding.Request{Start: "srv-01:p1"})
+	if one.Status != "unreachable" || len(one.Starts) != 1 || one.Starts[0].Outcome != pathfinding.OutcomeReachedDevice || one.Starts[0].Reached != "edge-17:p5" {
+		t.Fatalf("exact server port: %s %+v", one.Status, one.Starts)
+	}
+	if want := "A server stops at the first active device: 1 port(s) reach a switch."; one.Reason != want {
+		t.Fatalf("reason = %q, want %q", one.Reason, want)
+	}
+
+	// An uncabled server port is still disconnected, and names nothing.
+	u := newBuilder().sw("srv-02", "access", "a", 1)
+	asType(u, "srv-02", "server", "")
+	if got := distribution(t, u.s, pathfinding.Request{Device: "srv-02"}).Starts; len(got) != 1 || got[0].Outcome != pathfinding.OutcomeDisconnected || got[0].Reached != "" {
+		t.Fatalf("uncabled server port: %+v", got)
+	}
+
+	// An Other device stops the same way.
+	o := newBuilder().sw("wlc-01", "access", "a", 1).sw("edge-17", "access", "a", 6).cable("wlc-01:p1", "edge-17:p5")
+	asType(o, "wlc-01", "other", "Wireless controller")
+	if got := distribution(t, o.s, pathfinding.Request{Device: "wlc-01"}).Starts; len(got) != 1 || got[0].Outcome != pathfinding.OutcomeReachedDevice || got[0].Reached != "edge-17:p5" {
+		t.Fatalf("other device: %+v", got)
+	}
+}
+
+// A server cabled straight to another server (or an Other device) reaches no
+// device on the tree: like the screens, the other server is never its first
+// active device, so the port ends as any dead end does.
+func TestServerCabledToAnotherServerReachesNoDevice(t *testing.T) {
+	b := newBuilder().sw("srv-01", "access", "a", 2).sw("srv-02", "access", "a", 1).sw("wlc-01", "access", "a", 1).
+		cable("srv-01:p1", "srv-02:p1").cable("srv-01:p2", "wlc-01:p1")
+	asType(b, "srv-01", "server", "")
+	asType(b, "srv-02", "server", "")
+	asType(b, "wlc-01", "other", "Wireless controller")
+	r := distribution(t, b.s, pathfinding.Request{Device: "srv-01"})
+	if len(r.Starts) != 2 || r.Status != "unreachable" {
+		t.Fatalf("starts %+v status %s", r.Starts, r.Status)
+	}
+	for _, s := range r.Starts {
+		if s.Outcome != pathfinding.OutcomeNoDestination || s.Reached != "" {
+			t.Fatalf("%s = %+v, want no_destination naming nothing", s.Endpoint, s)
+		}
+	}
+	if want := "No AGG or BB destination in the source network was reached: 2 port(s) end at a non-destination endpoint."; r.Reason != want {
+		t.Fatalf("reason = %q, want %q", r.Reason, want)
+	}
+}
+
+func TestServerCabledStraightToAnAGGIsAnOrdinaryRoute(t *testing.T) {
+	b := newBuilder().sw("srv-03", "access", "a", 2).sw("agg-03", "aggregation", "a", 1).sw("edge-17", "access", "a", 6).
+		cable("srv-03:p1", "agg-03:p1").cable("srv-03:p2", "edge-17:p5")
+	asType(b, "srv-03", "server", "")
+	r := distribution(t, b.s, pathfinding.Request{Device: "srv-03"})
+	if !reflect.DeepEqual(summary(r.Routes), []string{"aggregation agg-03:p1<-srv-03:p1"}) || r.Status != "reached" {
+		t.Fatalf("routes = %v status %s", summary(r.Routes), r.Status)
+	}
+	byPort := startsByPort(r)
+	if got := byPort["srv-03:p1"]; got.Outcome != pathfinding.OutcomeReached || got.Reached != "" {
+		t.Fatalf("srv-03:p1 = %+v, want an ordinary reached route", got)
+	}
+	// Its other port, cabled to a switch, names it; the routes are unchanged.
+	if got := byPort["srv-03:p2"]; got.Outcome != pathfinding.OutcomeReachedDevice || got.Reached != "edge-17:p5" {
+		t.Fatalf("srv-03:p2 = %+v", got)
+	}
+	// A server straight to an AGG on another network is still a mismatch.
+	m := newBuilder().sw("srv-03", "access", "a", 1).sw("agg-09", "aggregation", "b", 1).cable("srv-03:p1", "agg-09:p1")
+	asType(m, "srv-03", "server", "")
+	mr := distribution(t, m.s, pathfinding.Request{Device: "srv-03"})
+	if len(mr.Mismatches) != 1 || mr.Starts[0].Outcome != pathfinding.OutcomeMismatch || mr.Starts[0].Reached != "" {
+		t.Fatalf("mismatch server: %+v", mr)
+	}
+}
+
+// Review focus 3: a server straight to a router is Find AGG / BB's ordinary
+// result (the router is a backbone), never reached_device.
+func TestServerCabledStraightToARouterIsAnOrdinaryRouteOrMismatch(t *testing.T) {
+	b := newBuilder().sw("srv-05", "access", "a", 2).sw("rtr-01", "backbone", "a", 1).sw("rtr-02", "backbone", "b", 1).
+		cable("srv-05:p1", "rtr-01:p1").cable("srv-05:p2", "rtr-02:p1")
+	asType(b, "srv-05", "server", "")
+	asType(b, "rtr-01", "router", "")
+	asType(b, "rtr-02", "router", "")
+	r := distribution(t, b.s, pathfinding.Request{Device: "srv-05"})
+	if !reflect.DeepEqual(summary(r.Routes), []string{"backbone rtr-01:p1<-srv-05:p1"}) || !reflect.DeepEqual(summary(r.Mismatches), []string{"backbone rtr-02:p1<-srv-05:p2"}) {
+		t.Fatalf("routes %v mismatches %v", summary(r.Routes), summary(r.Mismatches))
+	}
+	byPort := startsByPort(r)
+	if got := byPort["srv-05:p1"]; got.Outcome != pathfinding.OutcomeReached || got.Reached != "" {
+		t.Fatalf("srv-05:p1 = %+v, want an ordinary route", got)
+	}
+	if got := byPort["srv-05:p2"]; got.Outcome != pathfinding.OutcomeMismatch || got.Reached != "" {
+		t.Fatalf("srv-05:p2 = %+v, want a mismatch", got)
+	}
+}
+
+// Review focus 3: a server cabled to two switches, through two panels and an
+// HDF. A port takes one cable and one bridge (Validate), so one port's circuit
+// has one far end: each port names its own switch, and a circuit that would
+// branch to two switches is refused before any search.
+func TestServerOnTwoSwitchesNamesEachPortsOwnSwitch(t *testing.T) {
+	b := newBuilder().sw("srv-06", "access", "a", 2).sw("edge-17", "access", "a", 6).sw("edge-18", "access", "a", 6).
+		panel("pp1", 1).panel("pp2", 1)
+	sample.HDF("hdf", "HDF-01", b.place("hdf"), 1, 1, 1).AddTo(&b.s)
+	hdf := hdfPosition(t, b.s, "hdf")
+	b.cable("srv-06:p1", "pp1:1:f").cable("pp1:1:r", "pp2:1:f").cable("pp2:1:r", "edge-18:p3").
+		cable("srv-06:p2", hdf+":f").cable(hdf+":r", "edge-17:p5")
+	asType(b, "srv-06", "server", "")
+	r := distribution(t, b.s, pathfinding.Request{Device: "srv-06"})
+	if len(r.Routes) != 0 || len(r.Mismatches) != 0 {
+		t.Fatalf("routes %v mismatches %v", summary(r.Routes), summary(r.Mismatches))
+	}
+	byPort := startsByPort(r)
+	if got := byPort["srv-06:p1"]; got.Outcome != pathfinding.OutcomeReachedDevice || got.Reached != "edge-18:p3" {
+		t.Fatalf("srv-06:p1 = %+v, want edge-18:p3 through two panels", got)
+	}
+	if got := byPort["srv-06:p2"]; got.Outcome != pathfinding.OutcomeReachedDevice || got.Reached != "edge-17:p5" {
+		t.Fatalf("srv-06:p2 = %+v, want edge-17:p5 through the HDF", got)
+	}
+	if want := "A server stops at the first active device: 2 port(s) reach a switch."; r.Reason != want {
+		t.Fatalf("reason = %q", r.Reason)
+	}
+
+	// A second cable on a panel jack, to branch one circuit to both switches,
+	// is not a topology: Trace refuses it.
+	branch := newBuilder().sw("srv-06", "access", "a", 1).sw("edge-17", "access", "a", 6).sw("edge-18", "access", "a", 6).panel("pp1", 1).
+		cable("srv-06:p1", "pp1:1:f").cable("pp1:1:r", "edge-17:p5").cable("pp1:1:r", "edge-18:p3")
+	asType(branch, "srv-06", "server", "")
+	if _, err := pathfinding.Trace(branch.s, pathfinding.Request{Mode: "distribution", Device: "srv-06"}); err == nil || !strings.Contains(err.Error(), "endpoint occupied") {
+		t.Fatalf("a branching circuit must be refused, got %v", err)
+	}
+}
+
+// hdfPosition returns the "<subpanel>:<position>" prefix of the HDF's first
+// front jack, so a test can cable its front and rear.
+func hdfPosition(t *testing.T, s topology.Snapshot, id string) string {
+	t.Helper()
+	for _, p := range s.Endpoints {
+		if p.EquipmentID == id && p.Side == "front" {
+			return strings.TrimSuffix(p.ID, ":f")
+		}
+	}
+	t.Fatalf("no front jack on %s", id)
+	return ""
+}
+
+func TestAnAccessSwitchEndingAtAnotherSwitchIsStillNoDestination(t *testing.T) {
+	b := newBuilder().sw("edge-17", "access", "a", 1).sw("edge-18", "access", "a", 1).cable("edge-17:p1", "edge-18:p1")
+	for _, req := range []pathfinding.Request{{Device: "edge-17"}, {Start: "edge-17:p1"}} {
+		r := distribution(t, b.s, req)
+		if len(r.Starts) != 1 || r.Starts[0].Outcome != pathfinding.OutcomeNoDestination || r.Starts[0].Reached != "" {
+			t.Fatalf("%+v: a switch start never gets reached_device: %+v", req, r.Starts)
+		}
+		if strings.Contains(r.Reason, "server") {
+			t.Fatalf("reason = %q", r.Reason)
+		}
 	}
 }

@@ -8,6 +8,7 @@ import {
 } from './helpers'
 import {
   addSwitch,
+  freeUnit,
   getPlan,
   installedRevision,
   newPlan,
@@ -97,7 +98,14 @@ test('FD-04 in a plan: a proposed switch is edited with update_details (and its 
   request,
 }) => {
   const id = await newPlan(request, unique('Details'))
-  const sw = await addSwitch(request, id, 'rack-a03', 'EDGE-40', 3, 24)
+  const sw = await addSwitch(
+    request,
+    id,
+    'rack-a03',
+    'EDGE-40',
+    await freeUnit(request, 'rack-a03'),
+    24,
+  )
   await page.goto(`/?plan=${id}`)
   await fitted(page)
   await inspect(page, sw, 'EDGE-40')
@@ -126,7 +134,14 @@ test('P2-3 rename equipment the plan adds: the name saves in the plan, shows on 
   request,
 }) => {
   const id = await newPlan(request, unique('Rename'))
-  const sw = await addSwitch(request, id, 'rack-a03', 'REN-1', 3, 4)
+  const name = unique('Lab')
+  const sw = await addSwitch(
+    request,
+    id,
+    'rack-a03',
+    'REN-1',
+    await freeUnit(request, 'rack-a03'),
+  )
   await page.goto(`/?plan=${id}`)
   await fitted(page)
   const title = () =>
@@ -139,20 +154,20 @@ test('P2-3 rename equipment the plan adds: the name saves in the plan, shows on 
 
   // Only the name: rename_equipment, no details.
   await edit()
-  await form(page).getByLabel('Name').fill('Lab switch')
+  await form(page).getByLabel('Name').fill(name)
   await form(page).getByRole('button', { name: 'Save in plan' }).click()
   await expect(form(page)).toHaveCount(0)
   let plan = await getPlan(request, id)
-  expect(plan.renames).toEqual([{ id: sw, name: 'Lab switch' }])
+  expect(plan.renames).toEqual([{ id: sw, name }])
   expect(plan.details ?? []).toHaveLength(0)
-  await expect(title()).toContainText('Lab switch')
+  await expect(title()).toContainText(name)
 
   // The Changes drawer has the line, and Undo brings the name back.
   await page.getByRole('button', { name: /^Changes/ }).click()
-  await expect(changes).toContainText('Rename REN-1 → Lab switch')
+  await expect(changes).toContainText(`Rename REN-1 → ${name}`)
   await expect(changes).toContainText('REN-1 · access switch')
   await changes
-    .getByRole('button', { name: 'Undo: Rename REN-1 → Lab switch' })
+    .getByRole('button', { name: `Undo: Rename REN-1 → ${name}` })
     .click()
   await expect(changes).not.toContainText('Rename REN-1')
   await expect(title()).toContainText('REN-1')
@@ -160,13 +175,13 @@ test('P2-3 rename equipment the plan adds: the name saves in the plan, shows on 
 
   // The name and a detail in one save.
   await edit()
-  await form(page).getByLabel('Name').fill('Lab switch')
+  await form(page).getByLabel('Name').fill(name)
   await form(page).getByLabel('Model').fill('C9300')
   await page.screenshot({ path: 'test-results/p2-3-rename.png' })
   await form(page).getByRole('button', { name: 'Save in plan' }).click()
   await expect(form(page)).toHaveCount(0)
   plan = await getPlan(request, id)
-  expect(plan.renames).toEqual([{ id: sw, name: 'Lab switch' }])
+  expect(plan.renames).toEqual([{ id: sw, name }])
   expect(JSON.stringify(plan.details)).toContain('C9300')
   const revision = plan.revision
 
@@ -187,7 +202,7 @@ test('P2-3 rename equipment the plan adds: the name saves in the plan, shows on 
     await request.get('/api/topology?context=installed')
   ).json()
   const names = installed.equipment.map((e: { name: string }) => e.name)
-  expect(names).toContain('Lab switch')
+  expect(names).toContain(name)
   expect(names).not.toContain('REN-1')
 })
 

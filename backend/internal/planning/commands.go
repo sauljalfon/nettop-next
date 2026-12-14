@@ -134,6 +134,9 @@ type Command struct {
 	// Name is the new name in rename_equipment, with a target; no other command
 	// takes one.
 	Name *string `json:"name,omitempty"`
+	// NetworkIDs are the networks a router or firewall is on after set_networks,
+	// with a target; no other command takes them.
+	NetworkIDs []string `json:"networkIds,omitempty"`
 }
 
 // ChangeInput names one change of a draft by the key Check reports for it:
@@ -177,7 +180,7 @@ func Execute(base topology.Snapshot, p Plan, c Command, id string) (Plan, error)
 	if err != nil {
 		return Plan{}, err
 	}
-	next, _, err := applyCommand(base, current, p, c, id)
+	next, _, err := applyCommand(base, current, p, c, id, nil)
 	if err != nil {
 		return Plan{}, err
 	}
@@ -199,7 +202,7 @@ func Execute(base topology.Snapshot, p Plan, c Command, id string) (Plan, error)
 // what this command added, moved or removed, so a caller that keeps a working
 // snapshot (a batch) can update it incrementally instead of applying the whole
 // plan again. It neither bumps the revision nor runs Apply.
-func applyCommand(base, current topology.Snapshot, p Plan, c Command, id string) (Plan, Plan, error) {
+func applyCommand(base, current topology.Snapshot, p Plan, c Command, id string, cables *cableIndex) (Plan, Plan, error) {
 	invalid := func(message string) (Plan, Plan, error) {
 		return Plan{}, Plan{}, fmt.Errorf("%w: %s", ErrInvalid, message)
 	}
@@ -216,6 +219,9 @@ func applyCommand(base, current topology.Snapshot, p Plan, c Command, id string)
 	}
 	if c.Name != nil && c.Type != "rename_equipment" {
 		return invalid(c.Type + " takes its name inside its payload")
+	}
+	if c.NetworkIDs != nil && c.Type != "set_networks" {
+		return invalid(c.Type + " takes its networks inside its payload")
 	}
 	switch c.Type {
 	case "add_equipment":
@@ -342,7 +348,7 @@ func applyCommand(base, current topology.Snapshot, p Plan, c Command, id string)
 			return invalid("add_cable requires only a cable payload")
 		}
 		a, b := c.Cable.A, c.Cable.B
-		if problem := cableProblem(current, a, b, p.Labels); problem != "" {
+		if problem := cableProblem(current, a, b, p.Labels, cables); problem != "" {
 			return invalid(problem)
 		}
 		if a > b {
@@ -475,6 +481,13 @@ func applyCommand(base, current topology.Snapshot, p Plan, c Command, id string)
 		if err := renameEquipment(&next, current, c.Target.ID, *c.Name, &delta); err != nil {
 			return Plan{}, Plan{}, err
 		}
+	case "set_networks":
+		if c.Target == nil || c.payloads() != 1 {
+			return invalid("set_networks requires a target and networkIds")
+		}
+		if err := setNetworks(&next, base, current, c.Target.ID, c.NetworkIDs, &delta); err != nil {
+			return Plan{}, Plan{}, err
+		}
 	case "delete_equipment", "disconnect_cable", "delete_rack", "delete_node", "delete_site":
 		if c.Target == nil || c.payloads() != 1 {
 			return invalid(c.Type + " requires only a target payload")
@@ -487,7 +500,7 @@ func applyCommand(base, current topology.Snapshot, p Plan, c Command, id string)
 		next = removed
 		delta.Removals = removal(kind, c.Target.ID)
 	default:
-		return invalid("supported commands are add_equipment, add_hdf, add_cable, move_equipment, add_site, add_node, add_rack, update_details, rename_equipment, delete_equipment, disconnect_cable, delete_rack, delete_node, delete_site, remove_change, and batch")
+		return invalid("supported commands are add_equipment, add_hdf, add_cable, move_equipment, add_site, add_node, add_rack, update_details, rename_equipment, set_networks, delete_equipment, disconnect_cable, delete_rack, delete_node, delete_site, remove_change, and batch")
 	}
 	// What was appended is what the command added.
 	delta.Sites, delta.Nodes, delta.Racks = next.Sites[min(was.sites, len(next.Sites)):], next.Nodes[min(was.nodes, len(next.Nodes)):], next.Racks[min(was.racks, len(next.Racks)):]
@@ -600,42 +613,4 @@ func placementProblem(s topology.Snapshot, rackID string, unit, height int, half
 		who = strings.Join(names[:len(names)-1], ", ") + " and " + names[len(names)-1]
 	}
 	return fmt.Sprintf("%s in %s is taken by %s", unitRange(from, to), rack.Name, who)
-}
-
-// cableProblem says in names why a cable cannot join these two endpoints.
-func cableProblem(s topology.Snapshot, a, b string, labels map[string]string) string {
-	names := map[string]string{}
-	owners := map[string]string{}
-	equipmentOf := map[string]string{}
-	for _, e := range s.Equipment {
-		owners[e.ID] = e.Name
-	}
-	for _, p := range s.Endpoints {
-		if p.ID == a || p.ID == b {
-			names[p.ID] = owners[p.EquipmentID] + " · " + p.Label
-			equipmentOf[p.ID] = p.EquipmentID
-		}
-	}
-	for _, id := range []string{a, b} {
-		if _, ok := names[id]; !ok {
-			return gone(labels, id, "endpoint "+id+" does not exist")
-		}
-	}
-	if a == b {
-		return names[a] + " cannot be cabled to itself"
-	}
-	if equipmentOf[a] == equipmentOf[b] {
-		return names[a] + " and " + names[b] + " are on the same equipment"
-	}
-	for _, l := range s.Links {
-		if l.Kind != "cable" {
-			continue
-		}
-		for _, id := range []string{a, b} {
-			if l.A == id || l.B == id {
-				return fmt.Sprintf("%s is already cabled (%s)", names[id], l.ID)
-			}
-		}
-	}
-	return ""
 }

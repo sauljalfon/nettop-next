@@ -106,6 +106,61 @@ export async function addSwitch(
     .id as string
 }
 
+// Recording specs on one lane share its Installed, in whatever order they run (and
+// a retry runs again on what the first try recorded). So a spec that needs a unit
+// of a fixture rack never names one: it asks `freeUnit`. The only fixed units are
+// those a spec takes by hand in the UI; they are listed here and `freeUnit` never
+// returns them.
+const TAKEN_BY_HAND: Record<string, number[]> = {
+  // RI-13 drags a 2U UPS onto U4–U5, moves it to U6–U7 and records it there.
+  'rack-a03': [4, 5, 6, 7],
+}
+
+/**
+ * The highest unit of a rack that Installed leaves free for a 1U device. It reads
+ * Installed only, not the draft's own equipment, so call it once per draft. A new
+ * recording spec should prefer a rack of its own (`addRoom`) unless it needs a
+ * fixture rack: Rack A03 has only U10, U9 and U3 left to give.
+ */
+export async function freeUnit(request: APIRequestContext, rackId: string) {
+  const installed = await (
+    await request.get('/api/topology?context=installed')
+  ).json()
+  const rack = installed.racks.find((r: { id: string }) => r.id === rackId)
+  expect(rack, `no rack ${rackId} on Installed`).toBeTruthy()
+  const taken = new Set(TAKEN_BY_HAND[rackId] ?? [])
+  for (const e of installed.equipment as {
+    rackId: string
+    unit: number
+    height: number
+  }[])
+    if (e.rackId === rackId)
+      for (let u = e.unit; u < e.unit + e.height; u++) taken.add(u)
+  for (let unit = rack.units as number; unit >= 1; unit--)
+    if (!taken.has(unit)) return unit
+  throw new Error(
+    `no free unit left in ${rackId} (outside TAKEN_BY_HAND in plan-api.ts)`,
+  )
+}
+
+/**
+ * A stale draft: it adds a switch to a rack recorded for it alone, then another
+ * draft takes the same unit and is recorded first, so this one no longer fits.
+ * Returns the stale draft's ID.
+ */
+export async function staleDraft(request: APIRequestContext) {
+  const label = unique('STALE')
+  const setup = await newPlan(request, `${label} room`)
+  const room = await addRoom(request, setup, label)
+  await record(request, setup)
+  const id = await newPlan(request, label)
+  await addSwitch(request, id, room.rackId, unique('SW'), 1)
+  const other = await newPlan(request, unique('OTHER'))
+  await addSwitch(request, other, room.rackId, unique('SW2'), 1)
+  await record(request, other)
+  return id
+}
+
 /** A draft with HDF-BIG (32 rows) in Rack SM01. */
 export async function planWith32RowHdf(request: APIRequestContext) {
   const created = await request.post('/api/plans', {
