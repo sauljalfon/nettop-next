@@ -117,6 +117,15 @@ const DRAWN = {
       <path d="M7.5 6.25h5M7.5 10h5M7.5 13.75h5" />
     </>,
   ),
+  // C2's arrange mark (the demo's: four places, one dashed), a 16 grid set on the 24 grid.
+  arrange: (
+    <g transform="scale(1.5)" strokeWidth={1.75 / 1.5}>
+      <rect x="2" y="2" width="5" height="5" rx="1" />
+      <rect x="9" y="2" width="5" height="5" rx="1" />
+      <rect x="2" y="9" width="5" height="5" rx="1" />
+      <rect x="9" y="9" width="5" height="5" rx="1" strokeDasharray="2 1.5" />
+    </g>
+  ),
   'rack-item': <rect x="2" y="8" width="20" height="8" rx="1.5" />,
   port: (
     <>

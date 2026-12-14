@@ -9,6 +9,7 @@ import (
 	"os"
 	"reflect"
 	"strings"
+	"sync"
 	"testing"
 
 	"nettop.local/backend/internal/acceptance"
@@ -475,4 +476,248 @@ func checksumOf(t *testing.T, name string) string {
 		t.Fatal(err)
 	}
 	return fmt.Sprintf("%x", sha256.Sum256(body))
+}
+
+func rackPlaces(t *testing.T, s *Store, node string) []topology.RackPlace {
+	t.Helper()
+	got, err := s.NodeRackLayout(context.Background(), node)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got == nil {
+		t.Fatal("rack layout must be a non-nil list")
+	}
+	return got
+}
+
+func TestRackLayoutSaveReadAndReplaceWhole(t *testing.T) {
+	s, _ := seededAcceptance(t)
+	ctx := context.Background()
+	if got := rackPlaces(t, s, mainDist); len(got) != 0 {
+		t.Fatalf("seeding saves no places: %v", got)
+	}
+	first := []topology.RackPlace{{RackID: "rack-core-03", Row: 2, Col: 5}, {RackID: "rack-core-01", Row: 1, Col: 3}}
+	if err := s.SaveNodeRackLayout(ctx, mainDist, first); err != nil {
+		t.Fatal(err)
+	}
+	want := []topology.RackPlace{{RackID: "rack-core-01", Row: 1, Col: 3}, {RackID: "rack-core-03", Row: 2, Col: 5}}
+	if got := rackPlaces(t, s, mainDist); !reflect.DeepEqual(got, want) {
+		t.Fatalf("ordered by row, col: got %v, want %v", got, want)
+	}
+	// The second save replaces the whole arrangement (last write wins): a
+	// place left out is gone, and a place another rack had is free again.
+	second := []topology.RackPlace{{RackID: "rack-core-02", Row: 1, Col: 3}, {RackID: "rack-core-03", Row: 1, Col: 1}}
+	if err := s.SaveNodeRackLayout(ctx, mainDist, second); err != nil {
+		t.Fatal(err)
+	}
+	want = []topology.RackPlace{{RackID: "rack-core-03", Row: 1, Col: 1}, {RackID: "rack-core-02", Row: 1, Col: 3}}
+	if got := rackPlaces(t, s, mainDist); !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+	if err := s.SaveNodeRackLayout(ctx, drAccess, []topology.RackPlace{{RackID: "rack-dr01", Row: 1, Col: 3}}); err != nil {
+		t.Fatalf("another node has its own places: %v", err)
+	}
+	if err := s.SaveNodeRackLayout(ctx, mainDist, []topology.RackPlace{}); err != nil {
+		t.Fatal(err)
+	}
+	if got := rackPlaces(t, s, mainDist); len(got) != 0 {
+		t.Fatalf("an empty save clears the node: %v", got)
+	}
+	if got := rackPlaces(t, s, drAccess); len(got) != 1 {
+		t.Fatalf("another node keeps its places: %v", got)
+	}
+}
+
+func TestRackLayoutRejectionsPersistNothing(t *testing.T) {
+	s, _ := seededAcceptance(t)
+	ctx := context.Background()
+	if _, err := s.NodeRackLayout(ctx, "node-gone"); !errors.Is(err, topology.ErrNodeNotFound) {
+		t.Fatalf("unknown node read: %v", err)
+	}
+	if err := s.SaveNodeRackLayout(ctx, "node-gone", nil); !errors.Is(err, topology.ErrNodeNotFound) {
+		t.Fatalf("unknown node save: %v", err)
+	}
+	saved := []topology.RackPlace{{RackID: "rack-core-01", Row: 1, Col: 1}}
+	if err := s.SaveNodeRackLayout(ctx, mainDist, saved); err != nil {
+		t.Fatal(err)
+	}
+	for name, places := range map[string][]topology.RackPlace{
+		"col 0":                {{RackID: "rack-core-01", Row: 1, Col: 0}},
+		"col 6":                {{RackID: "rack-core-01", Row: 1, Col: 6}},
+		"row 0":                {{RackID: "rack-core-01", Row: 0, Col: 1}},
+		"two racks in a place": {{RackID: "rack-core-01", Row: 1, Col: 2}, {RackID: "rack-core-02", Row: 1, Col: 2}},
+		"a rack twice":         {{RackID: "rack-core-01", Row: 1, Col: 2}, {RackID: "rack-core-01", Row: 2, Col: 2}},
+		"rack of another node": {{RackID: "rack-dr01", Row: 1, Col: 2}},
+		"unknown rack":         {{RackID: "rack-gone", Row: 1, Col: 2}},
+	} {
+		if err := s.SaveNodeRackLayout(ctx, mainDist, places); !errors.Is(err, topology.ErrInvalidInput) {
+			t.Errorf("%s: got %v, want ErrInvalidInput", name, err)
+		}
+	}
+	if got := rackPlaces(t, s, mainDist); !reflect.DeepEqual(got, saved) {
+		t.Fatalf("rejected saves changed the places: %v", got)
+	}
+	// The database refuses what the API would never send.
+	for _, q := range []string{
+		`INSERT INTO node_rack_places(node_id,rack_id,row,col) VALUES('node-main-distribution','rack-core-02',1,6)`,
+		`INSERT INTO node_rack_places(node_id,rack_id,row,col) VALUES('node-main-distribution','rack-core-02',0,1)`,
+		`INSERT INTO node_rack_places(node_id,rack_id,row,col) VALUES('node-main-distribution','rack-core-02',1,1)`,
+	} {
+		if _, err := s.pool.Exec(ctx, q); err == nil {
+			t.Errorf("the table accepted %s", q)
+		}
+	}
+}
+
+func TestRackLayoutIgnoresDeletedAndMovedRacks(t *testing.T) {
+	s, _ := seededAcceptance(t)
+	ctx := context.Background()
+	if _, err := s.pool.Exec(ctx, `INSERT INTO racks(id,name,units,node_id) VALUES('rack-core-09','Rack Core 09',12,$1)`, mainDist); err != nil {
+		t.Fatal(err)
+	}
+	places := []topology.RackPlace{{RackID: "rack-core-01", Row: 1, Col: 1}, {RackID: "rack-core-02", Row: 1, Col: 2}, {RackID: "rack-core-09", Row: 1, Col: 3}}
+	if err := s.SaveNodeRackLayout(ctx, mainDist, places); err != nil {
+		t.Fatal(err)
+	}
+	// A deleted rack takes its place with it.
+	if _, err := s.pool.Exec(ctx, `DELETE FROM racks WHERE id='rack-core-09'`); err != nil {
+		t.Fatal(err)
+	}
+	var left int
+	if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM node_rack_places WHERE rack_id='rack-core-09'`).Scan(&left); err != nil || left != 0 {
+		t.Fatalf("the place must cascade with its rack: %d %v", left, err)
+	}
+	// A rack moved to another node is not returned by its old node, nor by the new one.
+	if _, err := s.pool.Exec(ctx, `UPDATE racks SET node_id=$1 WHERE id='rack-core-02'`, drAccess); err != nil {
+		t.Fatal(err)
+	}
+	if got := rackPlaces(t, s, mainDist); !reflect.DeepEqual(got, places[:1]) {
+		t.Fatalf("no ghosts: %v", got)
+	}
+	if got := rackPlaces(t, s, drAccess); len(got) != 0 {
+		t.Fatalf("the new node has no place for it yet: %v", got)
+	}
+	// The new node can place it; the old node can still save without it.
+	if err := s.SaveNodeRackLayout(ctx, drAccess, []topology.RackPlace{{RackID: "rack-core-02", Row: 1, Col: 1}}); err != nil {
+		t.Fatalf("placing a moved rack in its new node: %v", err)
+	}
+	if err := s.SaveNodeRackLayout(ctx, mainDist, []topology.RackPlace{{RackID: "rack-core-01", Row: 1, Col: 2}}); err != nil {
+		t.Fatal(err)
+	}
+	if got := rackPlaces(t, s, drAccess); !reflect.DeepEqual(got, []topology.RackPlace{{RackID: "rack-core-02", Row: 1, Col: 1}}) {
+		t.Fatalf("the moved rack keeps its new place: %v", got)
+	}
+}
+
+func TestRackLayoutKeepsRevisionsAndPlans(t *testing.T) {
+	s, _ := seededAcceptance(t)
+	ctx := context.Background()
+	plan, err := s.CreatePlan(ctx, "Draft", "acceptance-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	before, _ := s.Installed(ctx)
+	plansBefore, _ := s.Plans(ctx)
+	if err = s.SaveNodeRackLayout(ctx, mainDist, []topology.RackPlace{{RackID: "rack-core-02", Row: 3, Col: 4}}); err != nil {
+		t.Fatal(err)
+	}
+	after, _ := s.Installed(ctx)
+	plansAfter, _ := s.Plans(ctx)
+	if !reflect.DeepEqual(after, before) || !reflect.DeepEqual(plansAfter, plansBefore) {
+		t.Fatalf("a rack layout save changed topology or plans (plan %s)", plan.ID)
+	}
+}
+
+func TestRackLayoutRejectionMessagesAndOrder(t *testing.T) {
+	s, _ := seededAcceptance(t)
+	ctx := context.Background()
+	bad := []topology.RackPlace{{RackID: "rack-core-01", Row: 0, Col: 9}}
+	if err := s.SaveNodeRackLayout(ctx, "node-gone", bad); !errors.Is(err, topology.ErrNodeNotFound) {
+		t.Fatalf("an unknown node is 404 before the places are checked: %v", err)
+	}
+	err := s.SaveNodeRackLayout(ctx, mainDist, []topology.RackPlace{{RackID: "rack-core-01", Row: 1, Col: 1}, {RackID: "rack-dr01", Row: 1, Col: 2}})
+	if !errors.Is(err, topology.ErrInvalidInput) || !strings.Contains(err.Error(), "rack-dr01") {
+		t.Fatalf("the message names the rack: %v", err)
+	}
+	if err = s.SaveNodeRackLayout(ctx, mainDist, []topology.RackPlace{{RackID: " ", Row: 1, Col: 1}}); !errors.Is(err, topology.ErrInvalidInput) || !strings.Contains(err.Error(), "rackId") {
+		t.Fatalf("an empty rackId: %v", err)
+	}
+}
+
+// Two people press Done at once: both succeed, and one whole arrangement wins.
+func TestRackLayoutConcurrentSavesLastWriteWins(t *testing.T) {
+	s, _ := seededAcceptance(t)
+	ctx := context.Background()
+	a := []topology.RackPlace{{RackID: "rack-core-01", Row: 1, Col: 1}, {RackID: "rack-core-02", Row: 1, Col: 2}, {RackID: "rack-core-03", Row: 1, Col: 3}}
+	b := []topology.RackPlace{{RackID: "rack-core-03", Row: 1, Col: 1}, {RackID: "rack-core-02", Row: 2, Col: 5}}
+	for i := range 20 {
+		var wg sync.WaitGroup
+		errs := make([]error, 2)
+		for j, places := range [][]topology.RackPlace{a, b} {
+			wg.Go(func() { errs[j] = s.SaveNodeRackLayout(ctx, mainDist, places) })
+		}
+		wg.Wait()
+		if err := errors.Join(errs...); err != nil {
+			t.Fatalf("round %d: %v", i, err)
+		}
+		got := rackPlaces(t, s, mainDist)
+		wantB := []topology.RackPlace{b[0], b[1]}
+		if !reflect.DeepEqual(got, a) && !reflect.DeepEqual(got, wantB) {
+			t.Fatalf("round %d: a mix, not one whole arrangement: %v", i, got)
+		}
+	}
+}
+
+// A save and a Record that deletes a placed rack, at once: no deadlock, no
+// database error; the save either lands first (and the rack's place goes
+// with it) or comes after and is refused because the rack is gone.
+func TestRackLayoutSaveRacingARecordThatDeletesARack(t *testing.T) {
+	s, _ := seededAcceptance(t)
+	ctx := context.Background()
+	for i := range 8 {
+		rack := fmt.Sprintf("rack-race-%d", i)
+		if _, err := s.pool.Exec(ctx, `INSERT INTO racks(id,name,units,node_id) VALUES($1,$1,12,$2)`, rack, mainDist); err != nil {
+			t.Fatal(err)
+		}
+		if err := s.SaveNodeRackLayout(ctx, mainDist, []topology.RackPlace{{RackID: rack, Row: 1, Col: 1}}); err != nil {
+			t.Fatal(err)
+		}
+		installed, err := s.Installed(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		plan, err := s.CreatePlan(ctx, "Remove "+rack, installed.Revision)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if plan, err = s.Command(ctx, plan.ID, planning.Command{Type: "delete_rack", ExpectedRevision: plan.Revision, Target: &planning.TargetInput{ID: rack}}); err != nil {
+			t.Fatal(err)
+		}
+		places := []topology.RackPlace{{RackID: "rack-core-01", Row: 1, Col: 1}, {RackID: rack, Row: 1, Col: 2}}
+		var wg sync.WaitGroup
+		var saveErr, recordErr error
+		wg.Go(func() { saveErr = s.SaveNodeRackLayout(ctx, mainDist, places) })
+		wg.Go(func() { _, _, recordErr = s.Record(ctx, plan.ID, plan.Revision, "Removed a rack", "tester") })
+		wg.Wait()
+		if recordErr != nil {
+			t.Fatalf("round %d: the Record failed: %v", i, recordErr)
+		}
+		got := rackPlaces(t, s, mainDist)
+		switch {
+		case saveErr == nil: // the save came first; the rack took its place with it
+			if !reflect.DeepEqual(got, places[:1]) {
+				t.Fatalf("round %d: %v", i, got)
+			}
+		case errors.Is(saveErr, topology.ErrInvalidInput) && strings.Contains(saveErr.Error(), rack):
+			if !reflect.DeepEqual(got, []topology.RackPlace{}) {
+				t.Fatalf("round %d: the refused save changed places: %v", i, got)
+			}
+		default:
+			t.Fatalf("round %d: the save failed with a database error: %v", i, saveErr)
+		}
+		var left int
+		if err = s.pool.QueryRow(ctx, `SELECT count(*) FROM node_rack_places WHERE rack_id=$1`, rack).Scan(&left); err != nil || left != 0 {
+			t.Fatalf("round %d: a place outlived its rack: %d %v", i, left, err)
+		}
+	}
 }

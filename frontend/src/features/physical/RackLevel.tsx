@@ -39,6 +39,7 @@ import Chip from '../../shared/ui/Chip'
 import type { RackPreview } from './explorerModel'
 import type { BoxPreview } from './halfZones'
 import RoomStrip from './RoomStrip'
+import type { Grid } from './rackGrid'
 import { stripMode } from './roomStripModel'
 
 /** The gap of `.rack-work`'s grid: between the work area and the path card. */
@@ -81,6 +82,8 @@ export default function RackLevel({
   nodeRacks,
   onOpenRack,
   proposedRacks,
+  nodeGrid,
+  nodeGridLoading = false,
 }: DropHandlers & {
   snapshot: Snapshot
   index: SnapshotIndex
@@ -113,6 +116,10 @@ export default function RackLevel({
   onOpenRack: (rackId: string) => void
   /** Racks that are only in this plan: dashed in the row. */
   proposedRacks: ReadonlySet<string>
+  /** The node's places (C2): the row above the rack is the rack's own row of the room. */
+  nodeGrid?: Grid
+  /** The places are still being read: the row waits (no flash of name order). */
+  nodeGridLoading?: boolean
 }) {
   const view = useSyncExternalStore(session.subscribe, () =>
     session.rackView(rackId),
@@ -317,7 +324,7 @@ export default function RackLevel({
       }}
     >
       {/* With a unit chosen the racks are names on the page heading's line (PhysicalExplorer). */}
-      {stripMode(chosenId) === 'racks' && (
+      {stripMode(chosenId) === 'racks' && !nodeGridLoading && (
         <RoomStrip
           nodeName={nodeName}
           previews={nodeRacks}
@@ -325,6 +332,7 @@ export default function RackLevel({
           colors={colors}
           proposedIds={proposedRacks}
           onOpen={onOpenRack}
+          grid={nodeGrid}
         />
       )}
       <div className={`rack-work${chosenId ? '' : ' only'}`}>

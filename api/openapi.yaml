@@ -348,6 +348,47 @@ paths:
         '404': {$ref: '#/components/responses/Error'}
         '422': {$ref: '#/components/responses/Error'}
         '500': {$ref: '#/components/responses/Error'}
+  /nodes/{nodeId}/rack-layout:
+    parameters:
+      - in: path
+        name: nodeId
+        required: true
+        schema: {type: string}
+    get:
+      operationId: getNodeRackLayout
+      summary: Read the saved rack places of a node
+      description: Presentation data for the node screen, shared by everyone. Only racks the user has arranged have a place; the client places the others in the first free places by name. A place left by a rack since moved to another node is not returned, and a deleted rack's place is gone with it. Places are not part of installed topology, plans, or revisions.
+      responses:
+        '200':
+          description: Saved places of this node's racks, ordered by row, then column; empty when none were saved
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NodeRackLayout'}
+        '404': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
+    put:
+      operationId: saveNodeRackLayout
+      summary: Replace the rack places of a node
+      description: Replaces the node's whole arrangement in one transaction. Concurrency is last write wins, with no revision check; the second save replaces the first, with no merge. Each place is in a row from 1 and a column from 1 to 5, holds one rack, names each rack once, and that rack must be installed in this node (422 otherwise). `nodeId`, when given, must match the path. Saving places never changes a topology revision or a plan.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [places]
+              properties:
+                nodeId: {type: string}
+                places:
+                  type: array
+                  items: {$ref: '#/components/schemas/RackPlace'}
+      responses:
+        '204': {description: Places replaced}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
   /switch-models:
     get:
       operationId: listSwitchModels
@@ -1299,6 +1340,22 @@ components:
         positions:
           type: array
           items: {$ref: '#/components/schemas/NodePosition'}
+    RackPlace:
+      type: object
+      additionalProperties: false
+      required: [rackId, row, col]
+      properties:
+        rackId: {type: string}
+        row: {type: integer, minimum: 1}
+        col: {type: integer, minimum: 1, maximum: 5}
+    NodeRackLayout:
+      type: object
+      required: [nodeId, places]
+      properties:
+        nodeId: {type: string}
+        places:
+          type: array
+          items: {$ref: '#/components/schemas/RackPlace'}
     Subpanel:
       type: object
       description: One row/column block of an HDF chassis. An N-row HDF has 4N subpanels with six positions each (24N positions, 48N side endpoints) and one internal bridge per position.

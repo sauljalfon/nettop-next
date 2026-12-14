@@ -278,6 +278,12 @@ button:hover:not(:disabled) {
   min-height: 0;
   overflow: hidden;
 }
+/* Physical's or the Inventory's place while its code loads, or its message if it cannot. */
+.view-shell {
+  position: absolute;
+  inset: 0;
+  background: var(--surface-page);
+}
 /* A full page (Trace, Device models) replaces the view while it is open; the view stays mounted under it, untouched. */
 .workspace-canvas.page-open
   > :not(.trace-page):not(.models-page):not(.error-toast) {

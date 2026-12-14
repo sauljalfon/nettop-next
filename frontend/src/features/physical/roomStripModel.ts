@@ -1,16 +1,38 @@
 import { sortedByName, type FreeRun } from './explorerModel'
+import { gridRows, type Grid } from './rackGrid'
 
 /**
- * The node's racks in a row above the rack (Q5): in name order (numbers as
- * numbers), and the index of the current rack (-1 when it is not among them).
- * Part 5 replaces the order with the room's own.
+ * The node's racks in a row above the rack (Q5, C2): the rack's own row of the
+ * room, in column order, `places` keeping the gaps (null) and `row` its number;
+ * without a grid (or a rack the grid does not hold) all the node's racks in
+ * name order (numbers as numbers). `racks` are the places that hold a rack, and
+ * `current` the index of the current rack among them (-1 when it is not there).
  */
 export function roomStrip<T extends { rackId: string; name: string }>(
   previews: readonly T[],
   currentRackId: string,
-): { racks: T[]; current: number } {
+  grid?: Grid,
+): { racks: T[]; places: (T | null)[]; current: number; row?: number } {
+  const row = grid?.places.get(currentRackId)?.row
+  if (grid && row !== undefined) {
+    const byId = new Map(previews.map((p) => [p.rackId, p]))
+    const places = (gridRows(grid)[row - 1] ?? []).map((id) =>
+      id === null ? null : (byId.get(id) ?? null),
+    )
+    const racks = places.filter((p): p is T => p !== null)
+    return {
+      racks,
+      places,
+      current: racks.findIndex((r) => r.rackId === currentRackId),
+      row,
+    }
+  }
   const racks = sortedByName(previews)
-  return { racks, current: racks.findIndex((r) => r.rackId === currentRackId) }
+  return {
+    racks,
+    places: racks,
+    current: racks.findIndex((r) => r.rackId === currentRackId),
+  }
 }
 
 /** The strip shows only for a node of two racks or more: one rack would repeat the rack below. */

@@ -15,6 +15,7 @@ export default function Rail({
   planned,
   changes,
   onChoose,
+  inert,
 }: {
   /** The panel that is open and shown (none on a full page or with the dock closed). */
   open?: DockTab
@@ -22,6 +23,8 @@ export default function Rail({
   /** The open plan's change count (shown on Changes in a plan). */
   changes: number
   onChoose: (tab: RailTab, button: HTMLElement, wasOpen: boolean) => void
+  /** While a node's racks are arranged (C2): dimmed and out of reach. */
+  inert?: boolean
 }) {
   const bar = useRef<HTMLDivElement>(null)
   const tabs = [...RAIL, ...RAIL_FOOT] as RailTab[]
@@ -84,7 +87,11 @@ export default function Rail({
     )
   }
   return (
-    <nav className="tool-rail" aria-label="Workspace tools">
+    <nav
+      className="tool-rail"
+      aria-label="Workspace tools"
+      inert={inert || undefined}
+    >
       <div
         ref={bar}
         role="toolbar"

@@ -19,6 +19,7 @@ export default function PageHead({
   facts,
   aside,
   actions,
+  bar,
   testId,
 }: {
   crumbs?: Crumb[]
@@ -36,6 +37,8 @@ export default function PageHead({
   /** On the title's line after the meta, in the room left (it scrolls inside itself, never adds a line). */
   aside?: ReactNode
   actions?: ReactNode
+  /** A bar under the title's line (the node's arrange bar, C2). */
+  bar?: ReactNode
   testId?: string
 }) {
   return (
@@ -85,6 +88,7 @@ export default function PageHead({
         {aside && <div className="page-aside">{aside}</div>}
         {actions && <div className="page-actions">{actions}</div>}
       </div>
+      {bar}
     </header>
   )
 }

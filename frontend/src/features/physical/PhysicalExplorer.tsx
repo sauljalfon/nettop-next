@@ -62,6 +62,18 @@ import PageHead from '../../shared/ui/PageHead'
 import { setModelSession } from '../models/setModelSession'
 import Pieces from '../../shared/ui/Pieces'
 import Icon from '../../shared/ui/Icon'
+import { useNodeRackLayout } from '../../shared/api'
+import type { RackPlace } from '../../shared/types'
+import { gridRows, placeRacks, type GridRack } from './rackGrid'
+import { useArrange } from './useArrange'
+import {
+  ArrangeBar,
+  ArrangeEntry,
+  ArrangeLive,
+  NODE_BACK,
+} from './ArrangeRacks'
+
+const NO_PLACES: RackPlace[] = []
 
 interface Props {
   snapshot: Snapshot
@@ -213,6 +225,39 @@ export default function PhysicalExplorer({
         : [],
     [wantsRacks, snapshot, inv, nodeId, marks, selectedNetwork, installedIds],
   )
+  // The node's places (C2): saved for an installed node; a node only in a
+  // draft has none (its read is off, which is not loading).
+  const placesKnown = wantsRacks && installedContainerIds.has(nodeId)
+  const rackLayout = useNodeRackLayout(nodeId, placesKnown)
+  const layoutLoading = placesKnown && rackLayout.isPending
+  const saved = rackLayout.data?.places ?? NO_PLACES
+  const gridRacks = useMemo<GridRack[]>(
+    () =>
+      previews.map((p) => ({
+        rackId: p.rackId,
+        name: p.name,
+        draftOnly: proposedIds.has(p.rackId),
+      })),
+    [previews, proposedIds],
+  )
+  const grid = useMemo(() => placeRacks(gridRacks, saved), [gridRacks, saved])
+  const arrange = useArrange({
+    nodeId,
+    shown: location.level === 'node',
+    grid,
+    racks: gridRacks,
+    saved,
+    planName,
+  })
+  // Arrange racks needs the saved places read: otherwise Done would overwrite them.
+  const showsArrange = gridRacks.some((r) => !r.draftOnly)
+  const arrangeOff = !placesKnown
+    ? undefined
+    : rackLayout.isError
+      ? 'The saved places could not be read; try again later'
+      : !rackLayout.isSuccess
+        ? 'Reading the saved places…'
+        : undefined
   const rackId = location.rackId ?? ''
   const rack = snapshot.racks.find((r) => r.id === rackId)
   // How full the rack is, of what it draws (in a plan, installed and proposed).
@@ -398,6 +443,20 @@ export default function PhysicalExplorer({
   const text = search.node === nodeId ? search.text : ''
   const shown =
     location.level === 'node' ? filterRackPreviews(previews, text) : []
+  // With a search, the racks that match; the node level draws only their rows.
+  const matches = useMemo(
+    () => (text ? new Set(shown.map((r) => r.rackId)) : undefined),
+    [text, shown],
+  )
+  // The shown racks in the room's order: row by row, left to right.
+  const shownIds = useMemo(() => {
+    const ids = new Set(shown.map((r) => r.rackId))
+    return gridRows(grid)
+      .flat()
+      .filter((id): id is string => !!id && ids.has(id))
+  }, [grid, shown])
+  const back = () =>
+    arrange.arranging ? arrange.leave(session.back) : session.back()
 
   return (
     <div
@@ -407,7 +466,8 @@ export default function PhysicalExplorer({
       data-history-depth={history.back.length}
       data-route-equipment={[...marks.equipment].sort().join(' ')}
       data-node-positions={location.level === 'site' ? positions : ''}
-      data-shown-racks={shown.map((r) => r.rackId).join(' ')}
+      data-shown-racks={shownIds.join(' ')}
+      data-arranging={arrange.arranging}
       data-rack-equipment={rackRows
         .flatMap((r) => (r.kind === 'equipment' ? [r.equipmentId] : []))
         .join(' ')}
@@ -534,13 +594,15 @@ export default function PhysicalExplorer({
           <PageHead
             back={{
               label: 'Back',
-              onClick: session.back,
+              onClick: back,
               disabled: history.back.length === 0,
+              opener: location.level === 'node' ? NODE_BACK : undefined,
             }}
             crumbs={crumbs.map((c, i) => ({
               pieces: i === 0 ? [{ text: c.label }] : [{ name: c.label }],
+              // While arranging the crumbs are dimmed and do nothing.
               onClick:
-                i < crumbs.length - 1
+                i < crumbs.length - 1 && !arrange.arranging
                   ? () => session.navigate(c.location)
                   : undefined,
             }))}
@@ -577,7 +639,8 @@ export default function PhysicalExplorer({
               </>
             }
             aside={
-              headStrip && (
+              headStrip &&
+              !layoutLoading && (
                 <RoomStrip
                   nodeName={index.nodes.get(nodeId)?.name ?? ''}
                   previews={previews}
@@ -586,29 +649,41 @@ export default function PhysicalExplorer({
                   proposedIds={proposedIds}
                   onOpen={openRack}
                   mode="names"
+                  grid={layoutLoading ? undefined : grid}
                 />
               )
             }
             actions={
               location.level === 'node' ? (
-                showsRackSearch(previews) && (
-                  <label className="rack-search">
-                    <Icon name="explore" />
-                    <input
-                      aria-label="Search racks"
-                      placeholder="Search racks and equipment…"
-                      value={text}
-                      onChange={(e) =>
-                        setSearch({ node: nodeId, text: e.target.value })
-                      }
-                    />
-                  </label>
+                !arrange.arranging && (
+                  <>
+                    {showsArrange && (
+                      <ArrangeEntry off={arrangeOff} onClick={arrange.enter} />
+                    )}
+                    {showsRackSearch(previews) && (
+                      <label className="rack-search">
+                        <Icon name="explore" />
+                        <input
+                          aria-label="Search racks"
+                          placeholder="Search racks and equipment…"
+                          value={text}
+                          onChange={(e) =>
+                            setSearch({ node: nodeId, text: e.target.value })
+                          }
+                        />
+                      </label>
+                    )}
+                  </>
                 )
               ) : location.level === 'rack' ? (
                 <button className="btn" onClick={() => setSheet('rack')}>
                   Print sheet
                 </button>
               ) : undefined
+            }
+            bar={
+              location.level === 'node' &&
+              arrange.arranging && <ArrangeBar arrange={arrange} />
             }
           />
         )}
@@ -647,29 +722,36 @@ export default function PhysicalExplorer({
             onFitted={setFittedSite}
           />
         )}
-        {location.level === 'node' && (
-          <NodeLevel
-            nodeId={nodeId}
-            edit={edit}
-            proposedIds={proposedIds}
-            childCounts={childCounts}
-            renderCopyLayout={
-              edit &&
-              ((id) => (
-                <CopyRackLayout snapshot={snapshot} rackId={id} edit={edit} />
-              ))
-            }
-            installed={snapshot.context === 'installed'}
-            canEdit={canEdit}
-            onMoveEquipment={onMoveEquipment}
-            onCreateEquipment={onCreateEquipment}
-            previews={shown}
-            empty={previews.length === 0}
-            colors={colors}
-            onOpen={(rackId) => go({ rackId })}
-            onOpenEquipment={openUnitInRack}
-          />
-        )}
+        {location.level === 'node' &&
+          (layoutLoading ? (
+            <div className="node-level" aria-busy="true" />
+          ) : (
+            <NodeLevel
+              nodeId={nodeId}
+              nodeName={index.nodes.get(nodeId)?.name ?? ''}
+              edit={edit}
+              proposedIds={proposedIds}
+              childCounts={childCounts}
+              renderCopyLayout={
+                edit &&
+                ((id) => (
+                  <CopyRackLayout snapshot={snapshot} rackId={id} edit={edit} />
+                ))
+              }
+              installed={snapshot.context === 'installed'}
+              canEdit={canEdit}
+              onMoveEquipment={onMoveEquipment}
+              onCreateEquipment={onCreateEquipment}
+              previews={previews}
+              matches={matches}
+              colors={colors}
+              onOpen={(rackId) => go({ rackId })}
+              onOpenEquipment={openUnitInRack}
+              arrange={arrange}
+              planName={planName}
+            />
+          ))}
+        {location.level === 'node' && <ArrangeLive arrange={arrange} />}
         {location.level === 'rack' && (
           <RackLevel
             snapshot={snapshot}
@@ -700,6 +782,8 @@ export default function PhysicalExplorer({
             nodeRacks={previews}
             onOpenRack={openRack}
             proposedRacks={proposedIds}
+            nodeGrid={layoutLoading ? undefined : grid}
+            nodeGridLoading={layoutLoading}
           />
         )}
         {onPage && equipment && (face || !hasPorts(equipment)) && (

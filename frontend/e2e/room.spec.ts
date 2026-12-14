@@ -20,7 +20,7 @@ async function planWithRacks(request: Parameters<typeof newPlan>[0]) {
   return id
 }
 
-test('PS-09 Rack A03’s level shows Building A’s racks in a row, in name order, A03 current', async ({
+test('PS-09 Rack A03’s level shows its row of Building A: with no saved places in name order, A03 current', async ({
   page,
   request,
 }) => {
@@ -31,6 +31,10 @@ test('PS-09 Rack A03’s level shows Building A’s racks in a row, in name orde
   await expect(strip(page)).toBeVisible()
   const racks = strip(page).getByRole('button')
   await expect(racks).toHaveCount(3)
+  // No saved places (C2): the racks fill row 1 by name, and the strip is that
+  // row of the room, its two free places "Empty".
+  await expect(strip(page)).toContainText('Row 1 of Building A')
+  await expect(strip(page).locator('.room-gap')).toHaveCount(2)
   // Name order, numbers as numbers: A03, A04, A10.
   await expect(racks.nth(0)).toHaveAccessibleName('Open Rack A03')
   await expect(racks.nth(1)).toHaveAccessibleName('Open Rack A04')
@@ -248,6 +252,8 @@ test('PS-11 a node with no racks says so, with Add rack in a plan (Phys-18)', as
   await page.goto(`/?plan=${id}`)
   await fitted(page)
   await page.getByRole('button', { name: 'Physical', exact: true }).click()
+  // Physical loads on first use: count the crumbs only once it is drawn.
+  await expect(page.locator('.physical-explorer')).toBeVisible()
   const sites = page
     .getByRole('navigation', { name: 'Breadcrumbs' })
     .getByRole('button', { name: 'Sites', exact: true })

@@ -88,9 +88,12 @@ export function DockBody({
  */
 export default function Dock({
   suppressed = false,
+  inert,
 }: {
   /** The Trace page has the whole window: the dock is kept (its slots stay) but not drawn. */
   suppressed?: boolean
+  /** While a node's racks are arranged (C2): dimmed and out of reach. */
+  inert?: boolean
 }) {
   const dock = useDock()
   const { setBody, setDetails } = useContext(SetSlotsContext)
@@ -144,6 +147,7 @@ export default function Dock({
       ref={aside}
       className="dock"
       aria-label={title}
+      inert={inert || undefined}
       hidden={!dock.open || suppressed}
     >
       <button
