@@ -69,3 +69,29 @@ export function freeRunLabel(run: FreeRun, unitPx: number): string | undefined {
   const size = run.top - run.bottom + 1
   return size * unitPx >= FREE_LABEL_PX ? `${size}U` : undefined
 }
+
+/**
+ * The focus carried across the strip's change of mount (the heading's names
+ * while a unit is chosen, RackLevel's mini racks otherwise): the old mount
+ * `leave`s saying whether it held the focus, the new one `take`s it once and
+ * focuses its current rack; `expire` drops a hand-off no mount took.
+ */
+export function focusHandoff() {
+  let wanted = false
+  return {
+    leave(hadFocus: boolean) {
+      wanted = hadFocus
+    },
+    take(): boolean {
+      const was = wanted
+      wanted = false
+      return was
+    },
+    expire() {
+      wanted = false
+    },
+  }
+}
+
+/** The one hand-off every RoomStrip shares. */
+export const stripFocus = focusHandoff()

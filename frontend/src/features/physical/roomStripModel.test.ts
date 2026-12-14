@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   FREE_LABEL_PX,
+  focusHandoff,
   freeRunLabel,
   miniShowsName,
   roomStrip,
@@ -96,5 +97,22 @@ describe('the strip while a unit is chosen (the owner, 2026-12-14)', () => {
   it('shows the mini racks with the rack alone, the names on the heading’s line once a unit is chosen', () => {
     expect(stripMode(undefined)).toBe('racks')
     expect(stripMode('edge-17')).toBe('names')
+  })
+})
+
+describe('focusHandoff (the strip moving between the heading and RackLevel)', () => {
+  it('hands the focus to the next mount only when the old one held it', () => {
+    const h = focusHandoff()
+    h.leave(true)
+    expect(h.take()).toBe(true)
+    expect(h.take()).toBe(false)
+    h.leave(false)
+    expect(h.take()).toBe(false)
+  })
+  it('forgets a hand-off no mount took', () => {
+    const h = focusHandoff()
+    h.leave(true)
+    h.expire()
+    expect(h.take()).toBe(false)
   })
 })

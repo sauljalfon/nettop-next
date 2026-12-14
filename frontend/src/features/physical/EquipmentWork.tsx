@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -176,6 +177,7 @@ export default function EquipmentWork({
   const [connectsOpen, setConnectsOpen] = useState(false)
   const [closedFor, setClosedFor] = useState<string>()
   const toggle = useRef<HTMLButtonElement>(null)
+  const connectsId = useId()
   const connectsBox = useRef<HTMLDivElement>(null)
   const showCard = cardShown(selected, closedFor)
   useEffect(() => {
@@ -324,6 +326,7 @@ export default function EquipmentWork({
               className="btn quiet connects-toggle"
               data-testid="connects-toggle"
               aria-expanded={connectsOpen}
+              aria-controls={connectsOpen ? connectsId : undefined}
               onClick={() => setConnectsOpen((o) => !o)}
             >
               Connects to · {connectsHead(far)}
@@ -367,11 +370,20 @@ export default function EquipmentWork({
             className="work-overlay"
             data-testid="work-side"
             data-mode="on-demand"
+            role="group"
+            aria-label={
+              connectsOpen && showCard
+                ? 'Connects to and the chosen jack'
+                : connectsOpen
+                  ? 'Connects to'
+                  : 'The chosen jack'
+            }
             style={overlayPlace()}
           >
             {connectsOpen && (
               <div
                 className="work-overlay-connects"
+                id={connectsId}
                 ref={connectsBox}
                 tabIndex={-1}
                 data-testid="connects-popover"

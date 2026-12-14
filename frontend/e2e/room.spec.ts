@@ -190,6 +190,17 @@ test('PS-10 while a unit is chosen the racks are names on the page heading’s l
   await expect(strip(page)).toHaveAttribute('data-mode', 'racks')
   await expect(strip(page).locator('.mini-rack')).toHaveCount(3)
   await expect(headRow.getByRole('navigation')).toHaveCount(0)
+
+  // Esc with the focus on a name: the strip moves back above the rack and the
+  // focus goes with it, onto the current rack.
+  await page.locator('.rack-block[data-equipment-id="edge-17"]').click()
+  await expect(strip(page)).toHaveAttribute('data-mode', 'names')
+  await racks.nth(0).focus()
+  await page.keyboard.press('Escape')
+  await expect(strip(page)).toHaveAttribute('data-mode', 'racks')
+  await expect(
+    strip(page).getByRole('button', { name: 'Open Rack A03', exact: true }),
+  ).toBeFocused()
 })
 
 test('PS-11 a mini rack names no 1U block and shows a long free run faintly', async ({

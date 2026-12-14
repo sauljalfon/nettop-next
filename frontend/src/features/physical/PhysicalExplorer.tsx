@@ -1,5 +1,11 @@
 import { Search } from 'lucide-react'
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from 'react'
 import type { Route, Snapshot } from '../../shared/types'
 import {
   childCounts as countChildren,
@@ -180,6 +186,11 @@ export default function PhysicalExplorer({
 
   const go = (target: Parameters<typeof openLocation>[1]) =>
     session.navigate(openLocation(index, target))
+  // Stable, so the memoised RoomStrip is not redrawn by every render here.
+  const openRack = useCallback(
+    (rackId: string) => session.navigate(openLocation(index, { rackId })),
+    [session, index],
+  )
   const openEndpoint = (endpointId: string) => {
     go({ endpointId })
     const equipmentId = index.owner.get(endpointId)
@@ -572,7 +583,7 @@ export default function PhysicalExplorer({
                   rackId={rackId}
                   colors={colors}
                   proposedIds={proposedIds}
-                  onOpen={(id) => go({ rackId: id })}
+                  onOpen={openRack}
                   mode="names"
                 />
               )
@@ -686,7 +697,7 @@ export default function PhysicalExplorer({
             onEquipmentAdded={onEquipmentAdded}
             nodeName={index.nodes.get(nodeId)?.name ?? ''}
             nodeRacks={previews}
-            onOpenRack={(id) => go({ rackId: id })}
+            onOpenRack={openRack}
             proposedRacks={proposedIds}
           />
         )}

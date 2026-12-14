@@ -1,5 +1,10 @@
 import { expect, test, type Page } from './fixtures'
-import { addActiveDevices, fitted, openRackInPhysical } from './helpers'
+import {
+  addActiveDevices,
+  fitted,
+  freeUnits9And10,
+  openRackInPhysical,
+} from './helpers'
 import { newPlan, unique } from './plan-api'
 
 // M5d part 4a Task 2, the bigger rack drawing (D61 Q1, Q2; Phys-3, Phys-9).
@@ -16,6 +21,7 @@ test('PS-02 every block of Rack A03 shows two lines, and the shared unit shows e
 }) => {
   const id = await newPlan(request, unique('Drawing'))
   const added = await addActiveDevices(request, id)
+  await freeUnits9And10(request, id, added)
   await page.setViewportSize({ width: 1536, height: 864 })
   await page.goto(`/?plan=${id}`)
   await fitted(page)

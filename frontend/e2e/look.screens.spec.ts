@@ -5,6 +5,7 @@
 import { expect, test } from './fixtures'
 import {
   addActiveDevices,
+  freeUnits9And10,
   findAggBb,
   fitted,
   leaveTrace,
@@ -126,7 +127,11 @@ for (const theme of ['light', 'dark'] as const)
 
       // 2b: Rack A03 with devices on halves of a unit, a Lancast, a router with two networks.
       const halves = await newPlan(request, 'Halves')
-      await addActiveDevices(request, halves)
+      await freeUnits9And10(
+        request,
+        halves,
+        await addActiveDevices(request, halves),
+      )
       await page.goto(`/?plan=${halves}`)
       await fitted(page)
       await openRackInPhysical(page, 'Main Campus', 'Building A', 'Rack A03')

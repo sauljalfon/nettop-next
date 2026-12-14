@@ -1,6 +1,7 @@
 import { expect, test, type Page } from './fixtures'
 import {
   addActiveDevices,
+  freeUnits9And10,
   fitted,
   openNodeRacks,
   openRackInPhysical,
@@ -50,9 +51,11 @@ test('PS-01 in a draft the heading and the node card count the proposed halves',
   request,
 }) => {
   const id = await newPlan(request, unique('Fill'))
-  // RTR-01 U3, FW-01 U4, SRV-01 left and WLC-01 right of U5, SRV-02 U6, LC-01 U7;
+  // RTR-01 U3, FW-01 U4, SRV-01 left and WLC-01 right of U5, SRV-02 U6, LC-01 U7
+  // (SRV-09 and SRV-04 taken out: U9 and U10 free);
   // without WLC-01 the right half of U5 is free: half a unit.
   const added = await addActiveDevices(request, id)
+  await freeUnits9And10(request, id, added)
   await command(request, id, {
     type: 'delete_equipment',
     target: { id: added.wlc01 },

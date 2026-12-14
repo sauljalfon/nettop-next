@@ -1,10 +1,15 @@
 import { expect, test, type Locator, type Page } from './fixtures'
-import { addActiveDevices, fitted, openRackInPhysical } from './helpers'
+import {
+  addActiveDevices,
+  fitted,
+  freeUnits9And10,
+  openRackInPhysical,
+} from './helpers'
 import { addBox } from './add-box'
 import { command, newPlan, unique } from './plan-api'
 
 // M5d part 4a Task 3, free halves on hover, drag and add (D61 Q3; Phys-15).
-// Rack A03 after addActiveDevices: U3–7 taken, U9 and U10 free.
+// Rack A03 after addActiveDevices and freeUnits9And10: U3–7 taken, U9 and U10 free.
 
 const slot = (page: Page, unit: number) =>
   page.getByTestId(`rack-slot-rack-a03-${unit}`)
@@ -31,7 +36,7 @@ test('PS-06 a click on a free unit’s right third opens the box on that half; i
   request,
 }) => {
   const id = await newPlan(request, unique('Halves'))
-  await addActiveDevices(request, id)
+  await freeUnits9And10(request, id, await addActiveDevices(request, id))
   await openDraftRack(page, id)
 
   const u9 = slot(page, 9)
@@ -83,7 +88,7 @@ test('PS-07 Enter on a free unit opens the box for the whole unit', async ({
   request,
 }) => {
   const id = await newPlan(request, unique('Halves'))
-  await addActiveDevices(request, id)
+  await freeUnits9And10(request, id, await addActiveDevices(request, id))
   await openDraftRack(page, id)
 
   await slot(page, 10).focus()
@@ -127,6 +132,7 @@ test('PS-08 dragging a 1U device over a free unit lights a half and the drop put
 }) => {
   const id = await newPlan(request, unique('Halves'))
   const added = await addActiveDevices(request, id)
+  await freeUnits9And10(request, id, added)
   await openDraftRack(page, id)
 
   // SRV-02 (1U, full width at U6) over U10's right third: the right half lit, and the drop lands there.
@@ -146,7 +152,7 @@ test('PS-08 dragging a 2U device over a free unit shows no halves', async ({
   request,
 }) => {
   const id = await newPlan(request, unique('Halves'))
-  await addActiveDevices(request, id)
+  await freeUnits9And10(request, id, await addActiveDevices(request, id))
   await openDraftRack(page, id)
 
   const ups = block(page, 'ups-a03')

@@ -470,3 +470,21 @@ export async function addActiveDevices(
     cable,
   }
 }
+
+/**
+ * Takes SRV-09 and SRV-04 (and SRV-04's cable) out of a draft built by
+ * `addActiveDevices`, so Rack A03's U9 and U10 are free again: the 4a specs
+ * that click, drop or count on those units.
+ */
+export async function freeUnits9And10(
+  request: APIRequestContext,
+  planId: string,
+  added: { srv09: string; srv04: string },
+) {
+  for (const id of [added.srv09, added.srv04]) {
+    await command(request, planId, {
+      type: 'delete_equipment',
+      target: { id },
+    })
+  }
+}

@@ -13,6 +13,7 @@ import MiniRack from './MiniRack'
 import {
   roomStrip,
   showsStrip,
+  stripFocus,
   stripKeyTarget,
   stripUnitPx,
   type StripMode,
@@ -69,6 +70,19 @@ function RoomStrip({
     else if (left + at.offsetWidth > el.scrollLeft + el.clientWidth)
       el.scrollLeft = left + at.offsetWidth - el.clientWidth
   }, [current, racks.length, mode])
+  // The strip changes mount when a unit is chosen or cleared (the heading's
+  // names, RackLevel's mini racks): Enter on a name or Esc there leaves the
+  // focus on nothing, so the new mount takes it onto its current rack.
+  useLayoutEffect(() => {
+    const active = document.activeElement
+    if (stripFocus.take() && (!active || active === document.body))
+      row.current?.querySelector<HTMLElement>('[aria-current="page"]')?.focus()
+    return () => {
+      const hadFocus = !!row.current?.contains(document.activeElement)
+      stripFocus.leave(hadFocus)
+      if (hadFocus) setTimeout(stripFocus.expire, 0)
+    }
+  }, [])
   if (!showsStrip(racks)) return null
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const buttons = [

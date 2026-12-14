@@ -112,7 +112,7 @@ export async function addSwitch(
 // those a spec takes by hand in the UI; they are listed here and `freeUnit` never
 // returns them.
 const TAKEN_BY_HAND: Record<string, number[]> = {
-  // RI-13 drags a 2U UPS onto U4–U5, moves it to U6–U7 and records it there.
+  // RI-13 drags a 2U UPS onto U4–5, moves it to U6–7 and records it there.
   'rack-a03': [4, 5, 6, 7],
 }
 

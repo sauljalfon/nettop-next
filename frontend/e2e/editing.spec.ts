@@ -362,7 +362,7 @@ test('ED-11 the HDF box adds a 4-row HDF in a rack, refuses a clash in words, an
   await box.getByLabel('Rows').fill('4')
   await box.getByLabel('Height (U)').fill('3')
   await expect(box).toContainText('96 positions per side')
-  // U7 down to U5: U4–6 are HDF-01's, so the box says so and Add is off.
+  // 3U from U7 down is U5–7, but U4–6 are HDF-01's, so the box says so and Add is off.
   await expect(box).toContainText(
     'Not enough free units below U7 for 3U. Choose a lower height or a higher unit.',
   )

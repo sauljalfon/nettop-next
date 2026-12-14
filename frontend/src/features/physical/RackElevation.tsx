@@ -201,10 +201,17 @@ export default function RackElevation({
       }),
     [snapshot.endpoints, snapshot.subpanels],
   )
+  const equipment = useMemo(
+    () => new Map(snapshot.equipment.map((e) => [e.id, e])),
+    [snapshot.equipment],
+  )
+  const networkName = useMemo(
+    () => new Map(snapshot.networks.map((n) => [n.id, n.name])),
+    [snapshot.networks],
+  )
 
   const rack = snapshot.racks.find((r) => r.id === rackId)
   if (!rack) return null
-  const equipment = new Map(snapshot.equipment.map((e) => [e.id, e]))
   const handlers = { onMoveEquipment, onCreateEquipment }
   const gap = 2
   const unitPx = compact ? compactUnitPx(room, total) : (fixedUnitPx ?? 26)
@@ -316,9 +323,7 @@ export default function RackElevation({
     const lines = blockLines(e, fact ?? {})
     const networkIds =
       e.role !== 'passive' && e.networkId ? networksOf(snapshot, e) : []
-    const networkNames = networkIds.map(
-      (id) => snapshot.networks.find((n) => n.id === id)?.name ?? id,
-    )
+    const networkNames = networkIds.map((id) => networkName.get(id) ?? id)
     const stripe = networkIds.length ? stripeOf(colors, networkIds) : undefined
     const many = stripe && stripeText(stripe)
     return (

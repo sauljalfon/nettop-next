@@ -592,7 +592,7 @@ React/TypeScript, TanStack Query, React Flow. The conceptual map lives in `front
 ### Verification and tooling
 
 - **Go:** domain, engine, API and database tests with `-race`; PostgreSQL tests use unique schemas and skip without `TEST_DATABASE_URL`. `internal/scalefixture` checks the campus fixture (SC-01).
-- **Frontend unit tests:** 1,799 in 134 files (2026-12-14), plus strict TypeScript, the build, Prettier and the OpenAPI lint.
+- **Frontend unit tests:** 1,889 in 139 files (2026-12-14), plus strict TypeScript, the build, Prettier and the OpenAPI lint.
 - **Playwright:** against a test-only API (`cmd/testserver`: the acceptance fixture plus the Expansion draft, in an isolated schema) on lanes (one test server and Vite per worker, 4 by default, ports 18090+/5180+); 474 tests in two projects, `main` then `recording` (467 run and pass on the test machine, 2026-12-14; 7 are skipped, among them the three opt-in `scale` tests without `SCALE=1`). Recording specs on one lane no longer collide on a unit of a fixture rack (VP-01, FD-04 and P2-3 were refused once another recording spec had recorded there; fixed 2026-12-14, the rule is in [testing.md](testing.md)). Specs assert the projection's and the explorer's own `data-*` marks instead of counting elements React Flow may not have drawn. How to run them is in [testing.md](testing.md); the test IDs map to [acceptance-tests.md](acceptance-tests.md) and to the step tables in history.
 
 ## Not built yet
@@ -601,7 +601,7 @@ What is still to come is in [roadmap.md](roadmap.md): M6 (scale, scoped APIs and
 
 ## Known limits
 
-- **2b Part 2's Tasks 5 and 6 are not built** (after M5d part 4a): a device cannot be moved onto another half (Move and every drop keep its current half), and a free half takes no drop (a click on it opens the add box there); Duplicate does not keep the type, the networks or the half.
+- **2b Part 2's Tasks 5 and 6 are not built** (next, now that M5d part 4a is in): a drop on a free unit's outer third lands on that half (4a), but the free half of a shared unit takes no drop yet (a click on it opens the add box there), the Move form has no half, and Duplicate does not keep the type, the networks or the half.
 - **On a network's tree a router counts as a BB** in the panel's count line ("1 BB" when the only top is a router).
 - **Grouping the Inventory by network** puts a router only in its first network's group (the pill and the filter list it under each).
 - **TP-08 (← Back returns to the tree with its viewport) fails now and then in the full remote run** (four times across A2's runs, each time passing alone and on the rerun); a run without `--max-failures=0` stops at it. Not investigated.
