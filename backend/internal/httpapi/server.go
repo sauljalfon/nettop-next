@@ -636,7 +636,7 @@ func New(repo Repository, environment string) http.Handler {
 		}
 		respond(w, 200, entries)
 	})
-	return mux
+	return compress(mux)
 }
 
 // coordinate reads a JSON number only: a missing value, null, a string, or a
