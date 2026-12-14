@@ -1,7 +1,6 @@
 package persistence
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"reflect"
@@ -118,7 +117,7 @@ func sameDetails(t *testing.T, got, want topology.Snapshot) {
 // FD-01: the fields round-trip in Installed (Seed → load), in plans (commands →
 // stored JSON → proposed snapshot) and through Record.
 func TestFD01DetailFieldsRoundTripInInstalledPlansAndRecord(t *testing.T) {
-	ctx := context.Background()
+	ctx := serverCtx()
 	s, url := testStore(t)
 	want := withDetails()
 	if err := s.Seed(ctx, want); err != nil {
@@ -184,7 +183,7 @@ func TestFD01DetailFieldsRoundTripInInstalledPlansAndRecord(t *testing.T) {
 // FD-02: invalid values and duplicate serial numbers are refused in commands,
 // batches and record, and the database constraints are the safety net.
 func TestFD02RefusalsInCommandsBatchesRecordAndTheDatabase(t *testing.T) {
-	ctx := context.Background()
+	ctx := serverCtx()
 	s, _ := testStore(t)
 	if err := s.Seed(ctx, withDetails()); err != nil {
 		t.Fatal(err)
@@ -257,7 +256,7 @@ func TestFD02RefusalsInCommandsBatchesRecordAndTheDatabase(t *testing.T) {
 
 // FD-03: a port's state is data; faulty or disabled never changes a trace.
 func TestFD03APortStateNeverChangesATrace(t *testing.T) {
-	ctx := context.Background()
+	ctx := serverCtx()
 	s, _ := testStore(t)
 	base := acceptance.Installed()
 	if err := s.Seed(ctx, base); err != nil {
@@ -286,7 +285,7 @@ func TestFD03APortStateNeverChangesATrace(t *testing.T) {
 // Record and the database with positions 1–28 and groups 1–2, and the database
 // keeps the order unique per switch.
 func TestPG01GroupedSwitchRoundTripsThroughRecord(t *testing.T) {
-	ctx := context.Background()
+	ctx := serverCtx()
 	s, url := testStore(t)
 	if err := s.Seed(ctx, acceptance.Installed()); err != nil {
 		t.Fatal(err)

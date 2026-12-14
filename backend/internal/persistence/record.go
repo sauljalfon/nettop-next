@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"nettop.local/backend/internal/governance"
 	"nettop.local/backend/internal/planning"
 )
 
@@ -32,7 +33,20 @@ func newInstalledRevision() string { return newRevision("rec-") }
 // plan recorded and returns it with the new installed revision. Lock order is
 // installed (FOR UPDATE) then the plan, so concurrent records serialize and the
 // second sees the first's new revision. Any failure rolls everything back.
+//
+// With a signed-in actor, recordedBy is ignored: Recorded by is the account's
+// display name and recorded_by_user the account (the server command keeps the
+// typed name). The draft rules apply (governance.CanRecord) under the plan's
+// lock; recording clears the approval state, keeps the requester of a
+// requested draft, and writes the record audit row.
 func (s *Store) Record(ctx context.Context, id, expectedRevision, note, recordedBy string) (planning.Plan, string, error) {
+	actor, err := actorOf(ctx)
+	if err != nil {
+		return planning.Plan{}, "", err
+	}
+	if actor.ID != "" {
+		recordedBy = actor.DisplayName
+	}
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return planning.Plan{}, "", err
@@ -50,6 +64,9 @@ func (s *Store) Record(ctx context.Context, id, expectedRevision, note, recorded
 	}
 	if p.Revision != expectedRevision {
 		return planning.Plan{}, "", fmt.Errorf("%w: this draft changed; refresh before trying again", planning.ErrConflict)
+	}
+	if refusal := governance.CanRecord(actor, p); refusal != nil {
+		return planning.Plan{}, "", refusal
 	}
 	installed, err := loadInstalled(ctx, tx)
 	if err != nil {
@@ -84,7 +101,20 @@ func (s *Store) Record(ctx context.Context, id, expectedRevision, note, recorded
 	if _, err = tx.Exec(ctx, `UPDATE installed_topology SET revision=$1 WHERE singleton=true`, revision); err != nil {
 		return planning.Plan{}, "", err
 	}
-	if _, err = tx.Exec(ctx, `UPDATE plans SET status='recorded', recorded_at=now(), record_note=$2, recorded_by=$3, revision=revision+1, updated_at=now() WHERE id=$1`, id, note, recordedBy); err != nil {
+	// The requester is kept only when the draft was waiting for approval.
+	if _, err = tx.Exec(ctx, `UPDATE plans SET status='recorded', recorded_at=now(), record_note=$2, recorded_by=$3, recorded_by_user=NULLIF($4,''),
+		requested_by=CASE WHEN approval='requested' THEN requested_by END,
+		requested_at=CASE WHEN approval='requested' THEN requested_at END,
+		request_note=CASE WHEN approval='requested' THEN request_note END,
+		approval=NULL, sent_back_by=NULL, sent_back_at=NULL, send_back_note=NULL,
+		revision=revision+1, updated_at=now() WHERE id=$1`, id, note, recordedBy, actor.ID); err != nil {
+		return planning.Plan{}, "", err
+	}
+	details := map[string]any{"revision": revision, "note": note, "requestedBy": nil, "requestedByName": nil}
+	if p.Approval != nil && p.Approval.State == planning.ApprovalRequested && p.RequestedBy != nil {
+		details["requestedBy"], details["requestedByName"] = p.RequestedBy.ID, p.RequestedBy.DisplayName
+	}
+	if err = writeAudit(ctx, tx, AuditEntry{Kind: "record", Action: "record", ObjectKind: "plan", ObjectID: id, ObjectLabel: p.Name, Details: details}); err != nil {
 		return planning.Plan{}, "", err
 	}
 	// The plan keeps naming what it changed, including what Installed no longer has.
@@ -223,7 +253,14 @@ func writeDelta(ctx context.Context, tx pgx.Tx, d planning.Delta) error {
 // Rebase moves a draft to the current installed revision ("Update draft") when
 // planning.Check finds no conflicts; otherwise it returns a *planning.ConflictsError
 // and changes nothing. Rebasing a draft that is already current is a no-op.
+//
+// The draft rules apply (governance.CanRebase): on a requested draft its owner
+// and any Editor may run it, and the request stands (answer 4).
 func (s *Store) Rebase(ctx context.Context, id, expectedRevision string) (planning.Plan, error) {
+	actor, err := actorOf(ctx)
+	if err != nil {
+		return planning.Plan{}, err
+	}
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return planning.Plan{}, err
@@ -241,6 +278,9 @@ func (s *Store) Rebase(ctx context.Context, id, expectedRevision string) (planni
 	}
 	if p.Revision != expectedRevision {
 		return planning.Plan{}, fmt.Errorf("%w: this draft changed; refresh before trying again", planning.ErrConflict)
+	}
+	if refusal := governance.CanRebase(actor, p); refusal != nil {
+		return planning.Plan{}, refusal
 	}
 	installed, err := loadInstalled(ctx, tx)
 	if err != nil {

@@ -134,7 +134,8 @@ test('RC-05 the review step checks first, needs a note and Recorded by, records,
   const plan = await getPlan(request, d.id)
   expect(plan).toMatchObject({
     status: 'recorded',
-    recordedBy: 'Dana Cohen',
+    // M7: the signed-in account's name is recorded; the typed one is ignored.
+    recordedBy: 'Ada Admin',
     recordNote: 'Installed the room and patched the two switches',
   })
   const installed = await (
@@ -155,7 +156,7 @@ test('RC-05 the review step checks first, needs a note and Recorded by, records,
     `[data-testid="recorded-row"][data-plan-id="${d.id}"]`,
   )
   await expect(row.getByTestId('recorded-line')).toContainText(
-    'by Dana Cohen · Installed the room and patched the two switches',
+    'by Ada Admin · Installed the room and patched the two switches',
   )
   await row.getByRole('button', { name: 'Show 6 changes' }).click()
   await expect(row.getByTestId('recorded-changes')).toContainText(
@@ -280,7 +281,7 @@ test('RC-09 a record that finds the plan already recorded shows it as recorded, 
   await expect(page.getByTestId('record-error')).toHaveCount(0)
   await expect(
     page.locator(`[data-testid="recorded-row"][data-plan-id="${id}"]`),
-  ).toContainText('by Eli')
+  ).toContainText('by Ada Admin') // M7: the account's name, not the typed one
 })
 
 /**

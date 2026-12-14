@@ -39,7 +39,7 @@ func sortSnapshot(s *topology.Snapshot) {
 // bridges survive a reconnect with row count independent of rack height.
 func TestHDFRoundTripSurvivesReconnect(t *testing.T) {
 	s, url := testStore(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	base := hdfBase()
 	if err := s.Seed(ctx, base, sample.Expansion()); err != nil {
 		t.Fatal(err)
@@ -106,7 +106,7 @@ func seededHDFStore(t *testing.T) *Store {
 // The database independently protects HDF structure and subpanel-scoped identity.
 func TestDatabaseEnforcesHDFStructure(t *testing.T) {
 	s := seededHDFStore(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	var one int
 	if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM endpoints WHERE equipment_id='hdf-01' AND position=1 AND side='front'`).Scan(&one); err != nil || one != 16 {
 		t.Fatalf("position 1 must exist once per subpanel (D06): %d %v", one, err)
@@ -144,7 +144,7 @@ func TestDatabaseEnforcesHDFStructure(t *testing.T) {
 // D16: replay is a no-op, and a modified applied migration is detected.
 func TestMigrationReapplyIsIdempotentAndChecksumIsEnforced(t *testing.T) {
 	s, _ := testStore(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	for range 2 {
 		if err := s.Migrate(ctx); err != nil {
 			t.Fatalf("replay failed: %v", err)
@@ -202,7 +202,7 @@ func TestHDFMigrationPreflightRefusesLegacySubpanelStrings(t *testing.T) {
 	for name, statements := range cases {
 		t.Run(name, func(t *testing.T) {
 			s, _ := testStore(t)
-			ctx := context.Background()
+			ctx := serverCtx()
 			rewindToBeforeHDF(t, s)
 			if _, err := s.pool.Exec(ctx, statements); err != nil {
 				t.Fatal(err)
@@ -227,7 +227,7 @@ func TestHDFMigrationPreflightRefusesLegacySubpanelStrings(t *testing.T) {
 // and plan JSON with null/missing endpoint arrays passes the preflight.
 func TestHDFMigrationPreservesStandardPanelEndpoints(t *testing.T) {
 	s, _ := testStore(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	rewindToBeforeHDF(t, s)
 	if _, err := s.pool.Exec(ctx, legacyPanel+legacyEndpoints("")+`
 INSERT INTO plans(id,name,base_revision,revision,additions) VALUES

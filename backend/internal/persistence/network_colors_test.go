@@ -25,7 +25,7 @@ func networkColors(t *testing.T, s *Store) []string {
 
 func TestMigration012FillsTodaysSixThenRepeatsInSeqOrder(t *testing.T) {
 	s, _ := testStore(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	if _, err := s.pool.Exec(ctx, `ALTER TABLE networks DROP COLUMN color; DELETE FROM schema_migrations WHERE name='012_network_colors.sql'`); err != nil {
 		t.Fatal(err)
 	}
@@ -70,7 +70,7 @@ func TestSeedGivesTodaysSixByPosition(t *testing.T) {
 
 func TestNetworkColorCreateAndUpdateChangeNoRevision(t *testing.T) {
 	s, _ := seededAcceptance(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	plan, err := s.CreatePlan(ctx, "Draft", "acceptance-1")
 	if err != nil {
 		t.Fatal(err)

@@ -22,3 +22,14 @@ func TestActorInContext(t *testing.T) {
 		t.Fatal("ErrNoActor")
 	}
 }
+
+func TestOnlyServerCommandIsTheServerCommand(t *testing.T) {
+	if !ServerCommand.IsServerCommand() {
+		t.Fatal("ServerCommand")
+	}
+	for _, a := range []Actor{{}, {Role: Admin}, {DisplayName: "Server command", Role: Admin}, {ID: "u-1", DisplayName: "Server command"}} {
+		if a.IsServerCommand() {
+			t.Errorf("%+v is not the server command", a)
+		}
+	}
+}

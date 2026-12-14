@@ -35,10 +35,10 @@ func TestMigration015KeepsTodaysDataAndThePreviousRecord(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	draft, err := s.CreatePlan(ctx, "Before accounts", "acceptance-1")
-	if err != nil {
-		t.Fatal(err)
-	}
+	// Drafts as the previous version's CreatePlan wrote them (today's
+	// CreatePlan writes created_by, which 014 does not have).
+	exec(`INSERT INTO plans(id,name,base_revision,revision,additions) VALUES ('old-draft','Before accounts','acceptance-1',1,'{"equipment":[],"updates":[],"subpanels":[],"endpoints":[],"links":[]}'),
+		('old-draft-2','Before accounts 2','acceptance-1',1,'{"equipment":[],"updates":[],"subpanels":[],"endpoints":[],"links":[]}')`)
 	exec(`INSERT INTO plans(id,name,base_revision,revision,additions,status,recorded_at,record_note,recorded_by) VALUES ('old-recorded','Old recorded','acceptance-1',2,'{"equipment":[],"updates":[],"endpoints":[],"links":[]}','recorded',now(),'Done','Rina')`)
 	exec(`INSERT INTO change_log(entity_kind,entity_id,field,old_value,new_value) VALUES('equipment','agg-03','name','AGG-03','AGG-03A')`)
 
@@ -74,14 +74,22 @@ func TestMigration015KeepsTodaysDataAndThePreviousRecord(t *testing.T) {
 		t.Fatalf("the typed Recorded by stays: %q, %v", typed, err)
 	}
 
-	// The previous version's Record (today's record.go, unchanged by M7 Task 1)
+	// The previous version's Record statement (record.go before M7 Task 3)
 	// still records a draft on the migrated database.
-	if _, _, err := s.Record(ctx, draft.ID, draft.Revision, "Recorded by the previous version", "Rina"); err != nil {
-		t.Fatalf("the previous version's Record: %v", err)
-	}
+	exec(`UPDATE plans SET status='recorded', recorded_at=now(), record_note=$2, recorded_by=$3, revision=revision+1, updated_at=now() WHERE id=$1`,
+		"old-draft", "Recorded by the previous version", "Rina")
 	var status, by string
-	if err := s.pool.QueryRow(ctx, `SELECT status, recorded_by FROM plans WHERE id=$1`, draft.ID).Scan(&status, &by); err != nil || status != "recorded" || by != "Rina" {
+	if err := s.pool.QueryRow(ctx, `SELECT status, recorded_by FROM plans WHERE id='old-draft'`).Scan(&status, &by); err != nil || status != "recorded" || by != "Rina" {
 		t.Fatalf("recorded: %q %q %v", status, by, err)
+	}
+	// Today's Record reads a draft from before accounts as ownerless; the
+	// server command records it with the typed name.
+	old, err := s.Plan(ctx, "old-draft-2")
+	if err != nil || old.CreatedBy != nil || old.Approval != nil {
+		t.Fatalf("old draft: %+v %v", old, err)
+	}
+	if _, _, err := s.Record(serverCtx(), "old-draft-2", "1", "Recorded now", "Rina"); err != nil {
+		t.Fatalf("today's Record of an old draft: %v", err)
 	}
 
 	// The approval check refuses a request without its requester.

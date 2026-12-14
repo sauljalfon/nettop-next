@@ -13,6 +13,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"nettop.local/backend/internal/planning"
 	"nettop.local/backend/internal/topology"
 )
 
@@ -62,6 +63,9 @@ type Entry struct {
 	OldValue   string    `json:"oldValue"`
 	NewValue   string    `json:"newValue"`
 	Note       string    `json:"note,omitempty"`
+	// User made the fix (M7); nil for a fix from before accounts or by the
+	// server command.
+	User *planning.UserRef `json:"user,omitempty"`
 }
 
 // order is the order changes are listed in: the name, then the detail fields

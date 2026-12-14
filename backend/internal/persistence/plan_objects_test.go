@@ -34,7 +34,7 @@ func planObjectRows(t *testing.T, s *Store, planID string) []string {
 // plan_objects holds exactly the objects the plan added, moved and removed.
 func TestRC07RecordingRequiresRecordedByAndFillsPlanObjects(t *testing.T) {
 	s, _ := seeded(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	p := mixedPlan(t, s)
 	for name, by := range map[string]string{"missing": "", "blank": "  ", "101 characters": strings.Repeat("n", 101)} {
 		if _, _, err := s.Record(ctx, p.ID, p.Revision, "note", by); !errors.Is(err, planning.ErrInvalid) {
@@ -85,7 +85,7 @@ func TestRC08RecordedPlansThatChangedAnObject(t *testing.T) {
 			Placements: []planning.PlacementInput{{EquipmentID: "agg-15", RackID: rack, Unit: unit}}}
 	}
 	s, _ := seeded(t, expansionDraft(), m("move-1", "rack-core-03", 1), m("move-2", "rack-core-03", 2), otherDraft())
-	ctx := context.Background()
+	ctx := serverCtx()
 	ids := func(object string) []string {
 		plans, err := s.RecordedPlansChanging(ctx, object)
 		if err != nil {
@@ -144,7 +144,7 @@ func TestRC06CheckListsConflictsOfAStaleDraftAndChangesNothing(t *testing.T) {
 		Links:      nil,
 	}
 	s, _ := seeded(t, deleter, toucher)
-	ctx := context.Background()
+	ctx := serverCtx()
 	if stale, conflicts, err := s.CheckPlan(ctx, "toucher"); err != nil || stale || len(conflicts) != 0 {
 		t.Fatalf("a current, clean draft: stale=%v conflicts=%v err=%v", stale, conflicts, err)
 	}
@@ -180,7 +180,7 @@ func mustPlan(t *testing.T, s *Store, id string) planning.Plan {
 // an unknown key changes nothing.
 func TestED12RemoveChangePersistsAndWorksOnAStaleDraft(t *testing.T) {
 	s, url := seeded(t, expansionDraft(), otherDraft())
-	ctx := context.Background()
+	ctx := serverCtx()
 	if _, _, err := s.Record(ctx, "other", "1", "first", "Dana"); err != nil {
 		t.Fatal(err)
 	}
@@ -226,7 +226,7 @@ func TestED12RemoveChangePersistsAndWorksOnAStaleDraft(t *testing.T) {
 // the names of what Installed no longer has, and they survive a reconnect.
 func TestLabelsSurvivePersistenceAndRecording(t *testing.T) {
 	s, url := seeded(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	p := mixedPlan(t, s)
 	want := map[string]string{
 		"panel-a": "PANEL-A", "rack-a03": "Rack A03", "edge-22": "EDGE-22", "panel-dr": "PANEL-DR",
@@ -287,7 +287,7 @@ func TestPlanWithoutLabelsLoadsWithAnEmptyMap(t *testing.T) {
 // A draft whose cable end was deleted by another recorded plan is judged in names.
 func TestStaleDraftConflictIsInNames(t *testing.T) {
 	s, _ := seeded(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	mine, err := s.CreatePlan(ctx, "Mine", "acceptance-1")
 	if err != nil {
 		t.Fatal(err)

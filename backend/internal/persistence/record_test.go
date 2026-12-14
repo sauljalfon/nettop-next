@@ -90,7 +90,7 @@ func snapshotOf(t *testing.T, s *Store, planID string) topology.Snapshot {
 // equals what Apply proposed, the revision moves once, the plan keeps the note.
 func TestRC01RecordingTheExpansionDraftMakesItInstalled(t *testing.T) {
 	s, url := seeded(t, expansionDraft())
-	ctx := context.Background()
+	ctx := serverCtx()
 	proposed := snapshotOf(t, s, "expansion")
 	recorded, revision, err := s.Record(ctx, "expansion", "1", "  Installed EDGE-18 on 9 Oct  ", "Tester")
 	if err != nil {
@@ -137,7 +137,7 @@ func TestRC01RecordingTheExpansionDraftMakesItInstalled(t *testing.T) {
 // cable on the port that was disconnected.
 func mixedPlan(t *testing.T, s *Store) planning.Plan {
 	t.Helper()
-	ctx := context.Background()
+	ctx := serverCtx()
 	p, err := s.CreatePlan(ctx, "Mixed", "acceptance-1")
 	if err != nil {
 		t.Fatal(err)
@@ -172,7 +172,7 @@ func mixedPlan(t *testing.T, s *Store) planning.Plan {
 // RC-01 (every kind of change): the database matches what Apply proposed.
 func TestRC01RecordingMixedChangesMatchesApply(t *testing.T) {
 	s, _ := seeded(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	p := mixedPlan(t, s)
 	proposed := snapshotOf(t, s, p.ID)
 	if _, _, err := s.Record(ctx, p.ID, p.Revision, "Mixed work", "Tester"); err != nil {
@@ -196,7 +196,7 @@ func TestRC01RecordingMixedChangesMatchesApply(t *testing.T) {
 // RC-02: a stale base is a 409 that changes nothing; a missing note is a 422.
 func TestRC02StaleBaseAndMissingNoteChangeNothing(t *testing.T) {
 	s, _ := seeded(t, expansionDraft(), otherDraft())
-	ctx := context.Background()
+	ctx := serverCtx()
 	if _, _, err := s.Record(ctx, "other", "1", "first", "Tester"); err != nil {
 		t.Fatal(err)
 	}
@@ -233,7 +233,7 @@ func TestRC02StaleBaseAndMissingNoteChangeNothing(t *testing.T) {
 // RC-02: two drafts on the same base recorded at once — exactly one wins.
 func TestRC02ConcurrentRecordsOnlyOneWins(t *testing.T) {
 	s, _ := seeded(t, expansionDraft(), otherDraft())
-	ctx := context.Background()
+	ctx := serverCtx()
 	start := make(chan struct{})
 	errs := make([]error, 2)
 	var wg sync.WaitGroup
@@ -277,7 +277,7 @@ func TestRC02ConcurrentRecordsOnlyOneWins(t *testing.T) {
 // RC-03: a recorded plan refuses commands, record and rebase with a conflict.
 func TestRC03RecordedPlanIsReadOnly(t *testing.T) {
 	s, _ := seeded(t, expansionDraft())
-	ctx := context.Background()
+	ctx := serverCtx()
 	if _, _, err := s.Record(ctx, "expansion", "1", "done", "Tester"); err != nil {
 		t.Fatal(err)
 	}
@@ -299,7 +299,7 @@ func TestRC03RecordedPlanIsReadOnly(t *testing.T) {
 // RB-01: once another draft is recorded, a clean draft rebases and applies.
 func TestRB01CleanDraftRebasesToTheNewRevision(t *testing.T) {
 	s, _ := seeded(t, expansionDraft(), otherDraft())
-	ctx := context.Background()
+	ctx := serverCtx()
 	if _, _, err := s.Record(ctx, "other", "1", "first", "Tester"); err != nil {
 		t.Fatal(err)
 	}
@@ -339,7 +339,7 @@ func TestRB02ConflictingDraftGetsItsConflictListAndIsUnchanged(t *testing.T) {
 		Sites:      []topology.Site{{ID: "site-fine", Name: "Fine"}},
 	}
 	s, _ := seeded(t, deleter, toucher)
-	ctx := context.Background()
+	ctx := serverCtx()
 	if _, _, err := s.Record(ctx, "deleter", "1", "PANEL-A removed", "Tester"); err != nil {
 		t.Fatal(err)
 	}
@@ -364,7 +364,7 @@ func TestRB02ConflictingDraftGetsItsConflictListAndIsUnchanged(t *testing.T) {
 // Migration 007 constraint: a recorded plan has a time and a non-blank note.
 func TestMigration007PlanRecordStateConstraint(t *testing.T) {
 	s, _ := seeded(t, expansionDraft())
-	ctx := context.Background()
+	ctx := serverCtx()
 	for name, sql := range map[string]string{
 		"recorded without a note": `UPDATE plans SET status='recorded', recorded_at=now()`,
 		"recorded blank note":     `UPDATE plans SET status='recorded', recorded_at=now(), record_note='  ', recorded_by='A'`,
@@ -388,7 +388,7 @@ func TestMigration007PlanRecordStateConstraint(t *testing.T) {
 // RI-05: a recorded plan that adds a rack item reads back whole; migration 010
 // refuses a rack item without a type at the database too.
 func TestRI05RecordedRackItemRoundTrips(t *testing.T) {
-	ctx := context.Background()
+	ctx := serverCtx()
 	typ, text := "other", "KVM switch"
 	draft, err := planning.Execute(acceptance.Installed(), planning.Plan{ID: "ri", Name: "Rack item", Revision: "1", BaseRevision: "acceptance-1"},
 		planning.Command{Type: "add_equipment", ExpectedRevision: "1", Equipment: &planning.EquipmentInput{Name: "KVM 1", Kind: "rack_item", Role: "none", RackID: "rack-a03", Unit: 3, Height: 2,

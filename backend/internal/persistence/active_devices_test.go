@@ -101,7 +101,7 @@ func TestAD01RouterNetworksAndHalfPairRoundTrip(t *testing.T) {
 // database to refuse it with this SQLSTATE and constraint.
 func refused(t *testing.T, s *Store, name, code, constraint string, fn func(tx pgx.Tx) error) {
 	t.Helper()
-	ctx := context.Background()
+	ctx := serverCtx()
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		t.Fatal(err)
@@ -121,7 +121,7 @@ func refused(t *testing.T, s *Store, name, code, constraint string, fn func(tx p
 // a taller device, and extra networks on anything but a router or firewall.
 func TestAD01DatabaseRejectsWhatValidateRejects(t *testing.T) {
 	s := seededWith(t, withActiveDevices())
-	ctx := context.Background()
+	ctx := serverCtx()
 	var before int
 	if err := s.pool.QueryRow(ctx, `SELECT (SELECT count(*) FROM equipment)+(SELECT count(*) FROM rack_occupancy)+(SELECT count(*) FROM equipment_networks)`).Scan(&before); err != nil {
 		t.Fatal(err)
@@ -175,7 +175,7 @@ func TestAD01UsageCountsARoutersExtraNetwork(t *testing.T) {
 	if got, want := usageOf(t, s, "net-a").Installed, usageOf(t, plain, "net-a").Installed+2; got != want {
 		t.Fatalf("net-a installed use = %d, want %d (RTR-01 and SRV-01)", got, want)
 	}
-	err := s.DeleteNetwork(context.Background(), "net-b")
+	err := s.DeleteNetwork(serverCtx(), "net-b")
 	if err == nil {
 		t.Fatal("a network used by a router must not be removed")
 	}
@@ -216,7 +216,7 @@ const preRecorded = `{"equipment":[{"id":"old-sw","name":"OLD-SW","kind":"switch
 // full width, and gives each full device both slots of each of its units.
 func TestAD01MigrationOnAcceptanceDataWithEveryUnitFull(t *testing.T) {
 	s, _ := seededAcceptance(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	rewindTo013(t, s)
 	exec := func(sql string, args ...any) {
 		t.Helper()
@@ -324,7 +324,7 @@ func TestAD01MigrationOnAcceptanceDataWithEveryUnitFull(t *testing.T) {
 // changes, naming the equipment.
 func TestAD01MigrationPreflightRefusesABadRoleAndChangesNothing(t *testing.T) {
 	s, _ := seededAcceptance(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	rewindTo013(t, s)
 	if _, err := s.pool.Exec(ctx, `UPDATE equipment SET role='bogus' WHERE id='edge-17'; UPDATE equipment SET role='access' WHERE id='panel-a'`); err != nil {
 		t.Fatal(err)
@@ -349,7 +349,7 @@ func TestAD01MigrationPreflightRefusesABadRoleAndChangesNothing(t *testing.T) {
 // AD-01: what it is of an Other device is fixed directly like a rack item's text.
 func TestAD01DeviceTextFixWritesChangeLog(t *testing.T) {
 	s := seededWith(t, withActiveDevices())
-	ctx := context.Background()
+	ctx := serverCtx()
 	revision := installedRevision(t, s)
 	entries, err := s.Fix(ctx, fixes.Fix{Kind: fixes.Equipment, ID: "wlc-01", Details: topology.Details{DeviceText: ptr("Access controller")}})
 	if err != nil {

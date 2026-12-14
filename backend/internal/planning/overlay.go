@@ -28,8 +28,19 @@ type Plan struct {
 	Status     string     `json:"status,omitempty"`
 	RecordedAt *time.Time `json:"recordedAt,omitempty"`
 	RecordNote string     `json:"recordNote,omitempty"`
-	// RecordedBy is a free-text name until identities exist (M7).
+	// RecordedBy is the name shown as Recorded by: typed before accounts (M7),
+	// the recording account's display name at recording time since.
 	RecordedBy string `json:"recordedBy,omitempty"`
+	// CreatedBy, Approval, RequestedBy and RecordedByUser (M7) are read from the
+	// plan row's own columns, never from or into the stored additions: loadPlan
+	// fills them, and every write of the additions clears them first. A plan
+	// from before accounts has none of them (no owner).
+	CreatedBy *UserRef `json:"createdBy,omitempty"`
+	// Approval is nil for a plain draft (and for every recorded plan).
+	Approval *Approval `json:"approval,omitempty"`
+	// RequestedBy is who requested approval; it is kept after recording.
+	RequestedBy    *UserRef `json:"requestedBy,omitempty"`
+	RecordedByUser *UserRef `json:"recordedByUser,omitempty"`
 	// Labels name every object the plan touches (equipment, racks, nodes, sites,
 	// endpoints, removed cables) by ID, as the user knows them. Commands fill them,
 	// so a draft whose objects were removed by someone else, and a recorded plan,
@@ -61,6 +72,43 @@ type Plan struct {
 	// one entry per equipment, holding its networks after the plan (in the
 	// network order). A router the plan adds has its addition rewritten instead.
 	NetworkChanges []NetworkChange `json:"networkChanges,omitempty"`
+}
+
+// UserRef names an account by its ID and its current display name.
+type UserRef struct {
+	ID          string `json:"id"`
+	DisplayName string `json:"displayName"`
+}
+
+// Approval is a draft's approval state: "requested" (it waits for an Editor)
+// or "sent_back" (an Editor sent it back with a note).
+type Approval struct {
+	State        string     `json:"state"`
+	RequestedAt  *time.Time `json:"requestedAt,omitempty"`
+	RequestNote  string     `json:"requestNote,omitempty"`
+	SentBackBy   *UserRef   `json:"sentBackBy,omitempty"`
+	SentBackAt   *time.Time `json:"sentBackAt,omitempty"`
+	SentBackNote string     `json:"sentBackNote,omitempty"`
+}
+
+// Approval states.
+const (
+	ApprovalRequested = "requested"
+	ApprovalSentBack  = "sent_back"
+)
+
+// ChangeKeys lists the plan's changes by the keys Check and RemoveChange use
+// ("<kind>:<id>"), each once, in the apply order. An empty draft has none.
+func ChangeKeys(p Plan) []string {
+	keys := []string{}
+	seen := map[string]bool{}
+	for _, s := range steps(p, &cableIndex{}) {
+		if !seen[s.change] {
+			seen[s.change] = true
+			keys = append(keys, s.change)
+		}
+	}
+	return keys
 }
 
 // NetworkChange is the networks an installed router or firewall is on after the plan.

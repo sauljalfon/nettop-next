@@ -35,7 +35,7 @@ func storedAdditions(t *testing.T, s *Store, id string) string {
 // D14 for plans: the whole HDF proposal survives a reconnect as one revision.
 func TestAddHDFPersistsAsOneRevisionAndSurvivesReconnect(t *testing.T) {
 	s, url := seededStore(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	p, err := s.CreatePlan(ctx, "HDF proposal", "sample-1")
 	if err != nil {
 		t.Fatal(err)
@@ -71,7 +71,7 @@ func TestAddHDFPersistsAsOneRevisionAndSurvivesReconnect(t *testing.T) {
 // revision change behind: the stored draft is byte-for-byte unchanged.
 func TestAddHDFPlacementConflictRollsBackEverything(t *testing.T) {
 	s, _ := seededStore(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	p, err := s.CreatePlan(ctx, "Conflicts", "sample-1")
 	if err != nil {
 		t.Fatal(err)
@@ -107,7 +107,7 @@ func TestAddHDFPlacementConflictRollsBackEverything(t *testing.T) {
 
 func TestConcurrentAddHDFOnlyOneWinsWithACompleteGrid(t *testing.T) {
 	s, _ := seededStore(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	p, err := s.CreatePlan(ctx, "Race", "sample-1")
 	if err != nil {
 		t.Fatal(err)
@@ -146,7 +146,7 @@ func TestConcurrentAddHDFOnlyOneWinsWithACompleteGrid(t *testing.T) {
 // refused instead of being served as an overlay.
 func TestOldPlanPayloadsLoadAndHalfValidHDFPlansAreRefused(t *testing.T) {
 	s, _ := seededStore(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	insert := func(id, additions string) {
 		t.Helper()
 		if _, err := s.pool.Exec(ctx, `INSERT INTO plans(id,name,base_revision,revision,additions) VALUES($1,$1,'sample-1',1,$2)`, id, additions); err != nil {

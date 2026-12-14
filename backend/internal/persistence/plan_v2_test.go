@@ -1,7 +1,6 @@
 package persistence
 
 import (
-	"context"
 	"encoding/json"
 	"reflect"
 	"testing"
@@ -15,7 +14,7 @@ import (
 // and removals survive a reconnect and apply on the loaded plan. No migration.
 func TestPlanOverlayV2FieldsSurviveReconnectAndApply(t *testing.T) {
 	s, url := testStore(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	if err := s.Seed(ctx, acceptance.Installed()); err != nil {
 		t.Fatal(err)
 	}
@@ -80,7 +79,7 @@ func TestPlanOverlayV2FieldsSurviveReconnectAndApply(t *testing.T) {
 // a reconnect, and Record writes the equipment to Installed with the new name.
 func TestRenameSurvivesReconnectAndRecordWritesTheNewName(t *testing.T) {
 	s, url := testStore(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	if err := s.Seed(ctx, acceptance.Installed()); err != nil {
 		t.Fatal(err)
 	}

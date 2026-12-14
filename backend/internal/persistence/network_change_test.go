@@ -1,7 +1,6 @@
 package persistence
 
 import (
-	"context"
 	"reflect"
 	"slices"
 	"testing"
@@ -30,7 +29,7 @@ func setNetworksCmd(id string, networks ...string) planning.Command {
 // finds the plan, and the network the router left can be removed.
 func TestNetworksChangeIsRecordedAndTheLeftNetworkCanGo(t *testing.T) {
 	s := seededWith(t, withNetworkC())
-	ctx := context.Background()
+	ctx := serverCtx()
 	p := newDraft(t, s, "Move the router")
 	p = send(t, s, p, setNetworksCmd("rtr-01", "net-c", "net-a"))
 	if !reflect.DeepEqual(p.NetworkChanges, []planning.NetworkChange{{EquipmentID: "rtr-01", NetworkIDs: []string{"net-a", "net-c"}}}) {
@@ -90,7 +89,7 @@ func TestNetworksChangeIsRecordedAndTheLeftNetworkCanGo(t *testing.T) {
 // in the same plan writes both changes (plan_objects keeps one row per object).
 func TestNetworksChangeWithAMoveInTheSamePlan(t *testing.T) {
 	s := seededWith(t, withNetworkC())
-	ctx := context.Background()
+	ctx := serverCtx()
 	p := newDraft(t, s, "Both")
 	p = send(t, s, p, setNetworksCmd("rtr-01", "net-c"))
 	move := planning.Command{Type: "move_equipment", Placement: &planning.PlacementInput{EquipmentID: "rtr-01", RackID: "rack-a03", Unit: 10}}
@@ -119,7 +118,7 @@ func TestNetworksChangeWithAMoveInTheSamePlan(t *testing.T) {
 // Migration 014: plan_objects accepts the change "networks" and still refuses any other.
 func TestPlanObjectsAcceptsNetworksAndNothingElse(t *testing.T) {
 	s := seededWith(t, withNetworkC())
-	ctx := context.Background()
+	ctx := serverCtx()
 	p := newDraft(t, s, "x")
 	if _, err := s.pool.Exec(ctx, `INSERT INTO plan_objects(plan_id,object_kind,object_id,change) VALUES($1,'equipment','rtr-01','networks')`, p.ID); err != nil {
 		t.Fatal(err)

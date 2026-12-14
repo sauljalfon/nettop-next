@@ -20,6 +20,11 @@ type Actor struct {
 // (read as "Server command"), and no role.
 var ServerCommand = Actor{DisplayName: "Server command"}
 
+// IsServerCommand is true only for ServerCommand itself. Any other actor with
+// no ID (a zero Actor, or one with a role) is neither the server command nor a
+// user, and every write refuses it.
+func (a Actor) IsServerCommand() bool { return a == ServerCommand }
+
 type actorKey struct{}
 
 // WithActor returns ctx carrying a.

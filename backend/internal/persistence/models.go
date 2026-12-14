@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"nettop.local/backend/internal/planning"
 	"nettop.local/backend/internal/topology"
@@ -14,6 +15,7 @@ import (
 
 // Switch models are library data like networks: no method here touches
 // installed_topology or a plan, so no revision changes and no draft goes stale.
+// Every write needs an actor and writes one audit row with the model's name.
 
 func duplicateModelName(err error) error {
 	var pg *pgconn.PgError
@@ -47,6 +49,9 @@ func (s *Store) SwitchModels(ctx context.Context) ([]planning.SwitchModel, error
 
 // CreateSwitchModel validates and stores a model under a server-generated ID.
 func (s *Store) CreateSwitchModel(ctx context.Context, m planning.SwitchModel) (planning.SwitchModel, error) {
+	if _, err := actorOf(ctx); err != nil {
+		return planning.SwitchModel{}, err
+	}
 	if err := planning.ValidateSwitchModel(&m); err != nil {
 		return planning.SwitchModel{}, err
 	}
@@ -55,15 +60,26 @@ func (s *Store) CreateSwitchModel(ctx context.Context, m planning.SwitchModel) (
 		return planning.SwitchModel{}, err
 	}
 	m.ID = "model-" + rand.Text()
-	if _, err = s.pool.Exec(ctx, `INSERT INTO switch_models(id,name,manufacturer,height,port_groups,device_type,device_text) VALUES($1,$2,$3,$4,$5,$6,nullif($7,''))`, m.ID, m.Name, m.Manufacturer, m.Height, groups, m.DeviceType, m.DeviceText); err != nil {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return planning.SwitchModel{}, err
+	}
+	defer tx.Rollback(ctx)
+	if _, err = tx.Exec(ctx, `INSERT INTO switch_models(id,name,manufacturer,height,port_groups,device_type,device_text) VALUES($1,$2,$3,$4,$5,$6,nullif($7,''))`, m.ID, m.Name, m.Manufacturer, m.Height, groups, m.DeviceType, m.DeviceText); err != nil {
 		return planning.SwitchModel{}, duplicateModelName(err)
 	}
-	return m, nil
+	if err = writeAudit(ctx, tx, AuditEntry{Kind: "model", Action: "create", ObjectKind: "model", ObjectID: m.ID, ObjectLabel: m.Name}); err != nil {
+		return planning.SwitchModel{}, err
+	}
+	return m, tx.Commit(ctx)
 }
 
 // UpdateSwitchModel replaces a model's name, manufacturer, height, groups and type.
 // Switches already added are never touched.
 func (s *Store) UpdateSwitchModel(ctx context.Context, id string, m planning.SwitchModel) (planning.SwitchModel, error) {
+	if _, err := actorOf(ctx); err != nil {
+		return planning.SwitchModel{}, err
+	}
 	if err := planning.ValidateSwitchModel(&m); err != nil {
 		return planning.SwitchModel{}, err
 	}
@@ -72,24 +88,44 @@ func (s *Store) UpdateSwitchModel(ctx context.Context, id string, m planning.Swi
 		return planning.SwitchModel{}, err
 	}
 	m.ID = id
-	tag, err := s.pool.Exec(ctx, `UPDATE switch_models SET name=$2, manufacturer=$3, height=$4, port_groups=$5, device_type=$6, device_text=nullif($7,''), updated_at=now() WHERE id=$1`, id, m.Name, m.Manufacturer, m.Height, groups, m.DeviceType, m.DeviceText)
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return planning.SwitchModel{}, err
+	}
+	defer tx.Rollback(ctx)
+	tag, err := tx.Exec(ctx, `UPDATE switch_models SET name=$2, manufacturer=$3, height=$4, port_groups=$5, device_type=$6, device_text=nullif($7,''), updated_at=now() WHERE id=$1`, id, m.Name, m.Manufacturer, m.Height, groups, m.DeviceType, m.DeviceText)
 	if err != nil {
 		return planning.SwitchModel{}, duplicateModelName(err)
 	}
 	if tag.RowsAffected() == 0 {
 		return planning.SwitchModel{}, fmt.Errorf("%w: %s", topology.ErrModelNotFound, id)
 	}
-	return m, nil
+	if err = writeAudit(ctx, tx, AuditEntry{Kind: "model", Action: "update", ObjectKind: "model", ObjectID: id, ObjectLabel: m.Name}); err != nil {
+		return planning.SwitchModel{}, err
+	}
+	return m, tx.Commit(ctx)
 }
 
 // DeleteSwitchModel removes a model; the switches that copied it keep their ports.
 func (s *Store) DeleteSwitchModel(ctx context.Context, id string) error {
-	tag, err := s.pool.Exec(ctx, `DELETE FROM switch_models WHERE id=$1`, id)
+	if _, err := actorOf(ctx); err != nil {
+		return err
+	}
+	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return err
 	}
-	if tag.RowsAffected() == 0 {
+	defer tx.Rollback(ctx)
+	var name string
+	err = tx.QueryRow(ctx, `DELETE FROM switch_models WHERE id=$1 RETURNING name`, id).Scan(&name)
+	if errors.Is(err, pgx.ErrNoRows) {
 		return fmt.Errorf("%w: %s", topology.ErrModelNotFound, id)
 	}
-	return nil
+	if err != nil {
+		return err
+	}
+	if err = writeAudit(ctx, tx, AuditEntry{Kind: "model", Action: "delete", ObjectKind: "model", ObjectID: id, ObjectLabel: name}); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
 }

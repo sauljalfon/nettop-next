@@ -52,7 +52,7 @@ func positions(t *testing.T, s *Store, site string) map[string][2]float64 {
 // PHY-14: a saved position round-trips and survives reconnect.
 func TestPHY14SavedPositionRoundTripsAndSurvivesReconnect(t *testing.T) {
 	s, url := seededAcceptance(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	if got := positions(t, s, mainCampus); len(got) != 0 {
 		t.Fatalf("seeding must save no positions: %v", got)
 	}
@@ -83,7 +83,7 @@ func TestPHY14SavedPositionRoundTripsAndSurvivesReconnect(t *testing.T) {
 
 func TestSavedPositionsAreRemovedWithTheirNode(t *testing.T) {
 	s, _ := seededAcceptance(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	if err := s.SaveNodePosition(ctx, drSite, drAccess, 5, 5); err != nil {
 		t.Fatal(err)
 	}
@@ -101,7 +101,7 @@ func TestSavedPositionsAreRemovedWithTheirNode(t *testing.T) {
 // PHY-15: bad requests are rejected with the documented error and persist nothing.
 func TestPHY15InvalidLayoutWritesAreRejectedAndPersistNothing(t *testing.T) {
 	s, _ := seededAcceptance(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	if err := s.SaveNodePosition(ctx, "site-gone", northSub, 1, 1); !errors.Is(err, topology.ErrSiteNotFound) {
 		t.Fatalf("unknown site: %v", err)
 	}
@@ -149,7 +149,7 @@ func TestPHY15InvalidLayoutWritesAreRejectedAndPersistNothing(t *testing.T) {
 // PHY-16: presentation and reference data never change topology or plans.
 func TestPHY16LayoutAndNetworkWritesDoNotChangeRevisionsOrPlans(t *testing.T) {
 	s, _ := seededAcceptance(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	plan, err := s.CreatePlan(ctx, "Draft", "acceptance-1")
 	if err != nil {
 		t.Fatal(err)
@@ -207,7 +207,7 @@ func TestPHY16LayoutAndNetworkWritesDoNotChangeRevisionsOrPlans(t *testing.T) {
 // PHY-17: delete resets one site's positions only.
 func TestPHY17ResetRemovesOnlyThatSitesPositions(t *testing.T) {
 	s, _ := seededAcceptance(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	for _, c := range []struct{ site, node string }{{mainCampus, northSub}, {mainCampus, mainDist}, {drSite, drAccess}} {
 		if err := s.SaveNodePosition(ctx, c.site, c.node, 7, 8); err != nil {
 			t.Fatal(err)
@@ -243,7 +243,7 @@ func networkNames(t *testing.T, s *Store) []string {
 // NET-01: a created network follows the existing ones and takes a switch in a plan.
 func TestNET01CreatedNetworkAppearsAfterExistingOnes(t *testing.T) {
 	s, _ := seededAcceptance(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	created, err := s.CreateNetwork(ctx, "  Network C ", "")
 	if err != nil {
 		t.Fatal(err)
@@ -279,7 +279,7 @@ func TestNET01CreatedNetworkAppearsAfterExistingOnes(t *testing.T) {
 // NET-02: renaming changes only the display name.
 func TestNET02RenameKeepsIDMembershipAndOrder(t *testing.T) {
 	s, _ := seededAcceptance(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	c, err := s.CreateNetwork(ctx, "Network C", "")
 	if err != nil {
 		t.Fatal(err)
@@ -309,7 +309,7 @@ func TestNET02RenameKeepsIDMembershipAndOrder(t *testing.T) {
 // NET-03: invalid names, unknown IDs.
 func TestNET03NetworkNameAndIDRules(t *testing.T) {
 	s, _ := seededAcceptance(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	long := strings.Repeat("é", 65)
 	for name, n := range map[string]string{"empty": "", "blank": "  \t", "too long": long} {
 		if _, err := s.CreateNetwork(ctx, n, ""); !errors.Is(err, topology.ErrInvalidInput) {
@@ -340,7 +340,7 @@ func TestNET03NetworkNameAndIDRules(t *testing.T) {
 
 func TestMigrations005And006AreRecordedOnceAndChecksummed(t *testing.T) {
 	s, _ := testStore(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	for range 2 {
 		if err := s.Migrate(ctx); err != nil {
 			t.Fatalf("replay failed: %v", err)
@@ -380,7 +380,7 @@ DELETE FROM schema_migrations WHERE name IN ('006_network_order.sql','012_networ
 // Existing networks keep today's ID order when the creation order is added.
 func TestMigration006ExistingNetworksKeepIDOrder(t *testing.T) {
 	s, _ := testStore(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	rewindToBeforeNetworkOrder(t, s)
 	if _, err := s.pool.Exec(ctx, `INSERT INTO networks(id,name) VALUES('zeta','Zeta'),('alpha','Alpha'),('mid','Mid')`); err != nil {
 		t.Fatal(err)
@@ -417,7 +417,7 @@ func TestMigration006ExistingNetworksKeepIDOrder(t *testing.T) {
 // The preflight refuses colliding names and never renames anything.
 func TestMigration006PreflightRefusesCollidingNames(t *testing.T) {
 	s, _ := testStore(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	rewindToBeforeNetworkOrder(t, s)
 	if _, err := s.pool.Exec(ctx, `INSERT INTO networks(id,name) VALUES('a','Campus'),('b','campus '),('c','Other')`); err != nil {
 		t.Fatal(err)
@@ -455,7 +455,7 @@ func TestMigration006PreflightRefusesCollidingNames(t *testing.T) {
 // Migration 005 can be re-created from nothing and refuses nothing it should keep.
 func TestMigration005CreatesLayoutTableAndReapplies(t *testing.T) {
 	s, _ := testStore(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	if _, err := s.pool.Exec(ctx, `DROP TABLE node_layouts; DELETE FROM schema_migrations WHERE name='005_site_layouts.sql'`); err != nil {
 		t.Fatal(err)
 	}

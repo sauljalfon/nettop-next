@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"nettop.local/backend/internal/identity"
 )
 
 // AuditEntry is one line of the audit trail (audit_log, migration 015).
@@ -29,9 +28,9 @@ type AuditEntry struct {
 // writeAudit inserts one audit row in tx, by the actor in ctx: none is
 // identity.ErrNoActor; identity.ServerCommand (no ID) writes actor_id NULL.
 func writeAudit(ctx context.Context, tx pgx.Tx, e AuditEntry) error {
-	actor, ok := identity.ActorFrom(ctx)
-	if !ok {
-		return identity.ErrNoActor
+	actor, err := actorOf(ctx)
+	if err != nil {
+		return err
 	}
 	details := e.Details
 	if details == nil {

@@ -1,0 +1,227 @@
+// Package governance holds the draft rules of M7 (D60, D63): who may edit,
+// update, request approval of, withdraw, send back, record or delete a given
+// plan, from the actor's role and the plan's owner and approval state. It is
+// pure: persistence runs these checks under the plan's row lock, and the API
+// reports For as each plan's allowed set.
+//
+// The rules: a plain draft (not requested, or sent back) may be changed by any
+// Planner; a requested draft only by its owner (the change withdraws the
+// request), and an Editor sends it back rather than editing it. Only the owner
+// requests approval or withdraws it. Recording needs an Editor and either a
+// requested draft or the Editor's own. Drafts from before accounts have no
+// owner (answer 3): any Planner may request one, becoming its owner, and any
+// Editor may record one directly. Update draft on a requested draft is allowed
+// to its owner and to any Editor (answer 4). Deleting needs a Planner, and a
+// requested draft only by its owner (answer 5).
+//
+// The server command (identity.ServerCommand exactly; any other actor with no
+// ID is refused everything) is not bound by roles but owns nothing, and cannot
+// take part in approval, which needs an account.
+package governance
+
+import (
+	"fmt"
+	"net/http"
+
+	"nettop.local/backend/internal/identity"
+	"nettop.local/backend/internal/planning"
+)
+
+// Refusal is why a check refuses: the HTTP status, a stable code, the English
+// message, and the names the message carries (owner, need).
+type Refusal struct {
+	Status  int
+	Code    string
+	Message string
+	Fields  map[string]string
+}
+
+func (r *Refusal) Error() string { return r.Message }
+
+// Allowed is what the actor may do with a plan; Reason is the code of the
+// first refusal (in the order of the fields), "" when everything is allowed.
+type Allowed struct {
+	Edit, Rebase, Request, Withdraw, SendBack, Record, Delete bool
+	Reason                                                    string
+}
+
+// For runs every check.
+func For(actor identity.Actor, p planning.Plan) Allowed {
+	var a Allowed
+	for _, c := range []struct {
+		ok    *bool
+		check func(identity.Actor, planning.Plan) *Refusal
+	}{
+		{&a.Edit, CanEdit}, {&a.Rebase, CanRebase}, {&a.Request, CanRequest}, {&a.Withdraw, CanWithdraw},
+		{&a.SendBack, CanSendBack}, {&a.Record, CanRecord}, {&a.Delete, CanDelete},
+	} {
+		r := c.check(actor, p)
+		*c.ok = r == nil
+		if r != nil && a.Reason == "" {
+			a.Reason = r.Code
+		}
+	}
+	return a
+}
+
+// CanEdit: commands, batches and remove_change.
+func CanEdit(actor identity.Actor, p planning.Plan) *Refusal {
+	if r := common(actor, p, identity.Planner); r != nil {
+		return r
+	}
+	if requested(p) && !owns(actor, p) {
+		return waiting(p)
+	}
+	return nil
+}
+
+// CanRebase: Update draft (answer 4: an Editor may update a requested draft).
+func CanRebase(actor identity.Actor, p planning.Plan) *Refusal {
+	if r := common(actor, p, identity.Planner); r != nil {
+		return r
+	}
+	if requested(p) && !owns(actor, p) && !isEditor(actor) {
+		return waiting(p)
+	}
+	return nil
+}
+
+// CanRequest: request approval. Staleness needs Installed and is checked by
+// the caller (Stale).
+func CanRequest(actor identity.Actor, p planning.Plan) *Refusal {
+	if r := common(actor, p, identity.Planner); r != nil {
+		return r
+	}
+	if actor.IsServerCommand() {
+		return needsAccount()
+	}
+	if p.CreatedBy != nil && !owns(actor, p) {
+		return ownerOnly(p)
+	}
+	if requested(p) {
+		return &Refusal{Status: http.StatusConflict, Code: "already_requested", Message: "This draft already waits for approval."}
+	}
+	if len(planning.ChangeKeys(p)) == 0 {
+		return &Refusal{Status: http.StatusUnprocessableEntity, Code: "draft_empty", Message: "This draft has no changes."}
+	}
+	return nil
+}
+
+// CanWithdraw: withdraw one's own request.
+func CanWithdraw(actor identity.Actor, p planning.Plan) *Refusal {
+	if r := common(actor, p, identity.Planner); r != nil {
+		return r
+	}
+	if actor.IsServerCommand() {
+		return needsAccount()
+	}
+	if !requested(p) {
+		return notRequested()
+	}
+	if !owns(actor, p) {
+		return ownerOnly(p)
+	}
+	return nil
+}
+
+// CanSendBack: an Editor sends a requested draft back to its owner.
+func CanSendBack(actor identity.Actor, p planning.Plan) *Refusal {
+	if r := common(actor, p, identity.Editor); r != nil {
+		return r
+	}
+	if actor.IsServerCommand() {
+		return needsAccount()
+	}
+	if !requested(p) {
+		return notRequested()
+	}
+	return nil
+}
+
+// CanRecord: an Editor records a requested draft, their own, or one from
+// before accounts.
+func CanRecord(actor identity.Actor, p planning.Plan) *Refusal {
+	if r := common(actor, p, identity.Editor); r != nil {
+		return r
+	}
+	if requested(p) || p.CreatedBy == nil || owns(actor, p) {
+		return nil
+	}
+	return &Refusal{Status: http.StatusForbidden, Code: "record_not_requested", Message: "Only a requested draft, or your own, can be recorded."}
+}
+
+// CanDelete: any Planner deletes a draft; a requested one only its owner.
+func CanDelete(actor identity.Actor, p planning.Plan) *Refusal {
+	return CanEdit(actor, p)
+}
+
+// Stale is the refusal of a request on a draft whose base is not Installed.
+func Stale() *Refusal {
+	return &Refusal{Status: http.StatusConflict, Code: "draft_stale", Message: "Installed changed since this draft; update the draft first."}
+}
+
+// NoteRequired is the refusal of a send-back without a note.
+func NoteRequired() *Refusal {
+	return &Refusal{Status: http.StatusUnprocessableEntity, Code: "note_required", Message: "Say what needs to change."}
+}
+
+// common checks the role, then that the plan is still a draft.
+// Only identity.ServerCommand itself skips the role; any other actor with no
+// ID is refused whatever role it carries.
+func common(actor identity.Actor, p planning.Plan, need identity.Role) *Refusal {
+	if actor.ID == "" && !actor.IsServerCommand() {
+		return roleRefusal(need)
+	}
+	if !actor.IsServerCommand() && !actor.Role.AtLeast(need) {
+		return roleRefusal(need)
+	}
+	if p.Status == "recorded" {
+		return &Refusal{Status: http.StatusConflict, Code: "recorded", Message: "This plan is recorded and read-only."}
+	}
+	return nil
+}
+
+func roleRefusal(need identity.Role) *Refusal {
+	msg := "Viewers can look and trace; ask an Admin for Planner access."
+	if need == identity.Editor {
+		msg = "Only Editors and Admins record plans as installed."
+	}
+	return &Refusal{Status: http.StatusForbidden, Code: "role", Message: msg, Fields: map[string]string{"need": string(need)}}
+}
+
+func needsAccount() *Refusal {
+	return &Refusal{Status: http.StatusForbidden, Code: "role", Message: "Approval needs a signed-in account; the server command takes no part in it."}
+}
+
+func requested(p planning.Plan) bool {
+	return p.Approval != nil && p.Approval.State == planning.ApprovalRequested
+}
+
+func owns(actor identity.Actor, p planning.Plan) bool {
+	return actor.ID != "" && p.CreatedBy != nil && p.CreatedBy.ID == actor.ID
+}
+
+func isEditor(actor identity.Actor) bool {
+	return actor.IsServerCommand() || (actor.ID != "" && actor.Role.AtLeast(identity.Editor))
+}
+
+func ownerName(p planning.Plan) string {
+	if p.CreatedBy == nil {
+		return ""
+	}
+	return p.CreatedBy.DisplayName
+}
+
+func waiting(p planning.Plan) *Refusal {
+	o := ownerName(p)
+	return &Refusal{Status: http.StatusForbidden, Code: "draft_waiting", Message: fmt.Sprintf("%s's draft waits for approval. Only %s can change it now.", o, o), Fields: map[string]string{"owner": o}}
+}
+
+func ownerOnly(p planning.Plan) *Refusal {
+	o := ownerName(p)
+	return &Refusal{Status: http.StatusForbidden, Code: "draft_owner", Message: fmt.Sprintf("%s's draft. Only its owner requests approval.", o), Fields: map[string]string{"owner": o}}
+}
+
+func notRequested() *Refusal {
+	return &Refusal{Status: http.StatusConflict, Code: "not_requested", Message: "This draft is not waiting for approval."}
+}

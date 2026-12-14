@@ -16,7 +16,7 @@ const (
 )
 
 // asUser is a context carrying the user as its actor, as the middleware makes.
-func asUser(u UserInfo) context.Context {
+func ctxAs(u UserInfo) context.Context {
 	return identity.WithActor(context.Background(), identity.Actor{ID: u.ID, Username: u.Username, DisplayName: u.DisplayName, Role: u.Role})
 }
 
@@ -33,7 +33,7 @@ func accountsStore(t *testing.T) (*Store, UserInfo) {
 
 func addUser(t *testing.T, s *Store, by UserInfo, username, name string, role identity.Role) UserInfo {
 	t.Helper()
-	u, err := s.CreateUser(asUser(by), NewUser{Username: username, DisplayName: name, Role: role, Password: pwOther})
+	u, err := s.CreateUser(ctxAs(by), NewUser{Username: username, DisplayName: name, Role: role, Password: pwOther})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -82,7 +82,7 @@ func TestSignInRightWrongUnknownAndDeactivated(t *testing.T) {
 		t.Fatalf("a new user must choose a password first: %+v", val)
 	}
 	off := false
-	if _, err := s.UpdateUser(asUser(ruth), val.ID, UserChange{Active: &off}); err != nil {
+	if _, err := s.UpdateUser(ctxAs(ruth), val.ID, UserChange{Active: &off}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.SignIn(ctx, "val.v", pwOther); !errors.Is(err, ErrDeactivated) {
@@ -113,7 +113,7 @@ func TestSignInLockout(t *testing.T) {
 	}
 	// A reset by another Admin lifts the lock at once.
 	ada := addUser(t, s, ruth, "ada.a", "Ada Admin", identity.Admin)
-	if err := s.ResetPassword(asUser(ada), ruth.ID, "a brand new password"); err != nil {
+	if err := s.ResetPassword(ctxAs(ada), ruth.ID, "a brand new password"); err != nil {
 		t.Fatal(err)
 	}
 	r := signIn(t, s, "ruth.k", "a brand new password")
@@ -216,7 +216,7 @@ func TestResetAndDeactivationEndSessions(t *testing.T) {
 	v1 := signIn(t, s, "val.v", pwOther)
 	mine := signIn(t, s, "ruth.k", pwRuth)
 
-	if err := s.ResetPassword(asUser(ruth), pat.ID, "pat's new password"); err != nil {
+	if err := s.ResetPassword(ctxAs(ruth), pat.ID, "pat's new password"); err != nil {
 		t.Fatal(err)
 	}
 	for _, tok := range []string{p1.Token, p2.Token} {
@@ -225,7 +225,7 @@ func TestResetAndDeactivationEndSessions(t *testing.T) {
 		}
 	}
 	off := false
-	if _, err := s.UpdateUser(asUser(ruth), val.ID, UserChange{Active: &off}); err != nil {
+	if _, err := s.UpdateUser(ctxAs(ruth), val.ID, UserChange{Active: &off}); err != nil {
 		t.Fatal(err)
 	}
 	if _, _, err := s.SessionUser(ctx, v1.Token, true); !errors.Is(err, ErrSignedOut) {
@@ -234,10 +234,10 @@ func TestResetAndDeactivationEndSessions(t *testing.T) {
 	if _, _, err := s.SessionUser(ctx, mine.Token, true); err != nil {
 		t.Fatalf("the Admin's own session stays: %v", err)
 	}
-	if err := s.ResetPassword(asUser(ruth), "no-such-user", "pat's new password"); !errors.Is(err, ErrUserNotFound) {
+	if err := s.ResetPassword(ctxAs(ruth), "no-such-user", "pat's new password"); !errors.Is(err, ErrUserNotFound) {
 		t.Fatalf("reset of an unknown user: %v", err)
 	}
-	if err := s.ResetPassword(asUser(ruth), pat.ID, "short"); !errors.Is(err, identity.ErrPasswordShort) {
+	if err := s.ResetPassword(ctxAs(ruth), pat.ID, "short"); !errors.Is(err, identity.ErrPasswordShort) {
 		t.Fatalf("reset to a short password: %v", err)
 	}
 }
@@ -248,7 +248,7 @@ func TestChangeOwnPassword(t *testing.T) {
 	pat := addUser(t, s, ruth, "pat.p", "Pat Planner", identity.Planner)
 	a := signIn(t, s, "pat.p", pwOther)
 	b := signIn(t, s, "pat.p", pwOther)
-	ctxPat := asUser(pat)
+	ctxPat := ctxAs(pat)
 
 	// The first password must be replaced: the current one may be omitted.
 	if err := s.ChangeOwnPassword(ctxPat, a.Token, nil, "short"); !errors.Is(err, identity.ErrPasswordShort) {
@@ -290,16 +290,16 @@ func TestChangeOwnPassword(t *testing.T) {
 func TestSaveSettingsMerges(t *testing.T) {
 	s, ruth := accountsStore(t)
 	dark, he := "dark", "he"
-	got, err := s.SaveSettings(asUser(ruth), identity.Settings{Theme: &dark})
+	got, err := s.SaveSettings(ctxAs(ruth), identity.Settings{Theme: &dark})
 	if err != nil || got.Theme == nil || *got.Theme != "dark" {
 		t.Fatalf("%+v %v", got, err)
 	}
-	got, err = s.SaveSettings(asUser(ruth), identity.Settings{Language: &he})
+	got, err = s.SaveSettings(ctxAs(ruth), identity.Settings{Language: &he})
 	if err != nil || *got.Theme != "dark" || *got.Language != "he" {
 		t.Fatalf("merged: %+v %v", got, err)
 	}
 	blue := "blue"
-	if _, err := s.SaveSettings(asUser(ruth), identity.Settings{Theme: &blue}); !errors.Is(err, identity.ErrSettingsInvalid) {
+	if _, err := s.SaveSettings(ctxAs(ruth), identity.Settings{Theme: &blue}); !errors.Is(err, identity.ErrSettingsInvalid) {
 		t.Fatalf("invalid: %v", err)
 	}
 	if r := signIn(t, s, "ruth.k", pwRuth); r.Settings.Theme == nil || *r.Settings.Theme != "dark" {
@@ -314,7 +314,7 @@ func TestSaveSettingsMerges(t *testing.T) {
 
 func TestCreateUserChecksAndUniqueUsername(t *testing.T) {
 	s, ruth := accountsStore(t)
-	ctx := asUser(ruth)
+	ctx := ctxAs(ruth)
 	addUser(t, s, ruth, "dana.l", "Dana Levi", identity.Editor)
 	var taken *UsernameTakenError
 	if _, err := s.CreateUser(ctx, NewUser{Username: "DANA.L", DisplayName: "Dana Two", Role: identity.Viewer, Password: pwOther}); !errors.As(err, &taken) || taken.Username != "dana.l" {
@@ -351,7 +351,7 @@ func TestCreateUserChecksAndUniqueUsername(t *testing.T) {
 
 func TestUpdateUserAuditsEachChangedField(t *testing.T) {
 	s, ruth := accountsStore(t)
-	ctx := asUser(ruth)
+	ctx := ctxAs(ruth)
 	val := addUser(t, s, ruth, "val.v", "Val Viewer", identity.Viewer)
 	name, role, off, on := "Val Planner", identity.Planner, false, true
 	got, err := s.UpdateUser(ctx, val.ID, UserChange{DisplayName: &name, Role: &role})
@@ -404,7 +404,7 @@ func TestUpdateUserAuditsEachChangedField(t *testing.T) {
 
 func TestTheLastActiveAdminStays(t *testing.T) {
 	s, ruth := accountsStore(t)
-	ctx := asUser(ruth)
+	ctx := ctxAs(ruth)
 	viewer, off := identity.Viewer, false
 	if _, err := s.UpdateUser(ctx, ruth.ID, UserChange{Role: &viewer}); !errors.Is(err, ErrLastAdmin) {
 		t.Fatalf("demoting the last Admin: %v", err)
@@ -413,14 +413,14 @@ func TestTheLastActiveAdminStays(t *testing.T) {
 		t.Fatalf("deactivating oneself: %v", err)
 	}
 	ada := addUser(t, s, ruth, "ada.a", "Ada Admin", identity.Admin)
-	if _, err := s.UpdateUser(asUser(ada), ruth.ID, UserChange{Active: &off}); err != nil {
+	if _, err := s.UpdateUser(ctxAs(ada), ruth.ID, UserChange{Active: &off}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.UpdateUser(asUser(ada), ada.ID, UserChange{Role: &viewer}); !errors.Is(err, ErrLastAdmin) {
+	if _, err := s.UpdateUser(ctxAs(ada), ada.ID, UserChange{Role: &viewer}); !errors.Is(err, ErrLastAdmin) {
 		t.Fatalf("an inactive Admin does not count: %v", err)
 	}
 	on := true
-	if _, err := s.UpdateUser(asUser(ada), ruth.ID, UserChange{Active: &on}); err != nil {
+	if _, err := s.UpdateUser(ctxAs(ada), ruth.ID, UserChange{Active: &on}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -439,7 +439,7 @@ func TestTheLastActiveAdminStays(t *testing.T) {
 			go func() {
 				defer wg.Done()
 				<-start
-				_, errs[i] = s.UpdateUser(asUser(pair[0]), pair[1].ID, UserChange{Role: &viewer})
+				_, errs[i] = s.UpdateUser(ctxAs(pair[0]), pair[1].ID, UserChange{Role: &viewer})
 			}()
 		}
 		close(start)
@@ -642,14 +642,14 @@ func TestTheActingAdminIsRecheckedUnderTheLock(t *testing.T) {
 	eli := addUser(t, s, ruth, "eli.s", "Eli Shalom", identity.Admin)
 	val := addUser(t, s, ruth, "val.v", "Val Viewer", identity.Viewer)
 	viewer, off := identity.Viewer, false
-	if _, err := s.UpdateUser(asUser(ruth), ada.ID, UserChange{Role: &viewer}); err != nil {
+	if _, err := s.UpdateUser(ctxAs(ruth), ada.ID, UserChange{Role: &viewer}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.UpdateUser(asUser(ruth), eli.ID, UserChange{Active: &off}); err != nil {
+	if _, err := s.UpdateUser(ctxAs(ruth), eli.ID, UserChange{Active: &off}); err != nil {
 		t.Fatal(err)
 	}
 	for _, stale := range []UserInfo{ada, eli} { // still Admin in their context
-		ctx := asUser(stale)
+		ctx := ctxAs(stale)
 		name := "Changed"
 		if _, err := s.UpdateUser(ctx, val.ID, UserChange{DisplayName: &name}); !isNotAdmin(err) {
 			t.Fatalf("%s update: %v", stale.Username, err)
@@ -676,7 +676,7 @@ func TestASignInRacingAResetKeepsNoSession(t *testing.T) {
 	s, ruth := accountsStore(t)
 	pat := addUser(t, s, ruth, "pat.p", "Pat Planner", identity.Planner)
 	ctx := context.WithValue(context.Background(), afterPasswordCheckKey{}, func() {
-		if err := s.ResetPassword(asUser(ruth), pat.ID, "pat's new password"); err != nil {
+		if err := s.ResetPassword(ctxAs(ruth), pat.ID, "pat's new password"); err != nil {
 			t.Error(err)
 		}
 	})
@@ -698,7 +698,7 @@ func TestWrongCurrentPasswordsLockLikeSignIn(t *testing.T) {
 	ctx := context.Background()
 	pat := addUser(t, s, ruth, "pat.p", "Pat Planner", identity.Planner)
 	a := signIn(t, s, "pat.p", pwOther)
-	ctxPat := asUser(pat)
+	ctxPat := ctxAs(pat)
 	for i := 0; i < 5; i++ {
 		wrong := "not my password " + string(rune('a'+i))
 		if err := s.ChangeOwnPassword(ctxPat, a.Token, &wrong, "yet another password"); !errors.Is(err, ErrPasswordWrong) {
@@ -723,7 +723,7 @@ func TestARightCurrentPasswordClearsTheFailures(t *testing.T) {
 	ctx := context.Background()
 	pat := addUser(t, s, ruth, "pat.p", "Pat Planner", identity.Planner)
 	a := signIn(t, s, "pat.p", pwOther)
-	ctxPat := asUser(pat)
+	ctxPat := ctxAs(pat)
 	wrong := "not my password"
 	for i := 0; i < 4; i++ {
 		if err := s.ChangeOwnPassword(ctxPat, a.Token, &wrong, "yet another password"); !errors.Is(err, ErrPasswordWrong) {
@@ -739,7 +739,7 @@ func TestARightCurrentPasswordClearsTheFailures(t *testing.T) {
 	}
 	signIn(t, s, "pat.p", "yet another password") // 8 failures, but never 5 in a row
 	// Omitting the current password while a change is required counts nothing.
-	if err := s.ResetPassword(asUser(ruth), pat.ID, "a brand new password"); err != nil {
+	if err := s.ResetPassword(ctxAs(ruth), pat.ID, "a brand new password"); err != nil {
 		t.Fatal(err)
 	}
 	b := signIn(t, s, "pat.p", "a brand new password")

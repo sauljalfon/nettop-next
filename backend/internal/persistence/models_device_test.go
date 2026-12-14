@@ -1,7 +1,6 @@
 package persistence
 
 import (
-	"context"
 	"errors"
 	"reflect"
 	"testing"
@@ -11,7 +10,7 @@ import (
 
 func TestDeviceModelTypeRoundTrips(t *testing.T) {
 	s, _ := seededAcceptance(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 
 	router := modelInput("ISR 4331")
 	router.DeviceType = "router"
@@ -61,7 +60,7 @@ func TestDeviceModelTypeRoundTrips(t *testing.T) {
 
 func TestDeviceModelOtherNeedsText(t *testing.T) {
 	s, _ := seededAcceptance(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	m := modelInput("WLC")
 	m.DeviceType = "other"
 	if _, err := s.CreateSwitchModel(ctx, m); !errors.Is(err, topology.ErrInvalidInput) {

@@ -1,7 +1,6 @@
 package persistence
 
 import (
-	"context"
 	"errors"
 	"strings"
 	"testing"
@@ -12,7 +11,7 @@ import (
 
 func TestFixManyWritesEveryFixAndItsLogRowsWithTheNote(t *testing.T) {
 	s, _ := seeded(t, expansionDraft())
-	ctx := context.Background()
+	ctx := serverCtx()
 	revision := installedRevision(t, s)
 
 	entries, err := s.FixMany(ctx, []fixes.Fix{
@@ -56,7 +55,7 @@ func TestFixManyWritesEveryFixAndItsLogRowsWithTheNote(t *testing.T) {
 
 func TestFixManyWithOneBadFixWritesNothing(t *testing.T) {
 	s, _ := seeded(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	revision := installedRevision(t, s)
 	_, err := s.FixMany(ctx, []fixes.Fix{
 		{Kind: fixes.Equipment, ID: "agg-03", Details: topology.Details{Manufacturer: ptr("Cisco")}},
@@ -86,7 +85,7 @@ func TestFixManyWithOneBadFixWritesNothing(t *testing.T) {
 
 func TestFixManyThatChangesNothingWritesNoRow(t *testing.T) {
 	s, _ := seeded(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	entries, err := s.FixMany(ctx, []fixes.Fix{
 		{Kind: fixes.Equipment, ID: "agg-03", Details: topology.Details{Description: ptr("")}},
 	}, "nothing")
@@ -109,7 +108,7 @@ func TestFixManyThatChangesNothingWritesNoRow(t *testing.T) {
 
 func TestFixManyThenRecordKeepsTheFixes(t *testing.T) {
 	s, _ := seeded(t, expansionDraft())
-	ctx := context.Background()
+	ctx := serverCtx()
 	if _, err := s.FixMany(ctx, []fixes.Fix{
 		{Kind: fixes.Equipment, ID: "agg-15", Details: topology.Details{Model: ptr("M1")}},
 		{Kind: fixes.Equipment, ID: "agg-08", Details: topology.Details{Model: ptr("M2")}},
@@ -130,7 +129,7 @@ func TestFixManyThenRecordKeepsTheFixes(t *testing.T) {
 // D51: a port's group is persisted by a direct fix and round-trips.
 func TestFixManyPersistsAPortGroup(t *testing.T) {
 	s, _ := seeded(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	var err error
 	if _, err = s.pool.Exec(ctx, `INSERT INTO equipment(id,name,kind,role,network_id,rack_id,unit,height) VALUES('sw-g','SW-G','switch','access','net-a','rack-a03',3,1)`); err != nil {
 		t.Fatal(err)

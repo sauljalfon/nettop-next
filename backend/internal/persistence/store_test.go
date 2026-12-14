@@ -25,7 +25,7 @@ func testStore(t *testing.T) (*Store, string) {
 	if url == "" {
 		t.Skip("set TEST_DATABASE_URL to run isolated PostgreSQL integration tests")
 	}
-	ctx := context.Background()
+	ctx := serverCtx()
 	admin, err := pgxpool.New(ctx, url)
 	if err != nil {
 		t.Fatal(err)
@@ -53,7 +53,7 @@ func testStore(t *testing.T) (*Store, string) {
 
 func TestRoundTripSurvivesReconnectAndSeedIsNonDestructive(t *testing.T) {
 	s, url := testStore(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	base := sample.Installed()
 	plan := sample.Expansion()
 	if err := s.Seed(ctx, base, plan); err != nil {
@@ -95,7 +95,7 @@ func TestRoundTripSurvivesReconnectAndSeedIsNonDestructive(t *testing.T) {
 
 func TestSavedPanelPlanTracesAfterReconnect(t *testing.T) {
 	s, url := testStore(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	if err := s.Seed(ctx, sample.Installed(), sample.Expansion()); err != nil {
 		t.Fatal(err)
 	}
@@ -141,7 +141,7 @@ func TestSavedPanelPlanTracesAfterReconnect(t *testing.T) {
 
 func TestDatabaseRejectsDuplicateEndpointOccupancy(t *testing.T) {
 	s, _ := testStore(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	if err := s.Seed(ctx, sample.Installed(), sample.Expansion()); err != nil {
 		t.Fatal(err)
 	}
@@ -156,7 +156,7 @@ func TestDatabaseRejectsDuplicateEndpointOccupancy(t *testing.T) {
 
 func TestConcurrentCommandsOnlyOneWinsAndPersists(t *testing.T) {
 	s, url := testStore(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	if err := s.Seed(ctx, sample.Installed(), sample.Expansion()); err != nil {
 		t.Fatal(err)
 	}
@@ -224,7 +224,7 @@ func TestConcurrentCommandsOnlyOneWinsAndPersists(t *testing.T) {
 
 func TestPlacementUpdateSurvivesReconnectWithoutMutatingInstalled(t *testing.T) {
 	s, url := testStore(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	if err := s.Seed(ctx, sample.Installed(), sample.Expansion()); err != nil {
 		t.Fatal(err)
 	}
@@ -268,7 +268,7 @@ func TestPlacementUpdateSurvivesReconnectWithoutMutatingInstalled(t *testing.T) 
 
 func TestHierarchyMigrationPreservesExistingLocations(t *testing.T) {
 	s, _ := testStore(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	_, err := s.pool.Exec(ctx, `DROP INDEX switch_port_position; ALTER TABLE equipment DROP COLUMN manufacturer, DROP COLUMN model, DROP COLUMN serial_number, DROP COLUMN ip_address, DROP COLUMN status, DROP COLUMN description; ALTER TABLE endpoints DROP COLUMN port_group, DROP COLUMN port_type, DROP COLUMN connector, DROP COLUMN speed, DROP COLUMN state, DROP COLUMN description; ALTER TABLE links DROP COLUMN label, DROP COLUMN status, DROP COLUMN notes; ALTER TABLE racks DROP COLUMN location, DROP COLUMN rack_type, DROP COLUMN description; DELETE FROM schema_migrations WHERE name='008_detail_fields.sql'; DROP TABLE map_layouts; DELETE FROM schema_migrations WHERE name='009_map_layouts.sql'; DROP TABLE node_layouts; ALTER TABLE racks DROP COLUMN node_id; DROP TABLE location_nodes; DROP TABLE sites; DELETE FROM schema_migrations WHERE name IN ('002_location_hierarchy.sql','005_site_layouts.sql'); INSERT INTO installed_topology VALUES(true,'existing-revision','Original site','Original room'); INSERT INTO racks VALUES('existing-rack','Existing rack',12);`)
 	if err != nil {
 		t.Fatal(err)
@@ -290,7 +290,7 @@ func TestHierarchyMigrationPreservesExistingLocations(t *testing.T) {
 
 func TestSeedValidationRollsBack(t *testing.T) {
 	s, _ := testStore(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	bad := sample.Installed()
 	bad.Links[0].B = "missing"
 	if err := s.Seed(ctx, bad, sample.Expansion()); err == nil {
@@ -303,7 +303,7 @@ func TestSeedValidationRollsBack(t *testing.T) {
 
 func TestNetworksAndMembershipPersistAndAreEnforcedByDatabase(t *testing.T) {
 	s, url := testStore(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	if err := s.Seed(ctx, sample.Installed(), sample.Expansion()); err != nil {
 		t.Fatal(err)
 	}
@@ -339,7 +339,7 @@ func TestNetworksAndMembershipPersistAndAreEnforcedByDatabase(t *testing.T) {
 
 func TestSavedPlanCarriesNetworkMembershipThroughPersistence(t *testing.T) {
 	s, _ := testStore(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	if err := s.Seed(ctx, sample.Installed(), sample.Expansion()); err != nil {
 		t.Fatal(err)
 	}
@@ -397,7 +397,7 @@ func TestNetworkMigrationPreflightRefusesUnknownMembership(t *testing.T) {
 	for name, statement := range seedLegacy {
 		t.Run(name, func(t *testing.T) {
 			s, _ := testStore(t)
-			ctx := context.Background()
+			ctx := serverCtx()
 			rewindToBeforeNetworks(t, s)
 			if _, err := s.pool.Exec(ctx, `INSERT INTO sites VALUES('s','Site'); INSERT INTO location_nodes VALUES('node-server','s','Room'); `+statement); err != nil {
 				t.Fatal(err)
@@ -420,7 +420,7 @@ func TestNetworkMigrationPreflightRefusesUnknownMembership(t *testing.T) {
 
 func TestNetworkMigrationUpgradesWithoutSwitchesAndAssignsNoDefaultNetwork(t *testing.T) {
 	s, _ := testStore(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	rewindToBeforeNetworks(t, s)
 	_, err := s.pool.Exec(ctx, `INSERT INTO sites VALUES('s','Site'); INSERT INTO location_nodes VALUES('node-server','s','Room'); INSERT INTO installed_topology VALUES(true,'r1','Site','Room'); INSERT INTO racks VALUES('rk','Rack',12,'node-server'); INSERT INTO equipment(id,name,kind,role,rack_id,unit,height) VALUES('pn','PN','panel','passive','rk',1,1); INSERT INTO plans(id,name,base_revision,revision,additions) VALUES('p','Plan','r1',1,'{"equipment":[],"updates":[],"endpoints":[],"links":[]}')`)
 	if err != nil {
@@ -448,7 +448,7 @@ func TestNetworkMigrationPreflightToleratesNonArrayPlanEquipment(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			s, _ := testStore(t)
-			ctx := context.Background()
+			ctx := serverCtx()
 			rewindToBeforeNetworks(t, s)
 			if _, err := s.pool.Exec(ctx, `INSERT INTO plans(id,name,base_revision,revision,additions) VALUES('p','Plan','r1',1,$1)`, additions); err != nil {
 				t.Fatal(err)

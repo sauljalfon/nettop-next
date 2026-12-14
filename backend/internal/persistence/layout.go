@@ -17,6 +17,8 @@ import (
 
 // Node layout and networks are presentation and reference data. None of these
 // methods touches installed_topology or plans, so no revision ever changes.
+// Every network write needs an actor and writes one audit row per change (a
+// rename and a recolour are two), with the name at the time.
 
 func (s *Store) requireSite(ctx context.Context, q interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
@@ -102,6 +104,9 @@ func duplicateName(err error) error {
 // the next place in the creation order. An empty color is the first default
 // colour no network uses.
 func (s *Store) CreateNetwork(ctx context.Context, name, color string) (topology.Network, error) {
+	if _, err := actorOf(ctx); err != nil {
+		return topology.Network{}, err
+	}
 	name, err := networkName(name)
 	if err != nil {
 		return topology.Network{}, err
@@ -144,6 +149,9 @@ func (s *Store) CreateNetwork(ctx context.Context, name, color string) (topology
 	if _, err = tx.Exec(ctx, `INSERT INTO networks(id,name,color) VALUES($1,$2,$3)`, n.ID, n.Name, n.Color); err != nil {
 		return topology.Network{}, duplicateName(err)
 	}
+	if err = writeAudit(ctx, tx, AuditEntry{Kind: "network", Action: "create", ObjectKind: "network", ObjectID: n.ID, ObjectLabel: n.Name, Details: map[string]any{"color": n.Color}}); err != nil {
+		return topology.Network{}, err
+	}
 	if err = tx.Commit(ctx); err != nil {
 		return topology.Network{}, err
 	}
@@ -153,6 +161,9 @@ func (s *Store) CreateNetwork(ctx context.Context, name, color string) (topology
 // UpdateNetwork changes the display name and/or the colour; a nil field is
 // left as it is. No revision, plan or draft is touched.
 func (s *Store) UpdateNetwork(ctx context.Context, id string, name, color *string) (topology.Network, error) {
+	if _, err := actorOf(ctx); err != nil {
+		return topology.Network{}, err
+	}
 	if name == nil && color == nil {
 		return topology.Network{}, fmt.Errorf("%w: nothing to change", topology.ErrInvalidInput)
 	}
@@ -171,15 +182,34 @@ func (s *Store) UpdateNetwork(ctx context.Context, id string, name, color *strin
 		}
 		newColor = v
 	}
-	var n topology.Network
-	err := s.pool.QueryRow(ctx, `UPDATE networks SET name=COALESCE($2,name), color=COALESCE($3,color) WHERE id=$1 RETURNING id,name,color`, id, newName, newColor).Scan(&n.ID, &n.Name, &n.Color)
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return topology.Network{}, err
+	}
+	defer tx.Rollback(ctx)
+	var old topology.Network
+	err = tx.QueryRow(ctx, `SELECT id,name,color FROM networks WHERE id=$1 FOR UPDATE`, id).Scan(&old.ID, &old.Name, &old.Color)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return topology.Network{}, fmt.Errorf("%w: %s", topology.ErrNetworkNotFound, id)
 	}
 	if err != nil {
+		return topology.Network{}, err
+	}
+	var n topology.Network
+	if err = tx.QueryRow(ctx, `UPDATE networks SET name=COALESCE($2,name), color=COALESCE($3,color) WHERE id=$1 RETURNING id,name,color`, id, newName, newColor).Scan(&n.ID, &n.Name, &n.Color); err != nil {
 		return topology.Network{}, duplicateName(err)
 	}
-	return n, nil
+	if n.Name != old.Name {
+		if err = writeAudit(ctx, tx, AuditEntry{Kind: "network", Action: "rename", ObjectKind: "network", ObjectID: id, ObjectLabel: n.Name, Details: map[string]any{"from": old.Name, "to": n.Name}}); err != nil {
+			return topology.Network{}, err
+		}
+	}
+	if n.Color != old.Color {
+		if err = writeAudit(ctx, tx, AuditEntry{Kind: "network", Action: "recolour", ObjectKind: "network", ObjectID: id, ObjectLabel: n.Name, Details: map[string]any{"from": old.Color, "to": n.Color}}); err != nil {
+			return topology.Network{}, err
+		}
+	}
+	return n, tx.Commit(ctx)
 }
 
 // networkUsage is the one count behind NetworkUsage and DeleteNetwork: the
@@ -260,6 +290,9 @@ func (s *Store) NetworkUsage(ctx context.Context, id string) (topology.NetworkUs
 // first (the order every writer uses), so a plan edit or a Record cannot add a
 // use between the count and the delete. No revision or plan changes.
 func (s *Store) DeleteNetwork(ctx context.Context, id string) error {
+	if _, err := actorOf(ctx); err != nil {
+		return err
+	}
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return err
@@ -276,6 +309,9 @@ func (s *Store) DeleteNetwork(ctx context.Context, id string) error {
 		return &topology.NetworkInUseError{Network: n, Usage: usage}
 	}
 	if _, err = tx.Exec(ctx, `DELETE FROM networks WHERE id=$1`, id); err != nil {
+		return err
+	}
+	if err = writeAudit(ctx, tx, AuditEntry{Kind: "network", Action: "remove", ObjectKind: "network", ObjectID: id, ObjectLabel: n.Name}); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)

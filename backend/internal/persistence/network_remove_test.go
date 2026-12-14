@@ -12,7 +12,7 @@ import (
 
 func newNet(t *testing.T, s *Store, name string) topology.Network {
 	t.Helper()
-	n, err := s.CreateNetwork(context.Background(), name, "")
+	n, err := s.CreateNetwork(serverCtx(), name, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -22,7 +22,7 @@ func newNet(t *testing.T, s *Store, name string) topology.Network {
 // draftWithSwitch creates a draft that adds a switch on the network.
 func draftWithSwitch(t *testing.T, s *Store, draftName, netID, switchName string, unit int) planning.Plan {
 	t.Helper()
-	ctx := context.Background()
+	ctx := serverCtx()
 	rev := installedRevision(t, s)
 	p, err := s.CreatePlan(ctx, draftName, rev)
 	if err != nil {
@@ -55,7 +55,7 @@ func inUse(t *testing.T, err error) *topology.NetworkInUseError {
 
 func TestNetworkRemoveUnusedChangesNoRevision(t *testing.T) {
 	s, _ := seededAcceptance(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	plan, err := s.CreatePlan(ctx, "Draft", "acceptance-1")
 	if err != nil {
 		t.Fatal(err)
@@ -88,7 +88,7 @@ func TestNetworkRemoveUnusedChangesNoRevision(t *testing.T) {
 
 func TestNetworkRemoveRefusedWhenInstalledSwitchesUseIt(t *testing.T) {
 	s, _ := seededAcceptance(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	snap, _ := s.Installed(ctx)
 	want := 0
 	for _, e := range snap.Equipment {
@@ -110,7 +110,7 @@ func TestNetworkRemoveRefusedWhenInstalledSwitchesUseIt(t *testing.T) {
 
 func TestNetworkRemoveRefusedByADraftEvenStaleUntilDeleted(t *testing.T) {
 	s, _ := seededAcceptance(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	n := newNet(t, s, "Network C")
 	draft := draftWithSwitch(t, s, "Expansion", n.ID, "NEW-1", 7)
 	wantUse := topology.NetworkUsage{Drafts: []topology.DraftUse{{PlanID: draft.ID, Name: "Expansion", Switches: 1}}}
@@ -147,7 +147,7 @@ func TestNetworkRemoveRefusedByADraftEvenStaleUntilDeleted(t *testing.T) {
 
 func TestNetworkUsageCountsDraftsInCreationOrderAndNotPlacements(t *testing.T) {
 	s, _ := seededAcceptance(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	n := newNet(t, s, "Network C")
 	first := draftWithSwitch(t, s, "First", n.ID, "NEW-1", 7)
 	second := draftWithSwitch(t, s, "Second", n.ID, "NEW-2", 5)
@@ -185,14 +185,14 @@ func TestNetworkUsageUnknownIDIsNotFound(t *testing.T) {
 	if _, err := s.NetworkUsage(context.Background(), "nope"); !errors.Is(err, topology.ErrNetworkNotFound) {
 		t.Fatalf("usage: %v", err)
 	}
-	if err := s.DeleteNetwork(context.Background(), "nope"); !errors.Is(err, topology.ErrNetworkNotFound) {
+	if err := s.DeleteNetwork(serverCtx(), "nope"); !errors.Is(err, topology.ErrNetworkNotFound) {
 		t.Fatalf("delete: %v", err)
 	}
 }
 
 func TestRecordedPlanAddingToARemovedNetworkStillLists(t *testing.T) {
 	s, _ := seededAcceptance(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	n := newNet(t, s, "Network C")
 	p1 := draftWithSwitch(t, s, "Add", n.ID, "NEW-1", 7)
 	if _, _, err := s.Record(ctx, p1.ID, p1.Revision, "added", "Tester"); err != nil {
