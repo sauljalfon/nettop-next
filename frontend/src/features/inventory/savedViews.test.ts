@@ -2,10 +2,14 @@ import { describe, expect, it } from 'vitest'
 import {
   VIEWS_KEY,
   createSavedViews,
+  replaceQuestion,
   resolveView,
+  viewNote,
+  viewState,
   withoutKind,
   type SavedView,
 } from './savedViews'
+import { piecesText } from '../../shared/textPieces'
 
 /** INV-14: saved views. */
 class MemoryStorage {
@@ -211,7 +215,7 @@ describe('opening a view', () => {
     const v = view('Net', { filters: { net: ['gone'], state: ['faulty'] } })
     const { view: r, dropped } = resolveView(v, valuesOf, ['net-a', 'net-b'])
     expect(r.filters).toEqual({ net: ['net-a'], state: ['faulty'] })
-    expect(dropped).toContain('net gone')
+    expect(dropped).toContainEqual({ kind: 'value', key: 'net', value: 'gone' })
   })
 
   it('keeps the networks that still exist and drops only the removed one', () => {
@@ -238,7 +242,7 @@ describe('AD-03 a saved view with a Kind filter', () => {
     )
     expect(r.view.filters.kind).toBeUndefined()
     expect(r.notice).toBe(MESSAGE)
-    expect(r.dropped.join(' ')).not.toMatch(/kind/i)
+    expect(JSON.stringify(r.dropped)).not.toMatch(/kind/i)
   })
 
   it('opens without a hidden Kind column and says so', () => {
@@ -280,5 +284,109 @@ describe('AD-03 the cleaned view is written back, so the notice shows once', () 
     expect(again.list()[0].filters).toEqual({ site: ['x'] })
     expect(again.list()[0].hidden).toEqual(['role'])
     expect(resolveView(again.list()[0], () => ['x']).notice).toBeUndefined()
+  })
+})
+
+describe('D64 call 5: a changed view, Update, Save as new and Replace?', () => {
+  it('a view is the same until its filters, search, sort, group or columns differ', () => {
+    const saved = view('Building A switches', {
+      list: 'equipment',
+      filters: { site: ['Main Campus'], type: ['Switch', 'Router'] },
+      sort: { key: 'name', dir: 1 },
+      hidden: ['ip', 'manufacturer'],
+    })
+    const same = {
+      ...saved,
+      filters: { type: ['Router', 'Switch'], site: ['Main Campus'], node: [] },
+      hidden: ['manufacturer', 'ip'],
+    }
+    expect(viewState(same, saved)).toBe('same')
+    for (const over of [
+      { search: 'edge' },
+      { filters: { site: ['Annex'] } },
+      { sort: { key: 'name', dir: -1 as const } },
+      { group: 'site' },
+      { hidden: ['ip'] },
+      { list: 'ports' as const },
+    ])
+      expect(viewState({ ...saved, ...over }, saved)).toBe('changed')
+  })
+
+  it('ignores a stored network on a list with no Network pill (Racks)', () => {
+    const saved = view('R', {
+      list: 'racks',
+      filters: { net: ['A'] },
+      sort: { key: 'rack', dir: 1 },
+    })
+    expect(viewState({ ...saved, filters: {} }, saved)).toBe('same')
+  })
+
+  it('Update replaces the named view in place and keeps its name', () => {
+    const views = store()
+    views.save(view('One'))
+    views.save(view('Two'))
+    expect(
+      views.update('One', view('ignored', { search: 'x' })),
+    ).toBeUndefined()
+    expect(views.list().map((v) => [v.name, v.search])).toEqual([
+      ['One', 'x'],
+      ['Two', ''],
+    ])
+    expect(views.update('Gone', view('Gone'))).toBe(
+      'That saved view no longer exists.',
+    )
+  })
+
+  it('asks before a new name replaces a saved view', () => {
+    const views = store()
+    views.save(view('Building A switches'))
+    const q = replaceQuestion(' Building A switches ', views.list())!
+    expect(piecesText(q)).toBe('Replace the saved view "Building A switches"?')
+    expect(q).toContainEqual({ name: 'Building A switches' })
+    expect(replaceQuestion('Other', views.list())).toBeUndefined()
+  })
+})
+
+describe('INV-34 the note names columns and pills in words', () => {
+  it('uses the column and pill labels, never the stored keys', () => {
+    const { dropped } = resolveView(
+      view('Old', {
+        list: 'ports',
+        filters: {
+          connected: ['No', 'Maybe'],
+          colour: ['red'],
+          net: ['net-z'],
+        },
+        sort: { key: 'gone', dir: -1 },
+        group: 'gone',
+        hidden: ['speed', 'gone'],
+      }),
+      (key) => (key === 'connected' ? ['No', 'Yes'] : []),
+      ['net-a'],
+    )
+    const note = viewNote(dropped, 'ports')
+    expect(piecesText(note)).toBe(
+      'Left out because they no longer exist: the column gone, Connected: Maybe, the filter colour, Network: a removed network, sorting by gone, grouping by gone.',
+    )
+    // A value is a name: kept as its own piece.
+    expect(note).toContainEqual({ name: 'Maybe' })
+  })
+
+  it('a known column that cannot be hidden is named by its label', () => {
+    const { dropped } = resolveView(
+      view('First', {
+        list: 'equipment',
+        hidden: ['name'],
+        sort: { key: 'name', dir: 1 },
+      }),
+      () => [],
+    )
+    expect(piecesText(viewNote(dropped, 'equipment'))).toBe(
+      'Left out because they no longer exist: the column Name.',
+    )
+  })
+
+  it('says nothing when nothing was left out', () => {
+    expect(viewNote([], 'ports')).toEqual([])
   })
 })

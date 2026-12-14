@@ -617,7 +617,9 @@ test('INV-03 Disconnect… is off for a free port', async ({ page }) => {
   await expect(disconnect).toHaveAttribute('title', 'Select one connected row')
 })
 
-test('INV-03 in Installed, nothing that edits is offered', async ({ page }) => {
+test('INV-03 in Installed, nothing that edits is offered; Equipment shows Delete… off with its reason', async ({
+  page,
+}) => {
   await openInventory(page)
   for (const list of ['Equipment', 'Ports and positions', 'Cables']) {
     await chooseList(page, list)
@@ -628,9 +630,17 @@ test('INV-03 in Installed, nothing that edits is offered', async ({ page }) => {
     await expect(
       bar(page).getByRole('button', { name: 'Open details' }),
     ).toBeEnabled()
-    await expect(
-      bar(page).getByRole('button', { name: 'Delete…' }),
-    ).toHaveCount(0)
+    // D64 call 6: on Equipment Delete… is shown off, and says why.
+    if (list === 'Equipment') {
+      const del = bar(page).getByRole('button', { name: 'Delete…' })
+      await expect(del).toHaveAttribute('aria-disabled', 'true')
+      await expect(del).toHaveAccessibleDescription(
+        "Delete is off: the selection holds installed equipment, and Installed is read-only. Open the plan's rows instead.",
+      )
+    } else
+      await expect(
+        bar(page).getByRole('button', { name: 'Delete…' }),
+      ).toHaveCount(0)
     await expect(
       bar(page).getByRole('button', { name: 'Disconnect…' }),
     ).toHaveCount(0)

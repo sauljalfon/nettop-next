@@ -106,7 +106,10 @@ test('INV-12 on Installed one request fixes every selected row, and each History
   await openInventory(page)
   const edit = bar(page).getByRole('button', { name: 'Edit details…' })
   await expect(edit).toBeDisabled()
-  await expect(edit).toHaveAttribute('title', 'Select rows to edit')
+  await expect(edit).toHaveAttribute(
+    'title',
+    'Edit details is off: select the rows to edit.',
+  )
   for (const name of NAMES)
     await table(page).getByLabel(`Select ${name}`).check()
   await expect(edit).toBeEnabled()
@@ -259,7 +262,7 @@ test('INV-12 in a plan an installed row turns the command off; editing what the 
   await expect(edit).toBeDisabled()
   await expect(edit).toHaveAttribute(
     'title',
-    'In a plan only what it adds is edited; installed details are fixed on Installed',
+    'Edit details is off: the selection holds installed rows. In a plan only what it adds is edited; installed details are fixed on Installed.',
   )
   await table(page).getByLabel('Select AGG-03').uncheck()
   await table(page).getByLabel(`Select ${name}-2`, { exact: true }).check()
@@ -361,8 +364,8 @@ test('INV-13 Delete 2… and Disconnect N… are one batch each, listed in the W
     { type: 'delete_equipment', target: { id: 'agg-12' } },
     { type: 'delete_equipment', target: { id: 'edge-22' } },
   ])
-  // The selection is cleared.
-  await expect(page.getByText(/\d+ selected\./)).toHaveCount(0)
+  // The selection is cleared: the batch bar's count is gone.
+  await expect(page.locator('[data-inventory-batch]')).toHaveCount(0)
 
   // The Work list and Changes list them.
   await chooseList(page, 'Work list', 'work')
@@ -443,6 +446,6 @@ test('INV-13 Delete N… is off when a row the plan adds is selected', async ({
   await expect(del).toBeDisabled()
   await expect(del).toHaveAttribute(
     'title',
-    'Use Changes to undo a proposed item',
+    'Delete is off: the selection holds equipment this plan adds. Use Changes to undo a proposed item.',
   )
 })

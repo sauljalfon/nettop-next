@@ -915,7 +915,10 @@ test('INV-16 the new lists and commands at campus size', async ({ page }) => {
     )
     m.inventorySession.setSelected(keys, true)
   }, ids)
-  await page.getByText('500 selected.').waitFor()
+  await page
+    .locator('[data-inventory-batch]')
+    .getByText('500 selected', { exact: true })
+    .waitFor()
   const edit = page.getByRole('button', { name: 'Edit details…' })
   await timed('INV-16 open Edit details… with 500 rows selected', async () => {
     await edit.click()

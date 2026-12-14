@@ -587,11 +587,16 @@ test('INV-14 save, replace, open and delete a view', async ({ page }) => {
   ).toHaveCount(0)
   await expect(entry).toHaveAttribute('aria-current', 'page')
 
-  // Saving the same name replaces it.
+  // Saving the same name asks first, then replaces it (D64 call 5).
   await page.getByLabel('Filter for any field').fill('edge')
   await expect.poll(() => total(page)).not.toBe(matching)
   const again = await saveView(page, 'Free ports on aggs')
   await again.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(again.getByRole('alert')).toHaveText(
+    'Replace the saved view "Free ports on aggs"?',
+  )
+  await again.getByRole('button', { name: 'Replace', exact: true }).click()
+  await expect(again).toHaveCount(0)
   await expect(
     views(page).getByRole('button', {
       name: 'Free ports on aggs',
@@ -642,9 +647,10 @@ test('INV-14 a view whose column or value no longer exists opens without it, and
     table(page).getByRole('columnheader', { name: /^Speed/ }),
   ).toHaveCount(0)
   const note = page.getByRole('status').filter({ hasText: 'no longer exist' })
-  await expect(note).toContainText('column gone')
-  await expect(note).toContainText('connected Maybe')
-  await expect(note).toContainText('filter colour')
+  // INV-34: column and pill words, not the stored keys.
+  await expect(note).toContainText('the column gone')
+  await expect(note).toContainText('Connected: Maybe')
+  await expect(note).toContainText('the filter colour')
 })
 
 test('INV-14 a view of the Work list says to switch to a plan on Installed', async ({
@@ -886,17 +892,24 @@ test('INV-15 Installed has no "New in this plan", and no cable means no download
 }) => {
   await openInventory(page)
   await chooseList(page, 'Cables', 'cables')
-  await page.getByLabel('Filter for any field').fill('no-such-cable')
-  await expect(root(page)).toHaveAttribute('data-inventory-total', '0')
   await bar(page).getByRole('button', { name: 'Print labels…' }).click()
   const pane = labelsPane(page)
   await expect(
     pane.getByRole('button', { name: /^New in this plan/ }),
   ).toHaveCount(0)
-  await expect(
-    pane.getByRole('button', { name: 'Download PDF' }),
-  ).toBeDisabled()
-  await expect(pane).toContainText('No cables')
+  await pane.getByRole('button', { name: 'Close' }).first().click()
+  await expect(pane).toHaveCount(0)
+
+  // No cable listed: Print labels… is off (focusable) and says why.
+  await page.getByLabel('Filter for any field').fill('no-such-cable')
+  await expect(root(page)).toHaveAttribute('data-inventory-total', '0')
+  const reason = 'Print labels is off: no cable is listed. Change the filters.'
+  const print = bar(page).getByRole('button', { name: 'Print labels…' })
+  await expect(print).toHaveAttribute('aria-disabled', 'true')
+  await expect(print).toHaveAttribute('title', reason)
+  await expect(print).toHaveAccessibleDescription(reason)
+  await print.click({ force: true })
+  await expect(labelsPane(page)).toHaveCount(0)
 })
 
 // ---------------------------------------------------------------- INV-04, INV-26
