@@ -2,6 +2,8 @@ import { unitText } from '../../shared/equipment'
 import { networksOf } from '../../shared/networks'
 import { comparePorts, hasSide } from '../../shared/ports'
 import { piecesText, type TextPiece } from '../../shared/textPieces'
+import { hasNetworksForm } from './networksModel'
+import { freeHalves } from './placement'
 import type {
   BatchCommand,
   Endpoint,
@@ -122,12 +124,10 @@ export function freeHalfSlots(
   from: { unit: number; half: Half },
 ): { slots: { unit: number; half: Half }[]; shortfall: number } {
   const top = s.racks.find((r) => r.id === rackId)?.units ?? 0
-  const taken = new Set<string>()
-  for (const e of s.equipment)
-    if (e.rackId === rackId)
-      for (let u = e.unit; u < e.unit + e.height; u++)
-        for (const h of e.half ? [e.half] : (['left', 'right'] as const))
-          taken.add(`${u}:${h}`)
+  // One definition of a free half, shared with the Move form's To list.
+  const free = new Set(
+    freeHalves(s, rackId, '').map((h) => `${h.unit}:${h.half}`),
+  )
   const start = Math.min(Math.max(1, from.unit), Math.max(1, top))
   const other: Half = from.half === 'left' ? 'right' : 'left'
   const order: { unit: number; half: Half }[] = []
@@ -145,8 +145,8 @@ export function freeHalfSlots(
   for (const slot of order) {
     if (slots.length >= n) break
     const key = `${slot.unit}:${slot.half}`
-    if (taken.has(key)) continue
-    taken.add(key)
+    if (!free.has(key)) continue
+    free.delete(key)
     slots.push(slot)
   }
   return { slots, shortfall: n - slots.length }
@@ -172,9 +172,7 @@ export interface GroupDetails {
 }
 
 /** True for a router or a firewall: the devices with networks (one or more, all equal). */
-export const hasNetworks = (e: Pick<Equipment, 'kind' | 'deviceType'>) =>
-  e.kind === 'switch' &&
-  (e.deviceType === 'router' || e.deviceType === 'firewall')
+export const hasNetworks = hasNetworksForm
 
 /**
  * A copy of `source` called `name` at `unit` (and `half`) in `rackId`: kind,
