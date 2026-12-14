@@ -76,3 +76,13 @@
   display: flex;
   gap: var(--s-3);
 }
+.placement-now {
+  margin: 0;
+  color: var(--text-muted);
+}
+.placement-half {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3);
+}

@@ -454,6 +454,97 @@ test('AD-08 Networks… on RTR-01: untick Network B, tick Network C, Change netw
   }
 })
 
+test('AD-09 SRV-09 dragged onto U10’s free right half lands beside SRV-04; SRV-02 moves onto U9’s left half through Move to another rack… with Half width', async ({
+  page,
+  request,
+}) => {
+  const id = await newPlan(request, unique('Active'))
+  const added = await addActiveDevices(request, id)
+  await page.goto(`/?plan=${id}`)
+  await fitted(page)
+  await openRackInPhysical(page, 'Main Campus', 'Building A', 'Rack A03')
+  const block = (equipmentId: string) =>
+    page.locator(`.rack-block[data-equipment-id="${equipmentId}"]`)
+
+  // A 2U device on a free half: the drop is sent, the server refuses it in names, nothing moves.
+  await block('ups-a03').dragTo(page.getByTestId('rack-half-rack-a03-10-right'))
+  await expect(
+    page
+      .getByRole('alert')
+      .filter({ hasText: 'UPS-A03: only a 1U device can be on half a unit' })
+      .first(),
+  ).toBeVisible()
+  expect((await getPlan(request, id)).placements ?? []).toEqual([])
+  await expect(block('ups-a03')).toHaveAttribute('data-unit', '1')
+  // The toast (absent while the dock shows the equipment's details) is closed so it covers nothing.
+  const dismiss = page.getByRole('button', { name: 'Dismiss placement error' })
+  if (await dismiss.isVisible()) await dismiss.click()
+
+  // The drag: SRV-09 (full width at U9) onto U10's free right half.
+  await block(added.srv09).dragTo(
+    page.getByTestId('rack-half-rack-a03-10-right'),
+  )
+  const unit10 = page.getByTestId('rack-slot-rack-a03-10')
+  await expect(unit10).toHaveAttribute('data-shared', 'true')
+  await expect(
+    unit10.locator(`.rack-block[data-equipment-id="${added.srv04}"]`),
+  ).toHaveAttribute('data-half', 'left')
+  await expect(
+    unit10.locator(`.rack-block[data-equipment-id="${added.srv09}"]`),
+  ).toHaveAttribute('data-half', 'right')
+  await expect(page.getByTestId('rack-slot-rack-a03-9')).toHaveClass(/\bfree\b/)
+  // Added by this draft: the move changes its addition (no placement entry).
+  await expect
+    .poll(async () =>
+      (await getPlan(request, id)).equipment.find(
+        (e: { id: string }) => e.id === added.srv09,
+      ),
+    )
+    .toMatchObject({ rackId: 'rack-a03', unit: 10, half: 'right' })
+
+  // The form: SRV-02 (full width at U6) onto U9's left half.
+  await openEquipmentPage(page, 'SRV-02')
+  await chooseMore(page, 'Move to another rack…')
+  const box = page.getByTestId('move-equipment')
+  await expect(box).toContainText(
+    'Now: Main Campus › Building A › Rack A03 · U6. It keeps its cables.',
+  )
+  await expect(box).toContainText('Full width: only free units are listed.')
+  await expect(box.getByLabel('Unit', { exact: true })).toBeVisible()
+  const halfWidth = box.getByRole('button', { name: 'Half width' })
+  await expect(halfWidth).toHaveAttribute('aria-pressed', 'false')
+  await halfWidth.click()
+  await expect(halfWidth).toHaveAttribute('aria-pressed', 'true')
+  await expect(box).toContainText('Only free halves are listed.')
+  await expect(box.getByLabel('Unit', { exact: true })).toHaveCount(0)
+  const to = box.getByLabel('To', { exact: true })
+  // U9 is wholly free now, U10 holds SRV-04 and SRV-09.
+  await expect(to.locator('option', { hasText: 'U10' })).toHaveCount(0)
+  await to.selectOption({ label: 'U9 left half' })
+  await box.getByRole('button', { name: 'Move', exact: true }).click()
+  await expect(box).toHaveCount(0)
+  // Added by this draft: the move changes its addition (no placement entry).
+  await expect
+    .poll(async () =>
+      (await getPlan(request, id)).equipment.find(
+        (e: { id: string }) => e.id === added.srv02,
+      ),
+    )
+    .toMatchObject({ rackId: 'rack-a03', unit: 9, half: 'left' })
+
+  // The rack: SRV-02 on U9's left half, and the heading counts the free right half as half a unit.
+  await openRackInPhysical(page, 'Main Campus', 'Building A', 'Rack A03')
+  const unit9 = page.getByTestId('rack-slot-rack-a03-9')
+  await expect(unit9).toHaveAttribute('data-shared', 'true')
+  await expect(
+    unit9.locator(`.rack-block[data-equipment-id="${added.srv02}"]`),
+  ).toHaveAttribute('data-half', 'left')
+  await expect(page.getByTestId('rack-half-rack-a03-9-right')).toBeVisible()
+  await expect(page.getByTestId('rack-fill')).toContainText(
+    '10.5U used · 1.5U free',
+  )
+})
+
 test('AD-11 Problems lists SRV-09 not cabled and SRV-04 in another network; deleting EDGE-17 names SRV-01; What it is is edited', async ({
   page,
   request,

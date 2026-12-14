@@ -86,11 +86,12 @@ interface Props {
   onFixed: (message: readonly TextPiece[]) => Promise<void>
   /** Installed sites, nodes and racks; any other container is proposed (marked in a plan). */
   installedContainerIds: ReadonlySet<string>
+  /** `half` null: the whole unit; omitted: the device's current half. */
   onMoveEquipment: (
     equipmentId: string,
     rackId: string,
     unit?: number,
-    half?: 'left' | 'right',
+    half?: 'left' | 'right' | null,
   ) => void
   onCreateEquipment: (
     item: NewItem,
@@ -508,8 +509,8 @@ export default function PhysicalExplorer({
                   tree={tree}
                   racks={snapshot.racks}
                   pending={!canEdit}
-                  onMove={(rackId, unit) =>
-                    onMoveEquipment(equipment.id, rackId, unit)
+                  onMove={(rackId, unit, half) =>
+                    onMoveEquipment(equipment.id, rackId, unit, half)
                   }
                   onClose={() => setAsk(undefined)}
                 />
