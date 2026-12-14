@@ -302,8 +302,14 @@ export function planSummary(plan: Plan, installed: Snapshot): ChangeLine[] {
     add({
       key: `remove_equipment:${id}`,
       group: 'Removed',
+      // Where it was (Plan-15): "PANEL-DR · Rack D01 · U11", then its cables.
       ...(e
-        ? parts(nm(e.name), ` with ${plural(cablesOf(id), 'cable')}`)
+        ? parts(
+            nm(e.name),
+            ' · ',
+            rackName(e.rackId),
+            ` · ${unitText(e)}, with ${plural(cablesOf(id), 'cable')}`,
+          )
         : parts(
             labels[id] ? nm(labels[id]) : 'Equipment no longer in Installed',
           )),

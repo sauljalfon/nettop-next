@@ -22,6 +22,7 @@ export default function ChangesDrawer({
   context,
   plans,
   installed,
+  drawn,
   selected,
   onSelectPlan,
   onOpenPlan,
@@ -35,6 +36,8 @@ export default function ChangesDrawer({
   context: Context
   plans: readonly Plan[]
   installed: Snapshot
+  /** The open draft's proposed topology, when it can be drawn (never for a stale draft). */
+  drawn?: Snapshot
   selected?: Plan
   onSelectPlan: (id: string) => void
   onOpenPlan: (id: string) => void
@@ -90,6 +93,7 @@ export default function ChangesDrawer({
         stale={stale}
         onSaved={onSaved}
         notify={notify}
+        cuts={{ installed, drawn: stale ? undefined : drawn }}
       />
     )
   if (stale)
@@ -119,8 +123,10 @@ export default function ChangesDrawer({
           </span>
         </div>
         <ChangeList
+          key={selected.id}
           lines={lines}
           onGo={(t) => onGo(t, 'planned')}
+          cuts={{ installed, drawn }}
           empty="No changes yet. Add equipment from the library, or use Add site, Add node and Add rack in Physical."
           onUndo={async (line) => {
             const result = await removeChange(
