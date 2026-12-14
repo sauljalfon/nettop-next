@@ -539,3 +539,50 @@ test('AD-11 Problems lists SRV-09 not cabled and SRV-04 in another network; dele
   await chooseList('Equipment', 'equipment')
   await expect(row('WLC-01')).toContainText('Access point controller')
 })
+
+test('AD-10 Duplicate… on SRV-04 ×1 puts SRV-05 on U10’s free right half; Changes reads it as a Server with its half', async ({
+  page,
+  request,
+}) => {
+  const id = await newPlan(request, unique('Active'))
+  await addActiveDevices(request, id)
+  await page.goto(`/?plan=${id}`)
+  await fitted(page)
+  await openRackInPhysical(page, 'Main Campus', 'Building A', 'Rack A03')
+  await page.locator('.rack-block', { hasText: 'SRV-04' }).dblclick()
+  await page.getByRole('button', { name: 'More actions' }).click()
+  await page.getByRole('menuitem', { name: 'Duplicate…' }).click()
+  const dup = page.getByRole('group', { name: 'Duplicate', exact: true })
+  await expect(dup.getByLabel('Count')).toHaveValue('1')
+  await expect(dup.getByLabel('Name of copy 1')).toHaveValue('SRV-05')
+  // A server keeps its one network, which can still be changed.
+  await expect(dup.getByLabel('Network', { exact: true })).toHaveValue('net-a')
+  await expect(dup.getByTestId('copy-preview').locator('li')).toHaveText([
+    /✓\s*1\s+· Rack A03 U10 right · Network A/,
+  ])
+  await dup.getByRole('button', { name: 'Duplicate 1' }).click()
+  await expect(dup).toHaveCount(0)
+
+  const plan = await getPlan(request, id)
+  expect(
+    plan.equipment.find((e: { name: string }) => e.name === 'SRV-05'),
+  ).toMatchObject({
+    deviceType: 'server',
+    networkId: 'net-a',
+    rackId: 'rack-a03',
+    unit: 10,
+    half: 'right',
+  })
+  await page.goto(`/?plan=${id}`)
+  await fitted(page)
+  await openRackInPhysical(page, 'Main Campus', 'Building A', 'Rack A03')
+  await expect(
+    page.getByTestId('rack-slot-rack-a03-10').locator('.rack-block'),
+  ).toHaveCount(2)
+  await page.getByRole('button', { name: /^Changes/ }).click()
+  const line = page.getByTestId('change-line').filter({ hasText: 'SRV-05' })
+  await expect(line).toHaveCount(1)
+  await expect(line).toContainText(
+    /SRV-05\s*·\s*Server\s*·\s*Rack A03 U10 right/,
+  )
+})
