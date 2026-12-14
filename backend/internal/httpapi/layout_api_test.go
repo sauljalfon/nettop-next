@@ -299,3 +299,61 @@ func TestLayoutAndNetworkHandlersMapRepositoryErrorsWithoutADatabase(t *testing.
 	}
 	var _ http.Handler = New(f, "dev")
 }
+
+func TestRackLayoutRoundTripOverHTTP(t *testing.T) {
+	call := newCaller(t, handlerFor(t, acceptance.Installed()))
+	path := "/api/nodes/node-main-distribution/rack-layout"
+	if w := call("GET", path, "", 200); w.Body.String() != `{"nodeId":"node-main-distribution","places":[]}`+"\n" {
+		t.Fatalf("an unarranged node has an empty list: %s", w.Body.String())
+	}
+	if w := call("PUT", path, `{"nodeId":"node-main-distribution","places":[{"rackId":"rack-core-03","row":2,"col":1},{"rackId":"rack-core-01","row":1,"col":5}]}`, 204); w.Body.Len() != 0 {
+		t.Fatalf("204 has no body: %q", w.Body.String())
+	}
+	got := decodeBody[topology.NodeRackLayout](t, call("GET", path, "", 200))
+	want := topology.NodeRackLayout{NodeID: "node-main-distribution", Places: []topology.RackPlace{{RackID: "rack-core-01", Row: 1, Col: 5}, {RackID: "rack-core-03", Row: 2, Col: 1}}}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %+v, want %+v", got, want)
+	}
+	call("PUT", path, `{"places":[{"rackId":"rack-core-02","row":1,"col":1}]}`, 204) // the whole arrangement is replaced
+	got = decodeBody[topology.NodeRackLayout](t, call("GET", path, "", 200))
+	if !reflect.DeepEqual(got.Places, []topology.RackPlace{{RackID: "rack-core-02", Row: 1, Col: 1}}) {
+		t.Fatalf("last write wins: %+v", got.Places)
+	}
+}
+
+func TestRackLayoutRejectionsOverHTTP(t *testing.T) {
+	call := newCaller(t, handlerFor(t, acceptance.Installed()))
+	path := "/api/nodes/node-main-distribution/rack-layout"
+	call("PUT", path, `{"places":[{"rackId":"rack-core-01","row":1,"col":1}]}`, 204)
+	for _, c := range []struct{ method, path, body string }{
+		{"GET", "/api/nodes/node-gone/rack-layout", ""},
+		{"PUT", "/api/nodes/node-gone/rack-layout", `{"places":[]}`},
+		{"PUT", "/api/nodes/node-gone/rack-layout", `{"places":[{"rackId":"rack-core-02","row":0,"col":9}]}`},
+	} {
+		if msg := errorOf(t, call(c.method, c.path, c.body, 404)); !strings.Contains(msg, "Node not found") {
+			t.Errorf("%s %s: %q", c.method, c.path, msg)
+		}
+	}
+	for name, body := range map[string]string{
+		"col 0":                `{"places":[{"rackId":"rack-core-02","row":1,"col":0}]}`,
+		"col 6":                `{"places":[{"rackId":"rack-core-02","row":1,"col":6}]}`,
+		"row 0":                `{"places":[{"rackId":"rack-core-02","row":0,"col":1}]}`,
+		"two racks in a place": `{"places":[{"rackId":"rack-core-02","row":1,"col":2},{"rackId":"rack-core-03","row":1,"col":2}]}`,
+		"a rack twice":         `{"places":[{"rackId":"rack-core-02","row":1,"col":2},{"rackId":"rack-core-02","row":1,"col":3}]}`,
+		"rack of another node": `{"places":[{"rackId":"rack-dr01","row":1,"col":2}]}`,
+		"empty rackId":         `{"places":[{"rackId":"","row":1,"col":2}]}`,
+		"places missing":       `{}`,
+		"another node's id":    `{"nodeId":"node-dr-access","places":[]}`,
+	} {
+		if msg := errorOf(t, call("PUT", path, body, 422)); msg == "" {
+			t.Errorf("%s: no error message", name)
+		}
+	}
+	call("PUT", path, `{"places":[],"extra":1}`, 400)
+	call("PUT", path, `{"places":[{"rackId":"rack-core-02","row":"1","col":1}]}`, 400)
+	call("PUT", path, `{"places":[`, 400)
+	got := decodeBody[topology.NodeRackLayout](t, call("GET", path, "", 200))
+	if !reflect.DeepEqual(got.Places, []topology.RackPlace{{RackID: "rack-core-01", Row: 1, Col: 1}}) {
+		t.Fatalf("rejected requests persisted something: %+v", got.Places)
+	}
+}

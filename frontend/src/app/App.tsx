@@ -133,6 +133,10 @@ import Pieces from '../shared/ui/Pieces'
 import type { TextPiece } from '../shared/textPieces'
 import Name from '../shared/ui/Name'
 import { unitText } from '../shared/equipment'
+import {
+  arrangeSession,
+  useArranging,
+} from '../features/physical/arrangeSession'
 
 const ROUTE_NOT_HERE =
   'The selected route is not in this context; showing the first.'
@@ -147,6 +151,10 @@ export default function App() {
   )
   const dock = useDock()
   const refreshing = useRefreshMark()
+  // Arranging a node's racks (C2): the rest of the frame is dimmed and inert, and a
+  // change of view, plan or place asks first when it would drop unsaved moves.
+  const arranging = useArranging()
+  const guarded = arrangeSession.leave
   const [findHandlers, setFindHandlers] = useState<FindHandlers | null>(null)
   const [view, setView] = useState<MapView>(() => {
     const first = fromSearch(location.search).view
@@ -466,7 +474,9 @@ export default function App() {
   })
   return (
     <DockProvider>
-      <div className={`studio ${context === 'planned' ? 'in-plan' : ''}`}>
+      <div
+        className={`studio ${context === 'planned' ? 'in-plan' : ''}${arranging ? ' arranging' : ''}`}
+      >
         <a
           className="skip-link"
           href="#page"
@@ -477,14 +487,17 @@ export default function App() {
         >
           Skip to the page
         </a>
-        <header className="studio-header">
+        <header className="studio-header" inert={arranging || undefined}>
           <div className="brand">
             <span className="brand-mark">
               <Network size={21} />
             </span>
             net<span>top</span>
           </div>
-          <ViewSwitch view={view} onChange={setView} />
+          <ViewSwitch
+            view={view}
+            onChange={(next) => guarded(() => setView(next))}
+          />
           <NetworkSelect
             networks={networks}
             value={view === 'conceptual' ? mapNetworkId : networkId}
@@ -512,14 +525,14 @@ export default function App() {
             <button
               className={context === 'installed' ? 'active' : ''}
               aria-pressed={context === 'installed'}
-              onClick={() => setMode('installed')}
+              onClick={() => guarded(() => setMode('installed'))}
             >
               Installed
             </button>
             <button
               className={context === 'planned' ? 'plan active' : 'plan'}
               aria-pressed={context === 'planned'}
-              onClick={() => setMode('planned')}
+              onClick={() => guarded(() => setMode('planned'))}
             >
               <GitBranch size={14} />
               Plan:{' '}
@@ -551,6 +564,7 @@ export default function App() {
           planName={context === 'planned' ? selectedPlan?.name : undefined}
         />
         <Rail
+          inert={arranging}
           open={!isPage(view) && dock.open ? dock.tab : undefined}
           planned={context === 'planned'}
           changes={changeCount(selectedPlan)}
@@ -567,7 +581,7 @@ export default function App() {
           }}
         />
         {/* Before the page in the DOM, so Tab goes rail, dock, page; the grid keeps it between them. */}
-        <Dock suppressed={isPage(view)} />
+        <Dock suppressed={isPage(view)} inert={arranging} />
         <main
           id="page"
           tabIndex={-1}
@@ -666,12 +680,21 @@ export default function App() {
             />
           </DockBody>
         )}
-        <ShortcutsSheet />
+        <ShortcutsSheet disabled={arranging} />
         <FindHost
+          disabled={arranging}
           items={findHandlers?.items}
           loading={!installed.data || !plans.data}
-          onOpen={findHandlers?.open}
-          onShowOnMap={findHandlers?.showOnMap}
+          onOpen={
+            findHandlers
+              ? (row) => guarded(() => findHandlers.open(row))
+              : undefined
+          }
+          onShowOnMap={
+            findHandlers
+              ? (id) => guarded(() => findHandlers.showOnMap(id))
+              : undefined
+          }
         />
         <StatusLine
           plan={context === 'planned' ? selectedPlan : undefined}

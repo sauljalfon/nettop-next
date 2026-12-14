@@ -52,6 +52,9 @@ type Repository interface {
 	SiteLayout(context.Context, string) (topology.SiteLayout, error)
 	SaveNodePosition(ctx context.Context, siteID, nodeID string, x, y float64) error
 	ResetSiteLayout(context.Context, string) error
+	// Rack places in a node's room (C2): read and replaced whole, last write wins.
+	NodeRackLayout(ctx context.Context, nodeID string) ([]topology.RackPlace, error)
+	SaveNodeRackLayout(ctx context.Context, nodeID string, places []topology.RackPlace) error
 	CreateNetwork(ctx context.Context, name, color string) (topology.Network, error)
 	UpdateNetwork(ctx context.Context, id string, name, color *string) (topology.Network, error)
 	NetworkUsage(ctx context.Context, id string) (topology.NetworkUsage, error)
@@ -434,6 +437,38 @@ func New(repo Repository, environment string) http.Handler {
 	})
 	mux.HandleFunc("DELETE /api/sites/{siteId}/layout", func(w http.ResponseWriter, r *http.Request) {
 		if err := repo.ResetSiteLayout(r.Context(), r.PathValue("siteId")); err != nil {
+			repositoryError(w, err)
+			return
+		}
+		w.WriteHeader(204)
+	})
+	mux.HandleFunc("GET /api/nodes/{nodeId}/rack-layout", func(w http.ResponseWriter, r *http.Request) {
+		nodeID := r.PathValue("nodeId")
+		places, err := repo.NodeRackLayout(r.Context(), nodeID)
+		if err != nil {
+			repositoryError(w, err)
+			return
+		}
+		respond(w, 200, topology.NodeRackLayout{NodeID: nodeID, Places: places})
+	})
+	mux.HandleFunc("PUT /api/nodes/{nodeId}/rack-layout", func(w http.ResponseWriter, r *http.Request) {
+		var input struct {
+			NodeID *string               `json:"nodeId"`
+			Places *[]topology.RackPlace `json:"places"`
+		}
+		if !decode(w, r, &input) {
+			return
+		}
+		nodeID := r.PathValue("nodeId")
+		if input.Places == nil {
+			repositoryError(w, fmt.Errorf("%w: places is required", topology.ErrInvalidInput))
+			return
+		}
+		if input.NodeID != nil && *input.NodeID != nodeID {
+			repositoryError(w, fmt.Errorf("%w: nodeId must match the path", topology.ErrInvalidInput))
+			return
+		}
+		if err := repo.SaveNodeRackLayout(r.Context(), nodeID, *input.Places); err != nil {
 			repositoryError(w, err)
 			return
 		}

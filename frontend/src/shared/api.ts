@@ -1,3 +1,9 @@
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query'
 import type {
   BatchCommand,
   BatchResult,
@@ -10,6 +16,8 @@ import type {
   SwitchModel,
   SwitchModelInput,
   NodePosition,
+  NodeRackLayout,
+  RackPlace,
   Plan,
   PlanCommand,
   CheckResult,
@@ -193,6 +201,48 @@ export const resetSiteLayout = async (siteID: string) => {
       body?.error ?? `API request failed (${response.status}).`,
     )
   }
+}
+
+export const nodeRackLayoutKey = (nodeID: string) =>
+  ['node-rack-layout', nodeID] as const
+export const getNodeRackLayout = (nodeID: string, signal?: AbortSignal) =>
+  request<NodeRackLayout>(`/nodes/${encodeURIComponent(nodeID)}/rack-layout`, {
+    signal,
+  })
+/** Replaces the node's whole arrangement (204); the last write wins. */
+export const saveNodeRackLayout = async (
+  nodeID: string,
+  places: RackPlace[],
+) => {
+  const response = await fetch(
+    `/api/nodes/${encodeURIComponent(nodeID)}/rack-layout`,
+    json('PUT', { nodeId: nodeID, places }),
+  )
+  if (!response.ok) {
+    const body = await response.json().catch(() => null)
+    throw new APIError(
+      response.status,
+      body?.error ?? `API request failed (${response.status}).`,
+    )
+  }
+}
+/** After a save, the node's places are read again. */
+export const rackLayoutSaved = (client: QueryClient, nodeID: string) =>
+  client.invalidateQueries({ queryKey: nodeRackLayoutKey(nodeID) })
+/** The saved rack places of an installed node; off for a node only in a plan. */
+export const useNodeRackLayout = (nodeID: string, enabled = true) =>
+  useQuery({
+    queryKey: nodeRackLayoutKey(nodeID),
+    queryFn: ({ signal }) => getNodeRackLayout(nodeID, signal),
+    enabled,
+  })
+/** Saves the whole arrangement once (Done), then refreshes the read. */
+export const useSaveNodeRackLayout = (nodeID: string) => {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (places: RackPlace[]) => saveNodeRackLayout(nodeID, places),
+    onSuccess: () => rackLayoutSaved(client, nodeID),
+  })
 }
 
 /** Deletes a draft (204); a recorded plan answers 409, an unknown one 404. */

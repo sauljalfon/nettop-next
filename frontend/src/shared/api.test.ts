@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
+import { QueryClient } from '@tanstack/react-query'
 import {
   getHealth,
   getSnapshot,
@@ -559,4 +560,44 @@ it('C1 client: networkUsage and deleteNetwork use their URLs and methods, and a 
   const gone = await deleteNetwork('net-x').catch((e) => e)
   expect(gone.status).toBe(404)
   expect(gone.usage).toBeUndefined()
+})
+
+it('C2 client: reads and replaces a node rack layout by ID, then refreshes the read', async () => {
+  const fetchMock = vi.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({ nodeId: 'n/1', places: [] }),
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  await expect(client.getNodeRackLayout('n/1')).resolves.toEqual({
+    nodeId: 'n/1',
+    places: [],
+  })
+  expect(fetchMock.mock.calls[0][0]).toBe('/api/nodes/n%2F1/rack-layout')
+  fetchMock.mockResolvedValue({ ok: true, status: 204 })
+  const places = [{ rackId: 'rack-1', row: 1, col: 5 }]
+  await client.saveNodeRackLayout('n/1', places)
+  const [url, init] = fetchMock.mock.calls[1]
+  expect(url).toBe('/api/nodes/n%2F1/rack-layout')
+  expect(init.method).toBe('PUT')
+  expect(JSON.parse(init.body)).toEqual({ nodeId: 'n/1', places })
+  fetchMock.mockResolvedValue({
+    ok: false,
+    status: 422,
+    json: async () => ({ error: 'two racks in row 1, column 5' }),
+  })
+  await expect(client.saveNodeRackLayout('n/1', places)).rejects.toMatchObject({
+    status: 422,
+    message: 'two racks in row 1, column 5',
+  })
+
+  const queries = new QueryClient()
+  queries.setQueryData(client.nodeRackLayoutKey('n/1'), { places: [] })
+  queries.setQueryData(client.nodeRackLayoutKey('n/2'), { places: [] })
+  await client.rackLayoutSaved(queries, 'n/1')
+  expect(
+    queries.getQueryState(client.nodeRackLayoutKey('n/1'))?.isInvalidated,
+  ).toBe(true)
+  expect(
+    queries.getQueryState(client.nodeRackLayoutKey('n/2'))?.isInvalidated,
+  ).toBe(false)
 })
