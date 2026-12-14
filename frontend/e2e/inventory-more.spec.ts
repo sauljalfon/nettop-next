@@ -362,7 +362,7 @@ test('INV-10 Connect… on a free port in a plan opens the patching screen on th
   await row.getByLabel('More actions for Port 2').click()
   const items = page.getByRole('menu').getByRole('menuitem')
   await expect(items).toContainText(['Connect…'])
-  await page.getByRole('menuitem', { name: 'Connect…' }).click()
+  await page.getByRole('menuitem', { name: 'Connect…', exact: true }).click()
   await expect(patching(page)).toBeVisible()
   await expect(nearJack(page, 'agg-15:p2')).toBeVisible()
   // Nothing is connected: leave.
@@ -375,9 +375,17 @@ test('INV-10 Connect… on a free port in a plan opens the patching screen on th
 
   // A cabled port (EDGE-18's, in this plan) does not offer it.
   await page.getByLabel('Filter for any field').fill('edge-18')
+  // Wait for the filter: until it applies, the first Port 1 is AGG-15's free one.
+  await expect(row).toHaveCount(0)
   await page.getByLabel('More actions for Port 1').first().click()
+  // The menu is open (a cabled port offers Disconnect…) and has no Connect….
   await expect(
-    page.getByRole('menu').getByRole('menuitem', { name: 'Connect…' }),
+    page.getByRole('menu').getByRole('menuitem', { name: 'Disconnect…' }),
+  ).toBeVisible()
+  await expect(
+    page
+      .getByRole('menu')
+      .getByRole('menuitem', { name: 'Connect…', exact: true }),
   ).toHaveCount(0)
   await page.keyboard.press('Escape')
 })
@@ -388,7 +396,9 @@ test('INV-10 Installed does not offer Connect…', async ({ page }) => {
   await page.getByLabel('Filter for any field').fill('agg-15')
   await page.getByLabel('More actions for Port 2').first().click()
   await expect(
-    page.getByRole('menu').getByRole('menuitem', { name: 'Connect…' }),
+    page
+      .getByRole('menu')
+      .getByRole('menuitem', { name: 'Connect…', exact: true }),
   ).toHaveCount(0)
 })
 
@@ -409,6 +419,8 @@ test('INV-11 the Work list is for a plan, first in the menu', async ({
     .getByRole('group', { name: 'View' })
     .getByRole('button', { name: 'Inventory', exact: true })
     .click()
+  // The Inventory loads on first use: read the lists once they are drawn.
+  await expect(lists(page).getByRole('button').first()).toBeVisible()
   const names = await lists(page).getByRole('button').allTextContents()
   expect(names.map((n) => n.replace(/[\d,]+$/, ''))).toEqual([
     'Work list',
