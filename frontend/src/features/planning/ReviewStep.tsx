@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { APIError, checkPlan, recordPlan } from '../../shared/api'
 import type { CheckResult, Plan } from '../../shared/types'
-import ChangeList from './ChangeList'
+import ChangeList, { type CutsFrom } from './ChangeList'
 import {
   MAX_NOTE,
   MAX_RECORDED_BY,
@@ -52,6 +52,7 @@ export default function ReviewStep({
   stale = false,
   onSaved,
   notify,
+  cuts,
 }: {
   plan: Plan
   lines: readonly ChangeLine[]
@@ -67,6 +68,8 @@ export default function ReviewStep({
   stale?: boolean
   onSaved: (plan: Plan) => Promise<void>
   notify: (message: readonly TextPiece[]) => void
+  /** What a removed line is judged on (Q9). */
+  cuts?: CutsFrom
 }) {
   const [note, setNote] = useState('')
   const [by, setBy] = useState(() => lastRecordedBy())
@@ -206,7 +209,13 @@ export default function ReviewStep({
         )}
       </div>
       <div className="review-list" data-testid="review-list">
-        <ChangeList lines={lines} onGo={onGo} />
+        <ChangeList
+          key={plan.id}
+          lines={lines}
+          onGo={onGo}
+          conflicts={check?.conflicts.map((c) => c.change)}
+          cuts={cuts}
+        />
       </div>
       <div className="notice">
         <strong>Only record what is physically done.</strong>

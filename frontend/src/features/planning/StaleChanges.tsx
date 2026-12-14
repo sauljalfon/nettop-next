@@ -1,9 +1,11 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { checkPlan, removeChange } from '../../shared/api'
+import { useQuery } from '@tanstack/react-query'
+import { removeChange } from '../../shared/api'
 import type { Plan, PlanConflict, Snapshot } from '../../shared/types'
 import ChangeList from './ChangeList'
 import { changesHead, conflictsTitle, stillFit } from './changes'
 import { errorMessage } from './editing'
+import { checkHolds, planCheckQuery } from './planCheck'
 import { rebaseSession } from './rebaseSession'
 import {
   lineForKey,
@@ -198,22 +200,18 @@ export default function StaleChanges({
     rebaseSession.conflicts(plan.id),
   )
   const lines = planSummary(plan, installed)
-  const [checkError, setCheckError] = useState('')
+  // The status line's query (one check per stale draft): it runs on open
+  // (refetchOnMount), and again when the draft or Installed changes (its key).
+  const check = useQuery({
+    ...planCheckQuery(plan, installed.revision),
+    refetchOnMount: 'always',
+  })
+  const checkError = check.error ? errorMessage(check.error) : ''
   useEffect(() => {
-    let live = true
     // An answer to a check started before a Drop may list the dropped change.
-    const drops = rebaseSession.drops(plan.id)
-    checkPlan(plan.id)
-      .then((r) => {
-        if (!live || rebaseSession.drops(plan.id) !== drops) return
-        rebaseSession.set(plan.id, r.conflicts)
-        setCheckError('')
-      })
-      .catch((e) => live && setCheckError(errorMessage(e)))
-    return () => {
-      live = false
-    }
-  }, [plan.id, plan.revision, plan.baseRevision, installed.revision])
+    if (check.data && checkHolds(plan.id, check.data))
+      rebaseSession.set(plan.id, check.data.result.conflicts)
+  }, [plan.id, check.data, check.dataUpdatedAt])
   return (
     <div className="changes" data-testid="stale-changes">
       <div className="head">
@@ -244,7 +242,14 @@ export default function StaleChanges({
         testId="stale-banner"
       />
       <span className="section-label">Changes in this draft</span>
-      <ChangeList lines={lines} onGo={onGo} empty="No changes." />
+      <ChangeList
+        key={plan.id}
+        lines={lines}
+        onGo={onGo}
+        empty="No changes."
+        conflicts={checkError ? undefined : conflicts?.map((c) => c.change)}
+        cuts={{ installed }}
+      />
       <div className="record">
         <button
           type="button"

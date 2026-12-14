@@ -78,7 +78,7 @@ test('RC-04 the Changes drawer groups the draft in names, and every line opens i
     `Rack · ${d.label} R1 (24U) in ${d.label} Hall`,
     `SW-${d.label} · access switch · Rack A03 U6`,
     'AGG-15 · Rack Core 02 U6 → Rack Core 03 U3',
-    'PANEL-A with 6 cables',
+    'PANEL-A · Rack A03 · U11, with 6 cables',
     // The server keeps a cable's ends in ID order, so AGG-15 comes first.
     `AGG-15 · Port 2 ↔ SW-${d.label} · Port 1`,
     'HDF-02 · 3A/1 rear ↔ BB-01 · Port 1',
@@ -105,7 +105,7 @@ test('RC-04 the Changes drawer groups the draft in names, and every line opens i
   await expectMark(page, 'data-physical-level', 'site')
   // A removal has nothing left to open: its line is plain text.
   await expect(
-    line(page, 'PANEL-A with 6 cables').getByRole('button', {
+    line(page, 'PANEL-A · Rack A03 · U11, with 6 cables').getByRole('button', {
       name: /^PANEL-A/,
     }),
   ).toHaveCount(0)
@@ -122,11 +122,13 @@ test('ED-15 Undo on a removal brings the object back; Undo on an added switch al
 
   // The removal: PANEL-A and its 6 cables come back in the plan.
   await page
-    .getByRole('button', { name: 'Undo: PANEL-A with 6 cables' })
+    .getByRole('button', {
+      name: 'Undo: PANEL-A · Rack A03 · U11, with 6 cables',
+    })
     .click()
   await expect(line(page, 'PANEL-A')).toHaveCount(0)
   await expect(page.getByRole('status')).toContainText(
-    'Undid: PANEL-A with 6 cables',
+    'Undid: PANEL-A · Rack A03 · U11, with 6 cables',
   )
   const afterRemoval = await getPlan(request, d.id)
   expect(afterRemoval.removals.equipment ?? []).toEqual([])

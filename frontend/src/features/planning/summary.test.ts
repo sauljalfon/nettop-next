@@ -125,7 +125,9 @@ it('RC-04 writes names, never IDs', () => {
   expect(text['place_equipment:AGG-08']).toBe(
     'AGG-08 · Rack Core 02 U1 → Rack Core 03 U3',
   )
-  expect(text['remove_equipment:PANEL-A']).toBe('PANEL-A with 6 cables')
+  expect(text['remove_equipment:PANEL-A']).toBe(
+    'PANEL-A · Rack A03 · U1, with 6 cables',
+  )
   expect(text['remove_rack:rack-dr01']).toBe('Rack · Rack DR01')
   expect(text['remove_node:node-dr1']).toBe('Node · DR Access')
   expect(text['remove_site:site-dr']).toBe('Site · DR Site')
@@ -507,4 +509,25 @@ describe('a Networks… change (set_networks)', () => {
     expect(l?.text).toBe('Changed networks: RTR-01, Network A, Network C')
     expect(l?.go).toBeUndefined()
   })
+})
+
+it('Plan-15 a removed line says where it was: "PANEL-DR · Rack DR01 · U11"', () => {
+  const moved: Snapshot = {
+    ...installed,
+    equipment: installed.equipment.map((e) =>
+      e.id === 'PANEL-DR' ? { ...e, unit: 11 } : e,
+    ),
+  }
+  const [line] = planSummary(
+    { ...empty, removals: { equipment: ['PANEL-DR'] } },
+    moved,
+  )
+  expect(line.text).toBe('PANEL-DR · Rack DR01 · U11, with 2 cables')
+  // Each name its own piece; the unit is plain text.
+  expect(line.pieces).toEqual([
+    { name: 'PANEL-DR' },
+    { text: ' · ' },
+    { name: 'Rack DR01' },
+    { text: ' · U11, with 2 cables' },
+  ])
 })

@@ -160,3 +160,25 @@ test('SC-22 a stale draft with no conflict says all its changes still fit and sh
   await expect(drawer(page).locator('.notice.problem')).toHaveCount(0)
   await expect(page.getByTestId('changes-head')).toHaveText('2 changes.')
 })
+
+test('SC-25 a conflicting change is marked "conflict" in the list and the status line counts it from the same check', async ({
+  page,
+  request,
+}) => {
+  const s = await oneConflict(request)
+  await openStale(page, s.mine)
+  await expect(page.getByTestId('conflict')).toHaveCount(1)
+  const marked = page
+    .getByTestId('stale-changes')
+    .locator('[data-testid="change-line"][data-conflict]')
+  await expect(marked).toHaveCount(1)
+  await expect(marked.getByTestId('conflict-mark')).toHaveText('conflict')
+  await expect(marked).toContainText('SW')
+  await expect(page.getByTestId('status-conflicts')).toHaveText('1 conflict')
+  // Fold all never hides a conflict line.
+  await page.getByTestId('stale-changes').getByTestId('fold-all').click()
+  await expect(marked).toBeVisible()
+  await expect(
+    page.getByTestId('stale-changes').getByTestId('change-line'),
+  ).toHaveCount(1)
+})

@@ -637,6 +637,9 @@ export default function App() {
               context={context}
               plans={plans.data}
               installed={installed.data}
+              drawn={
+                context === 'planned' && !stale ? topology.data : undefined
+              }
               selected={selectedPlan}
               onSelectPlan={(id) => {
                 addSession.clear()

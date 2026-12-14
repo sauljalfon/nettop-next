@@ -61,7 +61,9 @@
 }
 .chg-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-columns: auto;
+  grid-auto-flow: column;
   gap: var(--s-3);
   align-items: center;
   padding: var(--s-3) 0;
@@ -189,4 +191,71 @@
 .draft-picker .head {
   align-items: flex-end;
   gap: var(--s-3);
+}
+/* Q8: folding and find over the groups. */
+.change-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+.change-tools .grow {
+  flex: 1;
+}
+.change-find {
+  flex: 0 1 280px;
+  min-width: 0;
+  padding: var(--s-2) var(--s-3);
+  font: inherit;
+  font-size: var(--t-sm);
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+}
+.change-find:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+.change-group h3 .fold {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  width: 100%;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.change-group h3 .fold::before {
+  content: '▾' / '';
+  color: var(--text-muted);
+}
+.change-group h3 .fold[aria-expanded='false']::before {
+  content: '▸' / '';
+}
+.change-group h3 .fold:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+/* A line's "conflict" mark; the colour is the state, the text stays readable. */
+.chg-row .mark.bad {
+  padding: 0 var(--s-2);
+  font-size: var(--t-xs);
+  font-weight: 600;
+  color: var(--danger);
+  background: var(--danger-soft);
+  border-radius: var(--r-pill);
+}
+/* Q9: who a removal leaves with no way up, under its line. */
+.cutbox {
+  margin: 0 0 var(--s-2);
+  padding: var(--s-2) var(--s-3);
+  font-size: var(--t-sm);
+  color: var(--text);
+  background: var(--danger-soft);
+  border: 1px solid var(--danger);
+  border-radius: var(--r-md);
 }
