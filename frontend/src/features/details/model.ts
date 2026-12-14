@@ -21,6 +21,7 @@ export type FieldKey =
   | 'description'
   | 'itemType'
   | 'itemText'
+  | 'deviceText'
   | 'portType'
   | 'connector'
   | 'speed'
@@ -38,10 +39,12 @@ export interface FieldSpec {
   mono?: boolean
   /** A select's value in words ("cable-manager" → "Cable manager"); the value itself otherwise. */
   optionLabel?: (value: string) => string
-  /** A select that must keep a value: no "—" choice. */
+  /** A select that must keep a value (no "—" choice), or a text field that may not be blank. */
   required?: boolean
   /** User text shown as a name (isolated, possibly Hebrew). */
   name?: boolean
+  /** The most characters a text field takes, where the server has its own limit. */
+  maxLength?: number
 }
 
 /** Field values as typed; a missing or empty value is "not set". */
@@ -114,6 +117,17 @@ export const ITEM_TEXT_FIELD: FieldSpec = {
   name: true,
 }
 
+/** What an Other device is (D59): its type on screen, so it may never be blank. */
+export const DEVICE_TEXT_FIELD: FieldSpec = {
+  key: 'deviceText',
+  label: 'What it is',
+  kind: 'text',
+  name: true,
+  required: true,
+  // The server's topology.MaxDeviceText.
+  maxLength: 100,
+}
+
 export const PORT_FIELDS: readonly FieldSpec[] = [
   { key: 'name', label: 'Name', kind: 'text', mono: true },
   { key: 'portType', label: 'Port type', kind: 'select', options: PORT_TYPES },
@@ -148,6 +162,7 @@ export const FIELD_LABELS: Record<string, string> = {
   rackType: 'Rack type',
   itemType: 'Type',
   itemText: 'What it is',
+  deviceText: 'What it is',
 }
 
 export function editMode(
@@ -164,10 +179,11 @@ export function editMode(
  * rename_equipment renames what a plan adds. The mode stays a parameter so the
  * callers say which one they edit. A rack item also has its Type after the
  * name, and What it is while the type (in `values`, else its own) is Other.
+ * An Other device has its What it is after the name.
  */
 export function equipmentFields(
   mode: EditMode,
-  equipment?: Pick<Equipment, 'kind' | 'itemType'>,
+  equipment?: Pick<Equipment, 'kind' | 'itemType' | 'deviceType'>,
   values?: Values,
 ): readonly FieldSpec[] {
   const [name, ...rest] = EQUIPMENT_FIELDS
@@ -179,7 +195,9 @@ export function equipmentFields(
             ? [ITEM_TEXT_FIELD]
             : []),
         ]
-      : []
+      : equipment?.kind === 'switch' && equipment.deviceType === 'other'
+        ? [DEVICE_TEXT_FIELD]
+        : []
   return [...(mode === 'none' ? [] : [name]), ...type, ...rest]
 }
 
@@ -202,6 +220,8 @@ export const equipmentValues = (e: Equipment): Values => ({
     itemType: e.itemType ?? '',
     itemText: e.itemText ?? '',
   }),
+  ...(e.kind === 'switch' &&
+    e.deviceType === 'other' && { deviceText: e.deviceText ?? '' }),
   manufacturer: e.manufacturer ?? '',
   model: e.model ?? '',
   serialNumber: e.serialNumber ?? '',
@@ -283,6 +303,17 @@ export function planEditCommand(
   if (rename && update)
     return { type: 'batch', batch: { commands: [rename, update] } }
   return rename ?? update
+}
+
+/** "What it is is required.": the first required text field left blank, refused before sending. */
+export function missingRequired(
+  fields: readonly FieldSpec[],
+  values: Values,
+): string | undefined {
+  const blank = fields.find(
+    (f) => f.required && f.kind === 'text' && !(values[f.key] ?? '').trim(),
+  )
+  return blank && `${blank.label} is required.`
 }
 
 /** A note alone changes nothing. */

@@ -732,10 +732,15 @@
 .inv-list-box > div:last-child {
   border-bottom: 0;
 }
-.inv-pane ul.cut {
+/* What a batch cuts: the circuits, and the devices left with no way up. */
+.inv-pane ul.cut,
+.inv-pane p.cut {
   margin: 0;
-  padding-left: var(--s-5);
   font-size: var(--t-sm);
+  color: var(--text-muted);
+}
+.inv-pane ul.cut {
+  padding-left: var(--s-5);
 }
 
 /* Cable labels: the preview, and the A4 sheets drawn offscreen for the PDF. */

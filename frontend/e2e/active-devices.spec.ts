@@ -453,3 +453,89 @@ test('AD-08 Networks… on RTR-01: untick Network B, tick Network C, Change netw
     await request.delete(`/api/networks/${netCId}`)
   }
 })
+
+test('AD-11 Problems lists SRV-09 not cabled and SRV-04 in another network; deleting EDGE-17 names SRV-01; What it is is edited', async ({
+  page,
+  request,
+}) => {
+  const id = await newPlan(request, unique('Active'))
+  await addActiveDevices(request, id)
+  await page.goto(`/?plan=${id}`)
+  await fitted(page)
+  const inventory = async () => {
+    await page
+      .getByRole('group', { name: 'View' })
+      .getByRole('button', { name: 'Inventory', exact: true })
+      .click()
+    await expect(page.locator('[data-inventory-list]')).toBeVisible()
+  }
+  const chooseList = async (name: string, list: string) => {
+    await page
+      .getByRole('navigation', { name: 'Inventory lists' })
+      .getByRole('button', { name: new RegExp(`^${name}`) })
+      .click()
+    await expect(page.locator('[data-inventory-list]')).toHaveAttribute(
+      'data-inventory-list',
+      list,
+    )
+  }
+  const table = page.getByRole('table')
+  const row = (name: string) =>
+    table.getByRole('row', { name: new RegExp(`(^|\\s)${name}(\\s|$)`) })
+
+  // Problems: SRV-09 has no cable; SRV-04 is cabled into EDGE-22 (Network B).
+  await inventory()
+  await chooseList('Problems', 'problems')
+  // Each server also has the "no serial number" row: narrow by the problem.
+  const notCabled = (name: string) =>
+    table
+      .getByRole('row')
+      .filter({ hasText: 'Not cabled' })
+      .filter({ hasText: name })
+  await expect(notCabled('SRV-09')).toHaveCount(1)
+  await expect(notCabled('SRV-09')).toContainText('Server SRV-09')
+  const cabledInto = table
+    .getByRole('row')
+    .filter({ hasText: 'Cabled into' })
+    .filter({ hasText: 'SRV-04' })
+  await expect(cabledInto).toHaveCount(1)
+  await expect(cabledInto).toContainText(
+    'Cabled into EDGE-22, a Network B switch; SRV-04 is in Network A',
+  )
+  await expect(
+    table
+      .getByRole('row')
+      .filter({ hasText: /Not cabled|Cabled into/ })
+      .filter({ hasText: 'SRV-01' }),
+  ).toHaveCount(0)
+
+  // Deleting EDGE-17 leaves SRV-01 (cabled only to it) with no way up.
+  await openEquipmentPage(page, 'EDGE-17')
+  await chooseMore(page, 'Delete…')
+  const confirm = page.getByRole('group', { name: 'Confirm delete' })
+  await expect(confirm.getByTestId('cut-off-devices')).toHaveText(
+    'Leaves 1 device with no way up: Server SRV-01.',
+  )
+  await page.keyboard.press('Escape')
+  await expect(confirm).toHaveCount(0)
+
+  // What it is of WLC-01 (an Other device), saved in the plan.
+  await openEquipmentPage(page, 'WLC-01')
+  const form = page.getByTestId('details-form')
+  await page
+    .getByTestId('equipment-details')
+    .getByRole('button', { name: 'Edit details' })
+    .click()
+  const what = form.getByLabel('What it is')
+  await expect(what).toHaveValue('Wireless controller')
+  await what.fill(' ')
+  await form.getByRole('button', { name: 'Save in plan' }).click()
+  await expect(form.getByRole('alert')).toContainText('What it is is required.')
+  await what.fill('Access point controller')
+  await form.getByRole('button', { name: 'Save in plan' }).click()
+  await expect(form).toHaveCount(0)
+
+  await inventory()
+  await chooseList('Equipment', 'equipment')
+  await expect(row('WLC-01')).toContainText('Access point controller')
+})

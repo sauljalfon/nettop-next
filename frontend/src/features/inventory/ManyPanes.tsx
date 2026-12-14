@@ -110,6 +110,11 @@ export function DeletePane({
         ))}
       </div>
       <Circuits circuits={summary.circuits} />
+      {summary.cutOffLine && (
+        <p className="cut" data-testid="cut-off-devices">
+          <Pieces pieces={summary.cutOffLine} />
+        </p>
+      )}
       <p className="inv-dim">
         Sent as one batch. Each deletion is its own line in Changes, with its
         own Undo.

@@ -1,6 +1,11 @@
-import { isPassiveEquipment } from '../../shared/equipment'
+import {
+  isPassiveEquipment,
+  typeIsName,
+  typeLabel,
+} from '../../shared/equipment'
 import { piecesText, type TextPiece } from '../../shared/textPieces'
 import type { Equipment, Link, Snapshot } from '../../shared/types'
+import { endDevices } from '../map/endDevices'
 import type { SnapshotIndex } from '../map/snapshotIndex'
 import { plural } from '../physical/text'
 
@@ -118,6 +123,54 @@ export function circuitsCut(
   return [...found.values()]
 }
 
+/**
+ * The servers and other devices that deleting these equipment leaves with no
+ * way up: not deleted themselves, cabled to at least one active device, and
+ * every one of their way-up links ends on a deleted device. A device also
+ * cabled to a switch that stays is not named. IDs, in name order.
+ */
+export function cutOffEndDevices(
+  index: SnapshotIndex,
+  deleted: ReadonlySet<string>,
+): string[] {
+  const out: Equipment[] = []
+  for (const [id, links] of endDevices(index).wayUp) {
+    if (deleted.has(id) || links.length === 0) continue
+    if (!links.every((l) => deleted.has(l.switchId))) continue
+    const e = index.equipment.get(id)
+    if (e) out.push(e)
+  }
+  return out
+    .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id))
+    .map((e) => e.id)
+}
+
+/** "Leaves 2 devices with no way up: Server SRV-01, Wireless controller WLC-01."; none when the list is empty. */
+export function cutOffLine(
+  index: SnapshotIndex,
+  ids: readonly string[],
+): TextPiece[] | undefined {
+  if (ids.length === 0) return undefined
+  const pieces: TextPiece[] = [
+    {
+      text: `Leaves ${ids.length} ${ids.length === 1 ? 'device' : 'devices'} with no way up: `,
+    },
+  ]
+  ids.forEach((id, n) => {
+    const e = index.equipment.get(id)
+    if (!e) return
+    if (n > 0) pieces.push({ text: ', ' })
+    const type = typeLabel(e)
+    pieces.push(
+      typeIsName(e) ? { name: type } : { text: type },
+      { text: ' ' },
+      { name: e.name },
+    )
+  })
+  pieces.push({ text: '.' })
+  return pieces
+}
+
 /** What deleting one equipment removes and cuts. Computed once per request. */
 export interface EquipmentDeletePreview {
   equipment: Equipment
@@ -125,12 +178,16 @@ export interface EquipmentDeletePreview {
   /** Every cable on its endpoints, by ID. */
   cableIds: string[]
   circuits: Circuit[]
+  /** The servers and other devices it leaves with no way up (`cutOffEndDevices`), IDs in name order. */
+  cutOff: string[]
 }
 
 export function equipmentDeletePreview(
   s: Snapshot,
   index: SnapshotIndex,
   equipmentId: string,
+  /** `cutOff: false` skips the end-device walk (Delete N… does it once over the whole batch); `cutOff` is then empty. */
+  options: { cutOff?: boolean } = {},
 ): EquipmentDeletePreview | undefined {
   const equipment = index.equipment.get(equipmentId)
   if (!equipment) return undefined
@@ -148,13 +205,21 @@ export function equipmentDeletePreview(
     endpointCount,
     cableIds,
     circuits: circuitsCut(s, index, cableIds),
+    cutOff:
+      options.cutOff === false
+        ? []
+        : cutOffEndDevices(index, new Set([equipmentId])),
   }
 }
 
 const SHOWN_CABLES = 8
 
 /** The confirm's words for deleting equipment (the same in the inspector and on the equipment page). */
-export function deleteLines(p: EquipmentDeletePreview, proposed: boolean) {
+export function deleteLines(
+  p: EquipmentDeletePreview,
+  proposed: boolean,
+  index: SnapshotIndex,
+) {
   const name = p.equipment.name
   const says = (before: string, after: string): TextPiece[] => [
     { text: before },
@@ -200,6 +265,8 @@ export function deleteLines(p: EquipmentDeletePreview, proposed: boolean) {
       ? `Cuts ${plural(p.circuits.length, 'circuit')}:`
       : 'No circuit runs through it.',
     circuits: p.circuits.map((c) => c.pieces),
+    /** The devices left with no way up, under the cut circuits; none when it leaves none. */
+    cutOff: cutOffLine(index, p.cutOff),
     footer: proposed
       ? ''
       : 'Installed is unchanged until the plan is recorded.',

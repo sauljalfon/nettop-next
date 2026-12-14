@@ -2,7 +2,12 @@ import { unitText } from '../../shared/equipment'
 import type { TextPiece } from '../../shared/textPieces'
 import type { Endpoint, Snapshot } from '../../shared/types'
 import type { SnapshotIndex } from '../map/snapshotIndex'
-import { circuitsCut, equipmentDeletePreview } from '../planning/deletePreview'
+import {
+  circuitsCut,
+  cutOffEndDevices,
+  cutOffLine,
+  equipmentDeletePreview,
+} from '../planning/deletePreview'
 
 export interface DeleteItem {
   id: string
@@ -21,6 +26,10 @@ export interface DeleteSummary {
   cables: number
   /** The circuits those cables cut, access end first. */
   circuits: TextPiece[][]
+  /** The servers and other devices left with no way up by deleting them all, IDs in name order. */
+  cutOff: string[]
+  /** "Leaves N devices with no way up: …"; none when it leaves none. */
+  cutOffLine: TextPiece[] | undefined
 }
 
 /** What the Delete N… pane lists: each equipment with its place, and what goes with them all. */
@@ -33,7 +42,9 @@ export function deleteSummary(
   const cables = new Set<string>()
   let endpoints = 0
   for (const id of new Set(equipmentIds)) {
-    const preview = equipmentDeletePreview(snapshot, index, id)
+    const preview = equipmentDeletePreview(snapshot, index, id, {
+      cutOff: false,
+    })
     if (!preview) continue
     const { equipment } = preview
     const rack = index.racks.get(equipment.rackId)
@@ -52,11 +63,14 @@ export function deleteSummary(
     endpoints += preview.endpointCount
     for (const c of preview.cableIds) cables.add(c)
   }
+  const cutOff = cutOffEndDevices(index, new Set(items.map((i) => i.id)))
   return {
     items,
     endpoints,
     cables: cables.size,
     circuits: circuitsCut(snapshot, index, [...cables]).map((c) => c.pieces),
+    cutOff,
+    cutOffLine: cutOffLine(index, cutOff),
   }
 }
 
