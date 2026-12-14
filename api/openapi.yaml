@@ -464,7 +464,7 @@ paths:
     delete:
       operationId: deleteNetwork
       summary: Remove a network nothing uses
-      description: Removes the network only when no installed equipment is on it and no plan that is not recorded (a draft, stale ones included) adds a switch on it; placements and recorded plans never count. The topology revision and every draft are unchanged. When something uses it the answer is 409 with the readable message and the usage.
+      description: Removes the network only when no installed equipment is on it and no plan that is not recorded (a draft, stale ones included) adds an active device on it (by any of a router's or firewall's networks) or puts an installed router or firewall on it with set_networks; placements and recorded plans never count. The topology revision and every draft are unchanged. When something uses it the answer is 409 with the readable message and the usage.
       responses:
         '204': {description: Removed}
         '404': {$ref: '#/components/responses/Error'}
@@ -488,7 +488,7 @@ paths:
     get:
       operationId: networkUsage
       summary: What uses a network
-      description: Counts installed equipment on the network and, per plan that is not recorded (stale drafts included, in plan creation order), the switches it adds on it. Takes no lock.
+      description: Counts installed equipment on the network and, per plan that is not recorded (stale drafts included, in plan creation order), its active devices on it, both those it adds (by any of a router's or firewall's networks) and the installed routers and firewalls its set_networks changes put on it. Takes no lock.
       responses:
         '200':
           description: The usage
@@ -1226,14 +1226,14 @@ components:
         installed: {type: integer, minimum: 0, description: Installed equipment on the network.}
         drafts:
           type: array
-          description: Plans that are not recorded and add switches on the network, in plan creation order; never null.
+          description: Plans that are not recorded and have active devices on the network (added, or an installed router or firewall put on it by set_networks), in plan creation order; never null.
           items:
             type: object
             required: [planId, name, switches]
             properties:
               planId: {type: string}
               name: {type: string}
-              switches: {type: integer, minimum: 1}
+              switches: {type: integer, minimum: 1, description: "Its active devices on the network (the field keeps its old name)."}
     SwitchModelInput:
       type: object
       additionalProperties: false

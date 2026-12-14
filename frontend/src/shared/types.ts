@@ -374,7 +374,7 @@ export interface Network {
   /** Lowercase #rrggbb, stored. */
   color: string
 }
-/** What keeps a network from being removed (switches only; recorded plans never count). */
+/** What keeps a network from being removed (active devices, a router or firewall by any of its networks, a draft's set_networks too; recorded plans never count). */
 export interface NetworkUsage {
   installed: number
   drafts: { planId: string; name: string; switches: number }[]
