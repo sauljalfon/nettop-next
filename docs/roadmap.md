@@ -205,7 +205,16 @@ The owner chose **approach B**: a device type on the two kinds that already work
 
 ## 4. M7 — Identity and governance
 
-Authentication and permissions (who may create or rename networks, record plans as installed, make direct fixes), review/approval, an audit trail (direct fixes and recorded plans get a user), HTTPS with the login (see [infrastructure.md](infrastructure.md) §2.3). Approval never implies installation; conflicts stay explicit; commands are never rebased or retried automatically.
+Authentication and permissions, approval, an audit trail and HTTPS with the login. Approval never implies installation; conflicts stay explicit; commands are never rebased or retried automatically.
+
+**Designed with the owner 2026-12-14 (D60; not built; a clickable demo of the new screens comes before the plan, D30; when it is built is the owner's call).**
+
+- **Accounts inside Net-Top.** An Admin creates each user (username, display name, role) and sets or resets their password; nobody signs up alone. The first Admin is created on the server with a command (`cmd/db create-admin`). Passwords are at least 12 characters and stored only hashed (bcrypt). A login keeps a secure session cookie that ends after 12 hours idle or on Sign out.
+- **Four roles.** **Viewer** sees everything and traces, and changes nothing. **Planner** also makes drafts and direct fixes of names and details (they change no topology, and History names who), and **requests approval** of a draft. **Editor** also records plans as installed: a Planner's plan once it is requested, and the Editor's own directly. **Admin** also manages users, networks (create, rename, recolour, remove) and device models. The server enforces every rule; the screens hide or disable what a role cannot do and say why.
+- **Request approval.** A Planner's draft gets **Request approval** in Changes; an Editor sees the requested drafts, reviews them in today's review step and records them (Recorded by is the Editor's account, the requester is kept too) or sends them back with a note. Editing a requested draft withdraws the request. The words "Record as installed" and "Recorded by" are kept for now; the owner finds them poor and will rename them later.
+- **Audit trail of every change.** Who and when for direct fixes, approval requests, send-backs, recorded plans, networks, device models and user administration (not viewing). Admins read it on an Audit page; an equipment's History shows its own entries with the user's name. Plans recorded before M7 keep their typed Recorded by.
+- **Settings per account.** Theme, language and the Pairs | Pigtails default move from the browser to the account (D56).
+- **HTTPS, self-signed for now** (the owner, 2026-12-14): the test server gets a self-signed certificate with the login, and users accept the browser's warning once. A trusted certificate (infrastructure.md §2, decision 3) comes with the production servers.
 
 ## 5. Production servers
 
