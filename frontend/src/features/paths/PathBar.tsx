@@ -81,6 +81,7 @@ export default function PathBar({
     numberingOf,
     onOpen,
     reach: true,
+    cableNames: true,
   }
   const networkId = steps.find(
     (s): s is Extract<typeof s, { kind: 'cable' }> =>

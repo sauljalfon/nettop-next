@@ -572,7 +572,7 @@ async function toBuildingANode(page: Page) {
   await expect(explorer(page)).toHaveAttribute('data-physical-level', 'node')
 }
 
-test('D52-05 the path card shows no cable IDs; a cable line opens its card, Go to cable opens Inventory, Esc closes, on the Trace page too', async ({
+test('D52-05 a cable line opens its card, Go to cable opens Inventory, Esc closes, on the Trace page too', async ({
   page,
 }) => {
   await page.goto('/')
@@ -582,7 +582,6 @@ test('D52-05 the path card shows no cable IDs; a cable line opens its card, Go t
   await chosenUnit(page).locator('[data-endpoint-id="edge-17:p1"]').click()
   const card = page.getByTestId('path-bar')
   await expect(card.getByTestId('path-cable')).toHaveCount(4)
-  await expect(card.locator('.cable-id')).toHaveCount(0)
   const line = card.getByRole('button', { name: 'Cable cable-a02' })
   await line.click()
   const cable = page.getByTestId('cable-card')
@@ -615,11 +614,10 @@ test('D52-05 the path card shows no cable IDs; a cable line opens its card, Go t
     JSON.stringify({ id: ['cable-a02'] }),
   )
 
-  // The Trace drawing shares the line: no IDs, a click opens the same card.
+  // The Trace drawing shares the line: a click opens the same card.
   await findAggBb(page)
   const trace = page.getByTestId('trace-page')
   await expect(trace.getByTestId('path-cable').first()).toBeVisible()
-  await expect(trace.locator('.cable-id')).toHaveCount(0)
   const first = trace.getByRole('button', { name: /^Cable cable-/ }).first()
   await first.click()
   await expect(page.getByTestId('cable-card')).toContainText('Network A')

@@ -16,7 +16,7 @@ import type { SnapshotIndex } from '../map/snapshotIndex'
 import { physicalSession } from '../physical/physicalSession'
 import { hdfJackName, panelJackName } from '../physical/faces'
 import type { NumberingOf } from '../physical/hdfNumbering'
-import type { PathJack, PathPlate, PathStep } from './pathLine'
+import type { PathCable, PathJack, PathPlate, PathStep } from './pathLine'
 import './pathBar.css'
 
 /** The jack's square: a position, or a switch port's number. */
@@ -70,6 +70,11 @@ export interface PathEnv {
   framed?: boolean
   /** The path card: the plate that reaches an AGG or BB says so under it. */
   reach?: boolean
+  /**
+   * The path card names each cable above its line (Q4, D61): its label, or its
+   * ID in grey when it has none. Off on the Trace page until part 6.
+   */
+  cableNames?: boolean
 }
 
 const rackKey = (p: PathPlate) => p.rackId ?? p.place.join('/')
@@ -93,8 +98,32 @@ function cableColor(
   return s?.kind === 'cable' ? colorOf(colors, s.networkId ?? '') : undefined
 }
 
-/** The cable line as a button over it: it opens the cable's card beside it (D52). */
-function CableButton({ env, linkId }: { env: PathEnv; linkId: string }) {
+/** A cable's name over its line: the label, or the ID in grey; cut at its end, whole in the tooltip. */
+function CableName({ cable }: { cable: PathCable }) {
+  return (
+    <span
+      className={`cable-name${cable.label ? '' : ' id'}`}
+      data-testid="path-cable-name"
+      data-labelled={!!cable.label}
+    >
+      {cable.label ? (
+        <Name className="name-cut" text={cable.label} />
+      ) : (
+        <span className="name-cut" title={cable.linkId}>
+          {cable.linkId}
+        </span>
+      )}
+    </span>
+  )
+}
+
+/**
+ * The cable line as a button over it: it opens the cable's card beside it (D52).
+ * With `env.cableNames` the cable's name sits above the line inside the button.
+ */
+function CableButton({ env, cable }: { env: PathEnv; cable: PathCable }) {
+  const { linkId } = cable
+  const named = !!env.cableNames
   const key = `cable-${useId()}`
   const [anchor, setAnchor] = useState<DOMRect>()
   const hit = useRef<HTMLButtonElement>(null)
@@ -113,8 +142,12 @@ function CableButton({ env, linkId }: { env: PathEnv; linkId: string }) {
       <button
         ref={hit}
         type="button"
-        className="cable-hit"
-        aria-label={`Cable ${linkId}`}
+        className={`cable-hit${named ? ' named' : ''}`}
+        aria-label={
+          named && cable.label
+            ? `Cable ${linkId}, ${cable.label}`
+            : `Cable ${linkId}`
+        }
         aria-haspopup="dialog"
         aria-expanded={!!anchor}
         {...{ [OPENER]: key }}
@@ -123,7 +156,9 @@ function CableButton({ env, linkId }: { env: PathEnv; linkId: string }) {
             anchor ? undefined : event.currentTarget.getBoundingClientRect(),
           )
         }
-      />
+      >
+        {named && <CableName cable={cable} />}
+      </button>
       {anchor && (
         <CableCard
           index={env.index}
@@ -167,7 +202,7 @@ export function PathStepCell({ env, i }: { env: PathEnv; i: number }) {
         style={{ '--net': cableColor(colors, s) } as CSSProperties}
       >
         <span className="cable-line" />
-        <CableButton env={env} linkId={s.linkId} />
+        <CableButton env={env} cable={s} />
       </div>
     )
   }

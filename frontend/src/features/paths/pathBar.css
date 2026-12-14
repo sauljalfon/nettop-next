@@ -478,3 +478,50 @@ button.pn:hover {
 .cable-card .btn {
   justify-self: start;
 }
+
+/* The path card names each cable above its line (Q4, D61): the label, or the ID in grey
+   mono; cut with "…" at its end, whole in the tooltip. The cable's button grows upward
+   over the name, so a click on the name opens the cable card and the focus ring encloses
+   the line and the name. The underline is the only hover cue: no fill hides the line and
+   no fading dims the name. */
+.pcell.link .cable-hit.named:hover,
+.pcell.link .cable-hit.named[aria-expanded='true'] {
+  background: transparent;
+  opacity: 1;
+}
+/* the button: the 22px hit over the line plus the name's line above it */
+/* hardware geometry */
+.pcell.link .cable-hit.named {
+  --name-h: calc(var(--fs, var(--t-xs)) * 1.2 + 4px);
+  height: calc(22px + var(--name-h));
+  margin-top: calc(-11px - var(--name-h));
+}
+/* end hardware geometry */
+/* the name at the top of the button, clear of the connectors at each end of the line
+   (6px wide, plus a gap that grows with the jack) */
+/* hardware geometry */
+.pcell.link .cable-name {
+  position: absolute;
+  top: 2px;
+  left: calc(8px + var(--pj, 0px) * 0.1);
+  right: calc(8px + var(--pj, 0px) * 0.1);
+  font-size: var(--fs, var(--t-xs));
+  line-height: 1.2;
+  color: var(--text);
+  text-align: center;
+}
+/* end hardware geometry */
+.pcell.link .cable-name .name-cut {
+  text-align: center;
+}
+.pcell.link .cable-name .name-plain {
+  font-weight: 500;
+}
+.pcell.link .cable-name.id {
+  font-family: var(--mono);
+  color: var(--text-muted);
+}
+.pcell.link .cable-hit.named:hover .cable-name .name-cut,
+.pcell.link .cable-hit.named[aria-expanded='true'] .cable-name .name-cut {
+  text-decoration: underline;
+}

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { Snapshot } from '../../shared/types'
 import { pathLine, type PathPlate } from './pathLine'
 import { indexOf, withLinks, withoutLink } from './testSnapshots'
 
@@ -223,5 +224,45 @@ describe('pathLine in a plan', () => {
       s.kind === 'cable' && s.proposed ? [s.linkId] : [],
     )
     expect(proposedCables).toEqual(['A03'])
+  })
+})
+
+describe('pathLine names its cables (Q4)', () => {
+  const labelled = (labels: Record<string, string>) => (s: Snapshot) => ({
+    ...s,
+    links: s.links.map((l) =>
+      labels[l.id] !== undefined ? { ...l, label: labels[l.id] } : l,
+    ),
+  })
+  const cables = (steps: Step[]) =>
+    steps.flatMap((s) => (s.kind === 'cable' ? [s] : []))
+
+  it('a cable carries its label; one without a label carries none', () => {
+    const line = pathLine(indexOf(labelled({ A02: 'C-מעבר-17' })), 'EDGE-17:p1')
+    expect(cables(line.steps).map((c) => [c.linkId, c.label])).toEqual([
+      ['A01', undefined],
+      ['A02', 'C-מעבר-17'],
+      ['A03', undefined],
+      ['A04', undefined],
+    ])
+  })
+
+  it('a blank label is no label, and a label is trimmed', () => {
+    const line = pathLine(
+      indexOf(labelled({ A01: '   ', A03: '  L-3  ' })),
+      'EDGE-17:p1',
+    )
+    const [a01, , a03] = cables(line.steps)
+    expect('label' in a01).toBe(false)
+    expect(a03.label).toBe('L-3')
+  })
+
+  it('a reversed line keeps each label on its own cable', () => {
+    const line = pathLine(
+      indexOf(labelled({ A02: 'PANEL-HDF' })),
+      'HDF-01:3C/5:f',
+    )
+    const a02 = cables(line.steps).find((c) => c.linkId === 'A02')
+    expect(a02?.label).toBe('PANEL-HDF')
   })
 })

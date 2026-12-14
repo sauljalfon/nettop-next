@@ -281,7 +281,8 @@ export const pathNear = (page: Page, side: 'left' | 'right') =>
         ? cells.slice(Math.max(0, at - 2), at)
         : cells.slice(at, at + 3)
     return {
-      // A cable line has no ID text (D52): its button's label names it.
+      // A cable line's button label names it; on the path card the line also shows the
+      // cable's label or ID as text (D61), so the ID may appear twice here.
       text: picked
         .map(
           (c) =>

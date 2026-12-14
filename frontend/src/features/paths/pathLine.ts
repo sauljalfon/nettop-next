@@ -31,6 +31,8 @@ export type PathPlate = {
 export type PathCable = {
   kind: 'cable'
   linkId: string
+  /** The cable's label (`details.label`, trimmed); absent when it has none. */
+  label?: string
   networkId?: string
   proposed: boolean
 }
@@ -127,10 +129,12 @@ export function stepsOfWalk(
       walk.end.kind === 'destination' && walk.end.endpointId === hop.to
         ? walk.end.role
         : undefined
+    const label = index.cableById.get(hop.linkId)?.label?.trim()
     out.push(
       {
         kind: 'cable',
         linkId: hop.linkId,
+        ...(label ? { label } : {}),
         networkId: networkOf(hop.from, hop.to),
         proposed: installed ? !installed.links.has(hop.linkId) : false,
       },
