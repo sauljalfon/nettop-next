@@ -12,9 +12,7 @@ import {
 import { numberOn } from './networkColors'
 import { alsoOnTitle, switchCount } from './otherNetworks'
 import { HierarchyHandle } from './TierCard'
-
-const plural = (n: number, one: string, many = `${one}s`) =>
-  `${n} ${n === 1 ? one : many}`
+import { plural } from '../physical/text'
 
 /**
  * Q3: after the switch count, a dot per other network the node's switches are

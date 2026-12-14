@@ -446,12 +446,15 @@ export default function InventoryPage({
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
-  // The menu's counts follow the header's network and each list's filters.
+  // The menu's counts follow the header's network as the session holds it (a
+  // view of several networks leaves none) and each list's filters: the same
+  // rule as the list a click opens (`underHeader`).
+  const countsNetwork = inventorySession.headerNetwork()
   const counts = useMemo(
-    () => menuCounts(rowsOf, state.lists, list, networkId),
-    [allRows, workRows, state.lists, list, networkId], // eslint-disable-line react-hooks/exhaustive-deps
+    () => menuCounts(rowsOf, state.lists, list, countsNetwork),
+    [allRows, workRows, state.lists, list, countsNetwork], // eslint-disable-line react-hooks/exhaustive-deps
   )
-  const headerNetwork = snapshot.networks.find((n) => n.id === networkId)
+  const headerNetwork = snapshot.networks.find((n) => n.id === countsNetwork)
   const menuLists: readonly InventoryList[] = inPlan
     ? ['work', ...MENU_LISTS]
     : MENU_LISTS

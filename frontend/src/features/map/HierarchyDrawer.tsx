@@ -34,6 +34,7 @@ import { drawerChip, drawerChipIsName } from './cardRole'
 import { dependents, type Selection } from './hierarchySelection'
 import type { WalkStep } from './walks'
 import type { SnapshotIndex } from './snapshotIndex'
+import { plural } from '../physical/text'
 
 export interface DrawerActions {
   onClose: () => void
@@ -46,9 +47,6 @@ export interface DrawerActions {
   /** A passive chip: the Trace page on that jack. */
   onTraceJack: (endpointId: string) => void
 }
-
-const plural = (n: number, one: string, many = `${one}s`) =>
-  `${n} ${n === 1 ? one : many}`
 
 /** Names kept apart, joined by a separator the page draws. */
 function Names({

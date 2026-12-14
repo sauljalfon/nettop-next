@@ -118,6 +118,19 @@ describe('TreeList: the APG tree of the outline', () => {
     expect(html.match(/tree-list-meta/g)).toHaveLength(1)
   })
 
+  it('a node row with other networks says so after its marks, the network’s name a piece', () => {
+    const also = [
+      [{ text: 'Also on ' }, { name: 'Network B' }, { text: ': 1 switch' }],
+    ]
+    const html = draw({
+      isOpen: () => true,
+      rows: rows.map((r) => (r.key === 'A3+A8|n1' ? { ...r, also } : r)),
+    })
+    expect(html).toMatch(
+      /<span class="tree-list-meta tree-list-also">Also on <bdi[^>]*>Network B<\/bdi>: 1 switch<\/span>/,
+    )
+  })
+
   it('lights every copy of the selection', () => {
     const html = draw({ selectedKeys: ['BB1', 'frame:none'] })
     expect(items(html).map((t) => attr(t, 'aria-selected'))).toEqual([

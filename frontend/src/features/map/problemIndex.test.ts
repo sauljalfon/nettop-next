@@ -172,7 +172,7 @@ describe('readProblemKind', () => {
 
 describe("the panel's totals", () => {
   it('reads as the demo: Backbone, Aggregation, Nodes, Switches; Backbone only when there is one', () => {
-    const counts = { bb: 1, agg: 3, nodes: 4, switches: 9, marked: 0 }
+    const counts = { bb: 1, agg: 3, nodes: 4, switches: 9 }
     expect(summaryText(counts)).toBe(
       'Backbone 1 · Aggregation 3 · Nodes 4 · Switches 9',
     )

@@ -1,5 +1,6 @@
 import {
   isEndDevice,
+  isOnTree,
   isPassiveEquipment,
   typeIsName,
   typeLabel,
@@ -7,8 +8,13 @@ import {
 import { piecesText, type TextPiece } from '../../shared/textPieces'
 import type { Equipment, Link, Snapshot } from '../../shared/types'
 import { endDevices } from '../map/endDevices'
-import { buildHierarchies, type NetworkHierarchy } from '../map/hierarchy'
+import {
+  buildHierarchies,
+  hierarchiesOf,
+  type NetworkHierarchy,
+} from '../map/hierarchy'
 import { indexSnapshot, type SnapshotIndex } from '../map/snapshotIndex'
+import { followPort } from '../paths/follow'
 import { plural } from '../physical/text'
 
 /** One complete circuit: the two active endpoints a cable lies on, access end first. */
@@ -311,33 +317,25 @@ function indexOf(s: Snapshot): SnapshotIndex {
   return index
 }
 
-/** Installed without these cables: what a stale draft's removal leaves, judged on Installed alone. */
-const withoutCache = new WeakMap<Snapshot, Map<string, Snapshot>>()
-function installedWithout(s: Snapshot, cableIds: readonly string[]) {
-  const key = cableIds.join('|')
-  let byKey = withoutCache.get(s)
-  if (!byKey) withoutCache.set(s, (byKey = new Map()))
-  let out = byKey.get(key)
-  if (!out) {
-    const gone = new Set(cableIds)
-    out = { ...s, links: s.links.filter((l) => !gone.has(l.id)) }
-    byKey.set(key, out)
-  }
-  return out
-}
-
-/** The hierarchy of every network, built once per snapshot index (Changes asks per removal). */
-const hierarchyCache = new WeakMap<
-  SnapshotIndex,
-  ReadonlyMap<string, NetworkHierarchy>
->()
-function hierarchiesOf(index: SnapshotIndex) {
-  let h = hierarchyCache.get(index)
-  if (!h) {
-    h = buildHierarchies(index)
-    hierarchyCache.set(index, h)
-  }
-  return h
+/**
+ * A server or other device keeps a way up when one of its cabled ports still
+ * walks to a switch on the tree without crossing a removed cable: `endDevices`
+ * judged on Installed without those cables, from Installed's own index.
+ */
+function keepsWayUp(
+  index: SnapshotIndex,
+  deviceId: string,
+  removed: ReadonlySet<string>,
+) {
+  return (index.lookup.byEquipment.get(deviceId) ?? []).some((p) => {
+    if (!index.cableByEndpoint.has(p.id)) return false
+    const walk = followPort(index, p.id)
+    if (walk.hops.some((h) => removed.has(h.linkId))) return false
+    if (walk.end.kind !== 'switch' && walk.end.kind !== 'destination')
+      return false
+    const far = index.equipment.get(index.owner.get(walk.end.endpointId) ?? '')
+    return !!far && isOnTree(far)
+  })
 }
 
 /** A switch's ways up in any of its networks (`ups`): empty for a top and a switch with none. */
@@ -373,7 +371,9 @@ export interface LostWayUp {
  * named when `endDevices` finds it no way up there. A
  * device the plan removes too is not named. Without a drawn plan (a stale
  * draft cannot be drawn) the removal is judged on Installed without its
- * cables. Undefined for an ID Installed does not have.
+ * cables, from Installed's index and walks (`buildHierarchies`' `without`):
+ * nothing is indexed or walked again per line. Undefined for an ID Installed
+ * does not have.
  */
 export function lostWayUp(
   drawn: Snapshot | undefined,
@@ -392,8 +392,10 @@ export function lostWayUp(
     circuits = circuitsCut(installed, index, cableIds)
   } else return undefined
 
-  const after = drawn ?? installedWithout(installed, cableIds)
-  const afterIndex = indexOf(after)
+  const removed = new Set([removedId, ...cableIds])
+  // A stale draft cannot be drawn: judge it on Installed's own index, with the
+  // removed cables taken as gone (no snapshot, index or walk is made again).
+  const afterIndex = drawn ? indexOf(drawn) : index
   const ownerOf = (endpointId: string) =>
     index.equipment.get(index.owner.get(endpointId) ?? '')
   // The servers and other devices at either end of a cut circuit.
@@ -406,8 +408,9 @@ export function lostWayUp(
   // A switch whose way up in Installed's hierarchy ran through the removal,
   // and which has none in the drawn plan's (the tree's "Cut off: no way up").
   const before = hierarchiesOf(index)
-  const afterH = hierarchiesOf(afterIndex)
-  const removed = new Set([removedId, ...cableIds])
+  const afterH = drawn
+    ? hierarchiesOf(afterIndex)
+    : buildHierarchies(index, undefined, removed)
   const lost: Equipment[] = []
   for (const h of before.values())
     for (const [id, ups] of h.ups) {
@@ -424,10 +427,12 @@ export function lostWayUp(
   const below = [...before.values()].some((h) =>
     [...h.switches.values()].some((s) => s.parents.some((p) => lostIds.has(p))),
   )
-  const ways = endDevices(afterIndex).wayUp
+  const keeps = drawn
+    ? (id: string) => (endDevices(afterIndex).wayUp.get(id) ?? []).length > 0
+    : (id: string) => keepsWayUp(index, id, removed)
   const lostDevices = [...devices]
     .map((id) => afterIndex.equipment.get(id))
-    .filter((e): e is Equipment => !!e && (ways.get(e.id) ?? []).length === 0)
+    .filter((e): e is Equipment => !!e && !keeps(e.id))
   const byName = (a: Equipment, b: Equipment) =>
     a.name.localeCompare(b.name) || a.id.localeCompare(b.id)
   const all: TextPiece[][] = [

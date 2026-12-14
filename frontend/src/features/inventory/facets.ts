@@ -1,5 +1,6 @@
 import type { TextPiece } from '../../shared/textPieces'
 import { hasNetworkPill, type InventoryList } from './columns'
+import { underHeader } from './inventorySession'
 import { filterRows, matchValues, valueOptions, type Query } from './query'
 import type { InventoryRow } from './rows'
 
@@ -67,27 +68,9 @@ export function pillText(
 }
 
 /**
- * The query a list shows when it is opened under the header's network, as the
- * session does (D37): the header's network replaces the list's own; with none,
- * only a choice of several networks stays.
- */
-function underHeader(
-  query: Query,
-  networkId: string | undefined,
-): Pick<Query, 'search' | 'filters'> {
-  const { net, ...rest } = query.filters
-  const filters =
-    networkId !== undefined
-      ? { ...rest, net: [networkId] }
-      : (net?.length ?? 0) > 1
-        ? query.filters
-        : rest
-  return { search: query.search, filters }
-}
-
-/**
  * The list menu's counts: each list's rows under its own filters and the
- * header's network ("Counts follow Network A and the filters."). The list shown
+ * header's network as the session holds it (`underHeader`, as setList shows
+ * it; "Counts follow Network A and the filters."). The list shown
  * is counted as it is, so its count is the "Showing … of N" total.
  */
 export function menuCounts(
@@ -99,8 +82,10 @@ export function menuCounts(
   const out = {} as Record<InventoryList, number>
   for (const list of Object.keys(lists) as InventoryList[]) {
     const q =
-      list === current ? lists[list] : underHeader(lists[list], networkId)
-    out[list] = filterRows(rowsOf(list), list, q.search, q.filters).length
+      list === current
+        ? lists[list].filters
+        : underHeader(list, lists[list].filters, networkId)
+    out[list] = filterRows(rowsOf(list), list, lists[list].search, q).length
   }
   return out
 }

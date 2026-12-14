@@ -8,6 +8,7 @@ import {
   NOT_IN_NODE_TEXT,
 } from './hierarchyDetails'
 import type { Selection } from './hierarchySelection'
+import { alsoOnPieces, otherNetworks } from './otherNetworks'
 import { PROBLEM_KINDS } from './problemIndex'
 import type { SnapshotIndex } from './snapshotIndex'
 
@@ -30,6 +31,12 @@ export interface OutlineRow {
   name: TextPiece[]
   /** The tree's own words (`MARK_TEXT`, "no BB"). */
   marks: string[]
+  /**
+   * A node row whose node has switches on other networks: what its closed
+   * card's dots say, one per network ("Also on Network B: 1 switch",
+   * `alsoOnPieces`). Absent on every other row.
+   */
+  also?: TextPiece[][]
   /** It has rows under it. */
   expandable: boolean
   parentKey?: string
@@ -53,7 +60,7 @@ export interface OutlineRow {
  */
 export function outline(
   h: NetworkHierarchy,
-  index: Pick<SnapshotIndex, 'equipment' | 'nodes'>,
+  index: SnapshotIndex,
   shown?: {
     frames: ReadonlyMap<string, unknown>
     boxes: ReadonlyMap<string, unknown>
@@ -123,6 +130,12 @@ export function outline(
         })
     for (const c of cards) {
       const cardRow = `${prefix}${c.key}`
+      const also = otherNetworks(index, c.nodeId, h.networkId).map((o) =>
+        alsoOnPieces(
+          index.networkNames.get(o.networkId) ?? o.networkId,
+          o.switches,
+        ),
+      )
       rows.push({
         key: cardRow,
         kind: 'card',
@@ -137,6 +150,7 @@ export function outline(
         ids: [],
         cardKey: c.key,
         proposed: c.proposed,
+        ...(also.length > 0 ? { also } : {}),
       })
       for (const id of c.switchIds)
         rows.push({

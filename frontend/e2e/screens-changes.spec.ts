@@ -14,7 +14,7 @@ async function openChanges(page: Page, id: string) {
   await expect(page.getByTestId('draft-summary')).toBeVisible()
 }
 
-test('SC-23 a draft that removes PANEL-DR says where it was, and that EDGE-22 loses its only way up', async ({
+test('SCR-23 a draft that removes PANEL-DR says where it was, and that EDGE-22 loses its only way up', async ({
   page,
   request,
 }) => {
@@ -39,7 +39,7 @@ test('SC-23 a draft that removes PANEL-DR says where it was, and that EDGE-22 lo
   await expect(cut.getByRole('button', { name: 'Show all' })).toHaveCount(0)
 })
 
-test('SC-24 a long group starts folded, the find box finds a Hebrew name and opens its group, Fold all folds again', async ({
+test('SCR-24 a long group starts folded, the find box finds a Hebrew name and opens its group, Fold all folds again', async ({
   page,
   request,
 }) => {

@@ -428,7 +428,10 @@ describe('OV-11 uplink problems', () => {
     f.run('BOTH', 'AGG2')
     const s = f.snapshot()
     const marked = [...buildHierarchies(indexSnapshot(s)).values()].reduce(
-      (n, h) => n + h.counts.marked,
+      (n, h) =>
+        n +
+        [...h.switches.values()].filter((w) => w.mark).length +
+        h.noTop.size,
       0,
     )
     // LOST, LOST2 and the AGG without a BB.

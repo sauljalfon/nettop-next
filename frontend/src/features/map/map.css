@@ -154,9 +154,13 @@
   font-variant-numeric: tabular-nums;
   color: var(--warn-text);
 }
-/* A kind with 0 is greyed (colour, never opacity). */
-.hierarchy-panel .hierarchy-count:disabled,
-.hierarchy-panel .hierarchy-count:disabled .n {
+/* A kind with 0 is greyed (colour, never opacity); off but focusable (aria-disabled). */
+.hierarchy-panel .hierarchy-count[aria-disabled='true'],
+.hierarchy-panel .hierarchy-count[aria-disabled='true']:hover,
+.hierarchy-panel .hierarchy-count[aria-disabled='true'] .n {
+  cursor: not-allowed;
+  filter: none;
+  background: transparent;
   color: var(--text-disabled);
   border-color: var(--border-subtle);
 }
