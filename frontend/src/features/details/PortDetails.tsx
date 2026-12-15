@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { en as words } from './strings'
 import { fixInstalled } from '../../shared/api'
 import type { Snapshot } from '../../shared/types'
 import type { SnapshotIndex } from '../map/snapshotIndex'
@@ -12,6 +13,9 @@ import {
   portValues,
 } from './model'
 import type { TextPiece } from '../../shared/textPieces'
+import { useWhyNot } from '../account/session'
+import { en as accountWords } from '../account/strings'
+import WhyLine from '../account/WhyLine'
 
 /**
  * The endpoint detail's Port details: type, connector, speed, state and
@@ -35,6 +39,8 @@ export default function PortDetails({
   onFixed: (message: readonly TextPiece[]) => Promise<void>
 }) {
   const [open, setOpen] = useState(false)
+  // M7 T6: a direct fix needs a Planner; the button stays, off, with the reason.
+  const fixWhy = useWhyNot('fix')
   const endpoint = index.lookup.endpoints.get(endpointId)
   const equipment = endpoint && index.equipment.get(endpoint.equipmentId)
   if (!endpoint || !equipment) return null
@@ -44,6 +50,7 @@ export default function PortDetails({
     !!edit,
   )
   const opener = `port-details:${endpointId}`
+  const why = mode === 'fix' ? fixWhy : undefined
   const before = portValues(endpoint)
   const who: TextPiece[] = [
     { name: equipment.name },
@@ -58,13 +65,19 @@ export default function PortDetails({
           <button
             className="btn quiet"
             data-opener={opener}
-            onClick={() => setOpen(true)}
+            aria-disabled={why ? true : undefined}
+            aria-describedby={why ? `${opener}:why` : undefined}
+            title={why}
+            onClick={() => {
+              if (!why) setOpen(true)
+            }}
           >
             Edit port details
           </button>
         )}
       </div>
-      {open ? (
+      <WhyLine why={why} id={`${opener}:why`} />
+      {open && !why ? (
         <DetailsEditor
           title={[
             { text: mode === 'fix' ? 'Fix ' : 'Details of the proposed ' },
@@ -73,7 +86,11 @@ export default function PortDetails({
           fields={portFields(mode, canRenamePort(equipment, endpoint))}
           before={before}
           withNote={mode === 'fix'}
-          hint="A port state is data: it never changes a trace."
+          hint={
+            mode === 'fix'
+              ? words.portFixHint(accountWords.directFix)
+              : words.portPlanHint
+          }
           saveLabel={mode === 'fix' ? 'Save fix' : 'Save in plan'}
           openerKey={opener}
           onClose={() => setOpen(false)}

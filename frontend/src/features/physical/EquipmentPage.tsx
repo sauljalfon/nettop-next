@@ -48,6 +48,7 @@ export default function EquipmentPage({
   marks,
   routeName,
   edit,
+  editWhy,
   onFixed,
   installedIds,
   installedLinkIds,
@@ -64,6 +65,8 @@ export default function EquipmentPage({
   focusRequest?: FocusRequest
   /** Set in a current plan: Delete…, Connect… and Disconnect…. */
   edit?: PlanEdit
+  /** M7 T6: why this account cannot change the open draft. */
+  editWhy?: string
   /** After a direct fix: refetch and toast. */
   onFixed: (message: readonly TextPiece[]) => Promise<void>
   installedIds: ReadonlySet<string>
@@ -241,6 +244,7 @@ export default function EquipmentPage({
               chain={chain}
               routeName={routeName}
               edit={edit}
+              editWhy={editWhy}
               onFixed={onFixed}
               installedIds={installedIds}
               installedLinkIds={installedLinkIds}

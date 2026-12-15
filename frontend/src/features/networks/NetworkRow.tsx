@@ -93,6 +93,7 @@ export default function NetworkRow({
   color,
   count,
   mode,
+  readOnly,
   onOpen,
   onClose,
   onRemove,
@@ -103,6 +104,8 @@ export default function NetworkRow({
   color: string
   count: number
   mode: RowMode
+  /** M7 T6: not an Admin: the swatch and the name only, no actions. */
+  readOnly?: boolean
   onOpen: (mode: 'rename' | 'picker') => void
   onClose: () => void
   onRemove: () => void
@@ -115,19 +118,27 @@ export default function NetworkRow({
       data-network-id={network.id}
     >
       <td className="col-dot">
-        <button
-          className="network-swatch-button"
-          aria-label={`Change the colour of ${network.name}`}
-          aria-expanded={mode === 'picker'}
-          {...{ 'data-opener': opener('picker', network.id) }}
-          onClick={() => (mode === 'picker' ? onClose() : onOpen('picker'))}
-        >
+        {readOnly ? (
           <span
             className="network-swatch"
             data-testid="network-swatch"
             style={{ background: color }}
           />
-        </button>
+        ) : (
+          <button
+            className="network-swatch-button"
+            aria-label={`Change the colour of ${network.name}`}
+            aria-expanded={mode === 'picker'}
+            {...{ 'data-opener': opener('picker', network.id) }}
+            onClick={() => (mode === 'picker' ? onClose() : onOpen('picker'))}
+          >
+            <span
+              className="network-swatch"
+              data-testid="network-swatch"
+              style={{ background: color }}
+            />
+          </button>
+        )}
       </td>
       {mode === 'rename' ? (
         <RenameCell
@@ -145,24 +156,28 @@ export default function NetworkRow({
             {count} {count === 1 ? 'device' : 'devices'}
           </td>
           <td className="col-actions network-actions">
-            <button
-              className="row-action"
-              aria-label={`Rename ${network.name}`}
-              title={`Rename ${network.name}`}
-              {...{ 'data-opener': opener('rename', network.id) }}
-              onClick={() => onOpen('rename')}
-            >
-              <Icon name="edit" />
-            </button>
-            <button
-              className="btn quiet"
-              disabled={mode === 'checking'}
-              aria-busy={mode === 'checking'}
-              {...{ 'data-opener': opener('remove', network.id) }}
-              onClick={onRemove}
-            >
-              Remove…
-            </button>
+            {!readOnly && (
+              <>
+                <button
+                  className="row-action"
+                  aria-label={`Rename ${network.name}`}
+                  title={`Rename ${network.name}`}
+                  {...{ 'data-opener': opener('rename', network.id) }}
+                  onClick={() => onOpen('rename')}
+                >
+                  <Icon name="edit" />
+                </button>
+                <button
+                  className="btn quiet"
+                  disabled={mode === 'checking'}
+                  aria-busy={mode === 'checking'}
+                  {...{ 'data-opener': opener('remove', network.id) }}
+                  onClick={onRemove}
+                >
+                  Remove…
+                </button>
+              </>
+            )}
           </td>
         </>
       )}

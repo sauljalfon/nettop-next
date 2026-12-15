@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useWhyNot } from '../account/session'
 import { fixInstalledMany } from '../../shared/api'
 import type { Endpoint, Equipment } from '../../shared/types'
 import { EditError } from '../planning/ConfirmShell'
@@ -66,7 +67,10 @@ export default function BulkEditPane({
     [list, rows, equipment, byId],
   )
   const mode = installed ? 'installed' : 'plan'
+  // M7 T6: a direct fix needs a Planner (the server refuses it anyway).
+  const fixWhy = useWhyNot('fix')
   const refusal =
+    (installed ? fixWhy : undefined) ??
     bulkRefusal(mode, targets) ??
     (installed || edit ? undefined : 'Open a current draft to edit')
   const fields = bulkFields(list)

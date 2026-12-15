@@ -219,3 +219,32 @@ describe('fix round 1', () => {
     expect(await s.refresh()).toBe(false)
   })
 })
+
+describe('M7 T6 review I2: a role that changes', () => {
+  it('tells the role hooks when a read finds another role, raised or lowered; not for the same role', async () => {
+    const editor: Session = {
+      ...pat,
+      user: { ...pat.user, role: 'editor' },
+      can: ['plan', 'fix', 'record'],
+    }
+    const viewer: Session = {
+      ...pat,
+      user: { ...pat.user, role: 'viewer' },
+      can: [],
+    }
+    const answers = [pat, pat, editor, viewer]
+    const { d } = deps({
+      getSession: vi.fn(async () => answers.shift() ?? viewer),
+    })
+    const s = createSessionStore(d)
+    const heard: string[] = []
+    s.onRoleChanged((session) => heard.push(session.user.role))
+    await s.load()
+    await s.refresh(true)
+    expect(heard).toEqual([])
+    await s.refresh(true)
+    expect(heard).toEqual(['editor'])
+    await s.refresh()
+    expect(heard).toEqual(['editor', 'viewer'])
+  })
+})

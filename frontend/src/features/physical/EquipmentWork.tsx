@@ -95,6 +95,7 @@ export default function EquipmentWork({
   chain,
   routeName,
   edit,
+  editWhy,
   onFixed,
   installedIds,
   installedLinkIds,
@@ -140,6 +141,8 @@ export default function EquipmentWork({
   routeName?: string
   /** Set in a current plan: Connect…, Disconnect…. */
   edit?: PlanEdit
+  /** M7 T6: why this account cannot change the open draft. */
+  editWhy?: string
   onFixed: (message: readonly TextPiece[]) => Promise<void>
   installedIds: ReadonlySet<string>
   installedLinkIds: ReadonlySet<string>
@@ -253,6 +256,7 @@ export default function EquipmentWork({
             endpointId={detail.endpointId}
             installedLinkIds={installedLinkIds}
             edit={edit}
+            editWhy={editWhy}
           />
         )
       }
@@ -286,6 +290,7 @@ export default function EquipmentWork({
               endpointId={detail.endpointId}
               installedLinkIds={installedLinkIds}
               edit={edit}
+              editWhy={editWhy}
             />
           )}
         </>

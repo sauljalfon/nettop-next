@@ -1,4 +1,6 @@
 import { useState, type FormEvent } from 'react'
+import NewDraftButton from './NewDraftButton'
+import { useWhyNot } from '../account/session'
 import { createPlan } from '../../shared/api'
 import type { Plan } from '../../shared/types'
 import { draftsOf, planOption } from './changes'
@@ -28,8 +30,11 @@ export default function DraftPicker({
 }) {
   const drafts = draftsOf(plans)
   const [creating, setCreating] = useState(false)
-  // The Plan menu's New draft… (M7).
-  useNewDraftAsk(() => setCreating(true))
+  // The Plan menu's New draft… (M7); never for a role that cannot plan.
+  const why = useWhyNot('plan')
+  useNewDraftAsk(() => {
+    if (!why) setCreating(true)
+  })
   return (
     <div className="changes draft-picker" data-testid="draft-picker">
       <div className="head">
@@ -52,15 +57,7 @@ export default function DraftPicker({
             </select>
           )}
         </Field>
-        {!creating && (
-          <button
-            className="btn"
-            data-opener="draft:new"
-            onClick={() => setCreating(true)}
-          >
-            New draft
-          </button>
-        )}
+        {!creating && <NewDraftButton onClick={() => setCreating(true)} />}
       </div>
       {creating && (
         <NewDraft

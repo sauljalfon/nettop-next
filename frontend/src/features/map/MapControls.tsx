@@ -117,9 +117,15 @@ export function NetworkSelect({
 export function ResetLayout({
   onReset,
   label = 'Reset layout',
+  why,
+  onRefused,
 }: {
   onReset: () => void
   label?: string
+  /** M7 T6 (answer 5a): why this account cannot reset it; the button stays, off. */
+  why?: string
+  /** A click while off: say why. */
+  onRefused?: () => void
 }) {
   const [confirming, setConfirming] = useState(false)
   if (!confirming)
@@ -127,7 +133,9 @@ export function ResetLayout({
       <button
         className="map-tool btn"
         aria-label={label}
-        onClick={() => setConfirming(true)}
+        aria-disabled={why ? true : undefined}
+        title={why}
+        onClick={() => (why ? onRefused?.() : setConfirming(true))}
       >
         {label}
       </button>

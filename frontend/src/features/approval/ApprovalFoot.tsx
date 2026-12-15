@@ -1,21 +1,16 @@
 import { useState, type ReactNode } from 'react'
 import type { Plan } from '../../shared/types'
-import Icon from '../../shared/ui/Icon'
 import { REVIEW_OPENER } from '../planning/reviewFocus'
 import type { Foot } from './model'
 import RequestForm, { REQUEST_OPENER } from './RequestForm'
 import { en } from './strings'
 import type { OnSaved } from './useApproval'
 import './approval.css'
+import WhyLine from '../account/WhyLine'
 
-/** A reason a control is off, with the lock (the demo's `.why`). */
-export function Why({ children }: { children: ReactNode }) {
-  return (
-    <p className="approval-why" data-testid="approval-why">
-      <Icon name="lock" />
-      <span>{children}</span>
-    </p>
-  )
+/** A reason a control is off, with the lock: the one `account/WhyLine` (T6 review M6). */
+export function Why({ children }: { children: string }) {
+  return <WhyLine why={children} />
 }
 
 /**

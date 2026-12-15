@@ -19,6 +19,27 @@ describe('pushEntry', () => {
     expect(log[0].at).toBe(11)
     expect(log[9].at).toBe(2)
   })
+  it('writes a line said twice at once only once (M7 T5 M10: the role refusal)', () => {
+    const said = (at: number): StatusEntry => ({
+      pieces: [{ text: 'Viewers can look and trace.' }],
+      tone: 'bad',
+      at,
+    })
+    const log = pushEntry(pushEntry([entry(1)], said(1000)), said(1500))
+    expect(log).toHaveLength(2)
+    expect(log[0].at).toBe(1500)
+    // Later, or in another tone, it is a new line.
+    expect(pushEntry(log, said(5000))).toHaveLength(3)
+    expect(pushEntry(log, { ...said(1600), tone: 'ok' })).toHaveLength(3)
+  })
+  it('folds only refusals: two same ok lines at once are two events (review M1)', () => {
+    const saved = (at: number): StatusEntry => ({
+      pieces: [{ text: 'Saved to your account: Theme' }],
+      tone: 'ok',
+      at,
+    })
+    expect(pushEntry(pushEntry([], saved(1000)), saved(1200))).toHaveLength(2)
+  })
   it('does not change the log it was given', () => {
     const log = [entry(1)]
     pushEntry(log, entry(2))

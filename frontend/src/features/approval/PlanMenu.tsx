@@ -3,7 +3,7 @@ import type { Context, Plan } from '../../shared/types'
 import Icon from '../../shared/ui/Icon'
 import Name from '../../shared/ui/Name'
 import Pieces from '../../shared/ui/Pieces'
-import { session, useSession } from '../account/session'
+import { session, useSession, useWhyNot } from '../account/session'
 import { menuKey } from './menuKeys'
 import { planMenu } from './model'
 import { en, requestedCount, revisionText } from './strings'
@@ -41,7 +41,9 @@ export default function PlanMenu({
   const wrap = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
   const menu = planMenu(plans ?? [], session.can)
-  const canPlan = session.can('plan')
+  // M7 T6: New draft… reads its reason from the session (`whyNot`).
+  const newWhy = useWhyNot('plan')
+  const canPlan = !newWhy
   const inPlan = context === 'planned'
   const entries = () => [
     ...(wrap.current?.querySelectorAll<HTMLElement>(
@@ -192,14 +194,16 @@ export default function PlanMenu({
               tabIndex={-1}
               aria-disabled={!canPlan || undefined}
               aria-describedby={canPlan ? undefined : whyId}
+              title={newWhy}
               onClick={canPlan ? choose(onNewDraft) : undefined}
             >
               <span>{en.menu.newDraft}</span>
             </button>
           </div>
-          {!canPlan && (
-            <div className="sub" id={whyId}>
-              {en.menu.viewerWhy}
+          {newWhy && (
+            <div className="sub plan-menu-why" id={whyId}>
+              <Icon name="lock" />
+              <span>{newWhy}</span>
             </div>
           )}
         </div>

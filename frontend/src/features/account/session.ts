@@ -2,10 +2,11 @@ import { useSyncExternalStore } from 'react'
 import * as api from '../../shared/api'
 import { APIError } from '../../shared/api'
 import type { TextPiece } from '../../shared/textPieces'
-import type { Ability, Session } from '../../shared/types'
+import type { Ability, Plan, Session } from '../../shared/types'
 import { statusLog } from '../frame/statusLog'
 import { adoptAccountSettings } from './accountSettings'
 import { en } from './strings'
+import { whyNot, type Need } from './why'
 
 /** Why the sign-in page is shown: the line it says above the form. */
 export type SignedOutNote = 'expired' | 'ended' | 'signed-out'
@@ -47,6 +48,7 @@ export function createSessionStore(
   let state: SessionState = { state: 'loading' }
   const listeners = new Set<() => void>()
   const hooks = new Set<(session: Session) => void>()
+  const roleHooks = new Set<(session: Session) => void>()
   const set = (next: SessionState) => {
     if (state.state === 'signed-in' && next.state === 'signed-out')
       deps.signedOutPage()
@@ -92,13 +94,18 @@ export function createSessionStore(
       return true
     }
     // An answer like the one held changes nothing (the minute's check would redraw the frame).
-    if (plain(session) !== plain(held))
+    if (plain(session) !== plain(held)) {
       set({
         state: 'signed-in',
         session: held.previousSignInAt
           ? { ...session, previousSignInAt: held.previousSignInAt }
           : session,
       })
+      // Raised or lowered: what the server computed for the old role (each
+      // plan's `allowed`) is old too (M7 T6 review I2).
+      if (session.user.role !== held.user.role)
+        roleHooks.forEach((h) => h(session))
+    }
     return true
   }
 
@@ -171,6 +178,13 @@ export function createSessionStore(
         hooks.delete(hook)
       }
     },
+    /** Hears a read that found another role for the same user (App reads the plans again). */
+    onRoleChanged(hook: (session: Session) => void) {
+      roleHooks.add(hook)
+      return () => {
+        roleHooks.delete(hook)
+      }
+    },
     /** What the signed-in role may do, as the server says (`can`). */
     can: (ability: Ability) =>
       state.state === 'signed-in' && state.session.can.includes(ability),
@@ -220,3 +234,13 @@ export function useCan(ability: Ability): boolean {
 }
 
 export const can = (ability: Ability) => session.can(ability)
+
+/** Why this account cannot do `need` (on `plan`), or undefined; re-renders when the session changes. */
+export function useWhyNot(need: Need, plan?: Plan): string | undefined {
+  const state = useSession()
+  return whyNot(
+    state.state === 'signed-in' ? state.session : undefined,
+    need,
+    plan,
+  )
+}

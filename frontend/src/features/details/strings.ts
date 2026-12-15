@@ -14,4 +14,10 @@ export const en = {
   requestedBy: ', requested by ',
   typed: ' (typed, before accounts)',
   foot: 'Who and when for every entry. Entries from before accounts keep what was typed then.',
+  /** M7 T6: closes the reason shown in place of the editor. */
+  close: 'Close',
+  /** A port's fix hint: the direct fix's sentence, then the port's own. */
+  portFixHint: (directFix: string) =>
+    `${directFix} A port state is data: it never changes a trace.`,
+  portPlanHint: 'A port state is data: it never changes a trace.',
 } as const

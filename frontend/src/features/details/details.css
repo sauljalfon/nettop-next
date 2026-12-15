@@ -106,3 +106,11 @@
   font: var(--type-small);
   color: var(--text-muted);
 }
+
+/* M7 T6: why Edit details is off for this role, under its button. */
+.details-why {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}

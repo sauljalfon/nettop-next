@@ -26,6 +26,7 @@ export default function WorkspaceDock({
   selected,
   equipment,
   canEdit,
+  editWhy,
   details,
   onOpenRack,
   onOpenPlace,
@@ -45,6 +46,8 @@ export default function WorkspaceDock({
   selected: string
   equipment: Equipment | undefined
   canEdit: boolean
+  /** M7 T6: why this account cannot change the open draft. */
+  editWhy?: string
   /** The equipment's card and the errors under it. */
   details: ReactNode
   onOpenRack: (id: string) => void
@@ -59,6 +62,7 @@ export default function WorkspaceDock({
       <DockBody tab="add">
         <LibraryItems
           canEdit={canEdit}
+          why={editWhy}
           tree={tree}
           near={{ siteId: current.siteId, nodeId: current.nodeId }}
           rackShown={

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react'
+import { useWhyNot } from '../account/session'
 import type { Snapshot } from '../../shared/types'
 import { networkColors } from '../map/networkColors'
 import type { SnapshotIndex } from '../map/snapshotIndex'
@@ -15,11 +16,14 @@ export default function PatchingHost({
   snapshot,
   index,
   edit,
+  editWhy,
   planName,
 }: {
   snapshot: Snapshot
   index: SnapshotIndex
   edit: PlanEdit | undefined
+  /** M7 T6: why this account cannot change the open draft. */
+  editWhy?: string
   planName?: string
 }) {
   const request = useSyncExternalStore(
@@ -31,15 +35,15 @@ export default function PatchingHost({
     [snapshot.networks],
   )
   const planned = snapshot.context === 'planned'
-  // Leaving the plan closes the screen; it never shows on Installed.
+  // M7 T6: Connect… needs a plan, a Planner and a draft this account may change.
+  const roleWhy = useWhyNot('plan')
+  const why = editWhy ?? roleWhy
+  const off = !planned || !!why
+  // Leaving the plan (or losing the role) closes the screen; it never shows on Installed.
   useEffect(() => {
-    if (!planned) patchingSession.close()
-  }, [planned])
-  if (
-    !request ||
-    !planned ||
-    !index.lookup.endpoints.has(request.nearEndpointId)
-  )
+    if (off) patchingSession.close()
+  }, [off])
+  if (!request || off || !index.lookup.endpoints.has(request.nearEndpointId))
     return null
   return (
     <PatchingScreen

@@ -50,6 +50,8 @@ interface Props {
   /** After a save: the saved model and, for a rename, the name it had. */
   onSaved: (saved: SwitchModel, oldName?: string) => void
   onDeleted: () => void
+  /** M7 T6: not an Admin: the model is shown, nothing can be changed. */
+  readOnly?: boolean
   /** Whether the form holds typing that is not saved, and the model's name (typed, for a new one). */
   onDirty: (dirty: { name: string } | undefined) => void
 }
@@ -67,6 +69,7 @@ export default function ModelEditor({
   onSaved,
   onDeleted,
   onDirty,
+  readOnly,
 }: Props) {
   const [name, setName] = useState(model?.name ?? '')
   const [maker, setMaker] = useState(model?.manufacturer ?? '')
@@ -143,230 +146,233 @@ export default function ModelEditor({
       aria-label="Model editor"
       onSubmit={(e) => {
         e.preventDefault()
-        void submit()
+        if (!readOnly) void submit()
       }}
     >
-      <div className="model-basic">
-        <Field label="Model name">
-          {(id) => (
-            <input
-              id={id}
-              type="text"
-              value={name}
-              dir="auto"
-              placeholder="e.g. C9300-48P"
-              autoFocus={!model}
-              onChange={(e) => setName(e.target.value)}
-            />
-          )}
-        </Field>
-        <Field label="Manufacturer">
-          {(id) => (
-            <input
-              id={id}
-              type="text"
-              value={maker}
-              placeholder="e.g. Cisco"
-              onChange={(e) => setMaker(e.target.value)}
-            />
-          )}
-        </Field>
-        <Field label="Height (U)">
-          {(id) => (
-            <input
-              id={id}
-              type="number"
-              min={1}
-              max={10}
-              value={height}
-              onChange={(e) => setHeight(e.target.value)}
-            />
-          )}
-        </Field>
-      </div>
-
-      <div className="model-basic model-type">
-        <Field label="Type">
-          {(id) => (
-            <select
-              id={id}
-              value={type}
-              onChange={(e) => setType(e.target.value as ModelType)}
-            >
-              {MODEL_TYPES.map((t) => (
-                <option key={t} value={t}>
-                  {MODEL_TYPE_LABEL[t]}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-        {type === 'other' && (
-          <Field label="What it is">
+      <fieldset className="model-fieldset" disabled={readOnly}>
+        <div className="model-basic">
+          <Field label="Model name">
             {(id) => (
               <input
                 id={id}
                 type="text"
-                value={what}
-                maxLength={100}
-                autoComplete="off"
-                placeholder="e.g. Wireless controller"
-                onChange={(e) => setWhat(e.target.value)}
+                value={name}
+                dir="auto"
+                placeholder="e.g. C9300-48P"
+                autoFocus={!model}
+                onChange={(e) => setName(e.target.value)}
               />
             )}
           </Field>
-        )}
-      </div>
+          <Field label="Manufacturer">
+            {(id) => (
+              <input
+                id={id}
+                type="text"
+                value={maker}
+                placeholder="e.g. Cisco"
+                onChange={(e) => setMaker(e.target.value)}
+              />
+            )}
+          </Field>
+          <Field label="Height (U)">
+            {(id) => (
+              <input
+                id={id}
+                type="number"
+                min={1}
+                max={10}
+                value={height}
+                onChange={(e) => setHeight(e.target.value)}
+              />
+            )}
+          </Field>
+        </div>
 
-      <h3 className="model-h">Ports, in order</h3>
-      <div className="model-groups">
-        <table>
-          <thead>
-            <tr>
-              <th>Count</th>
-              <th>Names</th>
-              <th>From</th>
-              <th>Type</th>
-              <th>Connector</th>
-              <th>Speed</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r, i) => (
-              <tr key={i} data-testid="model-group-row" data-group={i + 1}>
-                <td className="narrow">
-                  <input
-                    type="number"
-                    min={1}
-                    aria-label="Count"
-                    value={r.count}
-                    onChange={(e) => setRow(i, { count: e.target.value })}
-                  />
-                </td>
-                <td>
-                  <input
-                    type="text"
-                    className="mono"
-                    aria-label="Names"
-                    value={r.names}
-                    placeholder="Gi1/0/{n}"
-                    onChange={(e) => setRow(i, { names: e.target.value })}
-                  />
-                </td>
-                <td className="narrow">
-                  <input
-                    type="number"
-                    min={0}
-                    aria-label="From"
-                    value={r.start ?? ''}
-                    onChange={(e) => setRow(i, { start: e.target.value })}
-                  />
-                </td>
-                <td>
-                  <select
-                    aria-label="Port type"
-                    value={r.portType}
-                    onChange={(e) =>
-                      setRow(i, {
-                        portType: e.target.value as GroupRow['portType'],
-                      })
-                    }
-                  >
-                    <option value="">—</option>
-                    <option value="copper">Copper</option>
-                    <option value="fiber">Fiber</option>
-                  </select>
-                </td>
-                <td>
-                  <input
-                    type="text"
-                    aria-label="Connector"
-                    list={`${listId}-connectors`}
-                    value={r.connector}
-                    placeholder="RJ45"
-                    onChange={(e) => setRow(i, { connector: e.target.value })}
-                  />
-                </td>
-                <td>
-                  <input
-                    type="text"
-                    aria-label="Speed"
-                    list={`${listId}-speeds`}
-                    value={r.speed}
-                    placeholder="1G"
-                    onChange={(e) => setRow(i, { speed: e.target.value })}
-                  />
-                </td>
-                <td>
-                  <button
-                    type="button"
-                    className="model-x"
-                    aria-label={`Remove group ${i + 1}`}
-                    title="Remove this group"
-                    disabled={rows.length === 1}
-                    onClick={() =>
-                      setRows((rs) => rs.filter((_, k) => k !== i))
-                    }
-                  >
-                    <Icon name="close" />
-                  </button>
-                </td>
+        <div className="model-basic model-type">
+          <Field label="Type">
+            {(id) => (
+              <select
+                id={id}
+                value={type}
+                onChange={(e) => setType(e.target.value as ModelType)}
+              >
+                {MODEL_TYPES.map((t) => (
+                  <option key={t} value={t}>
+                    {MODEL_TYPE_LABEL[t]}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          {type === 'other' && (
+            <Field label="What it is">
+              {(id) => (
+                <input
+                  id={id}
+                  type="text"
+                  value={what}
+                  maxLength={100}
+                  autoComplete="off"
+                  placeholder="e.g. Wireless controller"
+                  onChange={(e) => setWhat(e.target.value)}
+                />
+              )}
+            </Field>
+          )}
+        </div>
+
+        <h3 className="model-h">Ports, in order</h3>
+        <div className="model-groups">
+          <table>
+            <thead>
+              <tr>
+                <th>Count</th>
+                <th>Names</th>
+                <th>From</th>
+                <th>Type</th>
+                <th>Connector</th>
+                <th>Speed</th>
+                <th />
               </tr>
+            </thead>
+            <tbody>
+              {rows.map((r, i) => (
+                <tr key={i} data-testid="model-group-row" data-group={i + 1}>
+                  <td className="narrow">
+                    <input
+                      type="number"
+                      min={1}
+                      aria-label="Count"
+                      value={r.count}
+                      onChange={(e) => setRow(i, { count: e.target.value })}
+                    />
+                  </td>
+                  <td>
+                    <input
+                      type="text"
+                      className="mono"
+                      aria-label="Names"
+                      value={r.names}
+                      placeholder="Gi1/0/{n}"
+                      onChange={(e) => setRow(i, { names: e.target.value })}
+                    />
+                  </td>
+                  <td className="narrow">
+                    <input
+                      type="number"
+                      min={0}
+                      aria-label="From"
+                      value={r.start ?? ''}
+                      onChange={(e) => setRow(i, { start: e.target.value })}
+                    />
+                  </td>
+                  <td>
+                    <select
+                      aria-label="Port type"
+                      value={r.portType}
+                      onChange={(e) =>
+                        setRow(i, {
+                          portType: e.target.value as GroupRow['portType'],
+                        })
+                      }
+                    >
+                      <option value="">—</option>
+                      <option value="copper">Copper</option>
+                      <option value="fiber">Fiber</option>
+                    </select>
+                  </td>
+                  <td>
+                    <input
+                      type="text"
+                      aria-label="Connector"
+                      list={`${listId}-connectors`}
+                      value={r.connector}
+                      placeholder="RJ45"
+                      onChange={(e) => setRow(i, { connector: e.target.value })}
+                    />
+                  </td>
+                  <td>
+                    <input
+                      type="text"
+                      aria-label="Speed"
+                      list={`${listId}-speeds`}
+                      value={r.speed}
+                      placeholder="1G"
+                      onChange={(e) => setRow(i, { speed: e.target.value })}
+                    />
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      className="model-x"
+                      aria-label={`Remove group ${i + 1}`}
+                      title="Remove this group"
+                      disabled={rows.length === 1}
+                      onClick={() =>
+                        setRows((rs) => rs.filter((_, k) => k !== i))
+                      }
+                    >
+                      <Icon name="close" />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <datalist id={`${listId}-connectors`}>
+            {CONNECTORS.map((c) => (
+              <option key={c} value={c} />
             ))}
-          </tbody>
-        </table>
-        <datalist id={`${listId}-connectors`}>
-          {CONNECTORS.map((c) => (
-            <option key={c} value={c} />
-          ))}
-        </datalist>
-        <datalist id={`${listId}-speeds`}>
-          {SPEEDS.map((s) => (
-            <option key={s} value={s} />
-          ))}
-        </datalist>
-      </div>
-      <button
-        type="button"
-        className="btn quiet model-add"
-        onClick={() => setRows((rs) => [...rs, emptyRow()])}
-      >
-        + Add a group of ports
-      </button>
-      <p className="model-total" data-testid="model-total">
-        {plural(portsIn(rows), 'port')} in {plural(rows.length, 'group')} ·
-        names must contain {'{n}'} once
-      </p>
+          </datalist>
+          <datalist id={`${listId}-speeds`}>
+            {SPEEDS.map((s) => (
+              <option key={s} value={s} />
+            ))}
+          </datalist>
+        </div>
+        <button
+          type="button"
+          className="btn quiet model-add"
+          onClick={() => setRows((rs) => [...rs, emptyRow()])}
+        >
+          + Add a group of ports
+        </button>
+        <p className="model-total" data-testid="model-total">
+          {plural(portsIn(rows), 'port')} in {plural(rows.length, 'group')} ·
+          names must contain {'{n}'} once
+        </p>
 
-      <section className="model-look">
-        <h3 className="model-h">
-          How it will look <span className="muted">updates as you type</span>
-        </h3>
-        <ModelPreview name={name} rows={rows} />
-      </section>
-
+        <section className="model-look">
+          <h3 className="model-h">
+            How it will look <span className="muted">updates as you type</span>
+          </h3>
+          <ModelPreview name={name} rows={rows} />
+        </section>
+      </fieldset>
       {error.length > 0 && (
         <p className="model-error" role="alert" data-testid="model-error">
           <Pieces pieces={error} />
         </p>
       )}
-      <div className="model-actions">
-        <button type="submit" className="btn primary" disabled={saving}>
-          Save model
-        </button>
-        {model && !asking && (
-          <button
-            type="button"
-            className="btn danger-outline"
-            {...{ [OPENER]: `model:delete:${model.id}` }}
-            onClick={() => setAsking(true)}
-          >
-            <Icon name="delete" />
-            Delete…
+      {!readOnly && (
+        <div className="model-actions">
+          <button type="submit" className="btn primary" disabled={saving}>
+            Save model
           </button>
-        )}
-      </div>
+          {model && !asking && (
+            <button
+              type="button"
+              className="btn danger-outline"
+              {...{ [OPENER]: `model:delete:${model.id}` }}
+              onClick={() => setAsking(true)}
+            >
+              <Icon name="delete" />
+              Delete…
+            </button>
+          )}
+        </div>
+      )}
       {model && asking && (
         <ConfirmShell
           label={`Delete ${model.name}`}

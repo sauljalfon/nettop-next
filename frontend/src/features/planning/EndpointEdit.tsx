@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useWhyNot } from '../account/session'
+import WhyLine from '../account/WhyLine'
 import type { Snapshot } from '../../shared/types'
 import type { SnapshotIndex } from '../map/snapshotIndex'
 import { patchingSession } from '../patching/patchingSession'
@@ -16,15 +18,29 @@ export default function EndpointEdit({
   endpointId,
   installedLinkIds,
   edit,
+  editWhy,
 }: {
   snapshot: Snapshot
   index: SnapshotIndex
   endpointId: string
   installedLinkIds: ReadonlySet<string>
   edit?: PlanEdit
+  /** M7 T6: why this account cannot change the open draft. */
+  editWhy?: string
 }) {
   const [open, setOpen] = useState<'disconnect'>()
+  // M7 T6: connecting needs a plan, a Planner and a draft this account may
+  // change. On Installed a Viewer reads why (the demo shows no Connect… there);
+  // in a draft the buttons keep their place, off, with the reason.
+  const roleWhy = useWhyNot('plan')
+  const why = snapshot.context === 'installed' ? roleWhy : (editWhy ?? roleWhy)
   const cable = index.cableByEndpoint.get(endpointId)
+  if (why && snapshot.context === 'installed')
+    return (
+      <div className="endpoint-edit" data-testid="endpoint-edit">
+        <WhyLine why={why} />
+      </div>
+    )
   if (snapshot.context === 'installed')
     return (
       <div className="endpoint-edit" data-testid="endpoint-edit">
@@ -33,7 +49,10 @@ export default function EndpointEdit({
         </span>
       </div>
     )
-  if (!edit) return null
+  if (!edit && !why) return null
+  const off = why
+    ? { 'aria-disabled': true as const, title: why, onClick: () => {} }
+    : undefined
   const key = `endpoint:${open ?? ''}:${endpointId}`
   return (
     <div className="endpoint-edit" data-testid="endpoint-edit">
@@ -43,6 +62,7 @@ export default function EndpointEdit({
           className="btn danger-outline"
           data-opener={`endpoint:disconnect:${endpointId}`}
           onClick={() => setOpen('disconnect')}
+          {...off}
         >
           Disconnect…
         </button>
@@ -61,13 +81,15 @@ export default function EndpointEdit({
                   returnTo: `[data-opener="${CSS.escape(`endpoint:${mode}:${endpointId}`)}"]`,
                 })
               }
+              {...off}
             >
               {mode === 'one' ? 'Connect…' : 'Connect a range…'}
             </button>
           ))}
         </>
       )}
-      {open === 'disconnect' && cable && (
+      <WhyLine why={why} />
+      {open === 'disconnect' && cable && edit && !why && (
         <DisconnectConfirm
           key={key}
           snapshot={snapshot}

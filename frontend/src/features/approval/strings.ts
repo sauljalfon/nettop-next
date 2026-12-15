@@ -80,7 +80,6 @@ export const en = {
     noDrafts: 'No drafts.',
     newDraft: 'New draft…',
     /** The role's refusal for a Viewer (the server's sentence for `need: planner`). */
-    viewerWhy: 'Viewers can look and trace; ask an Admin for Planner access.',
     waiting: 'Waiting for approval',
     sentBack: 'Sent back',
   },

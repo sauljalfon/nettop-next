@@ -78,6 +78,27 @@ export const en = {
     editor: 'Also records plans as installed: requested ones and their own.',
     admin: 'Also manages users, networks and device models.',
   } satisfies Record<Role, string>,
+  /** Why a control is off for this account (the server's own sentences, D60). */
+  why: {
+    planner: 'Viewers can look and trace; ask an Admin for Planner access.',
+    editor: 'Only Editors and Admins record plans as installed.',
+    users:
+      'Only Admins see and manage users. Ask an Admin to change your role.',
+    audit:
+      "Only Admins read the audit trail. Your own changes are in each equipment's History.",
+    networks: 'Only Admins create, rename, recolour and remove networks.',
+    models:
+      'Only Admins add and edit device models. Everyone can add from them in a draft.',
+    /** A plan refuses an edit and the server gave no sentence. */
+    locked: 'This draft cannot be changed now.',
+    /** Answer 5a: a drag on the site screen by a role that cannot save it. */
+    layoutNotSaved: (why: string): TextPiece[] => [
+      { text: `Positions are not saved. ${why}` },
+    ],
+  },
+  /** The Edit details hint (a direct fix). */
+  directFix:
+    'A direct fix: it changes Installed now, no draft needed. History names you.',
   settings: {
     note: 'Saved to your account. They follow you to any browser.',
     saved: (setting: string): TextPiece[] => [

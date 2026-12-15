@@ -199,3 +199,16 @@
     max-width: calc(var(--form-w) / 6);
   }
 }
+
+/* Why a control is off for this role (M7 T6): the lock and the server's sentence. */
+.why-line {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-2);
+  margin: 0;
+  font-size: var(--t-xs);
+  color: var(--text-muted);
+}
+.why-line svg {
+  flex: none;
+}

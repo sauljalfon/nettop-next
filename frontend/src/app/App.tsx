@@ -4,11 +4,11 @@ import { useCallback, useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import NewPasswordPage from '../features/account/NewPasswordPage'
 import SignInPage from '../features/account/SignInPage'
-import { session, useSession } from '../features/account/session'
+import { session, useSession, useWhyNot } from '../features/account/session'
 import { en as accountWords } from '../features/account/strings'
 import Dock, { DockBody, DockProvider } from '../features/frame/DockView'
 import { startThemeSync } from '../shared/themeMode'
-import Rail from '../features/frame/Rail'
+import Rail, { OPEN_A_PLAN } from '../features/frame/Rail'
 import FindHost from '../features/find/FindHost'
 import ShortcutsSheet from '../features/frame/ShortcutsSheet'
 import { dockSession, useDock } from '../features/frame/dock'
@@ -69,6 +69,18 @@ export default function App() {
       addRefusalHook((error, stale) => {
         if (!stale && refreshesPlans(error))
           void client.invalidateQueries({ queryKey: ['plans'] })
+        // The Admin's lists are not kept for another role.
+        client.removeQueries({ queryKey: ['users'], type: 'inactive' })
+        client.removeQueries({ queryKey: ['audit'], type: 'inactive' })
+      }),
+    [client],
+  )
+  // M7 T6 (review I2): a role raised or lowered makes every plan's `allowed`
+  // old (a Viewer made a Planner would keep the Viewer's locks): read them again.
+  useEffect(
+    () =>
+      session.onRoleChanged(() => {
+        void client.invalidateQueries({ queryKey: ['plans'] })
       }),
     [client],
   )
@@ -169,6 +181,11 @@ function Frame() {
     pillNetworks,
     mapNetworkId,
   } = useHeaderNetworks(view, topology.data, installed.data)
+  // Add is off with the lock when the role or the open draft says no (M7 T6).
+  const addWhy = useWhyNot(
+    'plan',
+    context === 'planned' ? selectedPlan : undefined,
+  )
   useEffect(() => {
     dockSession.setPlanned(context === 'planned')
   }, [context])
@@ -264,10 +281,11 @@ function Frame() {
           inert={arranging}
           open={!isPage(view) && dock.open ? dock.tab : undefined}
           planned={context === 'planned'}
+          addWhy={addWhy}
           changes={changeCount(selectedPlan)}
           onChoose={(tab, button, wasOpen) => {
-            if (tab === 'add' && context !== 'planned') {
-              statusLog.push([{ text: 'Open a plan to add equipment' }], 'bad')
+            if (tab === 'add' && (addWhy || context !== 'planned')) {
+              statusLog.push([{ text: addWhy ?? OPEN_A_PLAN }], 'bad')
               return
             }
             if (wasOpen) forget()

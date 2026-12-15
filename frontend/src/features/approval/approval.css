@@ -46,13 +46,6 @@
 }
 
 /* The foot's lock line: a reason, with the lock icon. */
-.approval-why {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--s-2);
-  font-size: var(--t-xs);
-  color: var(--text-muted);
-}
 .approval-foot {
   display: grid;
   gap: var(--s-2);
@@ -241,6 +234,12 @@
   padding: var(--s-1) var(--s-4);
   font-size: var(--t-xs);
   color: var(--text-muted);
+}
+/* New draft… off: the lock and the reason (M7 T6). */
+.plan-list .plan-menu-why {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-2);
 }
 
 /* Delete draft's icon when the server says no (M7): drawn like .btn:disabled,

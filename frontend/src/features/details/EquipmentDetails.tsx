@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { en as words } from './strings'
 import { fixInstalled } from '../../shared/api'
 import type { Equipment } from '../../shared/types'
 import type { PlanEdit } from '../planning/editing'
@@ -10,6 +11,9 @@ import {
   type EditMode,
 } from './model'
 import type { TextPiece } from '../../shared/textPieces'
+import { useWhyNot } from '../account/session'
+import { en as accountWords } from '../account/strings'
+import WhyLine from '../account/WhyLine'
 
 /** The Overview's Details: the fields, and Edit details where this context allows it. */
 export default function EquipmentDetails({
@@ -30,6 +34,11 @@ export default function EquipmentDetails({
 }) {
   const [open, setOpen] = useState(!!editorOnly)
   const opener = `details:${equipment.id}`
+  // M7 T6: a direct fix needs a Planner; the button stays, off, with the reason.
+  const fixWhy = useWhyNot('fix')
+  const why = mode === 'fix' ? fixWhy : undefined
+  // The dock's Details and the page's editor box can show one equipment at once.
+  const whyId = `${opener}:why${editorOnly ? ':box' : ''}`
   const before = equipmentValues(equipment)
   return (
     <section
@@ -42,13 +51,28 @@ export default function EquipmentDetails({
           <button
             className="btn quiet"
             data-opener={opener}
-            onClick={() => setOpen(true)}
+            aria-disabled={why ? true : undefined}
+            aria-describedby={why ? whyId : undefined}
+            title={why}
+            onClick={() => {
+              if (!why) setOpen(true)
+            }}
           >
             Edit details
           </button>
         )}
       </div>
-      {open && mode !== 'none' ? (
+      {why && (
+        <div className="details-why">
+          <WhyLine why={why} id={whyId} />
+          {editorOnly && (
+            <button className="btn quiet" onClick={() => onClosed?.()}>
+              {words.close}
+            </button>
+          )}
+        </div>
+      )}
+      {open && mode !== 'none' && !why ? (
         <DetailsEditor
           title={[
             {
@@ -62,7 +86,7 @@ export default function EquipmentDetails({
           withNote={mode === 'fix'}
           hint={
             mode === 'fix'
-              ? 'A fix changes no topology. Drafts stay valid, and each changed field is written to the history.'
+              ? accountWords.directFix
               : 'Saved in this plan with the proposed equipment.'
           }
           saveLabel={mode === 'fix' ? 'Save fix' : 'Save in plan'}

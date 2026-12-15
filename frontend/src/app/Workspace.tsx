@@ -154,7 +154,7 @@ export default function Workspace({
     pending: tracePending,
     error: traceError,
   } = useWorkspaceTrace(snapshot, plan, onOpenPage)
-  const { placement, canEdit, edit, move } = usePlanEdit(
+  const { placement, canEdit, editWhy, edit, move } = usePlanEdit(
     snapshot,
     plan,
     onPlanSaved,
@@ -323,6 +323,7 @@ export default function Workspace({
           snapshot={snapshot}
           index={index}
           edit={edit}
+          editWhy={editWhy}
           planName={plan?.name}
         />
         <SetModelHost
@@ -384,6 +385,7 @@ export default function Workspace({
             planName={plan?.name}
             canEdit={canEdit}
             edit={edit}
+            editWhy={editWhy}
             installedContainerIds={installedContainerIds}
             onMoveEquipment={move}
             onCreateEquipment={requestEquipment}
@@ -409,6 +411,7 @@ export default function Workspace({
           selected={selected}
           equipment={equipment}
           canEdit={canEdit}
+          editWhy={editWhy}
           details={
             <>
               {drawerEquipment}

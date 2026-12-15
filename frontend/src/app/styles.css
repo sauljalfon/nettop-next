@@ -172,6 +172,18 @@ button:hover:not(:disabled) {
   line-height: 14px;
   text-align: center;
 }
+/* Add off for this role or draft (M7 T6, the demo's .lockmark). */
+.tool-rail .rail-lock {
+  position: absolute;
+  top: var(--s-1);
+  right: var(--s-2);
+  display: flex;
+  color: var(--text-faint);
+}
+.tool-rail .rail-lock svg {
+  width: var(--mark-icon);
+  height: var(--mark-icon);
+}
 .local-label {
   font-size: var(--t-xs);
   font-weight: 600;

@@ -1,4 +1,6 @@
 import { unitText } from '../../shared/equipment'
+import { useWhyNot } from '../account/session'
+import WhyLine from '../account/WhyLine'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -103,6 +105,7 @@ export default function AddBox({
   request,
   snapshot,
   edit,
+  editWhy,
   headerNetworkId,
   onClose,
   onAdded,
@@ -112,6 +115,8 @@ export default function AddBox({
   request: BoxRequest
   snapshot: Snapshot
   edit?: PlanEdit
+  /** M7 T6: why this account cannot change the open draft (the role, or the draft's state). */
+  editWhy?: string
   /** The header's network: the box starts on it when the rack's switches do not agree. */
   headerNetworkId?: string
   onClose: () => void
@@ -351,7 +356,11 @@ export default function AddBox({
         : undefined
   const pending = action.pending
   const refusal = gone ? 'This model is gone.' : 'error' in fit ? fit.error : ''
+  // M7 T6: a role that cannot plan sees why (the server refuses it anyway).
+  const role = useWhyNot('plan')
+  const roleWhy = editWhy ?? role
   const canAdd =
+    !roleWhy &&
     !pending &&
     !refusal &&
     !!run &&
@@ -812,6 +821,7 @@ export default function AddBox({
         </span>
       )}
       <EditError message={action.error === refusal ? '' : action.error} />
+      <WhyLine why={roleWhy} />
       <div className="form-actions">
         <button className="btn primary" disabled={!canAdd}>
           {count > 1 && many ? `Add ${count}` : 'Add'}

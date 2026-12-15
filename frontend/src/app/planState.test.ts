@@ -92,6 +92,12 @@ describe('canEditDraft', () => {
     expect(canEditDraft(p, 'r1/a@2', false)).toBe(false)
     expect(canEditDraft(undefined, 'r1', false)).toBe(false)
   })
+  it('M7 T6: not when the role or the draft says why not', () => {
+    expect(
+      canEditDraft(p, 'r1/a@3', false, 'Viewers can look and trace.'),
+    ).toBe(false)
+    expect(canEditDraft(p, 'r1/a@3', false, undefined)).toBe(true)
+  })
 })
 
 describe('backgroundPlansFit (review minor 8)', () => {

@@ -10,6 +10,7 @@ import type { Placement, Plan, PlanCommand, Snapshot } from '../shared/types'
 import type { PlanEdit } from '../features/planning/editing'
 import { movePlacement } from '../features/planning/placement'
 import { canEditDraft } from './planState'
+import { useWhyNot } from '../features/account/session'
 import {
   confirmEdit,
   needsWithdraw,
@@ -44,7 +45,15 @@ export function usePlanEdit(
       if (asked) withdrawnByEdit(saved)
     },
   })
-  const canEdit = canEditDraft(plan, snapshot.revision, placement.isPending)
+  // M7 T6: the role and the draft's own `allowed` (another's requested draft)
+  // turn every edit control off, with this reason.
+  const editWhy = useWhyNot('plan', plan)
+  const canEdit = canEditDraft(
+    plan,
+    snapshot.revision,
+    placement.isPending,
+    editWhy,
+  )
   // One command to the open draft, then the plan and the planned topology are
   // refreshed (the saved toast included); location and selection are kept. It
   // rejects with the server's own error for the form or confirm that asked.
@@ -105,13 +114,19 @@ export function usePlanEdit(
       unit?: number,
       half?: 'left' | 'right' | null,
     ) => {
-      if (!plan) return
+      if (!plan || editWhy) return
       // Says where it lands: the unit, and the half dropped on or picked in the Move form
       // (null: the whole unit; omitted: the device's current half).
       const next = movePlacement(snapshot, id, rackID, unit, half)
       if (next) placement.mutate(next)
     },
-    [plan, snapshot],
+    [plan, snapshot, editWhy],
   )
-  return { placement, canEdit, edit, move }
+  return {
+    placement,
+    canEdit,
+    editWhy: plan?.status === 'draft' ? editWhy : undefined,
+    edit,
+    move,
+  }
 }

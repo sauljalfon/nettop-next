@@ -33,6 +33,7 @@ export default function EquipmentBar({
   onOpenInventory,
   facts,
   onEditDetails,
+  editWhy,
   editOpener,
   menuItems,
   menuOpenerKey,
@@ -41,6 +42,8 @@ export default function EquipmentBar({
   facts?: Fact[]
   /** Opens the details editor under the head. */
   onEditDetails?: () => void
+  /** M7 T6: why this account cannot edit them: the button stays, off, with the reason. */
+  editWhy?: string
   /** The `data-opener` key of Edit details: the editor gives the focus back to it. */
   editOpener?: string
   /** Sites down to this equipment (the last one). */
@@ -135,7 +138,8 @@ export default function EquipmentBar({
             <button
               type="button"
               className="btn labelled"
-              title="Edit details"
+              title={editWhy ?? 'Edit details'}
+              aria-disabled={editWhy ? true : undefined}
               data-opener={editOpener}
               onClick={onEditDetails}
             >

@@ -48,13 +48,19 @@ export function loadError(
   )
 }
 
-/** Edits go to the open draft only while its own topology is drawn and no move is saving. */
+/**
+ * Edits go to the open draft only while its own topology is drawn and no move
+ * is saving, and only when nothing says why not (M7: the role, or the draft's
+ * `allowed.edit`, through `whyNot`).
+ */
 export function canEditDraft(
   plan: Plan | undefined,
   revision: string,
   pending: boolean,
+  why?: string,
 ): boolean {
   return (
+    !why &&
     !!plan &&
     revision === `${plan.baseRevision}/${plan.id}@${plan.revision}` &&
     !pending

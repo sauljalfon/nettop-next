@@ -69,6 +69,7 @@ export default function RackLevel({
   colors,
   canEdit,
   edit,
+  editWhy,
   planId,
   installedIds,
   installedLinkIds,
@@ -101,6 +102,8 @@ export default function RackLevel({
   colors: ReadonlyMap<string, string>
   canEdit: boolean
   edit?: PlanEdit
+  /** M7 T6: why this account cannot change the open draft. */
+  editWhy?: string
   planId?: string
   installedIds: ReadonlySet<string>
   installedLinkIds: ReadonlySet<string>
@@ -481,6 +484,7 @@ export default function RackLevel({
                   chain={chain}
                   routeName={routeName}
                   edit={edit}
+                  editWhy={editWhy}
                   onFixed={onFixed}
                   installedIds={installedIds}
                   installedLinkIds={installedLinkIds}
@@ -523,6 +527,7 @@ export default function RackLevel({
           request={box}
           snapshot={snapshot}
           edit={edit}
+          editWhy={editWhy}
           headerNetworkId={networkId}
           onClose={() => addSession.closeBox()}
           onManageNetworks={onManageNetworks}
