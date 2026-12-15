@@ -752,7 +752,8 @@ input[type='radio'] {
   border-radius: var(--r-lg);
   box-shadow: var(--shadow-1);
 }
-.field-num {
+/* A one-number field (How many, a unit): input.field-num outranks the inputs' full width. */
+input.field-num {
   width: 96px;
 }
 

@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { getHealth } from '../../shared/api'
 import { planCheckQuery } from '../planning/planCheck'
 import Pieces from '../../shared/ui/Pieces'
+import { piecesText } from '../../shared/textPieces'
 import Name from '../../shared/ui/Name'
 import { statusLog } from './statusLog'
 import { environmentLabel } from '../environment/environmentLabel'
@@ -12,6 +13,7 @@ import './statusline.css'
  * The frame's foot (D57): the last saved message (a click lists the last ten with their
  * times), the open plan with its change count, a stale draft's conflicts, the Installed
  * revision and the server. "Could not refresh" takes the message's place while it lasts.
+ * The message takes the free width and is cut with "…"; its whole text is the tooltip (defect 7).
  */
 export default function StatusLine({
   plan,
@@ -29,7 +31,11 @@ export default function StatusLine({
   refreshError: boolean
   onRetry: () => void
 }) {
-  const entries = useSyncExternalStore(statusLog.subscribe, statusLog.entries)
+  const entries = useSyncExternalStore(
+    statusLog.subscribe,
+    statusLog.entries,
+    statusLog.entries,
+  )
   const [listed, setListed] = useState(false)
   const button = useRef<HTMLButtonElement>(null)
   const root = useRef<HTMLElement>(null)
@@ -87,11 +93,12 @@ export default function StatusLine({
             ref={button}
             type="button"
             className={`status-last ${last.tone === 'bad' ? 'status-bad' : 'status-ok'}`}
+            title={piecesText(last.pieces)}
             aria-expanded={listed}
             aria-controls={listed ? listId : undefined}
             onClick={() => setListed((v) => !v)}
           >
-            <Pieces pieces={last.pieces} />
+            <Pieces pieces={last.pieces} titled={false} />
           </button>
         ) : null}
       </div>
@@ -121,7 +128,7 @@ export default function StatusLine({
       )}
       {plan && (
         <>
-          <span className="status-item">
+          <span className="status-item status-plan">
             <span className="status-k">Plan</span> <Name text={plan.name} />
           </span>
           <span className="status-item">
@@ -137,9 +144,8 @@ export default function StatusLine({
           {conflicts} {conflicts === 1 ? 'conflict' : 'conflicts'}
         </span>
       )}
-      <span className="status-fill" />
       {revision && (
-        <span className="status-item">
+        <span className="status-item status-rev">
           <span className="status-k">Installed revision</span>{' '}
           <span className="status-mono">{revision}</span>
         </span>

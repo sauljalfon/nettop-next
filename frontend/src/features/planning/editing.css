@@ -27,6 +27,11 @@
   background: var(--proposed-soft);
   border: 1.5px dashed var(--proposed);
 }
+/* A form page (D66 E, theme.css) that is also an inline form keeps the page's 24 px padding. */
+.inline-form.form-page,
+.inline-confirm.form-page {
+  padding: var(--s-6);
+}
 /* The form takes focus when it opens: the ring sits inside its own box. */
 .inline-confirm:focus,
 .inline-form:focus {

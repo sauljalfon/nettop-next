@@ -41,6 +41,15 @@ test('BK-03 "3 more like EDGE-18" fills the next free units with EDGE-19…EDGE-
   await page.getByRole('menuitem', { name: 'Duplicate…' }).click()
   const dup = box(page, 'Duplicate')
   await expect(dup.getByLabel('Count')).toBeFocused()
+  // A form page (D66 E; defect 3): at most 720 px, padded 24 px, off the page's edge; How many is 96 px.
+  const form = (await dup.boundingBox())!
+  await expect(dup).toHaveCSS('padding-left', '24px')
+  const page0 = (await page.locator('.physical-top').boundingBox())!
+  // It fills the page's width inside its 24 px padding, up to --form-w.
+  expect(form.width).toBeCloseTo(Math.min(720, page0.width - 48), 0)
+  expect(form.width).toBeGreaterThanOrEqual(400)
+  expect(form.x - page0.x).toBeCloseTo(24, 0)
+  expect((await dup.getByLabel('Count').boundingBox())!.width).toBe(96)
   await dup.getByLabel('Count').fill('3')
   // The rack is chosen as Site › Node › Rack and starts at the original's.
   const place = dup.getByRole('group', { name: 'Place', exact: true })

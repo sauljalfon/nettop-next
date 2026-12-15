@@ -14,16 +14,19 @@ export default function Name({
   text,
   className,
   variant = 'plain',
+  titled = true,
 }: {
   text: string
   className?: string
   variant?: 'chip' | 'plain'
+  /** False inside an element whose own tooltip holds the whole text (the status line's message). */
+  titled?: boolean
 }) {
   const base = variant === 'chip' ? 'name-chip' : 'name-plain'
   return (
     <bdi
       dir="auto"
-      title={text}
+      title={titled ? text : undefined}
       className={className ? `${base} ${className}` : base}
     >
       {text}

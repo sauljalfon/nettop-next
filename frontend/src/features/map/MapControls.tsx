@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Network } from '../../shared/types'
 import { MANAGE_NETWORKS } from '../networks/model'
+import Icon, { type IconName } from '../../shared/ui/Icon'
 
 /** The header's views, and the full pages while they replace them. */
 export type MapView =
@@ -16,6 +17,12 @@ const VIEW_LABEL: Record<Exclude<MapView, PageView>, string> = {
   physical: 'Physical',
   inventory: 'Inventory',
 }
+/** Identity A (the demo's .seg.views): each view's icon before its words. */
+const VIEW_ICON: Record<Exclude<MapView, PageView>, IconName> = {
+  conceptual: 'conceptual',
+  physical: 'rack',
+  inventory: 'inventory',
+}
 
 export function ViewSwitch({
   view,
@@ -25,7 +32,7 @@ export function ViewSwitch({
   onChange: (view: MapView) => void
 }) {
   return (
-    <div className="view-switch" role="group" aria-label="View">
+    <div className="seg view-switch" role="group" aria-label="View">
       {(['conceptual', 'physical', 'inventory'] as const).map((v) => (
         <button
           key={v}
@@ -33,6 +40,7 @@ export function ViewSwitch({
           className={view === v ? 'active' : ''}
           onClick={() => onChange(v)}
         >
+          <Icon name={VIEW_ICON[v]} />
           {VIEW_LABEL[v]}
         </button>
       ))}

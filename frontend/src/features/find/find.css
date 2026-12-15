@@ -73,9 +73,10 @@
   font: var(--type-dense);
   cursor: pointer;
 }
+/* The current result is a chosen row (D66 A): the selected fill and the ink bar. */
 .find-option[aria-selected='true'] {
-  background: var(--surface-sunk);
-  box-shadow: inset 3px 0 0 var(--text);
+  background: var(--surface-selected);
+  box-shadow: inset var(--select-w) 0 0 var(--select);
 }
 .find-main {
   min-width: 0;

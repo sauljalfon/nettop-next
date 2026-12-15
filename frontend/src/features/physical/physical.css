@@ -64,8 +64,10 @@
 .bar-boxes:empty {
   display: none;
 }
+/* Move, Duplicate and the other boxes under the bar sit inside the page's own padding (defect 3). */
 .bar-boxes {
   margin-top: var(--s-3);
+  padding: 0 var(--s-6);
 }
 /* The details line under the bar: kind, size, role, free count, place. */
 .equipment-details {

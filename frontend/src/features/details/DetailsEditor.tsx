@@ -69,6 +69,7 @@ export default function DetailsEditor({
   openerKey,
   onSave,
   onClose,
+  page,
 }: {
   title: readonly TextPiece[]
   /** The fields, or the fields for the values as typed (a rack item's What it is follows its Type). */
@@ -80,6 +81,9 @@ export default function DetailsEditor({
   openerKey: string
   onSave: (fix: DirectFix) => Promise<void>
   onClose: () => void
+  /** On a page (Edit details): a form page of --form-w (D66 E). Its fields keep details.css's
+   *  container-query grid, the field grid's two columns from 320 px with the wide fields spanning. */
+  page?: boolean
 }) {
   const id = useId()
   const [values, setValues] = useState<Values>(before)
@@ -95,7 +99,7 @@ export default function DetailsEditor({
   return (
     <form
       {...dialog}
-      className="inline-form details-form"
+      className={`inline-form details-form${page ? ' form-page' : ''}`}
       aria-label={piecesText(title)}
       data-testid="details-form"
       onSubmit={(event) => {

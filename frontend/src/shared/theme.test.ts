@@ -540,11 +540,22 @@ describe('selection, focus and route are three things (D66)', () => {
     expect(seg.body).toMatch(/color:\s*var\(--text\)/)
     expect(seg.body).toMatch(/var\(--shadow-1\)/)
     expect(seg.body).not.toMatch(/var\(--g12\)/)
-    const header = rules('src/app/styles.css').find(
-      (r) => r.sel === '.context-switch .active, .view-switch .active',
-    )!
-    expect(header.body).not.toMatch(/var\(--g12\)/)
-    expect(header.body).toMatch(/var\(--shadow-1\)/)
+    // The header's switches are .seg (Task 14); the view switch adds only Identity A's accent.
+    const header = rules('src/app/styles.css').filter(
+      (r) =>
+        /(view|context)-switch/.test(r.sel) &&
+        /\.active|aria-pressed/.test(r.sel),
+    )
+    expect(header.map((r) => r.sel)).toEqual([
+      ".view-switch button[aria-pressed='true']",
+      ".view-switch button[aria-pressed='true'] svg",
+    ])
+    // Identity A (the demo's .seg.views): the chosen view is raised and underlined in the accent.
+    expect(header[0].body).toMatch(
+      /var\(--shadow-1\),\s*0 0 0 1px var\(--border\),\s*inset 0 -2px 0 var\(--accent\)/,
+    )
+    expect(header[0].body).not.toMatch(/var\(--g12\)/)
+    expect(header[1].body).toMatch(/color:\s*var\(--accent\)/)
   })
 })
 
@@ -558,6 +569,8 @@ describe('the accent stays in its places (D66)', () => {
     'src/app/styles.css: .brand-mark',
     'src/app/styles.css: .tool-rail .active',
     'src/app/styles.css: .tool-rail .active svg',
+    "src/app/styles.css: .view-switch button[aria-pressed='true']",
+    "src/app/styles.css: .view-switch button[aria-pressed='true'] svg",
     'src/app/styles.css: .text-button',
     'src/app/styles.css: .text-button:hover',
     'src/features/inspector/inspector.css: .meter-bar span',
