@@ -222,7 +222,8 @@ test('ID-32 another Planner sees the requested draft read-only, and why', async 
     await expect(banner(page)).toContainText(
       'Waiting for approval · requested by Pat to Editors',
     )
-    // No Withdraw for her, no Undo, and the reasons in the server's words.
+    // No Withdraw for her, no Undo, and the reasons in the server's words
+    // (as it writes them: a straight apostrophe).
     await expect(
       banner(page).getByRole('button', { name: 'Withdraw request' }),
     ).toHaveCount(0)
@@ -230,10 +231,10 @@ test('ID-32 another Planner sees the requested draft read-only, and why', async 
       drawer(page).getByRole('button', { name: 'Undo this change' }),
     ).toHaveCount(0)
     await expect(drawer(page)).toContainText(
-      'Pat Planner’s draft waits for approval. Only Pat Planner can change it now.',
+      "Pat Planner's draft waits for approval. Only Pat Planner can change it now.",
     )
     await expect(page.getByTestId('changes-foot')).toContainText(
-      'Pat Planner’s draft. Only its owner requests approval.',
+      "Pat Planner's draft. Only its owner requests approval.",
     )
     // She tries an edit anyway (from her session): the server refuses it in
     // the same words, with the code the screen reads (D67), and nothing changes.
@@ -249,7 +250,7 @@ test('ID-32 another Planner sees the requested draft read-only, and why', async 
     expect(await tried.json()).toMatchObject({
       code: 'draft_waiting',
       error:
-        'Pat Planner’s draft waits for approval. Only Pat Planner can change it now.',
+        "Pat Planner's draft waits for approval. Only Pat Planner can change it now.",
     })
     const after = await (await api.get(`/api/plans/${id}`)).json()
     expect(after.revision).toBe(waiting.revision)
