@@ -79,9 +79,13 @@ export function rackFacts(fill: RackFill): { value: string; label: string }[] {
   ]
 }
 
-/** The node card's small line: "9U used · 15U free · largest 8U"; "largest none" when full. */
-export const fillLine = (fill: RackFill) =>
-  `${fill.used}U used · ${fill.free}U free · largest ${fill.largest ? `${fill.largest.size}U` : 'none'}`
+/** The node's rack card (Task 13): "5U used · 37U free"; a half counts 0.5. */
+export const usedFree = (fill: RackFill) =>
+  `${fill.used}U used · ${fill.free}U free`
+
+/** The used part of the rack card's bar, 0 to 1. */
+export const usedShare = (fill: RackFill) =>
+  fill.units > 0 ? Math.min(1, fill.used / fill.units) : 0
 
 /** The Inventory's largest gap: "8U, U3–10"; "Full" when the rack has no free unit. */
 export const gapText = (fill: RackFill) =>

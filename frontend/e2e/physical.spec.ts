@@ -79,9 +79,11 @@ test('F01 Sites shows names, counts and the route, with no coordinates', async (
   )
   const dr = page.locator('[data-testid="site-card"][data-site-id="site-dr"]')
   await expect(main).toContainText('Main Campus')
-  await expect(main).toContainText('3 nodes · 5 racks · 11 equipment')
+  // Task 13: the counts are facts, each number over its word (the word first in the markup).
+  const facts = (card: typeof main) => card.locator('.fact')
+  await expect(facts(main)).toHaveText(['nodes3', 'racks5', 'equipment11'])
   await expect(main).toContainText('Network A · 5 active')
-  await expect(dr).toContainText('2 nodes · 2 racks · 3 equipment')
+  await expect(facts(dr)).toHaveText(['nodes2', 'racks2', 'equipment3'])
   await expect(dr).toContainText('Network B · 2 active')
   await expect(main).not.toContainText('on route')
   // A site card is a card in a grid: no canvas, no positions.
@@ -116,11 +118,16 @@ test('F02 a site shows only its nodes, arranged freely, joined by real cable cou
   ])
   // No site card in the center.
   await expect(page.getByTestId('site-card')).toHaveCount(0)
+  // Task 13: what the map is sits behind a "?" button, in a popover.
+  await expect(page.getByTestId('site-note')).toHaveCount(0)
+  await page.getByRole('button', { name: 'About this map' }).click()
   await expect(
     page.getByText(
       'Lines are cables between nodes, counted from real cable records.',
     ),
   ).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('site-note')).toHaveCount(0)
 
   const pill = (cable: string) =>
     page.locator(`.site-pill[data-cable-ids~="${cable}"]`)
@@ -150,6 +157,23 @@ test('F02 a site shows only its nodes, arranged freely, joined by real cable cou
   )
 })
 
+test('F03b (Task 13) at 1280×720 the node’s five places fit: no sideways scroll', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await toPhysical(page)
+  await openMainCampus(page)
+  await openNodeRacks(page, 'Main Distribution')
+  await expectMark(page, 'data-physical-level', 'node')
+  const level = page.locator('.node-level')
+  await expect(page.getByTestId('rack-room')).toBeVisible()
+  const sizes = await level.evaluate((el) => ({
+    scroll: el.scrollWidth,
+    client: el.clientWidth,
+  }))
+  expect(sizes.scroll).toBeLessThanOrEqual(sizes.client)
+})
+
 test('F03 a node shows only its own racks, and the route marks the racks it uses', async ({
   page,
 }) => {
@@ -175,9 +199,25 @@ test('F03 a node shows only its own racks, and the route marks the racks it uses
   await expect(rack('rack-core-01')).toHaveAttribute('data-on-route', 'true')
   await expect(rack('rack-core-02')).toHaveAttribute('data-on-route', 'false')
   await expect(rack('rack-core-03')).toHaveAttribute('data-on-route', 'false')
-  await expect(rack('rack-core-01')).toContainText(
-    '5U used · 7U free · largest 3U',
+  await expect(rack('rack-core-01').getByTestId('rack-card-fill')).toHaveText(
+    '5U used · 7U free',
   )
+  // Task 13: AGG-03 (1U, 24 ports) draws its port dots small; the count is its block's description.
+  const agg = rack('rack-core-01').locator('[data-equipment-id="agg-03"]')
+  await expect(agg.getByTestId('mini-dots')).toHaveAttribute('data-count', '24')
+  await expect(agg).toHaveAccessibleName('AGG-03')
+  await expect(agg).toHaveAccessibleDescription(/^\d+ of 24 ports used$/)
+  // Every card is one size: two racks with no chip are the same height, their mini racks 180 px.
+  const box = async (id: string) => (await rack(id).boundingBox())!
+  expect(
+    Math.abs(
+      (await box('rack-core-02')).height - (await box('rack-core-03')).height,
+    ),
+  ).toBeLessThanOrEqual(1)
+  for (const id of ['rack-core-02', 'rack-core-03']) {
+    const mini = (await rack(id).locator('.mini-rack').boundingBox())!
+    expect(Math.abs(mini.height - 180)).toBeLessThanOrEqual(1)
+  }
   // The 3U HDF is one block spanning three units, not three blocks.
   const hdf = rack('rack-core-01').locator('[data-equipment-id="hdf-02"]')
   await expect(hdf).toHaveCount(1)
@@ -618,7 +658,8 @@ test('the site canvas stays hidden until its fit is done, and says so on the roo
   await page.getByRole('button', { name: 'Sites', exact: true }).click()
   await openMainCampus(page)
   await expect(page.locator('.react-flow')).toHaveCSS('visibility', 'visible')
-  // The caption is a small panel in the canvas, not a bar the results could cover.
+  // The caption is a popover in the canvas behind "?", not a bar the results could cover.
+  await page.getByRole('button', { name: 'About this map' }).click()
   const note = page.getByTestId('site-note')
   await expect(note).toContainText('Lines are cables between nodes')
   await expect(page.locator('.site-caption')).toHaveCount(0)

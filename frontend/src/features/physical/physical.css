@@ -122,9 +122,10 @@
 }
 
 /* Sites */
+/* The cards fill the row (Task 13), each capped at --card-w-max. */
 .site-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, 300px);
+  grid-template-columns: repeat(auto-fill, minmax(var(--card-w), 1fr));
   align-content: start;
   gap: var(--s-5);
   height: 100%;
@@ -153,6 +154,9 @@
   font-size: var(--t-lg);
   font-weight: 600;
 }
+.site-card .facts {
+  margin: var(--s-1) 0;
+}
 
 /* Site canvas */
 .site-screen {
@@ -174,16 +178,38 @@
 .site-flow .react-flow.site-hidden {
   visibility: hidden;
 }
+/* What the map is: a "?" button at the top left, its text in a popover under it (Task 13). */
+.site-flow .site-about {
+  margin: var(--s-4) 0 0 var(--site-inset);
+}
+.site-about-box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-2);
+}
+.site-about-button {
+  font-weight: 600;
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
 .site-flow .site-note {
   max-width: 340px;
-  margin: var(--s-4) 0 0 var(--site-inset);
+  margin: 0;
   padding: var(--s-2) var(--s-3);
-  font-size: var(--t-sm);
-  line-height: 1.4;
-  color: var(--text-muted);
+  font: var(--type-dense);
+  color: var(--text);
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
+  box-shadow: var(--shadow-2);
+}
+.site-flow .site-note.warn {
+  color: var(--warn-text);
+  background: var(--warn-soft);
+  border-color: transparent;
+  box-shadow: var(--shadow-1);
 }
 .node-card {
   display: flex;
@@ -195,11 +221,14 @@
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
+  box-shadow: var(--shadow-1);
   cursor: grab;
 }
 .node-card.on-route {
   border-color: var(--route);
-  box-shadow: inset 0 0 0 1px var(--route);
+  box-shadow:
+    var(--shadow-1),
+    inset 0 0 0 1px var(--route);
 }
 .react-flow__node.dragging .node-card {
   cursor: grabbing;
@@ -326,33 +355,54 @@
   gap: var(--s-5);
   margin-top: var(--s-4);
 }
+/* A rack card (Task 13): one size, --card-w by --rack-card-h, filling its place up to --card-w-max;
+   the name two lines at most, a used/free bar and line, the mini rack 180 px high. D on the card. */
 .rack-preview {
   display: flex;
   flex-direction: column;
   gap: var(--s-3);
-  width: 200px;
+  box-sizing: border-box;
+  width: var(--card-w);
+  min-height: var(--rack-card-h);
   padding: var(--s-4);
-  background: var(--surface-sunk);
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
+  box-shadow: var(--shadow-1);
 }
 .rack-preview.on-route {
   border-color: var(--route);
-  box-shadow: inset 0 0 0 1px var(--route);
+  box-shadow:
+    var(--shadow-1),
+    inset 0 0 0 1px var(--route);
 }
 .rack-preview header {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: var(--s-1);
+  align-items: stretch;
+  gap: var(--s-2);
 }
+.rack-preview header > .chip {
+  align-self: flex-start;
+}
+/* Two lines of --type-card, kept even for a short name, so every card's mini rack starts at one height. */
 .rack-preview header strong {
-  font-size: var(--t-md);
-  font-weight: 600;
+  min-height: var(--card-name-h);
+  font: var(--type-card);
 }
-.rack-preview header small {
-  font-size: var(--t-sm);
-  color: var(--text-muted);
+/* A .meter the card's width (its used part the accent, D66 identity); free is --steel-2. */
+.meter.rack-card-bar {
+  display: block;
+  width: 100%;
+  background: var(--steel-2);
+}
+.rack-preview header .rack-card-fill {
+  font: var(--type-dense);
+  color: var(--text);
+}
+/* The mini rack stands at the card's foot. */
+.rack-preview-body {
+  margin-top: auto;
 }
 .mini-rack {
   position: relative;
@@ -372,7 +422,8 @@
   border: 0;
   cursor: pointer;
 }
-.rack-open:hover .name-cut {
+.rack-open:hover .name-cut,
+.rack-open:hover .clamp2 {
   text-decoration: underline;
 }
 button.mini-block {
@@ -2185,6 +2236,11 @@ button.mini-block {
   background: var(--dot);
   box-shadow: none;
 }
+/* A node card's mini block (Task 13): the dots at its right end, 4 px with a 1 px gap. */
+.port-dots.mini {
+  position: relative;
+  margin-left: auto;
+}
 /* end hardware geometry */
 /* the compact rack's rails and unit rows */
 /* hardware geometry */
@@ -2291,9 +2347,12 @@ button.mini-block {
    A gap is blank space; while arranging it is a dotted place. Racks stand on the floor. */
 .rack-room {
   display: grid;
-  /* hardware geometry */
-  grid-template-columns: auto repeat(5, 200px);
-  /* end hardware geometry */
+  /* The 5 places of D68 fill the row (Task 13), each up to --card-w-max; under --card-w only
+     when the row is short (from --rack-place-min, so five fit at 1280 with no sideways scroll). */
+  grid-template-columns: auto repeat(
+      5,
+      minmax(var(--rack-place-min), var(--card-w-max))
+    );
   gap: var(--s-5);
   justify-content: start;
   margin-top: var(--s-4);
@@ -2369,7 +2428,7 @@ button.mini-block {
 /* Arranging: the name bar is the handle (grip, grab cursor); a click no longer opens the rack. */
 .node-level[data-arranging='true'] .name-bar {
   width: 100%;
-  height: 28px;
+  min-height: 28px;
   margin: calc(-1 * var(--s-2)) calc(-1 * var(--s-2)) 0;
   padding: 0 var(--s-2);
   cursor: grab;
@@ -2386,7 +2445,8 @@ button.mini-block {
   background: var(--surface-hover);
   border-color: var(--border);
 }
-.node-level[data-arranging='true'] .name-bar:hover .name-cut {
+.node-level[data-arranging='true'] .name-bar:hover .name-cut,
+.node-level[data-arranging='true'] .name-bar:hover .clamp2 {
   text-decoration: none;
 }
 .node-level[data-arranging='true'] .name-bar[data-draft='true'] {

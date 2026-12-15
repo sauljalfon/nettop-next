@@ -101,3 +101,50 @@ export function showDots({
     cabinetWidth - BLOCK_CHROME_PX - dotsWidth(count, rows, size) >= NAME_MIN_PX
   )
 }
+
+/**
+ * What a node card's mini block leaves its dots at the least place width
+ * (`--rack-place-min`, 200): the card's border (1 + 1) and padding (12 + 12),
+ * the mini rack's rails (4 + 4) and the block's padding (6 + 4). Mirrors
+ * `.rack-room`, `.rack-preview` and `.mini-block` in physical.css.
+ */
+export const MINI_DOTS_W = 200 - 2 - 24 - 8 - 10
+
+/** The least height of a mini block that draws dots (Task 13). */
+export const MINI_DOTS_MIN_H = 6
+
+/** The least room a mini block's drawn name keeps beside its dots. */
+export const MINI_NAME_MIN_PX = 64
+
+/**
+ * How many rows of dots a node card's mini block draws (Task 13): 4 px dots
+ * with a 1 px gap, as many of its `rows` as fit the block's height with 1 px
+ * above and below (an HDF, `byRow`, all its rows or none, so a drawn row is a
+ * face row); 0 (none) on a block under 6 px high, on a half, with no ports,
+ * when the rows are wider than the block, or when a drawn name (`named`)
+ * would keep under 64 px.
+ */
+export function miniDotRows({
+  count,
+  rows,
+  blockHeight,
+  half,
+  byRow = false,
+  named = false,
+}: {
+  count: number
+  rows: number
+  blockHeight: number
+  half?: 'left' | 'right'
+  byRow?: boolean
+  named?: boolean
+}): number {
+  if (half || count === 0 || blockHeight < MINI_DOTS_MIN_H) return 0
+  const size = DOT_SIZES.narrow
+  const fit = Math.floor((blockHeight - 2 + size.gap) / (size.dot + size.gap))
+  const want = Math.max(1, rows)
+  if (byRow && fit < want) return 0
+  const r = Math.max(1, Math.min(want, fit))
+  const room = MINI_DOTS_W - (named ? MINI_NAME_MIN_PX : 0)
+  return dotsWidth(count, r, size) <= room ? r : 0
+}

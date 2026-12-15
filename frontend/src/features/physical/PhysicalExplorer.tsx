@@ -775,7 +775,6 @@ export default function PhysicalExplorer({
                   <CopyRackLayout snapshot={snapshot} rackId={id} edit={edit} />
                 ))
               }
-              installed={snapshot.context === 'installed'}
               canEdit={canEdit}
               onMoveEquipment={onMoveEquipment}
               onCreateEquipment={onCreateEquipment}
@@ -786,6 +785,8 @@ export default function PhysicalExplorer({
               onOpenEquipment={openUnitInRack}
               arrange={arrange}
               planName={planName}
+              snapshot={snapshot}
+              index={index}
             />
           ))}
         {location.level === 'node' && <ArrangeLive arrange={arrange} />}

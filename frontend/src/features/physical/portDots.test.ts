@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import type { Link } from '../../shared/types'
 import { indexSnapshot } from '../map/snapshotIndex'
-import { DOT_SIZES, dotsLabel, dotsWidth, portDots, showDots } from './portDots'
+import {
+  DOT_SIZES,
+  MINI_DOTS_W,
+  MINI_NAME_MIN_PX,
+  dotsLabel,
+  dotsWidth,
+  miniDotRows,
+  portDots,
+  showDots,
+} from './portDots'
 import { physicalSnapshot, withFullHdf, withGroupedSwitch } from './testFixture'
 
 // A 48-port switch in Rack A03 with ports 1–12 cabled to a second switch.
@@ -91,5 +100,59 @@ describe('R6 whether a block draws its dots', () => {
       showDots({ cabinetWidth: 400, count: 288, rows: 12, size, blockHeight })
     expect(at(98)).toBe(true)
     expect(at(80)).toBe(false)
+  })
+})
+
+describe('a node card’s mini rack draws the dots small (Task 13)', () => {
+  it('4 px dots with a 1 px gap, in the room the least place (200 px) leaves', () => {
+    expect(MINI_DOTS_W).toBe(156)
+    // A 48-port switch in two rows: 24 columns, 119 px.
+    expect(miniDotRows({ count: 48, rows: 2, blockHeight: 13 })).toBe(2)
+  })
+
+  it('leaves them out on a block under 6 px high, on a half, or with no ports', () => {
+    expect(miniDotRows({ count: 24, rows: 2, blockHeight: 5.9 })).toBe(0)
+    expect(miniDotRows({ count: 24, rows: 2, blockHeight: 6 })).toBe(1)
+    expect(
+      miniDotRows({ count: 24, rows: 2, blockHeight: 20, half: 'left' }),
+    ).toBe(0)
+    expect(miniDotRows({ count: 0, rows: 2, blockHeight: 20 })).toBe(0)
+  })
+
+  it('takes the rows that fit the block, and none when they are too wide', () => {
+    // A 96-position HDF of 4 rows in a 2U block of a 42U rack (7.2 px): one row is 479 px wide.
+    expect(miniDotRows({ count: 96, rows: 4, blockHeight: 7.2 })).toBe(0)
+    // The same HDF in 3U of a 12U rack (42 px): its 4 rows, 119 px.
+    expect(
+      miniDotRows({ count: 96, rows: 4, blockHeight: 42, byRow: true }),
+    ).toBe(4)
+    // A 24-port switch in a 1U block of a 24U rack (6.2 px): one row, 119 px.
+    expect(miniDotRows({ count: 24, rows: 2, blockHeight: 6.2 })).toBe(1)
+  })
+
+  it('an HDF draws all its rows or none: a drawn row is a face row', () => {
+    // A 24-position HDF of 4 rows needs 19 px; a 13 px block fits 2 (narrow enough re-wrapped, but not its rows).
+    expect(
+      miniDotRows({ count: 24, rows: 4, blockHeight: 13, byRow: true }),
+    ).toBe(0)
+    expect(miniDotRows({ count: 24, rows: 4, blockHeight: 13 })).toBe(2)
+  })
+
+  it('never squeezes a drawn name under 64 px', () => {
+    // The HDF's 119 px of dots leave its name 37 px: none.
+    expect(
+      miniDotRows({
+        count: 96,
+        rows: 4,
+        blockHeight: 42,
+        byRow: true,
+        named: true,
+      }),
+    ).toBe(0)
+    // A 24-port switch in 2U: 59 px of dots, the name keeps 97 px.
+    expect(
+      miniDotRows({ count: 24, rows: 2, blockHeight: 28, named: true }),
+    ).toBe(2)
+    expect(MINI_NAME_MIN_PX).toBe(64)
   })
 })

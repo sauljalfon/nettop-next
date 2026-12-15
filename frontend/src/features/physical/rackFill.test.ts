@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { piecesText } from '../../shared/textPieces'
-import { fillLine, fillPieces, gapText, rackFacts, rackFill } from './rackFill'
+import {
+  fillPieces,
+  gapText,
+  rackFacts,
+  rackFill,
+  usedFree,
+  usedShare,
+} from './rackFill'
 
 describe('rackFill', () => {
   it('an empty rack is one free gap from bottom to top', () => {
@@ -81,7 +88,6 @@ describe('fillPieces and gapText', () => {
       '24U · 9U used · 15U free · largest gap 8U (U3–10)',
     )
     expect(gapText(fill)).toBe('8U, U3–10')
-    expect(fillLine(fill)).toBe('9U used · 15U free · largest 8U')
   })
 
   it('count halves as 0.5 and write a one-unit gap as one unit', () => {
@@ -101,7 +107,6 @@ describe('fillPieces and gapText', () => {
       '2U · 2U used · 0U free · largest gap none',
     )
     expect(gapText(fill)).toBe('Full')
-    expect(fillLine(fill)).toBe('2U used · 0U free · largest none')
   })
 })
 
@@ -138,5 +143,23 @@ describe('rackFacts (R6, the rack head’s facts strip)', () => {
       value: 'none',
       label: 'largest gap',
     })
+  })
+})
+
+describe('the rack card’s used and free (Task 13)', () => {
+  it('reads "5U used · 37U free", a half as 0.5', () => {
+    expect(usedFree(rackFill(42, [{ unit: 1, height: 5 }]))).toBe(
+      '5U used · 37U free',
+    )
+    const half = rackFill(42, [
+      { unit: 1, height: 2 },
+      { unit: 3, height: 1, half: 'left' },
+    ])
+    expect(usedFree(half)).toBe('2.5U used · 39.5U free')
+  })
+
+  it('gives the bar’s used share, 0 for a rack of no units', () => {
+    expect(usedShare(rackFill(42, [{ unit: 1, height: 21 }]))).toBe(0.5)
+    expect(usedShare(rackFill(0, []))).toBe(0)
   })
 })

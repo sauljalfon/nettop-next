@@ -234,7 +234,7 @@ test('PS-11 a mini rack names no 1U block and shows a long free run faintly', as
   await page.goto('/')
   await fitted(page)
   await openRackInPhysical(page, 'Main Campus', 'Building A', 'Rack A03')
-  // Back to the node's cards: the preview of Rack A03 (11px a unit).
+  // Back to the node's cards: the preview of Rack A03 (12U in 180 px: about 14 px a unit).
   await page
     .getByRole('navigation', { name: 'Breadcrumbs' })
     .getByRole('button', { name: 'Building A', exact: true })

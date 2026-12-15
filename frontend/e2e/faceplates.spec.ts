@@ -66,11 +66,10 @@ test('RK-01 (D50, D61) a 12U rack has 40px units with numbers without U and its 
     .getByRole('button', { name: 'Sites', exact: true })
     .click()
   await page.getByRole('button', { name: 'Open Annex', exact: true }).click()
-  // A node preview of a 42U rack is a fixed small drawing, about 260 px.
+  // A node card's mini rack is 180 px high whatever its U (Task 13).
   await openNodeRacks(page, 'Annex Hall')
   const mini = await page.locator('.mini-rack').boundingBox()
-  expect(mini!.height).toBeGreaterThanOrEqual(255)
-  expect(mini!.height).toBeLessThanOrEqual(275)
+  expect(Math.abs(mini!.height - 180)).toBeLessThanOrEqual(1)
   // The 42U rack itself is VP-03 (visual-pass.spec.ts).
 })
 
