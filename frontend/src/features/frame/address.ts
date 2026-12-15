@@ -8,7 +8,8 @@ import type { PhysicalLocation, PhysicalLevel } from '../physical/location'
  * Only the deepest place is written; `resolveLocation` fills the rest.
  */
 export interface Address {
-  view: 'map' | 'physical' | 'inventory'
+  /** `review` (4c, R9) is Review's page; it needs a plan. */
+  view: 'map' | 'physical' | 'inventory' | 'review'
   plan?: string
   net?: string
   /** The tree's selected equipment. */
@@ -24,7 +25,7 @@ export interface Address {
   list?: InventoryList
 }
 
-const VIEWS = ['map', 'physical', 'inventory'] as const
+const VIEWS = ['map', 'physical', 'inventory', 'review'] as const
 const LISTS: readonly InventoryList[] = [
   'equipment',
   'ports',
@@ -60,9 +61,11 @@ export function toSearch(a: Address): string {
 
 export function fromSearch(search: string): Address {
   const p = new URLSearchParams(search)
-  const view = VIEWS.find((v) => v === p.get('view')) ?? 'map'
-  const a: Address = { view }
   const plan = p.get('plan')
+  const found = VIEWS.find((v) => v === p.get('view')) ?? 'map'
+  // Review with no draft opens where the plan would (the map).
+  const view = found === 'review' && !plan ? 'map' : found
+  const a: Address = { view }
   if (plan) a.plan = plan
   const net = p.get('net')
   if (net) a.net = net
@@ -94,6 +97,25 @@ export function isStep(from: Address, to: Address): boolean {
     from.place?.level !== to.place?.level ||
     from.place?.id !== to.place?.id
   )
+}
+
+/**
+ * A step that returns to the entry before it: leaving Review for where Changes
+ * was (4c, R9), or a change of place alone. The app then goes Back in the
+ * browser's history rather than adding an entry.
+ */
+export function isBackStep(from: Address, to: Address): boolean {
+  return (
+    from.plan === to.plan &&
+    (from.view === to.view || (from.view === 'review' && to.view !== 'review'))
+  )
+}
+
+/** The address without its plan (gone, or Installed): Review needs one, so it becomes the map. */
+export function withoutPlan(a: Address): Address {
+  const out: Address = { ...a, view: a.view === 'review' ? 'map' : a.view }
+  delete out.plan
+  return out
 }
 
 const placeIds = (s: Snapshot, level: Address['place'] & object) =>

@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { removeChange } from '../../shared/api'
 import type { Context, Plan, Snapshot } from '../../shared/types'
 import ChangeList from './ChangeList'
 import DeleteDraft from './DeleteDraft'
 import DraftPicker from './DraftPicker'
-import { changesHead, isStale } from './changes'
+import { isStale } from './changes'
+import { plural } from '../physical/text'
 import InstalledChanges from './InstalledChanges'
-import ReviewStep, { type RecordedInfo } from './ReviewStep'
+import { REVIEW_OPENER } from './reviewFocus'
 import StaleChanges from './StaleChanges'
 import { planSummary, undoMessage, type GoTarget } from './summary'
 import './changes.css'
@@ -16,7 +17,9 @@ import type { TextPiece } from '../../shared/textPieces'
  * The body of the Changes drawer. On Installed: drafts, New draft and the
  * recorded plans. In Plan view: the editor (plan selector and forms) with the
  * grouped summary and Record as installed… for a current draft, the banner and
- * conflicts for a stale one, and the review step while recording.
+ * conflicts for a stale one. 4c (R9): the picker and the count stay above the
+ * list, only the list scrolls, and Record as installed… (it opens the Review
+ * page, `onReview`) and Delete draft… sit in a pinned foot.
  */
 export default function ChangesDrawer({
   context,
@@ -28,7 +31,7 @@ export default function ChangesDrawer({
   onOpenPlan,
   onCreated,
   onSaved,
-  onRecorded,
+  onReview,
   onDeleted,
   onGo,
   notify,
@@ -43,19 +46,16 @@ export default function ChangesDrawer({
   onOpenPlan: (id: string) => void
   onCreated: (plan: Plan) => Promise<void>
   onSaved: (plan: Plan) => Promise<void>
-  onRecorded: (info: RecordedInfo) => Promise<void>
+  /** Record as installed…: the Review page of the selected draft. */
+  onReview: () => void
   onDeleted: (plan: Plan) => Promise<void>
   onGo: (target: GoTarget, from: 'planned' | 'installed') => void
   notify: (message: readonly TextPiece[]) => void
 }) {
-  const [reviewing, setReviewing] = useState(false)
   const lines = useMemo(
     () => (selected ? planSummary(selected, installed) : []),
     [selected, installed],
   )
-  // Another draft, or no draft: the review step is over.
-  const selectedId = selected?.id
-  useEffect(() => setReviewing(false), [selectedId, context])
 
   const picker = (
     <DraftPicker
@@ -81,48 +81,46 @@ export default function ChangesDrawer({
   const stale = isStale(selected, installed.revision)
   // Review of a stale draft is allowed (the demo's Review): its block offers
   // Update draft and Drop, and Record stays off until the check is clean.
-  if (reviewing)
-    return (
-      <ReviewStep
-        plan={selected}
-        lines={lines}
-        onBack={() => setReviewing(false)}
-        onRecorded={onRecorded}
-        onGo={(t) => onGo(t, stale ? 'installed' : 'planned')}
-        installedRevision={installed.revision}
-        stale={stale}
-        onSaved={onSaved}
-        notify={notify}
-        cuts={{ installed, drawn: stale ? undefined : drawn }}
-      />
-    )
+  const foot = (
+    <div className="dock-foot changes-foot" data-testid="changes-foot">
+      <button
+        type="button"
+        className="btn primary record-open"
+        data-opener={REVIEW_OPENER}
+        disabled={lines.length === 0}
+        onClick={onReview}
+      >
+        Record as installed…
+      </button>
+      <DeleteDraft plan={selected} onDeleted={onDeleted} as="icon" />
+    </div>
+  )
   if (stale)
     return (
-      <>
+      <div className="dock-pane">
         {picker}
-        <StaleChanges
-          plan={selected}
-          installed={installed}
-          onSaved={onSaved}
-          notify={notify}
-          onGo={(t) => onGo(t, 'installed')}
-          onReview={() => setReviewing(true)}
-        />
-        <div className="changes">
-          <DeleteDraft plan={selected} onDeleted={onDeleted} />
+        <div className="pane-scroll">
+          <StaleChanges
+            plan={selected}
+            installed={installed}
+            onSaved={onSaved}
+            notify={notify}
+            onGo={(t) => onGo(t, 'installed')}
+          />
         </div>
-      </>
+        {foot}
+      </div>
     )
   return (
-    <>
+    <div className="dock-pane">
       {picker}
-      <div className="changes" data-testid="draft-summary">
-        <div className="head">
-          <span className="hint" data-testid="changes-head">
-            {changesHead(lines.length, 0)}
-          </span>
-        </div>
+      <div className="changes draft-list" data-testid="draft-summary">
         <ChangeList
+          head={
+            <b className="changes-count" data-testid="changes-head">
+              {plural(lines.length, 'change')}
+            </b>
+          }
           key={selected.id}
           lines={lines}
           onGo={(t) => onGo(t, 'planned')}
@@ -138,21 +136,8 @@ export default function ChangesDrawer({
             notify(undoMessage(lines, result.removed))
           }}
         />
-        <div className="record">
-          <button
-            className="btn primary lg"
-            disabled={lines.length === 0}
-            onClick={() => setReviewing(true)}
-          >
-            Record as installed…
-          </button>
-          <p>
-            Recording is a separate, explicit step with a note. Saving a change
-            never records it.
-          </p>
-        </div>
-        <DeleteDraft plan={selected} onDeleted={onDeleted} />
       </div>
-    </>
+      {foot}
+    </div>
   )
 }

@@ -64,11 +64,11 @@ test('RI-13 a rack item is dragged in from the library, moved, recorded, and del
     ),
   ).toMatchObject({ unit: 6 })
 
-  // The Changes line reads its type, then its name.
+  // The Changes line: its name, then its type and place (4c, R9: name first in the row).
   await page.getByRole('button', { name: /^Changes/ }).click()
   await expect(
     page.getByTestId('change-group').filter({ hasText: 'Equipment added · 1' }),
-  ).toContainText('Added UPS · UPS-RI13 · Rack A03 U6–7')
+  ).toContainText('UPS-RI13 · UPS · Rack A03 U6–7')
   await page.keyboard.press('Escape')
 
   await record(request, id, 'RI-13 UPS installed')

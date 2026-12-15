@@ -21,6 +21,8 @@ const line = (
   group,
   text: name + rest,
   pieces: [{ name }, { text: rest }],
+  name: [{ name }],
+  rest: [{ text: rest.replace(/^ · /, '') }],
 })
 
 const added = (n: number) =>

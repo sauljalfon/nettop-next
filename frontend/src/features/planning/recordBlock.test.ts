@@ -1,7 +1,12 @@
 import { expect, it } from 'vitest'
 import { piecesText } from '../../shared/textPieces'
 import { reviewState } from './changes'
-import { recordBlock, type RecordBlockState } from './recordBlock'
+import {
+  recordBlock,
+  recordOnLine,
+  reviewFacts,
+  type RecordBlockState,
+} from './recordBlock'
 
 const ready: RecordBlockState = {
   note: 'Done',
@@ -43,7 +48,7 @@ it('RB-why-3 a stale draft with no conflict waits for Update draft', () => {
 
 it('RB-why-4 the fields: an empty or too long note or Recorded by', () => {
   expect(why({ recordedBy: '  ' })).toBe('Record is off: Recorded by is empty.')
-  expect(why({ note: '' })).toBe('Record is off: the note is empty.')
+  expect(why({ note: '' })).toBe('Record is off: write the note first.')
   expect(why({ note: 'x'.repeat(501) })).toBe(
     'Record is off: the note is over 500 characters.',
   )
@@ -100,4 +105,21 @@ it('RB-why-7 Record is off exactly when a reason is shown', () => {
     })
     expect(recordBlock(s) === null, JSON.stringify(over)).toBe(canRecord)
   }
+})
+
+it('4c R9 Review’s line under Record when it is on, and its facts', () => {
+  expect(piecesText(recordOnLine('acceptance-1', 'acceptance-1'))).toBe(
+    'Base revision acceptance-1 · Installed revision acceptance-1',
+  )
+  expect(reviewFacts(10, 0, 'acceptance-1', 'acceptance-1')).toEqual([
+    { value: '10', label: 'changes' },
+    { value: '0', label: 'conflicts' },
+    { value: 'acceptance-1', label: 'base = installed revision', mono: true },
+  ])
+  expect(reviewFacts(1, 2, 'r1', 'r2')).toEqual([
+    { value: '1', label: 'changes' },
+    { value: '2', label: 'conflicts' },
+    { value: 'r1', label: 'base revision', mono: true },
+    { value: 'r2', label: 'installed revision', mono: true },
+  ])
 })
