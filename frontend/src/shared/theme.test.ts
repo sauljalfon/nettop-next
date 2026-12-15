@@ -599,11 +599,9 @@ describe('the sweep: no old selection or pill is left (D66, 4c Task 15)', () => 
 
   it('an ink fill is the one action: no feature rule fills with --g12 but a tooltip or a badge', () => {
     // Not a choice and not a pill: a dark tooltip, and the pair count's badge on a jack.
-    // The tree's strip counts are Task 8's (R11 redraws them as chips).
     const ALLOWED = [
       'src/features/physical/physical.css: .site-tooltip',
       'src/features/patching/patching.css: .face-cell .pair-badge',
-      "src/features/map/map.css: .hierarchy-panel .hierarchy-count[aria-pressed='true']",
     ]
     const found = featureCss.flatMap((rel) =>
       rules(rel)
