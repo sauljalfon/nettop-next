@@ -48,15 +48,36 @@ export function loadError(
   )
 }
 
-/** Edits go to the open draft only while its own topology is drawn and no move is saving. */
+/**
+ * Edits go to the open draft only while its own topology is drawn and no move
+ * is saving, and only when nothing says why not (M7: the role, or the draft's
+ * `allowed.edit`, through `whyNot`).
+ */
 export function canEditDraft(
   plan: Plan | undefined,
   revision: string,
   pending: boolean,
+  why?: string,
 ): boolean {
   return (
+    !why &&
     !!plan &&
     revision === `${plan.baseRevision}/${plan.id}@${plan.revision}` &&
     !pending
   )
 }
+
+/**
+ * Whether the minute's background read of the plans may replace what the page
+ * has (review minor 8): not when a newer read or save landed after it started,
+ * and not while an edit is on its way (its answer decides).
+ */
+export const backgroundPlansFit = ({
+  started,
+  updatedAt,
+  mutating,
+}: {
+  started: number
+  updatedAt: number
+  mutating: number
+}) => mutating === 0 && updatedAt <= started

@@ -45,7 +45,7 @@ func gunzip(t *testing.T, body []byte) []byte {
 }
 
 func TestGzipCompressesALargeJSONResponseWhenAsked(t *testing.T) {
-	h := New(fixture{}, "dev")
+	h := newTestServer(fixture{}, "dev")
 	plain := serve(h, "GET", "/api/topology?context=installed", "")
 	zipped := serve(h, "GET", "/api/topology?context=installed", "br, gzip;q=0.9")
 	if zipped.Header().Get("Content-Encoding") != "gzip" {
@@ -63,7 +63,7 @@ func TestGzipCompressesALargeJSONResponseWhenAsked(t *testing.T) {
 }
 
 func TestGzipLeavesTheResponsePlainWhenNotAsked(t *testing.T) {
-	h := New(fixture{}, "dev")
+	h := newTestServer(fixture{}, "dev")
 	for _, encoding := range []string{"", "identity", "br", "gzip;q=0"} {
 		w := serve(h, "GET", "/api/topology?context=installed", encoding)
 		if w.Header().Get("Content-Encoding") != "" {
@@ -76,7 +76,7 @@ func TestGzipLeavesTheResponsePlainWhenNotAsked(t *testing.T) {
 }
 
 func TestGzipAlwaysSetsVary(t *testing.T) {
-	h := New(fixture{}, "dev")
+	h := newTestServer(fixture{}, "dev")
 	for _, encoding := range []string{"", "gzip"} {
 		w := serve(h, "GET", "/api/topology?context=installed", encoding)
 		if w.Header().Get("Vary") != "Accept-Encoding" {
@@ -86,7 +86,7 @@ func TestGzipAlwaysSetsVary(t *testing.T) {
 }
 
 func TestGzipLeavesSmallResponsesPlain(t *testing.T) {
-	h := New(fixture{}, "dev")
+	h := newTestServer(fixture{}, "dev")
 	w := serve(h, "GET", "/api/health", "gzip")
 	if w.Header().Get("Content-Encoding") != "" || !json.Valid(w.Body.Bytes()) {
 		t.Fatalf("a small body stays plain: %q %s", w.Header().Get("Content-Encoding"), w.Body.String())
@@ -94,7 +94,7 @@ func TestGzipLeavesSmallResponsesPlain(t *testing.T) {
 }
 
 func TestGzipKeepsAnErrorResponseJSON(t *testing.T) {
-	h := New(fixture{}, "dev")
+	h := newTestServer(fixture{}, "dev")
 	w := serve(h, "GET", "/api/topology?context=bad", "gzip")
 	if w.Code != 400 || w.Header().Get("Content-Encoding") != "" {
 		t.Fatalf("status %d, Content-Encoding %q", w.Code, w.Header().Get("Content-Encoding"))
@@ -145,7 +145,7 @@ func TestGzipLeaves204HEADAndEncodedResponsesUntouched(t *testing.T) {
 }
 
 func TestGzipCampusTopologyRoundTrips(t *testing.T) {
-	h := New(campus{}, "dev")
+	h := newTestServer(campus{}, "dev")
 	plain := serve(h, "GET", "/api/topology?context=installed", "")
 	zipped := serve(h, "GET", "/api/topology?context=installed", "gzip")
 	if !bytes.Equal(gunzip(t, zipped.Body.Bytes()), plain.Body.Bytes()) {
@@ -155,7 +155,7 @@ func TestGzipCampusTopologyRoundTrips(t *testing.T) {
 }
 
 func BenchmarkGzipCampusTopology(b *testing.B) {
-	h := New(campus{}, "dev")
+	h := newTestServer(campus{}, "dev")
 	r := httptest.NewRequest("GET", "/api/topology?context=installed", nil)
 	r.Header.Set("Accept-Encoding", "gzip")
 	b.ReportAllocs()

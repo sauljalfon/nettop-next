@@ -15,3 +15,12 @@ export function environmentLabel(
   if (environment === 'test') return { text: 'TEST', tone: 'test' }
   return undefined
 }
+
+/** The status line's server part: DEV, TEST or Production, and "HTTPS, self-signed" when the API says so. */
+export function serverText(
+  health: { environment: string; tls?: string } | undefined,
+): string | undefined {
+  if (!health) return undefined
+  const env = environmentLabel(health.environment)?.text ?? 'Production'
+  return health.tls === 'self-signed' ? `${env} · HTTPS, self-signed` : env
+}

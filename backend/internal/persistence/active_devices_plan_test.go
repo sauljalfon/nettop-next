@@ -1,7 +1,6 @@
 package persistence
 
 import (
-	"context"
 	"errors"
 	"reflect"
 	"testing"
@@ -16,7 +15,7 @@ func addCmd(rev string, in planning.EquipmentInput) planning.Command {
 
 func newDraft(t *testing.T, s *Store, name string) planning.Plan {
 	t.Helper()
-	p, err := s.CreatePlan(context.Background(), name, installedRevision(t, s))
+	p, err := s.CreatePlan(serverCtx(), name, installedRevision(t, s))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -26,7 +25,7 @@ func newDraft(t *testing.T, s *Store, name string) planning.Plan {
 func send(t *testing.T, s *Store, p planning.Plan, c planning.Command) planning.Plan {
 	t.Helper()
 	c.ExpectedRevision = p.Revision
-	next, err := s.Command(context.Background(), p.ID, c)
+	next, err := s.Command(serverCtx(), p.ID, c)
 	if err != nil {
 		t.Fatalf("%s: %v", c.Type, err)
 	}
@@ -37,7 +36,7 @@ func send(t *testing.T, s *Store, p planning.Plan, c planning.Command) planning.
 // checks, rebases and records after migration 013, full width, as switch and panel.
 func TestAD02StoredOverlayFromBefore2bOpensChecksRebasesAndRecords(t *testing.T) {
 	s, _ := seeded(t, otherDraft())
-	ctx := context.Background()
+	ctx := serverCtx()
 	const stored = `{"id":"old","name":"Old","baseRevision":"acceptance-1","revision":"1",
 	 "equipment":[{"id":"old-sw","name":"OLD-SW","kind":"switch","role":"access","networkId":"net-a","rackId":"rack-a03","unit":5,"height":1},
 	              {"id":"old-pnl","name":"OLD-PNL","kind":"panel","role":"passive","rackId":"rack-a03","unit":6,"height":1}],
@@ -56,7 +55,7 @@ func TestAD02StoredOverlayFromBefore2bOpensChecksRebasesAndRecords(t *testing.T)
 		t.Fatalf("check: stale %v conflicts %+v err %v", stale, conflicts, err)
 	}
 	// Record another draft first, so "old" is stale and must be rebased.
-	if _, _, err := s.Record(ctx, "other", "1", "first", "Tester"); err != nil {
+	if _, _, err := s.Record(ctx, "other", "1", "first"); err != nil {
 		t.Fatal(err)
 	}
 	if stale, conflicts, err := s.CheckPlan(ctx, "old"); err != nil || !stale || len(conflicts) != 0 {
@@ -66,7 +65,7 @@ func TestAD02StoredOverlayFromBefore2bOpensChecksRebasesAndRecords(t *testing.T)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := s.Record(ctx, "old", rebased.Revision, "old draft", "Tester"); err != nil {
+	if _, _, err := s.Record(ctx, "old", rebased.Revision, "old draft"); err != nil {
 		t.Fatal(err)
 	}
 	got, err := s.Installed(ctx)
@@ -104,7 +103,7 @@ func TestAD02StoredOverlayFromBefore2bOpensChecksRebasesAndRecords(t *testing.T)
 // the next snapshot; a later draft that deletes the router takes its extra network with it.
 func TestAD02RecordRouterNetworksAndHalfPair(t *testing.T) {
 	s, _ := seeded(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	p := newDraft(t, s, "Active devices")
 	rtr := planning.EquipmentInput{Name: "RTR-01", Kind: "switch", DeviceType: "router", Role: "backbone", NetworkIDs: []string{"net-b", "net-a"}, RackID: "rack-a03", Unit: 3, Height: 1, PortCount: 4}
 	srv := planning.EquipmentInput{Name: "SRV-01", Kind: "switch", DeviceType: "server", NetworkID: "net-a", Half: "left", RackID: "rack-a03", Unit: 4, Height: 1, PortCount: 2}
@@ -114,7 +113,7 @@ func TestAD02RecordRouterNetworksAndHalfPair(t *testing.T) {
 		p = send(t, s, p, addCmd(p.Revision, in))
 	}
 	proposed := snapshotOf(t, s, p.ID)
-	if _, _, err := s.Record(ctx, p.ID, p.Revision, "router and halves", "Tester"); err != nil {
+	if _, _, err := s.Record(ctx, p.ID, p.Revision, "router and halves"); err != nil {
 		t.Fatal(err)
 	}
 	got, err := s.Installed(ctx)
@@ -150,7 +149,7 @@ func TestAD02RecordRouterNetworksAndHalfPair(t *testing.T) {
 	q2 := newDraft(t, s, "Move and delete")
 	q2 = send(t, s, q2, planning.Command{Type: "move_equipment", Placement: &planning.PlacementInput{EquipmentID: byName["WLC-01"].ID, RackID: "rack-a03", Unit: 6, Half: "left"}})
 	q2 = send(t, s, q2, planning.Command{Type: "delete_equipment", Target: &planning.TargetInput{ID: r.ID}})
-	if _, _, err := s.Record(ctx, q2.ID, q2.Revision, "moved a half, deleted the router", "Tester"); err != nil {
+	if _, _, err := s.Record(ctx, q2.ID, q2.Revision, "moved a half, deleted the router"); err != nil {
 		t.Fatal(err)
 	}
 	after, err := s.Installed(ctx)
@@ -174,14 +173,14 @@ func TestAD02RecordRouterNetworksAndHalfPair(t *testing.T) {
 // Review focus 2: a move onto a taken half is a named error, never a database one.
 func TestAD02MoveOntoATakenHalfIsANamedError(t *testing.T) {
 	s, _ := seeded(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	p := newDraft(t, s, "Halves")
 	srv := planning.EquipmentInput{Name: "SRV-01", Kind: "switch", DeviceType: "server", NetworkID: "net-a", Half: "left", RackID: "rack-a03", Unit: 4, Height: 1, PortCount: 2}
 	wlc := srv
 	wlc.Name, wlc.Half = "SRV-02", "right"
 	p = send(t, s, p, addCmd(p.Revision, srv))
 	p = send(t, s, p, addCmd(p.Revision, wlc))
-	if _, _, err := s.Record(ctx, p.ID, p.Revision, "halves", "Tester"); err != nil {
+	if _, _, err := s.Record(ctx, p.ID, p.Revision, "halves"); err != nil {
 		t.Fatal(err)
 	}
 	snap, _ := s.Installed(ctx)
@@ -201,7 +200,7 @@ func TestAD02MoveOntoATakenHalfIsANamedError(t *testing.T) {
 // Review focus 3: a draft that adds a router in Network B makes Network B's usage name that draft.
 func TestAD02DraftWithARouterInNetworkBCountsInItsUsage(t *testing.T) {
 	s, _ := seeded(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	p := newDraft(t, s, "Router draft")
 	rtr := planning.EquipmentInput{Name: "RTR-01", Kind: "switch", DeviceType: "router", Role: "backbone", NetworkIDs: []string{"net-a", "net-b"}, RackID: "rack-a03", Unit: 3, Height: 1, PortCount: 4}
 	p = send(t, s, p, addCmd(p.Revision, rtr))

@@ -27,7 +27,7 @@ func (fixture) Snapshot(_ context.Context, id string) (topology.Snapshot, error)
 }
 
 func TestAPI(t *testing.T) {
-	h := New(fixture{}, "dev")
+	h := newTestServer(fixture{}, "dev")
 	for _, tc := range []struct {
 		method, path, body string
 		status             int
@@ -59,7 +59,7 @@ func TestAPI(t *testing.T) {
 
 func TestInstalledTraceContract(t *testing.T) {
 	w := httptest.NewRecorder()
-	New(fixture{}, "dev").ServeHTTP(w, httptest.NewRequest(http.MethodPost, "/api/traces?context=installed", strings.NewReader(`{"mode":"point_to_point","start":"edge-01:p1","end":"agg-02:p1"}`)))
+	newTestServer(fixture{}, "dev").ServeHTTP(w, httptest.NewRequest(http.MethodPost, "/api/traces?context=installed", strings.NewReader(`{"mode":"point_to_point","start":"edge-01:p1","end":"agg-02:p1"}`)))
 	var result pathfinding.Result
 	if err := json.Unmarshal(w.Body.Bytes(), &result); err != nil {
 		t.Fatal(err)
@@ -73,7 +73,7 @@ func TestInstalledTraceContract(t *testing.T) {
 func TestPR04HealthReportsTheEnvironment(t *testing.T) {
 	for _, env := range []string{"dev", "test", "prod"} {
 		rec := httptest.NewRecorder()
-		New(fixture{}, env).ServeHTTP(rec, httptest.NewRequest("GET", "/api/health", nil))
+		newTestServer(fixture{}, env).ServeHTTP(rec, httptest.NewRequest("GET", "/api/health", nil))
 		var got map[string]string
 		if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
 			t.Fatal(err)
@@ -86,7 +86,7 @@ func TestPR04HealthReportsTheEnvironment(t *testing.T) {
 
 // HI-11: the overview's saved layout is gone; its paths answer what any unknown /api path answers.
 func TestHI11MapLayoutPathsAreUnknown(t *testing.T) {
-	h := New(fixture{}, "dev")
+	h := newTestServer(fixture{}, "dev")
 	answer := func(method, path, body string) (int, string) {
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, httptest.NewRequest(method, path, strings.NewReader(body)))

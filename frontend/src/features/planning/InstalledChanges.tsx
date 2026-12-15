@@ -1,4 +1,6 @@
 import { useState, type FormEvent } from 'react'
+import NewDraftButton from './NewDraftButton'
+import { useWhyNot } from '../account/session'
 import { createPlan } from '../../shared/api'
 import type { Plan, Snapshot } from '../../shared/types'
 import { plural } from '../physical/text'
@@ -13,7 +15,9 @@ import type { TextPiece } from '../../shared/textPieces'
 import Chip from '../../shared/ui/Chip'
 import Field from '../../shared/ui/Field'
 import DeleteDraft from './DeleteDraft'
+import RecordedCard from '../approval/RecordedCard'
 import { useInlineDialog } from './useInlineDialog'
+import { useNewDraftAsk } from '../approval/newDraftAsk'
 
 /**
  * The Changes drawer on Installed: the drafts (current, or "Installed
@@ -38,9 +42,15 @@ export default function InstalledChanges({
   const drafts = draftsOf(plans)
   const recorded = recordedOf([...plans])
   const [creating, setCreating] = useState(false)
+  // The Plan menu's New draft… (M7); never for a role that cannot plan (M7 T6).
+  const newWhy = useWhyNot('plan')
+  useNewDraftAsk(() => {
+    if (!newWhy) setCreating(true)
+  })
   const [open, setOpen] = useState<string>()
   return (
     <div className="changes" data-testid="installed-changes">
+      <RecordedCard />
       <span className="section-label">Drafts</span>
       {drafts.length === 0 && <span className="hint">No drafts.</span>}
       {drafts.map((p) => {
@@ -85,14 +95,10 @@ export default function InstalledChanges({
           onCreated={onCreated}
         />
       ) : (
-        <button
-          className="btn"
+        <NewDraftButton
           style={{ justifySelf: 'start' }}
-          data-opener="draft:new"
           onClick={() => setCreating(true)}
-        >
-          New draft
-        </button>
+        />
       )}
       <span className="section-label">Recorded plans · read-only</span>
       {recorded.length === 0 && (

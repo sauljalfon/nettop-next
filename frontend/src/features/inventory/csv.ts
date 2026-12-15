@@ -4,7 +4,8 @@ import type { InventoryRow } from './rows'
 /** A first character a spreadsheet reads as a formula gets a leading ' (OWASP). */
 const safe = (v: string) => (/^[=+\-@\t\r]/.test(v) ? `'${v}` : v)
 
-const cell = (raw: string) => {
+/** One CSV cell: formula-safe, quoted when it holds a comma, a quote or a line break. */
+export const csvCell = (raw: string) => {
   const v = safe(raw)
   return /["\r\n,]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v
 }
@@ -18,9 +19,9 @@ export function toCsv(
   columns: readonly Column[],
 ): string {
   const lines = [
-    columns.map((c) => cell(c.label)).join(','),
+    columns.map((c) => csvCell(c.label)).join(','),
     ...rows.map((r) =>
-      columns.map((c) => cell(r.values[c.key] ?? '')).join(','),
+      columns.map((c) => csvCell(r.values[c.key] ?? '')).join(','),
     ),
   ]
   return '\uFEFF' + lines.join('\r\n')

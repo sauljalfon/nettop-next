@@ -1,4 +1,4 @@
-import { expect, test, type Page } from './fixtures'
+import { expect, test, useAccountTheme, type Page } from './fixtures'
 import { tokenColor } from './tokens'
 import {
   fitted,
@@ -253,6 +253,7 @@ for (const theme of ['light', 'dark'] as const)
   }) => {
     await page.emulateMedia({ colorScheme: theme })
     await page.evaluate((t) => localStorage.setItem('nettop-theme', t), theme)
+    await useAccountTheme(page, theme)
     await page.reload()
     await fitted(page)
     await openEquipment(

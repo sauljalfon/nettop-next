@@ -30,6 +30,9 @@ import EquipmentPage from './EquipmentPage'
 import RackLevel from './RackLevel'
 import EquipmentBar from './EquipmentBar'
 import type { MenuItem } from './MoreMenu'
+import { equipmentMenu } from './equipmentMenu'
+import { useWhyNot } from '../account/session'
+import { statusLog } from '../frame/statusLog'
 import DeleteEquipment from '../planning/DeleteEquipment'
 import DuplicateEquipment from '../planning/DuplicateEquipment'
 import PlacementEditor from '../planning/PlacementEditor'
@@ -96,6 +99,8 @@ interface Props {
   canEdit: boolean
   /** Set in a current plan: add and delete containers, delete equipment, connect and disconnect. */
   edit?: PlanEdit
+  /** M7 T6: why this account cannot change the open draft (its controls stay, off). */
+  editWhy?: string
   /** After a direct fix: refetch and toast. */
   onFixed: (message: readonly TextPiece[]) => Promise<void>
   /** Installed sites, nodes and racks; any other container is proposed (marked in a plan). */
@@ -151,6 +156,7 @@ export default function PhysicalExplorer({
   planName,
   canEdit,
   edit,
+  editWhy,
   onFixed,
   installedContainerIds,
   onMoveEquipment,
@@ -253,13 +259,17 @@ export default function PhysicalExplorer({
   })
   // Arrange racks needs the saved places read: otherwise Done would overwrite them.
   const showsArrange = gridRacks.some((r) => !r.draftOnly)
-  const arrangeOff = !placesKnown
-    ? undefined
-    : rackLayout.isError
-      ? 'The saved places could not be read; try again later'
-      : !rackLayout.isSuccess
-        ? 'Reading the saved places…'
-        : undefined
+  // M7 T6 (answer 5a): saving the racks' places needs a Planner.
+  const layoutWhy = useWhyNot('layout')
+  const arrangeOff = layoutWhy
+    ? layoutWhy
+    : !placesKnown
+      ? undefined
+      : rackLayout.isError
+        ? 'The saved places could not be read; try again later'
+        : !rackLayout.isSuccess
+          ? 'Reading the saved places…'
+          : undefined
   const rackId = location.rackId ?? ''
   const rack = snapshot.racks.find((r) => r.id === rackId)
   // How full the rack is, of what it draws (in a plan, installed and proposed).
@@ -347,6 +357,7 @@ export default function PhysicalExplorer({
       ? { id, name: index.equipment.get(id)!.name }
       : undefined
   // The ⋯ menu's Duplicate… and Delete… open their box under the bar.
+  const fixWhy = useWhyNot('fix')
   const [ask, setAsk] = useState<{
     kind: 'duplicate' | 'delete' | 'move' | 'networks'
     n: number
@@ -355,64 +366,36 @@ export default function PhysicalExplorer({
   const menuKey = `more:${location.equipmentId ?? ''}`
   const menuItems: MenuItem[] = !equipment
     ? []
-    : [
-        { label: 'History', onSelect: () => onOpenHistory(equipment.id) },
-        ...(equipment.kind === 'switch'
-          ? [
-              {
-                label: 'Set model…',
-                disabled: snapshot.context !== 'installed',
-                hint: 'Set model in Installed',
-                onSelect: () => setModelSession.open([equipment.id], menuKey),
-              },
-            ]
-          : []),
-        ...(edit && hasNetworksForm(equipment)
-          ? [
-              {
-                label: 'Networks…',
-                onSelect: () =>
-                  setAsk((a) => ({ kind: 'networks', n: (a?.n ?? 0) + 1 })),
-              },
-            ]
-          : []),
-        {
-          label: 'Move to another rack…',
-          disabled: !edit,
-          hint: 'Open a plan first',
-          onSelect: () => setAsk((a) => ({ kind: 'move', n: (a?.n ?? 0) + 1 })),
+    : equipmentMenu({
+        isSwitch: equipment.kind === 'switch',
+        installed: snapshot.context === 'installed',
+        canEdit: !!edit,
+        face: !!face,
+        networksForm: hasNetworksForm(equipment),
+        editWhy,
+        fixWhy,
+        on: {
+          history: () => onOpenHistory(equipment.id),
+          setModel: () => setModelSession.open([equipment.id], menuKey),
+          networks: () =>
+            setAsk((a) => ({ kind: 'networks', n: (a?.n ?? 0) + 1 })),
+          move: () => setAsk((a) => ({ kind: 'move', n: (a?.n ?? 0) + 1 })),
+          print: () => setSheet('equipment'),
+          duplicate: () =>
+            setAsk((a) => ({ kind: 'duplicate', n: (a?.n ?? 0) + 1 })),
+          showOnMap: () => onShowOnMap(equipment.id),
+          delete: () => setAsk((a) => ({ kind: 'delete', n: (a?.n ?? 0) + 1 })),
         },
-        ...(face
-          ? [{ label: 'Print sheet', onSelect: () => setSheet('equipment') }]
-          : []),
-        ...(edit && face
-          ? [
-              {
-                label: 'Duplicate…',
-                onSelect: () =>
-                  setAsk((a) => ({ kind: 'duplicate', n: (a?.n ?? 0) + 1 })),
-              },
-            ]
-          : []),
-        ...(face
-          ? [
-              {
-                label: 'Show on map',
-                onSelect: () => onShowOnMap(equipment.id),
-              },
-            ]
-          : []),
-        ...(edit
-          ? [
-              {
-                label: 'Delete…',
-                danger: true,
-                onSelect: () =>
-                  setAsk((a) => ({ kind: 'delete', n: (a?.n ?? 0) + 1 })),
-              },
-            ]
-          : []),
-      ]
+      })
+  // M7 T6: Edit details in the head, off with the reason for this account
+  // (a direct fix on Installed; the draft's own on proposed equipment).
+  const editDetailsWhy = !equipment
+    ? undefined
+    : snapshot.context === 'installed'
+      ? fixWhy
+      : !installedIds.has(equipment.id)
+        ? editWhy
+        : undefined
   // The workspace's selected equipment follows the page (also after Back).
   useEffect(() => {
     if (onPage && location.equipmentId !== selectedEquipmentId)
@@ -569,7 +552,15 @@ export default function PhysicalExplorer({
                 face ? () => onOpenInInventory(equipment.name) : undefined
               }
               facts={facts}
-              onEditDetails={face ? () => setEditAsk((n) => n + 1) : undefined}
+              onEditDetails={
+                face
+                  ? () =>
+                      editDetailsWhy
+                        ? statusLog.push([{ text: editDetailsWhy }], 'bad')
+                        : setEditAsk((n) => n + 1)
+                  : undefined
+              }
+              editWhy={editDetailsWhy}
               editOpener={`details:${equipment.id}`}
               menuItems={menuItems}
               menuOpenerKey={menuKey}
@@ -801,6 +792,7 @@ export default function PhysicalExplorer({
             colors={colors}
             canEdit={canEdit}
             edit={edit}
+            editWhy={editWhy}
             planId={planId}
             installedIds={installedIds}
             installedLinkIds={installedLinkIDs}
@@ -840,6 +832,7 @@ export default function PhysicalExplorer({
             onShowOnMap={onShowOnMap}
             marks={marks}
             edit={edit}
+            editWhy={editWhy}
             onFixed={onFixed}
             installedIds={installedIds}
             installedLinkIds={installedLinkIDs}

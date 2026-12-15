@@ -318,6 +318,7 @@
   --review-side: 360px;
   --chg-rest-min: 60px; /* a change line's rest is never cut below this */
   --note-h: 84px; /* Review's note box, before it is resized */
+  --mark-icon: 12px; /* a small mark over a button's corner: the rail's lock (M7) */
   --select-w: 3px; /* the chosen edge */
   --net-bar: 4px; /* a chosen jack's network bar */
   --tree-card-h: 36px; /* a tree card's row (equals CARD_H in hierarchyLayout.ts) */
@@ -385,6 +386,7 @@ bdi {
 }
 select,
 input[type='text'],
+input[type='password'],
 input[type='number'] {
   height: var(--h-input);
   border: 1px solid var(--border-field);
@@ -476,23 +478,35 @@ input:focus-visible {
   background: var(--surface);
   color: var(--danger);
 }
-/* Disabled is drawn with colour, never opacity (research 5.4). */
+/* Disabled is drawn with colour, never opacity (research 5.4). A control off
+   for the role (M7 T6) is aria-disabled: still focusable, its reason in the
+   title, drawn the same. */
 .btn:disabled,
 .btn.danger-outline:disabled,
-.btn:disabled:hover {
+.btn:disabled:hover,
+.btn[aria-disabled='true'],
+.btn.danger-outline[aria-disabled='true'],
+.btn[aria-disabled='true']:hover {
   background: var(--surface);
   color: var(--text-disabled);
   border-color: var(--border-subtle);
 }
+.btn[aria-disabled='true'] {
+  cursor: default;
+}
 .btn.quiet:disabled,
-.btn.quiet:disabled:hover {
+.btn.quiet:disabled:hover,
+.btn.quiet[aria-disabled='true'],
+.btn.quiet[aria-disabled='true']:hover {
   background: transparent;
   border-color: transparent;
 }
 .btn.primary:disabled,
 .btn.danger:disabled,
 .btn.primary:disabled:hover,
-.btn.danger:disabled:hover {
+.btn.danger:disabled:hover,
+.btn.primary[aria-disabled='true'],
+.btn.danger[aria-disabled='true'] {
   background: var(--g5);
   color: var(--g9);
   border-color: var(--g5);

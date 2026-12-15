@@ -513,3 +513,38 @@ export async function freeUnits9And10(
     })
   }
 }
+
+/** The header's Plan menu button (M7, decision 13: one menu in place of Installed | Plan). */
+export const planButton = (page: Page) => page.getByTestId('plan-button')
+
+/** The Plan menu, opened. */
+export async function openPlanMenu(page: Page) {
+  const menu = page.getByTestId('plan-menu')
+  if (!(await menu.isVisible())) await planButton(page).click()
+  await expect(menu).toBeVisible()
+  return menu
+}
+
+/** The Plan menu's Installed. */
+export async function chooseInstalled(page: Page) {
+  const menu = await openPlanMenu(page)
+  await menu.getByRole('menuitemradio', { name: /^Installed/ }).click()
+  await expect(planButton(page)).toHaveAttribute('data-context', 'installed')
+  await expect(planButton(page)).toHaveText(/^Installed/)
+}
+
+/** The Plan menu's one draft of that exact name (or the draft of that id): opened in Plan. Two drafts of one name fail, by design. */
+export async function choosePlan(page: Page, draft: string | { id: string }) {
+  const menu = await openPlanMenu(page)
+  const item =
+    typeof draft === 'string'
+      ? menu
+          .getByRole('menuitemradio')
+          .filter({ has: page.getByText(draft, { exact: true }) })
+      : menu.locator(`[role="menuitemradio"][data-plan-id="${draft.id}"]`)
+  await item.click()
+  await expect(planButton(page)).toHaveAttribute('data-context', 'planned')
+  await expect(planButton(page)).toContainText(
+    typeof draft === 'string' ? `Plan: ${draft}` : 'Plan: ',
+  )
+}

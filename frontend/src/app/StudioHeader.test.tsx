@@ -17,6 +17,12 @@ const render = (context: 'installed' | 'planned') =>
         context={context}
         onMode={() => {}}
         selectedPlan={undefined}
+        onSettings={() => {}}
+        onAccountPage={() => {}}
+        onModels={() => {}}
+        onOpenDraft={() => {}}
+        onRequested={() => {}}
+        onNewDraft={() => {}}
       />
     </QueryClientProvider>,
   )
@@ -25,11 +31,15 @@ describe('StudioHeader: the switches are raised segments (D66 R2, B)', () => {
   it('the view switch is a .seg', () => {
     expect(render('installed')).toMatch(/<div class="seg view-switch"/)
   })
-  it('Installed | Plan is a .seg, the Plan segment marked .plan', () => {
-    const html = render('planned')
-    expect(html).toMatch(/<div class="seg context-switch"/)
-    expect(html).toMatch(
-      /<button[^>]*class="plan active"[^>]*aria-pressed="true"/,
+  it('M7 decision 13: Installed | Plan is one Plan menu button', () => {
+    const installed = render('installed')
+    expect(installed).not.toContain('context-switch')
+    expect(installed).toMatch(
+      /<button[^>]*class="plan-button"[^>]*data-context="installed"[^>]*aria-haspopup="menu"/,
+    )
+    expect(installed).toContain('>Installed<')
+    expect(render('planned')).toMatch(
+      /<button[^>]*class="plan-button in-plan"[^>]*data-context="planned"/,
     )
   })
 })

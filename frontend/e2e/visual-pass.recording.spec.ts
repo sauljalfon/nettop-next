@@ -1,5 +1,11 @@
-import { expect, test, type APIRequestContext, type Page } from './fixtures'
-import { fitted, selectEquipment, openNodeRacks } from './helpers'
+import {
+  apiAs,
+  expect,
+  test,
+  type APIRequestContext,
+  type Page,
+} from './fixtures'
+import { choosePlan, fitted, selectEquipment, openNodeRacks } from './helpers'
 import { addSwitch, freeUnit, newPlan, unique } from './plan-api'
 
 // VP-01: Hebrew names read correctly everywhere. The renames are direct fixes
@@ -27,13 +33,13 @@ async function rename(
   }
 }
 
-test.beforeAll(async ({ playwright, laneURL }) => {
-  const request = await playwright.request.newContext({ baseURL: laneURL })
+test.beforeAll(async ({ laneURL }) => {
+  const request = await apiAs('admin', laneURL)
   await rename(request, 'now')
   await request.dispose()
 })
-test.afterAll(async ({ playwright, laneURL }) => {
-  const request = await playwright.request.newContext({ baseURL: laneURL })
+test.afterAll(async ({ laneURL }) => {
+  const request = await apiAs('admin', laneURL)
   await rename(request, 'was')
   await request.dispose()
 })
@@ -113,7 +119,7 @@ test('VP-01 Hebrew names sit in their own bdi, and a location reads site › nod
   )
   await page.goto('/')
   await fitted(page)
-  await page.getByRole('button', { name: /^Plan:/ }).click()
+  await choosePlan(page, { id: planId })
   const drawer = page.getByRole('complementary', { name: 'Changes & plans' })
   if (!(await drawer.isVisible()))
     await page.getByRole('button', { name: /^Changes/ }).click()

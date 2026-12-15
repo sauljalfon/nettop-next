@@ -3,10 +3,10 @@ package persistence
 import (
 	"context"
 	"crypto/rand"
-	"encoding/json"
 	"fmt"
 	"strings"
 
+	"nettop.local/backend/internal/governance"
 	"nettop.local/backend/internal/planning"
 	"nettop.local/backend/internal/topology"
 )
@@ -46,7 +46,12 @@ func (s *Store) Plans(ctx context.Context) ([]planning.Plan, error) {
 	return items, tx.Commit(ctx)
 }
 
+// CreatePlan makes an empty draft owned by the actor (none for the server command).
 func (s *Store) CreatePlan(ctx context.Context, name, expectedBase string) (planning.Plan, error) {
+	actor, err := actorOf(ctx)
+	if err != nil {
+		return planning.Plan{}, err
+	}
 	name = strings.TrimSpace(name)
 	if len(name) < 1 || len(name) > 100 || expectedBase == "" {
 		return planning.Plan{}, fmt.Errorf("%w: name (1–100 characters) and expectedBaseRevision are required", planning.ErrInvalid)
@@ -64,6 +69,7 @@ func (s *Store) CreatePlan(ctx context.Context, name, expectedBase string) (plan
 		return planning.Plan{}, fmt.Errorf("%w: installed topology changed", planning.ErrConflict)
 	}
 	p := planning.Plan{ID: "plan-" + rand.Text(), Name: name, BaseRevision: base, Revision: "1", Equipment: []topology.Equipment{}, Updates: []topology.Equipment{}, Subpanels: []topology.Subpanel{}, Endpoints: []topology.Endpoint{}, Links: []topology.Link{}}
+	p.CreatedBy = actorRef(actor)
 	if err = insertPlan(ctx, tx, p); err != nil {
 		return p, err
 	}
@@ -92,7 +98,16 @@ func (s *Store) RemoveChange(ctx context.Context, id string, command planning.Co
 	return s.command(ctx, id, command)
 }
 
+// command runs one command under the plan's lock. The draft rules
+// (governance.CanEdit) are checked there; the owner's change of a requested
+// draft withdraws the request in the same transaction (audited), and the
+// owner's first change of a sent-back draft makes it a plain draft again (not
+// audited); anyone else's change keeps it sent back, note and all.
 func (s *Store) command(ctx context.Context, id string, command planning.Command) (planning.Plan, []string, error) {
+	actor, err := actorOf(ctx)
+	if err != nil {
+		return planning.Plan{}, nil, err
+	}
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return planning.Plan{}, nil, err
@@ -106,6 +121,12 @@ func (s *Store) command(ctx context.Context, id string, command planning.Command
 	p, err := loadPlan(ctx, tx, id, true)
 	if err != nil {
 		return p, nil, err
+	}
+	if p.Status == "recorded" {
+		return planning.Plan{}, nil, planning.ErrRecorded
+	}
+	if refusal := governance.CanEdit(actor, p); refusal != nil {
+		return planning.Plan{}, nil, refusal
 	}
 	base, err := loadInstalled(ctx, tx)
 	if err != nil {
@@ -138,13 +159,28 @@ func (s *Store) command(ctx context.Context, id string, command planning.Command
 	if err != nil {
 		return p, nil, err
 	}
-	body, err := json.Marshal(next)
+	body, err := additionsJSON(next)
 	if err != nil {
 		return p, nil, err
 	}
 	if _, err = tx.Exec(ctx, `UPDATE plans SET revision=$2,additions=$3,updated_at=now() WHERE id=$1`, id, next.Revision, body); err != nil {
 		return p, nil, err
 	}
+	// A requested draft is edited only by its owner (CanEdit). A sent-back
+	// draft keeps the Editor's note until its owner edits it (answer 1B).
+	ownersEdit := governance.Owns(actor, p)
+	if p.Approval != nil && (p.Approval.State == planning.ApprovalRequested || ownersEdit) {
+		if err = clearApproval(ctx, tx, id); err != nil {
+			return p, nil, err
+		}
+		if p.Approval.State == planning.ApprovalRequested {
+			if err = writeAudit(ctx, tx, AuditEntry{Kind: "approval", Action: "withdraw", ObjectKind: "plan", ObjectID: id, ObjectLabel: p.Name, Details: map[string]any{"edited": true}}); err != nil {
+				return p, nil, err
+			}
+		}
+		next.Approval, next.RequestedBy = nil, nil
+	}
+	next.CreatedBy, next.RecordedByUser = p.CreatedBy, p.RecordedByUser
 	return next, removed, tx.Commit(ctx)
 }
 
@@ -153,7 +189,14 @@ func (s *Store) command(ctx context.Context, id string, command planning.Command
 // cascades. A recorded plan is history and is refused (planning.ErrRecorded).
 // Installed and its revision are never touched; the lock order is the same as
 // Record and Rebase (installed FOR SHARE, then the plan FOR UPDATE).
+//
+// The draft rules apply (governance.CanDelete, answer 5), and the deletion is
+// audited.
 func (s *Store) DeletePlan(ctx context.Context, id string) error {
+	actor, err := actorOf(ctx)
+	if err != nil {
+		return err
+	}
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return err
@@ -169,7 +212,13 @@ func (s *Store) DeletePlan(ctx context.Context, id string) error {
 	if p.Status == "recorded" {
 		return planning.ErrRecorded
 	}
+	if refusal := governance.CanDelete(actor, p); refusal != nil {
+		return refusal
+	}
 	if _, err = tx.Exec(ctx, `DELETE FROM plans WHERE id=$1`, id); err != nil {
+		return err
+	}
+	if err = writeAudit(ctx, tx, AuditEntry{Kind: "approval", Action: "delete_draft", ObjectKind: "plan", ObjectID: id, ObjectLabel: p.Name}); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)

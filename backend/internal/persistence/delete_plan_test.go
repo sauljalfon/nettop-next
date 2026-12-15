@@ -28,7 +28,7 @@ func countRows(t *testing.T, url, query string, args ...any) int {
 // other drafts do not change.
 func TestDP01DeletingADraftRemovesItAndLeavesTheRest(t *testing.T) {
 	s, url := seeded(t, expansionDraft(), otherDraft())
-	ctx := context.Background()
+	ctx := serverCtx()
 	draft, err := s.Command(ctx, "expansion", planning.Command{Type: "add_site", ExpectedRevision: "1", Site: &planning.SiteInput{Name: "New site"}})
 	if err != nil {
 		t.Fatal(err)
@@ -67,8 +67,8 @@ func TestDP01DeletingADraftRemovesItAndLeavesTheRest(t *testing.T) {
 // DP-02: a recorded plan is history and is refused; its rows stay.
 func TestDP02ARecordedPlanIsNeverDeleted(t *testing.T) {
 	s, url := seeded(t, expansionDraft())
-	ctx := context.Background()
-	if _, _, err := s.Record(ctx, "expansion", "1", "done", "Tester"); err != nil {
+	ctx := serverCtx()
+	if _, _, err := s.Record(ctx, "expansion", "1", "done"); err != nil {
 		t.Fatal(err)
 	}
 	objects := countRows(t, url, `SELECT count(*) FROM plan_objects WHERE plan_id=$1`, "expansion")
@@ -88,7 +88,7 @@ func TestDP02ARecordedPlanIsNeverDeleted(t *testing.T) {
 // DP-03: an unknown ID is not found.
 func TestDP03UnknownPlanIsNotFound(t *testing.T) {
 	s, _ := seeded(t)
-	if err := s.DeletePlan(context.Background(), "nope"); !errors.Is(err, planning.ErrNotFound) {
+	if err := s.DeletePlan(serverCtx(), "nope"); !errors.Is(err, planning.ErrNotFound) {
 		t.Fatalf("got %v", err)
 	}
 }
@@ -96,8 +96,8 @@ func TestDP03UnknownPlanIsNotFound(t *testing.T) {
 // DP-04: a stale draft can be deleted.
 func TestDP04AStaleDraftCanBeDeleted(t *testing.T) {
 	s, _ := seeded(t, expansionDraft(), otherDraft())
-	ctx := context.Background()
-	if _, _, err := s.Record(ctx, "other", "1", "done", "Tester"); err != nil {
+	ctx := serverCtx()
+	if _, _, err := s.Record(ctx, "other", "1", "done"); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.DeletePlan(ctx, "expansion"); err != nil {

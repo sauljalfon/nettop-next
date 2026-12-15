@@ -3,6 +3,7 @@ package persistence
 import (
 	"context"
 	"errors"
+	"nettop.local/backend/internal/identity"
 	"reflect"
 	"slices"
 	"strings"
@@ -30,16 +31,16 @@ func planObjectRows(t *testing.T, s *Store, planID string) []string {
 	return out
 }
 
-// RC-07: recording needs recordedBy; it is stored with the plan, and
+// RC-07: Recorded by is the recording account's display name (M7 Task 4: no
+// typed name any more), stored with the plan; a refused record writes nothing;
 // plan_objects holds exactly the objects the plan added, moved and removed.
 func TestRC07RecordingRequiresRecordedByAndFillsPlanObjects(t *testing.T) {
 	s, _ := seeded(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	p := mixedPlan(t, s)
-	for name, by := range map[string]string{"missing": "", "blank": "  ", "101 characters": strings.Repeat("n", 101)} {
-		if _, _, err := s.Record(ctx, p.ID, p.Revision, "note", by); !errors.Is(err, planning.ErrInvalid) {
-			t.Fatalf("%s recordedBy: want ErrInvalid, got %v", name, err)
-		}
+	danaCtx, _ := asUser(t, s, identity.Editor, "Dana Cohen")
+	if _, _, err := s.Record(danaCtx, p.ID, p.Revision, "  "); !errors.Is(err, planning.ErrInvalid) {
+		t.Fatalf("blank note: want ErrInvalid, got %v", err)
 	}
 	if rows := planObjectRows(t, s, p.ID); len(rows) != 0 {
 		t.Fatalf("a refused record wrote plan_objects: %v", rows)
@@ -47,7 +48,7 @@ func TestRC07RecordingRequiresRecordedByAndFillsPlanObjects(t *testing.T) {
 	if again, _ := s.Plan(ctx, p.ID); again.Status != "draft" || again.RecordedBy != "" {
 		t.Fatal("a refused record changed the plan")
 	}
-	recorded, _, err := s.Record(ctx, p.ID, p.Revision, "Mixed work", "  Dana Cohen  ")
+	recorded, _, err := s.Record(danaCtx, p.ID, p.Revision, "Mixed work")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,7 +86,7 @@ func TestRC08RecordedPlansThatChangedAnObject(t *testing.T) {
 			Placements: []planning.PlacementInput{{EquipmentID: "agg-15", RackID: rack, Unit: unit}}}
 	}
 	s, _ := seeded(t, expansionDraft(), m("move-1", "rack-core-03", 1), m("move-2", "rack-core-03", 2), otherDraft())
-	ctx := context.Background()
+	ctx := serverCtx()
 	ids := func(object string) []string {
 		plans, err := s.RecordedPlansChanging(ctx, object)
 		if err != nil {
@@ -103,7 +104,7 @@ func TestRC08RecordedPlansThatChangedAnObject(t *testing.T) {
 	if got := ids("edge-18"); len(got) != 0 {
 		t.Fatalf("a draft changes nothing yet: %v", got)
 	}
-	if _, _, err := s.Record(ctx, "expansion", "1", "EDGE-18", "Dana"); err != nil {
+	if _, _, err := s.Record(ctx, "expansion", "1", "EDGE-18"); err != nil {
 		t.Fatal(err)
 	}
 	if got := ids("edge-18"); !slices.Equal(got, []string{"expansion"}) {
@@ -119,13 +120,13 @@ func TestRC08RecordedPlansThatChangedAnObject(t *testing.T) {
 	if _, err := s.Rebase(ctx, "move-1", "1"); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := s.Record(ctx, "move-1", "2", "first move", "Dana"); err != nil {
+	if _, _, err := s.Record(ctx, "move-1", "2", "first move"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.Rebase(ctx, "move-2", "1"); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := s.Record(ctx, "move-2", "2", "second move", "Eli"); err != nil {
+	if _, _, err := s.Record(ctx, "move-2", "2", "second move"); err != nil {
 		t.Fatal(err)
 	}
 	if got := ids("agg-15"); !slices.Equal(got, []string{"move-2", "move-1"}) {
@@ -144,11 +145,11 @@ func TestRC06CheckListsConflictsOfAStaleDraftAndChangesNothing(t *testing.T) {
 		Links:      nil,
 	}
 	s, _ := seeded(t, deleter, toucher)
-	ctx := context.Background()
+	ctx := serverCtx()
 	if stale, conflicts, err := s.CheckPlan(ctx, "toucher"); err != nil || stale || len(conflicts) != 0 {
 		t.Fatalf("a current, clean draft: stale=%v conflicts=%v err=%v", stale, conflicts, err)
 	}
-	if _, _, err := s.Record(ctx, "deleter", "1", "PANEL-A removed", "Dana"); err != nil {
+	if _, _, err := s.Record(ctx, "deleter", "1", "PANEL-A removed"); err != nil {
 		t.Fatal(err)
 	}
 	revision, before := installedRevision(t, s), mustPlan(t, s, "toucher")
@@ -180,8 +181,8 @@ func mustPlan(t *testing.T, s *Store, id string) planning.Plan {
 // an unknown key changes nothing.
 func TestED12RemoveChangePersistsAndWorksOnAStaleDraft(t *testing.T) {
 	s, url := seeded(t, expansionDraft(), otherDraft())
-	ctx := context.Background()
-	if _, _, err := s.Record(ctx, "other", "1", "first", "Dana"); err != nil {
+	ctx := serverCtx()
+	if _, _, err := s.Record(ctx, "other", "1", "first"); err != nil {
 		t.Fatal(err)
 	}
 	before := mustPlan(t, s, "expansion") // stale now
@@ -226,7 +227,7 @@ func TestED12RemoveChangePersistsAndWorksOnAStaleDraft(t *testing.T) {
 // the names of what Installed no longer has, and they survive a reconnect.
 func TestLabelsSurvivePersistenceAndRecording(t *testing.T) {
 	s, url := seeded(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	p := mixedPlan(t, s)
 	want := map[string]string{
 		"panel-a": "PANEL-A", "rack-a03": "Rack A03", "edge-22": "EDGE-22", "panel-dr": "PANEL-DR",
@@ -252,7 +253,7 @@ func TestLabelsSurvivePersistenceAndRecording(t *testing.T) {
 	if !reflect.DeepEqual(reloaded.Labels, p.Labels) {
 		t.Fatal("labels changed through PostgreSQL")
 	}
-	recorded, _, err := s.Record(ctx, p.ID, p.Revision, "Mixed", "Dana")
+	recorded, _, err := s.Record(ctx, p.ID, p.Revision, "Mixed")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -287,7 +288,7 @@ func TestPlanWithoutLabelsLoadsWithAnEmptyMap(t *testing.T) {
 // A draft whose cable end was deleted by another recorded plan is judged in names.
 func TestStaleDraftConflictIsInNames(t *testing.T) {
 	s, _ := seeded(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	mine, err := s.CreatePlan(ctx, "Mine", "acceptance-1")
 	if err != nil {
 		t.Fatal(err)
@@ -303,7 +304,7 @@ func TestStaleDraftConflictIsInNames(t *testing.T) {
 	if theirs, err = s.Command(ctx, theirs.ID, planning.Command{Type: "delete_equipment", ExpectedRevision: "1", Target: &planning.TargetInput{ID: "panel-a"}}); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := s.Record(ctx, theirs.ID, theirs.Revision, "PANEL-A removed", "Eli"); err != nil {
+	if _, _, err := s.Record(ctx, theirs.ID, theirs.Revision, "PANEL-A removed"); err != nil {
 		t.Fatal(err)
 	}
 	stale, conflicts, err := s.CheckPlan(ctx, mine.ID)

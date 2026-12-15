@@ -17,3 +17,20 @@ func TestPR04APPEnvMustBeDevTestOrProd(t *testing.T) {
 		}
 	}
 }
+
+func TestSecureCookieDecision(t *testing.T) {
+	cases := []struct {
+		env, tls string
+		want     bool
+	}{
+		{"prod", "", true},
+		{"test", "", false},
+		{"test", "self-signed", true},
+		{"dev", "", false},
+	}
+	for _, c := range cases {
+		if got := secureCookie(c.env, c.tls); got != c.want {
+			t.Errorf("secureCookie(%q, %q) = %v; want %v", c.env, c.tls, got, c.want)
+		}
+	}
+}

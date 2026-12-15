@@ -5,6 +5,7 @@ import {
   fitted,
   openNodeRacks,
   openRackInPhysical,
+  chooseInstalled,
 } from './helpers'
 import { command, newPlan, unique } from './plan-api'
 
@@ -110,7 +111,7 @@ test('PS-01 in a draft the heading and the node card count the proposed halves',
   await expect(row).toContainText('2U, U9–10')
 
   // Installed ignores the plan.
-  await page.getByRole('button', { name: 'Installed', exact: true }).click()
+  await chooseInstalled(page)
   await openRackInPhysical(page, 'Main Campus', 'Building A', 'Rack A03')
   // R6: the head's facts strip, each value over its label.
   await expect(page.getByTestId('rack-fill').locator('dd')).toHaveText([

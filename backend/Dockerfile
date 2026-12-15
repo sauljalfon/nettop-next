@@ -1,4 +1,4 @@
-# Net-Top API image: /app/api (the server) and /app/db (migrate, init, seed).
+# Net-Top API image: /app/api (the server) and /app/db (migrate, init, seed, create-admin).
 #
 # Build from backend/:  docker build --platform linux/amd64 -t nettop-api:dev .
 # Run:  APP_ENV (dev, test or prod) and DATABASE_URL are given at run time,

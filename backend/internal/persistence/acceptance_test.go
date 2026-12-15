@@ -1,7 +1,6 @@
 package persistence
 
 import (
-	"context"
 	"reflect"
 	"testing"
 
@@ -13,7 +12,7 @@ import (
 // inventory, and everything survives a reconnect and traces from PostgreSQL.
 func TestAcceptanceFixtureSeedsWithoutPlansAndRoundTrips(t *testing.T) {
 	s, url := testStore(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	base := acceptance.Installed()
 	if err := s.Seed(ctx, base); err != nil {
 		t.Fatal(err)

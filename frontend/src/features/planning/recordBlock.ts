@@ -1,10 +1,9 @@
 import type { TextPiece } from '../../shared/textPieces'
-import { MAX_NOTE, MAX_RECORDED_BY } from './changes'
+import { MAX_NOTE } from './changes'
 
 /** What Review knows when it decides whether Record is on. */
 export interface RecordBlockState {
   note: string
-  recordedBy: string
   /** Changes the last check found that no longer fit the current Installed. */
   conflicts: number
   /** The draft's base is no longer the installed revision. */
@@ -28,7 +27,6 @@ const AGAIN = ' The check runs again whenever Installed changes.'
  */
 export function recordBlock(state: RecordBlockState): TextPiece[] | null {
   const note = state.note.trim()
-  const by = state.recordedBy.trim()
   const text = state.pending
     ? 'Record is off while the request runs.'
     : state.checkFailed
@@ -48,11 +46,7 @@ export function recordBlock(state: RecordBlockState): TextPiece[] | null {
                   ? 'Record is off: write the note first.'
                   : note.length > MAX_NOTE
                     ? `Record is off: the note is over ${MAX_NOTE} characters.`
-                    : !by
-                      ? 'Record is off: Recorded by is empty.'
-                      : by.length > MAX_RECORDED_BY
-                        ? `Record is off: Recorded by is over ${MAX_RECORDED_BY} characters.`
-                        : ''
+                    : ''
   return text ? [{ text }] : null
 }
 

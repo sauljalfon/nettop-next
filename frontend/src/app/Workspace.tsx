@@ -1,4 +1,10 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from 'react'
 import Icon from '../shared/ui/Icon'
 import type { Plan, Snapshot } from '../shared/types'
 import type { TextPiece } from '../shared/textPieces'
@@ -16,8 +22,16 @@ import { CableActions } from '../features/paths/cableActions'
 import { physicalSession } from '../features/physical/physicalSession'
 import { traceSession } from '../features/pathfinding/traceSession'
 import { mapSession, shownNetworks } from '../features/map/mapSession'
-import type { MapView, PageView } from '../features/map/MapControls'
+import {
+  isAccountPage,
+  type MapView,
+  type PageView,
+} from '../features/map/MapControls'
 import RouteChip from '../features/trace/RouteChip'
+import type { AuditTarget } from '../features/audit/lines'
+import { useQuery } from '@tanstack/react-query'
+import { switchModels } from '../shared/api'
+import { MODELS_KEY } from '../features/models/useSwitchModels'
 import SetModelHost from '../features/models/SetModelHost'
 import { locationTree } from '../features/patching/patching'
 import Inspector from '../features/inspector/Inspector'
@@ -25,7 +39,15 @@ import { indexSnapshot } from '../features/map/snapshotIndex'
 import { containerIds } from '../features/planning/containers'
 import PatchingHost from '../features/patching/PatchingHost'
 import { resolveLocation } from '../features/physical/location'
-import { InventoryView, ModelsView, PhysicalView, TraceView } from './lazyViews'
+import {
+  AuditView,
+  InventoryView,
+  ModelsView,
+  PhysicalView,
+  RequestsView,
+  TraceView,
+  UsersView,
+} from './lazyViews'
 import { useWorkspaceTrace } from './useWorkspaceTrace'
 import { usePlanEdit } from './usePlanEdit'
 import { useWorkspaceOpeners } from './useWorkspaceOpeners'
@@ -67,13 +89,19 @@ interface WorkspaceProps {
   onViewChange: (view: MapView) => void
   /** Opens the Trace page (the dock's Open full page, a jack's path, a Way up chip); `dockBefore` is the dock ← Back returns to. */
   onOpenPage: (dockBefore?: DockState) => void
-  /** ← Back on the Trace page or the Device models page. */
+  /** ← Back on a full page (Trace, Device models, M7's pages). */
   onBack: () => void
   /** Opens the Device models page (D51); true starts on a new model. */
   onOpenModels: (startNew?: boolean) => void
   /** The Device models page starts on a new model. */
   modelsNew: boolean
   networkId?: string
+  /** Every plan, so an Audit line's plan opens only while it exists. */
+  plans?: readonly Plan[]
+  /** An Audit line's plan: a draft opens in Plan, a recorded one in Installed's Changes. */
+  onOpenPlan?: (id: string) => void
+  /** Requested drafts' Open (M7): the draft in Plan, on its Review page. */
+  onOpenRequested?: (id: string) => void
 }
 
 const noop = () => {}
@@ -101,12 +129,16 @@ export default function Workspace({
   onOpenModels,
   modelsNew,
   networkId,
+  plans,
+  onOpenPlan,
+  onOpenRequested,
 }: WorkspaceProps) {
   const dock = useDock()
-  // On a full page (Trace, Device models) the view underneath is the one it came from.
+  // On a full page (Trace, Device models, M7's pages) the view underneath is the one it came from.
   const onTracePage = viewState === 'trace'
   const onModelsPage = viewState === 'models'
-  const onPage = onTracePage || onModelsPage
+  const accountPage = isAccountPage(viewState) ? viewState : undefined
+  const onPage = onTracePage || onModelsPage || !!accountPage
   const view = onPage ? pageBack : viewState
   const [selected, setSelected] = useState(snapshot.equipment[0]?.id ?? '')
   const [physicalError, setPhysicalError] = useState('')
@@ -122,7 +154,7 @@ export default function Workspace({
     pending: tracePending,
     error: traceError,
   } = useWorkspaceTrace(snapshot, plan, onOpenPage)
-  const { placement, canEdit, edit, move } = usePlanEdit(
+  const { placement, canEdit, editWhy, edit, move } = usePlanEdit(
     snapshot,
     plan,
     onPlanSaved,
@@ -197,6 +229,8 @@ export default function Workspace({
     cableActions,
     chooseSearchHit,
     chooseEquipment,
+    canOpenAuditObject,
+    openAuditObject,
   } = useWorkspaceOpeners({
     snapshot,
     index,
@@ -209,6 +243,33 @@ export default function Workspace({
     startTrace,
     notify,
   })
+  // A name in an Audit line (M7): its object, a plan, a network or a device model
+  // (the models are read only while Audit is open, to know which still exist).
+  const models = useQuery({
+    queryKey: MODELS_KEY,
+    queryFn: ({ signal }) => switchModels(signal),
+    enabled: accountPage === 'audit',
+  })
+  const canOpenAudit = useCallback(
+    (target: AuditTarget) =>
+      target.kind === 'network'
+        ? snapshot.networks.some((n) => n.id === target.id)
+        : target.kind === 'model'
+          ? !!models.data?.some((m) => m.id === target.id)
+          : target.kind === 'plan'
+            ? !!onOpenPlan && !!plans?.some((p) => p.id === target.id)
+            : canOpenAuditObject(target),
+    [snapshot.networks, models.data, plans, onOpenPlan, canOpenAuditObject],
+  )
+  const openAudit = (target: AuditTarget) => {
+    if (target.kind === 'network') {
+      // The dock is not drawn over a page: back to the view, then Manage networks.
+      onBack()
+      onManageNetworks()
+    } else if (target.kind === 'model') onOpenModels()
+    else if (target.kind === 'plan') onOpenPlan?.(target.id)
+    else openAuditObject(target)
+  }
   function traceSelectedDevice() {
     if (equipment) {
       startTrace({ mode: 'distribution', device: equipment.id })
@@ -245,7 +306,7 @@ export default function Workspace({
   )
   const dockErrors = (
     <>
-      {placement.error && (
+      {placement.error?.message && (
         <p role="alert" className="inline-error">
           {placement.error.message}
           <button className="text-button" onClick={() => void onRefresh()}>
@@ -262,6 +323,7 @@ export default function Workspace({
           snapshot={snapshot}
           index={index}
           edit={edit}
+          editWhy={editWhy}
           planName={plan?.name}
         />
         <SetModelHost
@@ -323,6 +385,7 @@ export default function Workspace({
             planName={plan?.name}
             canEdit={canEdit}
             edit={edit}
+            editWhy={editWhy}
             installedContainerIds={installedContainerIds}
             onMoveEquipment={move}
             onCreateEquipment={requestEquipment}
@@ -348,6 +411,7 @@ export default function Workspace({
           selected={selected}
           equipment={equipment}
           canEdit={canEdit}
+          editWhy={editWhy}
           details={
             <>
               {drawerEquipment}
@@ -401,7 +465,31 @@ export default function Workspace({
             onFixed={onFixed}
           />
         )}
-        {placement.error &&
+        {accountPage === 'requests' && (
+          <RequestsView
+            plans={plans}
+            onBack={onBack}
+            onOpen={(id) => onOpenRequested?.(id)}
+          />
+        )}
+        {accountPage === 'users' && (
+          <UsersView
+            onBack={onBack}
+            onManageNetworks={() => {
+              onBack()
+              onManageNetworks()
+            }}
+            onOpenModels={() => onOpenModels()}
+          />
+        )}
+        {accountPage === 'audit' && (
+          <AuditView
+            onBack={onBack}
+            canOpen={canOpenAudit}
+            onOpen={openAudit}
+          />
+        )}
+        {placement.error?.message &&
           !(
             dock.open &&
             dock.tab === 'details' &&

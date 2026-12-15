@@ -19,6 +19,16 @@ describe('pushEntry', () => {
     expect(log[0].at).toBe(11)
     expect(log[9].at).toBe(2)
   })
+  it('writes every line, the same refusal said again at once too (final fix FR-21: no fold by time)', () => {
+    const said = (at: number): StatusEntry => ({
+      pieces: [{ text: 'Viewers can look and trace.' }],
+      tone: 'bad',
+      at,
+    })
+    const log = pushEntry(pushEntry([entry(1)], said(1000)), said(1001))
+    expect(log).toHaveLength(3)
+    expect(log[0].at).toBe(1001)
+  })
   it('does not change the log it was given', () => {
     const log = [entry(1)]
     pushEntry(log, entry(2))

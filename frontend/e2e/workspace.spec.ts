@@ -10,6 +10,8 @@ import {
   leaveTrace,
   oneRoute,
   traceRoutes,
+  choosePlan,
+  chooseInstalled,
 } from './helpers'
 
 test('trace physical continuity on the map and in rack elevations', async ({
@@ -64,14 +66,14 @@ test('trace physical continuity on the map and in rack elevations', async ({
   await expect(traceRoutes(page).first()).toContainText('AGG-08 · Port 1')
   await expect(traceRoutes(page).first()).toContainText('AGG')
   await leaveTrace(page)
-  await page.getByRole('button', { name: 'Plan: Expansion' }).click()
+  await choosePlan(page, 'Expansion')
   await expect(page.locator('.results-drawer')).toHaveCount(0)
   await page.getByRole('button', { name: 'Close Changes & plans' }).click()
   await page.getByRole('button', { name: 'Conceptual', exact: true }).click()
   await findAggBb(page, 'EDGE-18')
   await expect(traceRoutes(page).first()).toContainText('1 cable')
   await leaveTrace(page)
-  await page.getByRole('button', { name: 'Installed', exact: true }).click()
+  await chooseInstalled(page)
   await expect(page.locator('.results-drawer')).toHaveCount(0)
   expect(errors).toEqual([])
 })

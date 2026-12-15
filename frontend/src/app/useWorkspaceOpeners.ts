@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import type { Snapshot, TraceRequest } from '../shared/types'
 import type { TextPiece } from '../shared/textPieces'
+import type { AuditTarget } from '../features/audit/lines'
 import type { FindRow } from '../features/find/findIndex'
 import { dockSession } from '../features/frame/dock'
 import type { OpenRequest } from '../features/inspector/Inspector'
@@ -263,7 +264,57 @@ export function useWorkspaceOpeners({
       onSelectEquipment,
     ],
   )
+  // A name in an Audit line (M7): an equipment or a port opens the equipment with
+  // its History in the dock; a place opens in Physical; a cable in the Inventory.
+  const auditEquipment = useCallback(
+    (target: AuditTarget) =>
+      target.kind === 'equipment'
+        ? index.equipment.has(target.id)
+          ? target.id
+          : undefined
+        : target.kind === 'endpoint'
+          ? index.owner.get(target.id)
+          : undefined,
+    [index],
+  )
+  const canOpenAuditObject = useCallback(
+    (target: AuditTarget) => {
+      switch (target.kind) {
+        case 'equipment':
+        case 'endpoint':
+          return auditEquipment(target) !== undefined
+        case 'site':
+          return index.sites.has(target.id)
+        case 'node':
+          return index.nodes.has(target.id)
+        case 'rack':
+          return index.racks.has(target.id)
+        case 'link':
+          return index.cableById.has(target.id)
+        default:
+          return false
+      }
+    },
+    [index, auditEquipment],
+  )
+  const openAuditObject = useCallback(
+    (target: AuditTarget) => {
+      const equipmentId = auditEquipment(target)
+      if (equipmentId) {
+        showInPhysical(equipmentId)
+        dockSession.openHistory(equipmentId)
+        return
+      }
+      if (target.kind === 'site') showPlace({ siteId: target.id })
+      else if (target.kind === 'node') showPlace({ nodeId: target.id })
+      else if (target.kind === 'rack') showPlace({ rackId: target.id })
+      else if (target.kind === 'link') goToCable(target.id)
+    },
+    [auditEquipment, showInPhysical, showPlace, goToCable],
+  )
   return {
+    canOpenAuditObject,
+    openAuditObject,
     select,
     traceFromPort,
     openPlace,

@@ -8,6 +8,13 @@ export default defineConfig({
   server: {
     port: 5174,
     strictPort: true,
-    proxy: { '/api': process.env.API_PROXY_TARGET ?? 'http://127.0.0.1:8080' },
+    // Keep the browser's Host: the API compares Origin with Host on every
+    // change (CSRF, M7), as Traefik keeps it in compose.
+    proxy: {
+      '/api': {
+        target: process.env.API_PROXY_TARGET ?? 'http://127.0.0.1:8080',
+        changeOrigin: false,
+      },
+    },
   },
 })

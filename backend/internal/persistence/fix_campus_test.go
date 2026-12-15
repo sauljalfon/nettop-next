@@ -1,7 +1,6 @@
 package persistence
 
 import (
-	"context"
 	"testing"
 	"time"
 
@@ -18,7 +17,7 @@ func TestFixOnCampusIsMeasured(t *testing.T) {
 		t.Skip("seeding the campus takes a while")
 	}
 	s, _ := testStore(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	campus := scalefixture.Campus()
 	seedStart := time.Now()
 	if err := s.Seed(ctx, campus); err != nil {
@@ -46,7 +45,7 @@ func TestFixManyOnCampusIsMeasured(t *testing.T) {
 		t.Skip("seeding the campus takes a while")
 	}
 	s, _ := testStore(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	campus := scalefixture.Campus()
 	if err := s.Seed(ctx, campus); err != nil {
 		t.Fatal(err)

@@ -1,7 +1,6 @@
 package persistence
 
 import (
-	"context"
 	"errors"
 	"reflect"
 	"testing"
@@ -20,7 +19,7 @@ func modelInput(name string) planning.SwitchModel {
 
 func TestSwitchModelsCRUDNeverChangesRevisionsOrDrafts(t *testing.T) {
 	s, _ := seededAcceptance(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	plan, err := s.CreatePlan(ctx, "Draft", "acceptance-1")
 	if err != nil {
 		t.Fatal(err)

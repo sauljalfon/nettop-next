@@ -1,4 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useWhyNot } from '../account/session'
+import { en as accountWords } from '../account/strings'
+import { statusLog } from '../frame/statusLog'
 import {
   applyNodeChanges,
   Background,
@@ -383,6 +386,12 @@ export default function SiteCanvas(props: Props) {
     },
   })
 
+  // Answer 5a: a Viewer may still drag; nothing is saved and the status line says why.
+  const layoutWhy = useWhyNot('layout')
+  const refused = () => {
+    if (layoutWhy)
+      statusLog.push(accountWords.why.layoutNotSaved(layoutWhy), 'bad')
+  }
   if (!planOnly && layout.isPending)
     return <p className="physical-loading">Loading the saved arrangement…</p>
   return (
@@ -391,8 +400,12 @@ export default function SiteCanvas(props: Props) {
         {...props}
         saved={layout.data?.positions ?? []}
         loadFailed={layout.isError}
-        onDrop={(nodeId, x, y) => save.mutate({ nodeId, x, y })}
+        onDrop={(nodeId, x, y) =>
+          layoutWhy ? refused() : save.mutate({ nodeId, x, y })
+        }
         onReset={() => reset.mutate()}
+        resetWhy={layoutWhy}
+        onResetRefused={refused}
       />
     </ReactFlowProvider>
   )
@@ -418,11 +431,16 @@ function Canvas({
   loadFailed,
   onDrop,
   onReset,
+  resetWhy,
+  onResetRefused,
 }: Props & {
   saved: readonly NodePosition[]
   loadFailed: boolean
   onDrop: (nodeId: string, x: number, y: number) => void
   onReset: () => void
+  /** M7 T6 (answer 5a): why Reset layout is off for this account. */
+  resetWhy?: string
+  onResetRefused?: () => void
 }) {
   const flow = useReactFlow()
   const nodesOfSite = useMemo(
@@ -812,6 +830,8 @@ function Canvas({
           )}
           <Panel position="top-right" className="map-tools">
             <ResetLayout
+              why={resetWhy}
+              onRefused={onResetRefused}
               onReset={() => {
                 setList(undefined)
                 onReset()

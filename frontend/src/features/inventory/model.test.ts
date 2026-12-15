@@ -843,3 +843,94 @@ describe('fitWidths: Name takes the spare width (D66 R8)', () => {
     expect(fitWidths(cables, sum(own) + 150)).toEqual(own)
   })
 })
+
+describe('M7 T6: the commands by role', () => {
+  const VIEWER = 'Viewers can look and trace; ask an Admin for Planner access.'
+  const WAITING =
+    "Pat Planner's draft waits for approval. Only Pat Planner can change it now."
+  const viewerInstalled = {
+    installed: true,
+    canEdit: false,
+    fixWhy: VIEWER,
+  }
+  const lockedPlan = {
+    installed: false,
+    canEdit: false,
+    planWhy: WAITING,
+  }
+  const one = { ...row(1), cableId: 'c1' }
+  const free = { ...row(2), cableId: undefined }
+
+  it('on Installed, a Viewer’s Edit details… and Set model… are off with the reason', () => {
+    const cmds = manyCommands({ list: 'equipment', ...viewerInstalled }, [
+      row(1),
+    ])
+    expect(cmds.find((c) => c.id === 'edit')?.disabled).toBe(VIEWER)
+    expect(cmds.find((c) => c.id === 'setModel')?.disabled).toBe(VIEWER)
+  })
+
+  it('on Installed, a Viewer’s Edit port details is off with the reason', () => {
+    const item = menuCommands({ list: 'ports', ...viewerInstalled }, free).find(
+      (c) => c.id === 'editport',
+    )
+    expect(item?.disabled).toBe(VIEWER)
+  })
+
+  it('on a serial-number problem, a Viewer’s Edit details is off', () => {
+    const serial = { ...row(3), key: 'serial:s1', equipmentId: 's1' }
+    const item = menuCommands(
+      { list: 'problems', ...viewerInstalled },
+      serial,
+    ).find((c) => c.id === 'editDetails')
+    expect(item?.disabled).toBe(VIEWER)
+  })
+
+  it('in a draft that may not be changed, Delete N… and Disconnect N… stay, off with the reason', () => {
+    const equipment = manyCommands({ list: 'equipment', ...lockedPlan }, [
+      row(1),
+      row(2),
+    ])
+    expect(equipment.find((c) => c.id === 'deleteMany')?.disabled).toBe(WAITING)
+    expect(equipment.find((c) => c.id === 'edit')?.disabled).toBe(WAITING)
+    const cables = manyCommands({ list: 'cables', ...lockedPlan }, [one])
+    expect(cables.find((c) => c.id === 'disconnectMany')?.disabled).toBe(
+      WAITING,
+    )
+  })
+
+  it('in such a draft, the row menu and the bar keep Delete…, Connect… and Disconnect…, off', () => {
+    expect(
+      menuCommands({ list: 'equipment', ...lockedPlan }, row(1)).find(
+        (c) => c.id === 'delete',
+      )?.disabled,
+    ).toBe(WAITING)
+    const ports = menuCommands({ list: 'ports', ...lockedPlan }, free)
+    expect(ports.find((c) => c.id === 'connect')?.disabled).toBe(WAITING)
+    expect(
+      menuCommands({ list: 'cables', ...lockedPlan }, one).find(
+        (c) => c.id === 'disconnect',
+      )?.disabled,
+    ).toBe(WAITING)
+    expect(
+      barCommands({ list: 'equipment', ...lockedPlan }, row(1)).find(
+        (c) => c.id === 'delete',
+      )?.disabled,
+    ).toBe(WAITING)
+    expect(
+      barCommands({ list: 'cables', ...lockedPlan }, one).find(
+        (c) => c.id === 'disconnect',
+      )?.disabled,
+    ).toBe(WAITING)
+  })
+
+  it('a recorded plan (no reason) still hides them, as before', () => {
+    const recorded = {
+      list: 'equipment' as const,
+      installed: false,
+      canEdit: false,
+    }
+    expect(menuCommands(recorded, row(1)).some((c) => c.id === 'delete')).toBe(
+      false,
+    )
+  })
+})

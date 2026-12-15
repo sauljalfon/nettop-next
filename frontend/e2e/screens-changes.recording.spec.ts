@@ -100,9 +100,6 @@ test('SCR-21 Review of a stale draft keeps Record off with its reason while a co
   const problems = page.getByTestId('review-problems')
   await expect(problems).toContainText('One change no longer fits:')
   await review(page).getByLabel(/^Note/).fill('Done')
-  await review(page)
-    .getByLabel(/^Recorded by/)
-    .fill('Dana Cohen')
   const recordButton = review(page).getByRole('button', {
     name: /^Record \d+ change/,
   })

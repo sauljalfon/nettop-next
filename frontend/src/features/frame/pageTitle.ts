@@ -1,7 +1,15 @@
 import { piecesText, type TextPiece } from '../../shared/textPieces'
 
 export type TitleView =
-  'Map' | 'Physical' | 'Inventory' | 'Trace' | 'Device models' | 'Review'
+  | 'Map'
+  | 'Physical'
+  | 'Inventory'
+  | 'Trace'
+  | 'Device models'
+  | 'Review'
+  | 'Requested drafts'
+  | 'Users'
+  | 'Audit'
 
 /** The browser tab's title: plain text, names through `piecesText`. */
 export function pageTitle({

@@ -42,15 +42,28 @@ docker compose up -d --build
 docker compose ps -a          # migrate and init: Exited (0); the rest: Up
 ```
 
-Open `http://<server>:8088`, log in, and the header shows **TEST**. The
+Then, at once, **the first Admin** (nobody can sign in to the app until one
+exists; the password, at least 12 characters, is typed twice and never shown
+or logged; the command replaces the `migrate` service's own):
+
+```sh
+docker compose run --rm migrate create-admin -username <u> -name "<Display name>"
+```
+
+Open `http://<server>:8088`, pass Traefik's password prompt, sign in with that
+Admin, and the header shows **TEST**. Add each person on the Users page (the
+account menu) with a role and a first password, and give it to them yourself
+(Net-Top sends no email; they choose their own at the first sign-in). The
 database starts empty: create the networks (Network ▸ Manage networks…), then
 enter the network through plans as usual.
 
 ## Keep access closed
 
-The app has no accounts of its own yet (M7), so the Traefik password is the only
-login, and on plain HTTP it travels unencrypted. Also limit who can reach the
-port, for example with ufw on Ubuntu:
+The app has its own accounts (M7), and the Traefik password stays in front of
+it. The test server runs on plain HTTP, with no certificate (the owner,
+2026-12-14), so both passwords and the session cookie travel unencrypted; leave
+`TLS_NOTE` unset in `.env`. Also limit who can reach the port, for example with
+ufw on Ubuntu:
 
 ```sh
 sudo ufw allow from <your-office-ip> to any port 8088 proto tcp
@@ -92,6 +105,14 @@ deleted), up, restore → sites, details, networks and recorded plans all back.
 git pull                      # or copy the new bundle and pull from it
 docker compose up -d --build  # migrate and init run again before the new api
 ```
+
+**The update to M7** (migration 015) adds the sign-in: do it at a quiet time,
+tell the users they will sign in with a new account, and make the first Admin
+at once after `up` (the `create-admin` line under "First start"); nobody can
+sign in until it exists. Drafts from before are kept without an owner, recorded
+plans keep their typed Recorded by, and a browser's settings are taken into the
+account at its first sign-in there. Going back to a version before M7 works on
+the migrated database; Traefik's password still guards it.
 
 ## Moving the data to the real servers (later)
 

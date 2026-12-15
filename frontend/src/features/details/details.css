@@ -97,3 +97,20 @@
 .history-fold summary {
   cursor: pointer;
 }
+/* Who in a History line (M7): the name in the text's colour, the rest muted. */
+.history-list .who bdi {
+  color: var(--text);
+}
+.history-foot {
+  margin-top: var(--s-3);
+  font: var(--type-small);
+  color: var(--text-muted);
+}
+
+/* M7 T6: why Edit details is off for this role, under its button. */
+.details-why {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}

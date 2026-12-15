@@ -24,12 +24,14 @@ export function planCheckQuery(
   plan: { id: string; revision: string } | undefined,
   installedRevision: string | undefined,
   session: RebaseSession = rebaseSession,
+  /** A timer-driven check (Review's every ten seconds): it keeps no session alive. */
+  background = false,
 ) {
   return {
     queryKey: planCheckKey(plan?.id, plan?.revision, installedRevision),
     queryFn: async (): Promise<PlanCheckAnswer> => {
       const drops = session.drops(plan!.id)
-      return { result: await checkPlan(plan!.id), drops }
+      return { result: await checkPlan(plan!.id, background), drops }
     },
     // A failed check shows its error at once, as the health query does.
     retry: false,

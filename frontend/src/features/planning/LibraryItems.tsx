@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { useWhyNot } from '../account/session'
+import WhyLine from '../account/WhyLine'
 import { RACK_ITEM_TYPES, rackItemTypeLabel } from '../../shared/rackItems'
 import type { SwitchModel } from '../../shared/types'
 import Name from '../../shared/ui/Name'
@@ -41,6 +43,7 @@ const modelLine = (m: SwitchModel) =>
  */
 export default function LibraryItems({
   canEdit,
+  why,
   tree,
   near,
   rackShown,
@@ -48,6 +51,8 @@ export default function LibraryItems({
   onOpenModels,
 }: {
   canEdit: boolean
+  /** M7 T6: why this account cannot add to the open draft (the role or the draft's state). */
+  why?: string
   tree: readonly SiteBranch[]
   /** Where the user is in Physical, for the rack picker's start. */
   near?: Near
@@ -59,6 +64,8 @@ export default function LibraryItems({
   onOpenModels: (startNew?: boolean) => void
 }) {
   const { models, loading, error } = useSwitchModels()
+  // M7 T6: only Admins make device models; everyone adds from them.
+  const modelsWhy = useWhyNot('models')
   const { picked } = useAddSession()
   const [rackChoice, setRackChoice] = useState('')
   // Esc lets a pick go, before the dock closes (and never while the box is open: it has its own).
@@ -128,7 +135,8 @@ export default function LibraryItems({
 
   return (
     <>
-      {!canEdit && (
+      {!canEdit && why && <WhyLine why={why} />}
+      {!canEdit && !why && (
         <div className="notice">
           <strong>Installed view</strong>
           <p>Switch to a plan in the top bar to add or move equipment.</p>
@@ -196,16 +204,18 @@ export default function LibraryItems({
           {models && models.length === 0 && !loading && (
             <div className="lib-empty">
               No device models yet.{' '}
-              <button
-                type="button"
-                className="link-button"
-                onClick={() => onOpenModels(true)}
-              >
-                New model…
-              </button>
+              {!modelsWhy && (
+                <button
+                  type="button"
+                  className="link-button"
+                  onClick={() => onOpenModels(true)}
+                >
+                  New model…
+                </button>
+              )}
             </div>
           )}
-          {!!models?.length && (
+          {!!models?.length && !modelsWhy && (
             <button
               type="button"
               className="link-button"

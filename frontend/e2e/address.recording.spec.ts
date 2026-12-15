@@ -7,6 +7,7 @@ import {
   record,
   unique,
 } from './plan-api'
+import { planButton } from './helpers'
 
 const explorer = (page: Page) => page.locator('.physical-explorer')
 const status = (page: Page) => page.locator('footer.status-line')
@@ -21,9 +22,7 @@ test('AD-09 a link to a recorded plan opens Installed with a message, and one Ba
   await record(request, id)
   await page.goto('/')
   await page.goto(`/?plan=${id}`)
-  await expect(
-    page.getByRole('button', { name: 'Installed', exact: true }),
-  ).toHaveAttribute('aria-pressed', 'true')
+  await expect(planButton(page)).toHaveAttribute('data-context', 'installed')
   await expect(status(page)).toContainText('That plan is not an open draft.')
   await expect(page).not.toHaveURL(/plan=/)
   // One Back leaves for the entry before (another page load): no loop back into the link.

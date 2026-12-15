@@ -13,7 +13,7 @@ import (
 // nothing else, and a plan can be made on it.
 func TestPR01InitCreatesAnEmptyRootAPlanCanBeMadeOn(t *testing.T) {
 	s, _ := testStore(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	if _, err := s.Installed(ctx); err == nil {
 		t.Fatal("a migrated database has no installed root before init")
 	}
@@ -46,7 +46,7 @@ func TestPR01InitCreatesAnEmptyRootAPlanCanBeMadeOn(t *testing.T) {
 // PR-02: init is safe to repeat; seed refuses an initialized database; init
 // after seed leaves the seeded data and revision alone.
 func TestPR02InitIsRepeatableAndSeedAndInitDoNotOverwriteEachOther(t *testing.T) {
-	ctx := context.Background()
+	ctx := serverCtx()
 	s, _ := testStore(t)
 	if _, err := s.Init(ctx); err != nil {
 		t.Fatal(err)
@@ -83,7 +83,7 @@ func TestPR02InitIsRepeatableAndSeedAndInitDoNotOverwriteEachOther(t *testing.T)
 
 // Two inits at once create one root.
 func TestInitRacesCreateOneRoot(t *testing.T) {
-	ctx := context.Background()
+	ctx := serverCtx()
 	s, _ := testStore(t)
 	results := make(chan bool, 4)
 	for i := 0; i < 4; i++ {

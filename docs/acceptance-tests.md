@@ -386,6 +386,34 @@ D61 and the owner's amendments of 2026-12-14; [plan](plans/2026-12-14-m5d-4a-phy
 | PS-14 | Browser: ‹ › are named with the neighbour; Connects to counts devices and cables; the details line counts the free jacks of the side shown | `face-polish` |
 | PS-15 | Browser: the path card shows a cable's label above its line and the other cables' IDs in grey; a click on the label opens the cable card; the Trace drawing shows no names | `path-labels` |
 
+## M7, identity and governance (2026-12-15)
+
+D60, D63; [plan](plans/2026-12-14-m7-identity.md). Each spec signs in through `e2e/fixtures.ts` (`pageAs`, `apiAs`; the users are in [testing.md](testing.md)) and makes its own drafts and users. The Go side: `identity` and `governance` unit tests, the database tests AP-01… of `persistence` (approval, the races of the plan's review focus 2, take-over, the audit rows, migration 015 on data from before it) and the route table test in `httpapi/routes_test.go` (every route with no cookie, a Viewer and its role). ID-07 and ID-45 (right to left) belong to M5d part 8.
+
+| ID | Proves | Where |
+| --- | --- | --- |
+| ID-01 | Browser: a wrong password shows "The username or the password is wrong." and the page stays | `signin` |
+| ID-02, ID-02b | Browser: a Planner signs in where the address was, the header names her and her menu has no Users; an Admin's menu has Users, Audit and Device models, and Users opens over the view, in the address | `signin` |
+| ID-03 | Browser: Settings → Dark is saved to the account; another browser signed in as the same user opens in Dark | `signin` |
+| ID-04 | Browser: Sign out shows the sign-in page with "You signed out." | `signin` |
+| ID-05 | Browser: an Admin resets a Viewer's password: the open page signs out within a minute, and the next sign-in asks for a new password, then opens the frame | `signin` |
+| ID-06 | Browser: Change password… with a wrong current password shows "The current password is wrong." | `signin` |
+| ID-20 | Browser: a Viewer: Add, Edit details and New draft… are off with the reason; Find AGG / BB opens the Trace page; the Expansion draft opens read-only | `roles` |
+| ID-21 | Browser: a Planner sees networks without Rename, Colour or Remove and with the line; Device models has no New model | `roles` |
+| ID-22 | Browser: a Viewer at `/?view=users` reads the no-access sentence; the account menu has no Users or Audit | `roles` |
+| ID-23 | Browser: a Planner lowered to Viewer meanwhile saves a fix: the status line says why once, and the screen turns read-only without a reload | `roles` |
+| ID-30 | Browser: the Planner requests approval with a note: the banner, the status line, the Plan menu's "Waiting for approval" | `approval` |
+| ID-31 | Browser: an edit of her requested draft asks first; Edit and withdraw withdraws it | `approval` |
+| ID-32 | Browser: another Planner sees the requested draft read-only, and why | `approval` |
+| ID-33 | Browser: the Editor sees the count, Requested drafts lists the draft, Send back needs a note and sends it back; the Planner reads "Sent back by Eden Editor: …" at her next sign-in | `approval` |
+| ID-34 | Browser: the Editor records a requested draft: the card and History name both accounts | `approval.recording` |
+| ID-35 | Browser: the Editor records his own draft directly, with no requester line | `approval.recording` |
+| ID-40 | Browser: Add user refuses an 11-character password and adds with 12; Audit's first line says so | `admin` |
+| ID-41 | Browser: the role select makes her a Planner, with the status line | `admin` |
+| ID-42 | Browser: Deactivate…: her open page meets the sign-in page, and the right password says she is deactivated | `admin` |
+| ID-43 | Browser: the only Admin cannot become an Editor: the row says why and the select shows Admin again | `admin` |
+| ID-44 | Browser: Audit under Direct fix names Ada Admin for EDGE-17's fix; EDGE-17 opens its History with "Ada Admin · …"; Export CSV has the line | `admin` |
+
 ## M5–M7 — Editing, persistence, scale, and governance
 
 - Valid rack assignment is required to save equipment (the empty-canvas preview was retired with the device map, D35).

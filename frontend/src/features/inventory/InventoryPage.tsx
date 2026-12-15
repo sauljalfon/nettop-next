@@ -72,6 +72,7 @@ import { buildWorkList } from './workList'
 import type { TextPiece } from '../../shared/textPieces'
 import RowMenu from './RowMenu'
 import SelectionBar, { CommandButton } from './SelectionBar'
+import { useWhyNot } from '../account/session'
 import Facts from '../../shared/ui/Facts'
 import ValuePicker from './ValuePicker'
 import './inventory.css'
@@ -323,6 +324,12 @@ export default function InventoryPage({
   const anyFilter = filtered.length > 0 || q.search !== ''
   const grouped = !!q.group
   // The commands act on the one selected row that is still listed.
+  // M7 T6: what this account may not do here, and why (the server's sentences).
+  const draftWhy = useWhyNot('plan', plan)
+  const planWhy = plan?.status === 'draft' ? draftWhy : undefined
+  const fixWhy = useWhyNot('fix')
+  // Add in a plan: the role's reason on Installed too, like the rail's Add (review M3).
+  const addWhy = draftWhy
   const chosen = useMemo(
     () => result.all.filter((r) => q.selected.has(r.key)),
     [result, q.selected],
@@ -333,6 +340,8 @@ export default function InventoryPage({
     list,
     installed: planName === undefined,
     canEdit,
+    ...(planWhy ? { planWhy } : {}),
+    ...(fixWhy ? { fixWhy } : {}),
   }
   // Two bars (D66 R8): the toolbar acts on the list, the selection bar on the ticked rows.
   const commands = rowCommands(context, chosen, result.total)
@@ -651,11 +660,15 @@ export default function InventoryPage({
             {tools.includes('add') && (
               <button
                 className="btn quiet"
-                disabled={!canEdit}
+                disabled={!canEdit && !addWhy}
+                aria-disabled={addWhy ? true : undefined}
                 title={
-                  canEdit ? undefined : 'Switch to a plan to add equipment'
+                  addWhy ??
+                  (canEdit ? undefined : 'Switch to a plan to add equipment')
                 }
-                onClick={onOpenAdd}
+                onClick={() => {
+                  if (!addWhy) onOpenAdd()
+                }}
               >
                 <Icon name="add" />
                 Add in a plan

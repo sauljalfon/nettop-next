@@ -40,8 +40,14 @@ func (s *Store) FixMany(ctx context.Context, list []fixes.Fix, note string) ([]f
 	})
 }
 
-// writeFixes is the transaction both share: lock, load, apply, write.
+// writeFixes is the transaction both share: lock, load, apply, write. Each
+// change_log row names the actor (NULL for the server command), and each fixed
+// object gets one audit row with its changed fields.
 func (s *Store) writeFixes(ctx context.Context, list []fixes.Fix, note string, apply func(topology.Snapshot) (topology.Snapshot, [][]fixes.Change, error)) ([]fixes.Entry, error) {
+	actor, err := actorOf(ctx)
+	if err != nil {
+		return nil, err
+	}
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return nil, err
@@ -72,17 +78,64 @@ func (s *Store) writeFixes(ctx context.Context, list []fixes.Fix, note string, a
 		if err = writeFixed(ctx, tx, next, f); err != nil {
 			return nil, err
 		}
+		fields := make([]map[string]string, 0, len(changes[i]))
 		for _, c := range changes[i] {
-			e := fixes.Entry{EntityKind: f.Kind, EntityID: f.ID, Field: c.Field, OldValue: c.OldValue, NewValue: c.NewValue, Note: note}
-			if err = tx.QueryRow(ctx, `INSERT INTO change_log(entity_kind,entity_id,field,old_value,new_value,note)
-				VALUES ($1,$2,$3,$4,$5,NULLIF($6,'')) RETURNING id, at`,
-				e.EntityKind, e.EntityID, e.Field, e.OldValue, e.NewValue, e.Note).Scan(&e.ID, &e.At); err != nil {
+			e := fixes.Entry{EntityKind: f.Kind, EntityID: f.ID, Field: c.Field, OldValue: c.OldValue, NewValue: c.NewValue, Note: note, User: actorRef(actor)}
+			if err = tx.QueryRow(ctx, `INSERT INTO change_log(entity_kind,entity_id,field,old_value,new_value,note,user_id)
+				VALUES ($1,$2,$3,$4,$5,NULLIF($6,''),NULLIF($7,'')) RETURNING id, at`,
+				e.EntityKind, e.EntityID, e.Field, e.OldValue, e.NewValue, e.Note, actor.ID).Scan(&e.ID, &e.At); err != nil {
 				return nil, err
 			}
 			entries = append(entries, e)
+			fields = append(fields, map[string]string{"field": c.Field, "old": c.OldValue, "new": c.NewValue})
+		}
+		entry := fixAudit(next, f)
+		entry.Details["fields"] = fields
+		if err = writeAudit(ctx, tx, entry); err != nil {
+			return nil, err
 		}
 	}
 	return entries, tx.Commit(ctx)
+}
+
+// fixAudit is the audit row of one fixed object, named as it is after the fix:
+// an endpoint as "{equipment} port {label}", with both names in the details.
+func fixAudit(next topology.Snapshot, f fixes.Fix) AuditEntry {
+	e := AuditEntry{Kind: "fix", Action: "details", ObjectKind: f.Kind, ObjectID: f.ID, ObjectLabel: f.ID, Details: map[string]any{}}
+	equipmentName := func(id string) string {
+		if i := slices.IndexFunc(next.Equipment, func(x topology.Equipment) bool { return x.ID == id }); i >= 0 {
+			return next.Equipment[i].Name
+		}
+		return id
+	}
+	switch f.Kind {
+	case fixes.Equipment:
+		e.ObjectLabel = equipmentName(f.ID)
+	case fixes.Endpoint:
+		if i := slices.IndexFunc(next.Endpoints, func(x topology.Endpoint) bool { return x.ID == f.ID }); i >= 0 {
+			p := next.Endpoints[i]
+			equipment := equipmentName(p.EquipmentID)
+			e.ObjectLabel = equipment + " port " + p.Label
+			e.Details["equipment"], e.Details["port"] = equipment, p.Label
+		}
+	case fixes.Link:
+		if i := slices.IndexFunc(next.Links, func(x topology.Link) bool { return x.ID == f.ID }); i >= 0 && next.Links[i].Label != "" {
+			e.ObjectLabel = next.Links[i].Label
+		}
+	case fixes.Site:
+		if i := slices.IndexFunc(next.Sites, func(x topology.Site) bool { return x.ID == f.ID }); i >= 0 {
+			e.ObjectLabel = next.Sites[i].Name
+		}
+	case fixes.Node:
+		if i := slices.IndexFunc(next.Nodes, func(x topology.LocationNode) bool { return x.ID == f.ID }); i >= 0 {
+			e.ObjectLabel = next.Nodes[i].Name
+		}
+	case fixes.Rack:
+		if i := slices.IndexFunc(next.Racks, func(x topology.Rack) bool { return x.ID == f.ID }); i >= 0 {
+			e.ObjectLabel = next.Racks[i].Name
+		}
+	}
+	return e
 }
 
 // writeFixed writes the fixable columns of the one object the fix changed,
@@ -126,15 +179,16 @@ func writeFixed(ctx context.Context, tx pgx.Tx, next topology.Snapshot, f fixes.
 	return err
 }
 
-// ChangeLog lists the direct fixes of one object, newest first. With ports,
-// an equipment's list also holds the fixes of its endpoints.
+// ChangeLog lists the direct fixes of one object, newest first, each with its
+// user (none before accounts). With ports, an equipment's list also holds the
+// fixes of its endpoints.
 func (s *Store) ChangeLog(ctx context.Context, entityKind, entityID string, withPorts bool) ([]fixes.Entry, error) {
-	query := `SELECT id, at, entity_kind, entity_id, field, COALESCE(old_value,''), COALESCE(new_value,''), COALESCE(note,'')
-		FROM change_log WHERE (entity_kind=$1 AND entity_id=$2)`
+	query := `SELECT c.id, c.at, c.entity_kind, c.entity_id, c.field, COALESCE(c.old_value,''), COALESCE(c.new_value,''), COALESCE(c.note,''), c.user_id, u.display_name
+		FROM change_log c LEFT JOIN users u ON u.id=c.user_id WHERE ((c.entity_kind=$1 AND c.entity_id=$2)`
 	if withPorts {
-		query += ` OR (entity_kind='endpoint' AND entity_id IN (SELECT id FROM endpoints WHERE equipment_id=$2))`
+		query += ` OR (c.entity_kind='endpoint' AND c.entity_id IN (SELECT id FROM endpoints WHERE equipment_id=$2))`
 	}
-	rows, err := s.pool.Query(ctx, query+` ORDER BY at DESC, id DESC`, entityKind, entityID)
+	rows, err := s.pool.Query(ctx, query+`) ORDER BY c.at DESC, c.id DESC`, entityKind, entityID)
 	if err != nil {
 		return nil, err
 	}
@@ -142,9 +196,11 @@ func (s *Store) ChangeLog(ctx context.Context, entityKind, entityID string, with
 	out := []fixes.Entry{}
 	for rows.Next() {
 		var e fixes.Entry
-		if err = rows.Scan(&e.ID, &e.At, &e.EntityKind, &e.EntityID, &e.Field, &e.OldValue, &e.NewValue, &e.Note); err != nil {
+		var userID, userName *string
+		if err = rows.Scan(&e.ID, &e.At, &e.EntityKind, &e.EntityID, &e.Field, &e.OldValue, &e.NewValue, &e.Note, &userID, &userName); err != nil {
 			return nil, err
 		}
+		e.User = userRef(userID, userName)
 		out = append(out, e)
 	}
 	return out, rows.Err()

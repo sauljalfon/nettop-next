@@ -2,17 +2,22 @@ import { useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import Icon from '../../shared/ui/Icon'
 import { RAIL, RAIL_FOOT, railCaption, type DockTab } from './dock'
 
+/** Add outside a plan, for an account that may plan. */
+export const OPEN_A_PLAN = 'Open a plan to add equipment'
+
 type RailTab = 'add' | 'explore' | 'details' | 'changes' | 'settings'
 
 /**
  * The rail (D43, D57): the only switcher between the dock's panels. A vertical toolbar, one
  * stop in the Tab order (roving), ↑ ↓ Home End move inside it. Each button is an icon with its
  * caption; `aria-expanded` while its panel is open. Add outside a plan is `aria-disabled`
- * (still focusable) and its click only says why.
+ * (still focusable) and its click only says why; a role or a draft that may
+ * not be changed (`addWhy`, M7) puts the lock on it too.
  */
 export default function Rail({
   open,
   planned,
+  addWhy,
   changes,
   onChoose,
   inert,
@@ -20,6 +25,8 @@ export default function Rail({
   /** The panel that is open and shown (none on a full page or with the dock closed). */
   open?: DockTab
   planned: boolean
+  /** Why this account cannot add (the role, or the open draft's state): Add is off with the lock. */
+  addWhy?: string
   /** The open plan's change count (shown on Changes in a plan). */
   changes: number
   onChoose: (tab: RailTab, button: HTMLElement, wasOpen: boolean) => void
@@ -56,7 +63,8 @@ export default function Rail({
     focusAt(to)
   }
   const button = (tab: RailTab) => {
-    const off = tab === 'add' && !planned
+    const locked = tab === 'add' && !!addWhy
+    const off = tab === 'add' && (!planned || locked)
     const on = open === tab
     const counted = tab === 'changes' && planned
     return (
@@ -66,7 +74,7 @@ export default function Rail({
         aria-label={counted ? `Changes, ${changes}` : railCaption(tab)}
         aria-expanded={on}
         aria-disabled={off || undefined}
-        title={off ? 'Open a plan to add equipment' : undefined}
+        title={locked ? addWhy : off ? OPEN_A_PLAN : undefined}
         tabIndex={tabs.indexOf(tab) === start ? 0 : -1}
         className={on ? 'active' : ''}
         onFocus={() => setLast(tabs.indexOf(tab))}
@@ -75,6 +83,11 @@ export default function Rail({
         }
       >
         <Icon name={tab} size={20} />
+        {locked && (
+          <span className="rail-lock" aria-hidden="true">
+            <Icon name="lock" size={16} />
+          </span>
+        )}
         <span className="rail-caption" aria-hidden="true">
           {railCaption(tab)}
         </span>

@@ -23,6 +23,8 @@ const REFUSED = 'invalid plan command: '
 
 /** The text to show for a failed command: the server's own words, without its technical prefix. */
 export function errorMessage(error: unknown): string {
+  // Kept waiting at "Edit {draft}?" (M7): nothing was sent, nothing to say.
+  if (error instanceof Error && error.name === 'EditKept') return ''
   if (!(error instanceof Error) || !error.message)
     return 'Could not save. Check the API logs.'
   return error.message.startsWith(REFUSED)

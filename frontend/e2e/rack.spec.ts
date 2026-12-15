@@ -9,6 +9,7 @@ import {
   openRackInPhysical,
   traceRoutes,
   openNodeRacks,
+  chooseInstalled,
 } from './helpers'
 
 // The explorer writes its state on its root; these specs assert that model.
@@ -198,7 +199,7 @@ test('PHY-06 a library drop and a move between two racks of Main Distribution pr
   expect(
     installed.equipment.find((e: { id: string }) => e.id === 'agg-15'),
   ).toMatchObject({ rackId: 'rack-core-02', unit: 6 })
-  await page.getByRole('button', { name: 'Installed', exact: true }).click()
+  await chooseInstalled(page)
   await expect(inPreview('rack-core-02', 'agg-15')).toHaveCount(1)
   await expect(inPreview('rack-core-03', 'agg-15')).toHaveCount(0)
 })
@@ -236,7 +237,7 @@ test('PHY-06 (D50) at rack level a drop on a free unit moves equipment inside th
     }),
   ])
   // Installed: the same rack, same equipment, nothing moved and no drop targets.
-  await page.getByRole('button', { name: 'Installed', exact: true }).click()
+  await chooseInstalled(page)
   await openRackInPhysical(
     page,
     'Main Campus',
@@ -274,7 +275,7 @@ test('PHY-07 (D50) proposed equipment is marked PROPOSED at node and rack level,
   await expect(block(page, 'edge-18')).toHaveAttribute('title', /Proposed/)
   await expect(block(page, 'edge-17')).toHaveAttribute('data-proposed', 'false')
   await expect(block(page, 'edge-17')).not.toHaveAttribute('title', /Proposed/)
-  await page.getByRole('button', { name: 'Installed', exact: true }).click()
+  await chooseInstalled(page)
   await expect(block(page, 'edge-18')).toHaveCount(0)
   await expectMark(
     page,

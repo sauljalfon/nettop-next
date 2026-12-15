@@ -1,4 +1,6 @@
 import type { Plan } from '../../shared/types'
+import { useWhyNot } from '../account/session'
+import WhyLine from '../account/WhyLine'
 import { useUpdateDraft } from './useUpdateDraft'
 import './changes.css'
 import Name from '../../shared/ui/Name'
@@ -27,6 +29,8 @@ export default function StaleCard({
     notify,
     onConflicts: onOpenChanges,
   })
+  // M7 T6: Update draft follows the role and the plan's `allowed.rebase`.
+  const why = useWhyNot('rebase', plan)
   return (
     <div
       className="stale-card"
@@ -50,7 +54,11 @@ export default function StaleCard({
         <button
           className="btn primary"
           disabled={update.pending}
-          onClick={() => void update.run()}
+          aria-disabled={why ? true : undefined}
+          title={why}
+          onClick={() => {
+            if (!why) void update.run()
+          }}
         >
           {update.pending ? 'Updating…' : 'Update draft'}
         </button>
@@ -61,6 +69,7 @@ export default function StaleCard({
           View Installed
         </button>
       </div>
+      <WhyLine why={why} />
     </div>
   )
 }

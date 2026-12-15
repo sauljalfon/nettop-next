@@ -85,3 +85,79 @@ describe('4c R9: Review is a page', () => {
     expect(left).not.toContain('Undo this change')
   })
 })
+
+describe('M7 Task 7: Review names the accounts', () => {
+  const pat = { id: 'u-pat', displayName: 'Pat Planner' }
+  const render = (over: Partial<Plan>) =>
+    renderToStaticMarkup(
+      <QueryClientProvider client={new QueryClient()}>
+        <ReviewPage
+          plan={{ ...plan, ...over }}
+          lines={planSummary(plan, installed)}
+          installedRevision={installed.revision}
+          onBack={vi.fn()}
+          onRecorded={noop}
+          onGo={vi.fn()}
+          onSaved={noop}
+          notify={vi.fn()}
+        />
+      </QueryClientProvider>,
+    )
+  const allowed = {
+    edit: false,
+    rebase: true,
+    request: false,
+    withdraw: false,
+    sendBack: true,
+    record: true,
+    delete: false,
+    takeOver: false,
+    reasons: {},
+  }
+
+  it('Recorded by is the account: no field to type, "Your account."', () => {
+    const side = inside(render({ allowed }), 'data-testid="review-side"')
+    expect(side).toContain('Recorded by')
+    expect(side).toContain('Your account.')
+    expect(side).not.toMatch(/<input[^>]*type="text"/)
+  })
+
+  it('a requested draft: who asked, when and the note; both are kept; Send back…', () => {
+    const html = render({
+      createdBy: pat,
+      requestedBy: pat,
+      approval: {
+        state: 'requested',
+        requestedAt: '2026-12-15T10:42:00Z',
+        requestNote: 'Please record.',
+      },
+      allowed,
+    })
+    const who = inside(html, 'data-testid="review-requester"')
+    expect(who).toContain('Requested by')
+    expect(who).toContain('Pat Planner')
+    expect(who).toContain('When')
+    expect(who).toContain('Please record.')
+    const side = inside(html, 'data-testid="review-side"')
+    expect(side).toContain('requested it; both are kept.')
+    expect(side).toContain('Send back…')
+  })
+
+  it('a role the server refuses Record shows its sentence, and Record stays off', () => {
+    const html = render({
+      allowed: {
+        ...allowed,
+        record: false,
+        sendBack: false,
+        reasons: {
+          record: {
+            code: 'role',
+            message: 'Only Editors and Admins record plans as installed.',
+          },
+        },
+      },
+    })
+    expect(html).toContain('Only Editors and Admins record plans as installed.')
+    expect(html).not.toContain('Send back…')
+  })
+})

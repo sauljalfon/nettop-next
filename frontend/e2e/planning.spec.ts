@@ -1,5 +1,11 @@
 import { expect, test, type APIRequestContext, type Page } from './fixtures'
-import { findAggBb, leaveTrace, traceRoutes } from './helpers'
+import {
+  findAggBb,
+  leaveTrace,
+  traceRoutes,
+  choosePlan,
+  chooseInstalled,
+} from './helpers'
 import { addBox, boxAdd, BUILDING_A_RACK, pickAndOpenBox } from './add-box'
 import { createModel, modelInput } from './models-api'
 import { unique } from './plan-api'
@@ -12,7 +18,7 @@ test('save a plan, add equipment through the box at a unit, reload, and reject s
   request,
 }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Plan: Expansion' }).click()
+  await choosePlan(page, 'Expansion')
   await page.getByRole('button', { name: 'New draft', exact: true }).click()
   await page.getByLabel('Draft name').fill('Browser persistence check')
   await page.getByRole('button', { name: 'Create draft', exact: true }).click()
@@ -88,7 +94,7 @@ test('save a plan, add equipment through the box at a unit, reload, and reject s
     .getByTestId('hierarchy-drawer')
     .getByRole('button', { name: /EDGE-BROWSER/ })
   await expect(added).toHaveCount(1)
-  await page.getByRole('button', { name: 'Installed', exact: true }).click()
+  await chooseInstalled(page)
   await expect(building).toHaveCount(0)
   await expect(
     page.locator('[data-card-key="agg-03+agg-08|node-building-a"]'),

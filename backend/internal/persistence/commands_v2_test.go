@@ -1,7 +1,6 @@
 package persistence
 
 import (
-	"context"
 	"errors"
 	"reflect"
 	"strings"
@@ -15,7 +14,7 @@ import (
 // ID, survives a reconnect, and a refused command persists nothing.
 func TestED06NewCommandsPersistAtomically(t *testing.T) {
 	s, url := testStore(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	if err := s.Seed(ctx, acceptance.Installed()); err != nil {
 		t.Fatal(err)
 	}
@@ -89,7 +88,7 @@ func TestED06NewCommandsPersistAtomically(t *testing.T) {
 // its allocated IDs; a failing one persists nothing.
 func TestBK01BatchPersistsAtomically(t *testing.T) {
 	s, url := testStore(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	if err := s.Seed(ctx, acceptance.Installed()); err != nil {
 		t.Fatal(err)
 	}

@@ -10,6 +10,17 @@ import type { Placement, Plan, PlanCommand, Snapshot } from '../shared/types'
 import type { PlanEdit } from '../features/planning/editing'
 import { movePlacement } from '../features/planning/placement'
 import { canEditDraft } from './planState'
+import { useWhyNot } from '../features/account/session'
+import {
+  confirmEdit,
+  needsWithdraw,
+} from '../features/approval/withdrawConfirm'
+import { status } from '../features/approval/strings'
+import { statusLog } from '../features/frame/statusLog'
+
+/** After an edit withdrew the request: the status line says so, last. */
+const withdrawnByEdit = (plan: Plan) =>
+  statusLog.push(status.withdrawn(plan.name, true), 'ok')
 
 /** Edits to the open draft: a move (drag or Move form) and every other command (`edit`). */
 export function usePlanEdit(
@@ -19,15 +30,30 @@ export function usePlanEdit(
   onRefresh: () => Promise<void>,
 ) {
   const placement = useMutation({
-    mutationFn: (input: Placement) =>
-      sendPlanCommand(plan!.id, {
+    mutationFn: async (input: Placement) => {
+      const asked = needsWithdraw(plan!)
+      await confirmEdit(plan!)
+      const saved = await sendPlanCommand(plan!.id, {
         type: 'move_equipment',
         expectedRevision: plan!.revision,
         placement: input,
-      }),
-    onSuccess: onPlanSaved,
+      })
+      return { saved, asked }
+    },
+    onSuccess: async ({ saved, asked }) => {
+      await onPlanSaved(saved)
+      if (asked) withdrawnByEdit(saved)
+    },
   })
-  const canEdit = canEditDraft(plan, snapshot.revision, placement.isPending)
+  // M7 T6: the role and the draft's own `allowed` (another's requested draft)
+  // turn every edit control off, with this reason.
+  const editWhy = useWhyNot('plan', plan)
+  const canEdit = canEditDraft(
+    plan,
+    snapshot.revision,
+    placement.isPending,
+    editWhy,
+  )
   // One command to the open draft, then the plan and the planned topology are
   // refreshed (the saved toast included); location and selection are kept. It
   // rejects with the server's own error for the form or confirm that asked.
@@ -35,6 +61,10 @@ export function usePlanEdit(
     () =>
       canEdit && plan
         ? async (command) => {
+            // One's own requested draft: "Edit {draft}?" first (M7); the
+            // server withdraws the request with the edit.
+            const asked = needsWithdraw(plan)
+            await confirmEdit(plan)
             let saved: Plan
             try {
               // A batch is the same edit: one revision, all or nothing.
@@ -71,6 +101,7 @@ export function usePlanEdit(
               throw e
             }
             await onPlanSaved(saved)
+            if (asked) withdrawnByEdit(saved)
             return saved
           }
         : undefined,
@@ -83,13 +114,19 @@ export function usePlanEdit(
       unit?: number,
       half?: 'left' | 'right' | null,
     ) => {
-      if (!plan) return
+      if (!plan || editWhy) return
       // Says where it lands: the unit, and the half dropped on or picked in the Move form
       // (null: the whole unit; omitted: the device's current half).
       const next = movePlacement(snapshot, id, rackID, unit, half)
       if (next) placement.mutate(next)
     },
-    [plan, snapshot],
+    [plan, snapshot, editWhy],
   )
-  return { placement, canEdit, edit, move }
+  return {
+    placement,
+    canEdit,
+    editWhy: plan?.status === 'draft' ? editWhy : undefined,
+    edit,
+    move,
+  }
 }

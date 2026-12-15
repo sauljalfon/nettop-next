@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"nettop.local/backend/internal/acceptance"
+	"nettop.local/backend/internal/identity"
 	"nettop.local/backend/internal/pathfinding"
 	"nettop.local/backend/internal/planning"
 	"nettop.local/backend/internal/topology"
@@ -64,7 +65,7 @@ func (m *memoryRepo) Command(_ context.Context, id string, c planning.Command) (
 // command leaves the draft exactly as it was.
 func TestED06NewCommandContractOverHTTP(t *testing.T) {
 	repo := &memoryRepo{plan: planning.Plan{ID: "p", BaseRevision: "acceptance-1", Revision: "1"}}
-	call := newCaller(t, New(repo, "dev"))
+	call := newCaller(t, newTestServer(repo, "dev"))
 	path := "/api/plans/p/commands"
 	revision := func() string { return repo.plan.Revision }
 
@@ -119,7 +120,7 @@ func TestED06NewCommandContractOverHTTP(t *testing.T) {
 // installed trace keeps it.
 func TestED07DisconnectA03CutsTheTraceInThePlanContextOnly(t *testing.T) {
 	repo := &memoryRepo{plan: planning.Plan{ID: "p", BaseRevision: "acceptance-1", Revision: "1"}}
-	call := newCaller(t, New(repo, "dev"))
+	call := newCaller(t, newTestServer(repo, "dev"))
 	trace := func(path string) pathfinding.Result {
 		return decodeResult(t, call("POST", path, `{"mode":"point_to_point","start":"edge-17:p1","end":"agg-03:p1"}`, 200))
 	}
@@ -133,7 +134,7 @@ func TestED07DisconnectA03CutsTheTraceInThePlanContextOnly(t *testing.T) {
 }
 
 // Record and Rebase run the real planning code on the in-memory topology.
-func (m *memoryRepo) Record(_ context.Context, id, expectedRevision, note, recordedBy string) (planning.Plan, string, error) {
+func (m *memoryRepo) Record(ctx context.Context, id, expectedRevision, note string) (planning.Plan, string, error) {
 	if id != m.plan.ID {
 		return planning.Plan{}, "", planning.ErrNotFound
 	}
@@ -144,9 +145,10 @@ func (m *memoryRepo) Record(_ context.Context, id, expectedRevision, note, recor
 		return planning.Plan{}, "", fmt.Errorf("%w: this draft changed; refresh before trying again", planning.ErrConflict)
 	case m.plan.BaseRevision != m.base().Revision:
 		return planning.Plan{}, "", fmt.Errorf("%w: Installed changed since this draft; update the draft first", planning.ErrConflict)
-	case strings.TrimSpace(note) == "" || strings.TrimSpace(recordedBy) == "":
-		return planning.Plan{}, "", fmt.Errorf("%w: a note and recordedBy are required", planning.ErrInvalid)
+	case strings.TrimSpace(note) == "":
+		return planning.Plan{}, "", fmt.Errorf("%w: a note is required", planning.ErrInvalid)
 	}
+	actor, _ := identity.ActorFrom(ctx)
 	proposed, err := planning.Apply(m.base(), m.plan)
 	if err != nil {
 		return planning.Plan{}, "", err
@@ -154,7 +156,7 @@ func (m *memoryRepo) Record(_ context.Context, id, expectedRevision, note, recor
 	proposed.Context, proposed.Revision = "installed", "rec-1"
 	m.installed = &proposed
 	now := time.Now()
-	m.plan.Status, m.plan.RecordedAt, m.plan.RecordNote, m.plan.RecordedBy, m.plan.Revision = "recorded", &now, strings.TrimSpace(note), strings.TrimSpace(recordedBy), "2"
+	m.plan.Status, m.plan.RecordedAt, m.plan.RecordNote, m.plan.RecordedBy, m.plan.Revision = "recorded", &now, strings.TrimSpace(note), actor.DisplayName, "2"
 	return m.plan, "rec-1", nil
 }
 func (m *memoryRepo) Rebase(_ context.Context, id, expectedRevision string) (planning.Plan, error) {
@@ -180,33 +182,32 @@ func (m *memoryRepo) Rebase(_ context.Context, id, expectedRevision string) (pla
 func TestRecordEndpointContractOverHTTP(t *testing.T) {
 	repo := &memoryRepo{plan: planning.Plan{ID: "p", BaseRevision: "acceptance-1", Revision: "1",
 		Sites: []topology.Site{{ID: "site-new", Name: "New"}}}}
-	call := newCaller(t, New(repo, "dev"))
+	call := newCaller(t, newTestServer(repo, "dev"))
 	path := "/api/plans/p/record"
 	call("POST", path, `{"expectedRevision":"1"}`, 422)
-	call("POST", path, `{"expectedRevision":"1","note":"  ","recordedBy":"Dana"}`, 422)
-	call("POST", path, `{"expectedRevision":"1","note":"done"}`, 422) // RC-07: recordedBy is required
-	call("POST", path, `{"expectedRevision":"1","note":"done","recordedBy":" "}`, 422)
-	call("POST", path, `{"expectedRevision":"1","note":"x","recordedBy":"D","extra":1}`, 400)
+	call("POST", path, `{"expectedRevision":"1","note":"  "}`, 422)
+	call("POST", path, `{"expectedRevision":"1","note":"done","recordedBy":"Dana"}`, 400) // M7: Recorded by is the account
+	call("POST", path, `{"expectedRevision":"1","note":"x","extra":1}`, 400)
 	call("POST", path, `{"note":`, 400)
-	call("POST", path, `{"expectedRevision":"5","note":"done","recordedBy":"Dana"}`, 409)
-	call("POST", "/api/plans/missing/record", `{"expectedRevision":"1","note":"done","recordedBy":"Dana"}`, 404)
+	call("POST", path, `{"expectedRevision":"5","note":"done"}`, 409)
+	call("POST", "/api/plans/missing/record", `{"expectedRevision":"1","note":"done"}`, 404)
 	var out struct {
 		Plan              planning.Plan `json:"plan"`
 		InstalledRevision string        `json:"installedRevision"`
 	}
-	w := call("POST", path, `{"expectedRevision":"1","note":"Installed the annex","recordedBy":"Dana Cohen"}`, 200)
+	w := call("POST", path, `{"expectedRevision":"1","note":"Installed the annex"}`, 200)
 	if err := json.Unmarshal(w.Body.Bytes(), &out); err != nil {
 		t.Fatal(err)
 	}
-	if out.Plan.Status != "recorded" || out.Plan.RecordNote != "Installed the annex" || out.Plan.RecordedBy != "Dana Cohen" || out.Plan.RecordedAt == nil || out.InstalledRevision != "rec-1" {
+	if out.Plan.Status != "recorded" || out.Plan.RecordNote != "Installed the annex" || out.Plan.RecordedBy != "Ada Admin" || out.Plan.RecordedAt == nil || out.InstalledRevision != "rec-1" {
 		t.Fatalf("record response wrong: %s", w.Body.String())
 	}
 	// Recorded: read-only for commands, record and rebase.
 	call("POST", "/api/plans/p/commands", `{"type":"add_site","expectedRevision":"2","site":{"name":"More"}}`, 409)
-	call("POST", path, `{"expectedRevision":"2","note":"again","recordedBy":"Dana"}`, 409)
+	call("POST", path, `{"expectedRevision":"2","note":"again"}`, 409)
 	call("POST", "/api/plans/p/rebase", `{"expectedRevision":"2"}`, 409)
 	got := call("GET", "/api/plans/p", "", 200).Body.String()
-	for _, key := range []string{`"status":"recorded"`, `"recordedAt"`, `"recordNote":"Installed the annex"`, `"recordedBy":"Dana Cohen"`} {
+	for _, key := range []string{`"status":"recorded"`, `"recordedAt"`, `"recordNote":"Installed the annex"`, `"recordedBy":"Ada Admin"`} {
 		if !strings.Contains(got, key) {
 			t.Fatalf("GET plan lacks %s: %s", key, got)
 		}
@@ -224,7 +225,7 @@ func TestRebaseEndpointContractOverHTTP(t *testing.T) {
 	t.Run("a clean draft moves to the new base", func(t *testing.T) {
 		repo := stale()
 		repo.plan = planning.Plan{ID: "p", BaseRevision: "acceptance-1", Revision: "1", Sites: []topology.Site{{ID: "site-new", Name: "New"}}}
-		call := newCaller(t, New(repo, "dev"))
+		call := newCaller(t, newTestServer(repo, "dev"))
 		call("POST", "/api/plans/p/rebase", `{"expectedRevision":"9"}`, 409)
 		call("POST", "/api/plans/p/rebase", `{"expectedRevision":"1","x":1}`, 400)
 		var p planning.Plan
@@ -242,7 +243,7 @@ func TestRebaseEndpointContractOverHTTP(t *testing.T) {
 		repo.plan = planning.Plan{ID: "p", BaseRevision: "acceptance-1", Revision: "1",
 			Placements: []planning.PlacementInput{{EquipmentID: "gone-equipment", RackID: "rack-a03", Unit: 3}}}
 		before, _ := json.Marshal(repo.plan)
-		w := newCaller(t, New(repo, "dev"))("POST", "/api/plans/p/rebase", `{"expectedRevision":"1"}`, 409)
+		w := newCaller(t, newTestServer(repo, "dev"))("POST", "/api/plans/p/rebase", `{"expectedRevision":"1"}`, 409)
 		var body struct {
 			Error     string              `json:"error"`
 			Conflicts []planning.Conflict `json:"conflicts"`
@@ -301,7 +302,7 @@ func TestED12RemoveChangeEndpointContractOverHTTP(t *testing.T) {
 		Endpoints: []topology.Endpoint{{ID: "edge-18:p1", EquipmentID: "edge-18", Label: "Port 1"}},
 		Links:     []topology.Link{{ID: "planned-cable-18", A: "edge-18:p1", B: "agg-15:p1", Kind: "cable"}},
 	}}
-	call := newCaller(t, New(repo, "dev"))
+	call := newCaller(t, newTestServer(repo, "dev"))
 	path := "/api/plans/p/commands"
 	call("POST", path, `{"type":"add_site","expectedRevision":"1","site":{"name":"X"}}`, 409) // other commands still refuse a stale draft
 	call("POST", path, `{"type":"remove_change","expectedRevision":"1"}`, 422)
@@ -328,7 +329,7 @@ func TestRC06CheckEndpointContractOverHTTP(t *testing.T) {
 	s.Revision = "rec-9"
 	repo := &memoryRepo{installed: &s, plan: planning.Plan{ID: "p", BaseRevision: "acceptance-1", Revision: "1",
 		Placements: []planning.PlacementInput{{EquipmentID: "gone", RackID: "rack-a03", Unit: 3}}}}
-	call := newCaller(t, New(repo, "dev"))
+	call := newCaller(t, newTestServer(repo, "dev"))
 	before, _ := json.Marshal(repo.plan)
 	var out struct {
 		Stale     bool                `json:"stale"`
@@ -343,11 +344,11 @@ func TestRC06CheckEndpointContractOverHTTP(t *testing.T) {
 	}
 	call("POST", "/api/plans/nope/check", "", 404)
 	clean := &memoryRepo{plan: planning.Plan{ID: "p", BaseRevision: "acceptance-1", Revision: "1"}}
-	if body := newCaller(t, New(clean, "dev"))("POST", "/api/plans/p/check", "", 200).Body.String(); !strings.Contains(body, `"conflicts":[]`) || !strings.Contains(body, `"stale":false`) {
+	if body := newCaller(t, newTestServer(clean, "dev"))("POST", "/api/plans/p/check", "", 200).Body.String(); !strings.Contains(body, `"conflicts":[]`) || !strings.Contains(body, `"stale":false`) {
 		t.Fatalf("a clean draft: %s", body)
 	}
 	clean.plan.Status = "recorded"
-	newCaller(t, New(clean, "dev"))("POST", "/api/plans/p/check", "", 409)
+	newCaller(t, newTestServer(clean, "dev"))("POST", "/api/plans/p/check", "", 409)
 }
 
 // RC-08 over HTTP: ?objectId= lists the recorded plans for the object; the
@@ -355,14 +356,14 @@ func TestRC06CheckEndpointContractOverHTTP(t *testing.T) {
 func TestRC08PlansByObjectOverHTTP(t *testing.T) {
 	repo := &memoryRepo{plan: planning.Plan{ID: "p", BaseRevision: "acceptance-1", Revision: "1",
 		Sites: []topology.Site{{ID: "site-new", Name: "New"}}}}
-	call := newCaller(t, New(repo, "dev"))
+	call := newCaller(t, newTestServer(repo, "dev"))
 	call("GET", "/api/plans?objectId=", "", 400)
 	if body := call("GET", "/api/plans?objectId=site-new", "", 200).Body.String(); strings.TrimSpace(body) != "[]" {
 		t.Fatalf("a draft is not history: %s", body)
 	}
-	call("POST", "/api/plans/p/record", `{"expectedRevision":"1","note":"n","recordedBy":"Dana"}`, 200)
+	call("POST", "/api/plans/p/record", `{"expectedRevision":"1","note":"n"}`, 200)
 	var plans []planning.Plan
-	if err := json.Unmarshal(call("GET", "/api/plans?objectId=site-new", "", 200).Body.Bytes(), &plans); err != nil || len(plans) != 1 || plans[0].RecordedBy != "Dana" {
+	if err := json.Unmarshal(call("GET", "/api/plans?objectId=site-new", "", 200).Body.Bytes(), &plans); err != nil || len(plans) != 1 || plans[0].RecordedBy != "Ada Admin" {
 		t.Fatalf("history: %v %+v", err, plans)
 	}
 	if body := call("GET", "/api/plans?objectId=other", "", 200).Body.String(); strings.TrimSpace(body) != "[]" {
@@ -401,7 +402,7 @@ func (m *memoryRepo) Batch(_ context.Context, id string, c planning.Command) (pl
 // names its position and changes nothing; the size and kind limits, 400 and 409.
 func TestBK01BatchEndpointContractOverHTTP(t *testing.T) {
 	repo := &memoryRepo{plan: planning.Plan{ID: "p", BaseRevision: "acceptance-1", Revision: "1"}}
-	call := newCaller(t, New(repo, "dev"))
+	call := newCaller(t, newTestServer(repo, "dev"))
 	path := "/api/plans/p/commands"
 	good := `{"type":"batch","expectedRevision":"1","batch":{"commands":[
 		{"type":"add_site","site":{"name":"Depot"}},
@@ -468,7 +469,7 @@ func TestBK01BatchEndpointContractOverHTTP(t *testing.T) {
 func TestRI06RackItemOverHTTP(t *testing.T) {
 	s := acceptance.Installed()
 	repo := &memoryRepo{installed: &s, plan: planning.Plan{ID: "p", BaseRevision: "acceptance-1", Revision: "1"}}
-	call := newCaller(t, New(repo, "dev"))
+	call := newCaller(t, newTestServer(repo, "dev"))
 	add := `{"type":"add_equipment","expectedRevision":"1","equipment":{"name":"UPS 1","kind":"rack_item","role":"none","rackId":"rack-a03","unit":3,"height":2,"details":{"itemType":"ups"}}}`
 	got := decodeBody[planning.Plan](t, call("POST", "/api/plans/p/commands", add, 200))
 	if len(got.Equipment) != 1 || got.Equipment[0].Kind != "rack_item" || got.Equipment[0].ItemType != "ups" || len(got.Endpoints) != 0 {

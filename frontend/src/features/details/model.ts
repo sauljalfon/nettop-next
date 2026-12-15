@@ -10,6 +10,8 @@ import type {
 import type { EditCommand } from '../planning/editing'
 import { RACK_ITEM_TYPES, rackItemTypeLabel } from '../../shared/rackItems'
 import type { RackItemType } from '../../shared/types'
+import type { TextPiece } from '../../shared/textPieces'
+import { en as history } from './strings'
 
 export type FieldKey =
   | 'name'
@@ -320,12 +322,15 @@ export function missingRequired(
 export const hasChanges = (fix: DirectFix) =>
   fix.name !== undefined || fix.details !== undefined
 
+/** A changed field's value in words (a rack item's type by its label); empty stays empty. */
+export const fieldValue = (field: string, v: string) =>
+  field === 'itemType' && v ? typeLabel(v) : v
+
 export function fixLine(
   e: ChangeLogEntry,
   portLabels: ReadonlyMap<string, string> = new Map(),
 ) {
-  const value = (v: string) =>
-    !v ? '(empty)' : e.field === 'itemType' ? typeLabel(v) : v
+  const value = (v: string) => (!v ? '(empty)' : fieldValue(e.field, v))
   return {
     id: e.id,
     at: e.at,
@@ -336,7 +341,36 @@ export function fixLine(
       ? { port: portLabels.get(e.entityId) ?? e.entityId }
       : {}),
     ...(e.note ? { note: e.note } : {}),
+    who: fixWho(e),
   }
+}
+
+/** Who made a fix: the account's name, or "Before accounts" (and the server command). */
+const fixWho = (e: ChangeLogEntry): TextPiece[] =>
+  e.user ? [{ name: e.user.displayName }] : [{ text: history.beforeAccounts }]
+
+/**
+ * Who recorded a plan: the account, with its requester when another; before
+ * accounts the typed name, marked so.
+ */
+export function recordedWho(p: Plan): TextPiece[] {
+  const by = p.recordedByUser
+  if (!by)
+    return p.recordedBy
+      ? [
+          { text: history.recordedBy },
+          { name: p.recordedBy },
+          { text: history.typed },
+        ]
+      : []
+  const requester = p.requestedBy && p.requestedBy.id !== by.id
+  return [
+    { text: history.recordedBy },
+    { name: by.displayName },
+    ...(requester
+      ? [{ text: history.requestedBy }, { name: p.requestedBy!.displayName }]
+      : []),
+  ]
 }
 
 export type FixLine = ReturnType<typeof fixLine>
@@ -388,6 +422,6 @@ export function recordedLine(p: Plan) {
     at: p.recordedAt ?? '',
     name: p.name,
     note: p.recordNote ?? '',
-    by: p.recordedBy ?? '',
+    by: recordedWho(p),
   }
 }

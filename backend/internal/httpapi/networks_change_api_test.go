@@ -13,7 +13,7 @@ import (
 // set_networks inside a batch are 422 and leave the draft unchanged.
 func TestSetNetworksContractOverHTTP(t *testing.T) {
 	repo := &memoryRepo{plan: planning.Plan{ID: "p", BaseRevision: "acceptance-1", Revision: "1"}}
-	call := newCaller(t, New(repo, "dev"))
+	call := newCaller(t, newTestServer(repo, "dev"))
 	path := "/api/plans/p/commands"
 	call("POST", path, `{"type":"add_equipment","expectedRevision":"1","equipment":{"name":"RTR-01","kind":"switch","deviceType":"router","networkIds":["net-a","net-b"],"rackId":"rack-a03","unit":3,"height":1,"portCount":2}}`, 200)
 	id := repo.plan.Equipment[0].ID

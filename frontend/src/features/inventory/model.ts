@@ -140,7 +140,18 @@ export interface CommandContext {
   list: InventoryList
   installed: boolean
   canEdit: boolean
+  /**
+   * M7 T6: why this account cannot change the open draft (the role, or the
+   * draft's own state). Its commands then stay in place, off with this reason.
+   */
+  planWhy?: string
+  /** M7 T6: why this account cannot fix Installed directly (the role). */
+  fixWhy?: string
 }
+
+/** A draft this account may not change: its commands show, off (M7 T6). */
+const lockedPlan = (ctx: CommandContext) =>
+  !ctx.installed && !ctx.canEdit && ctx.planWhy ? ctx.planWhy : undefined
 
 type CommandRow = Pick<InventoryRow, 'proposed' | 'cableId'> &
   Partial<
@@ -159,10 +170,10 @@ function editDetails(
   row: CommandRow,
 ): { id: 'editDetails'; label: string; disabled?: string }[] {
   if (ctx.list !== 'problems' || !row.key?.startsWith('serial:')) return []
-  const disabled =
-    !ctx.installed && (!ctx.canEdit || !row.proposed)
-      ? BULK_PLAN_REFUSAL
-      : undefined
+  const disabled = ctx.installed
+    ? ctx.fixWhy
+    : (lockedPlan(ctx) ??
+      (!ctx.canEdit || !row.proposed ? BULK_PLAN_REFUSAL : undefined))
   return [
     {
       id: 'editDetails',
@@ -221,21 +232,26 @@ export function barCommands(
     { id: 'focus', label: 'Show on map', disabled: none },
     { id: 'phys', label: 'Show in Physical', disabled: none },
   ]
-  if (ctx.canEdit && ctx.list === 'equipment')
+  const locked = lockedPlan(ctx)
+  if ((ctx.canEdit || locked) && ctx.list === 'equipment')
     commands.push({
       id: 'delete',
       label: 'Delete…',
       danger: true,
       disabled:
+        locked ??
         none ??
         (row?.proposed ? 'Use Changes to undo a proposed item' : undefined),
     })
-  if (ctx.canEdit && ctx.list !== 'equipment')
+  if ((ctx.canEdit || locked) && ctx.list !== 'equipment')
     commands.push({
       id: 'disconnect',
       label: 'Disconnect…',
       danger: true,
-      disabled: none ?? (row?.cableId ? undefined : 'Select one connected row'),
+      disabled:
+        locked ??
+        none ??
+        (row?.cableId ? undefined : 'Select one connected row'),
     })
   return commands
 }
@@ -277,12 +293,14 @@ export function menuCommands(
       { id: 'phys', label: 'Show in Physical' },
       { id: 'ports', label: 'View its ports' },
     ]
-    if (ctx.canEdit && !row.proposed)
+    const locked = lockedPlan(ctx)
+    if ((ctx.canEdit || locked) && !row.proposed)
       items.push({
         id: 'delete',
         label: 'Delete…',
         danger: true,
         separatorBefore: true,
+        ...(locked ? { disabled: locked } : {}),
       })
     return items
   }
@@ -295,16 +313,28 @@ export function menuCommands(
     { id: 'open', label: 'Open equipment details' },
     { id: 'focus', label: 'Show equipment on map' },
   ]
+  const locked = lockedPlan(ctx)
+  const off = locked ? { disabled: locked } : {}
   if (ctx.list === 'ports' && ctx.installed)
-    items.push({ id: 'editport', label: 'Edit port details' })
-  if (ctx.list === 'ports' && ctx.canEdit && !row.cableId)
-    items.push({ id: 'connect', label: 'Connect…', separatorBefore: true })
-  if (ctx.canEdit && row.cableId)
+    items.push({
+      id: 'editport',
+      label: 'Edit port details',
+      ...(ctx.fixWhy ? { disabled: ctx.fixWhy } : {}),
+    })
+  if (ctx.list === 'ports' && (ctx.canEdit || locked) && !row.cableId)
+    items.push({
+      id: 'connect',
+      label: 'Connect…',
+      separatorBefore: true,
+      ...off,
+    })
+  if ((ctx.canEdit || locked) && row.cableId)
     items.push({
       id: 'disconnect',
       label: 'Disconnect…',
       danger: true,
       separatorBefore: true,
+      ...off,
     })
   return items
 }
@@ -369,7 +399,10 @@ export function manyCommands(
       ),
     )
   }
-  if (ctx.canEdit && (ctx.list === 'ports' || ctx.list === 'cables')) {
+  if (
+    (ctx.canEdit || lockedPlan(ctx)) &&
+    (ctx.list === 'ports' || ctx.list === 'cables')
+  ) {
     const cables = new Set(rows.flatMap((r) => (r.cableId ? [r.cableId] : [])))
     out.push(
       withReason(

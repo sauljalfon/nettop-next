@@ -7,6 +7,7 @@ import {
   oneRoute,
   selectEquipment,
   traceRoutes,
+  chooseInstalled,
 } from './helpers'
 
 // A cable from EDGE-17 (Network A) to AGG-12 (Network B) is physically valid. Find
@@ -65,7 +66,7 @@ test('POL-13 a cross-network cable gives three routes plus AGG-12 as a mismatch,
   await leaveTrace(page)
 
   // The installed topology has no such cable: no mismatch there.
-  await page.getByRole('button', { name: 'Installed', exact: true }).click()
+  await chooseInstalled(page)
   await page.getByRole('button', { name: 'Conceptual', exact: true }).click()
   await selectEquipment(page, 'EDGE-17')
   await page

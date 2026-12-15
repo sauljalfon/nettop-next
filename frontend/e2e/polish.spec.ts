@@ -5,6 +5,7 @@ import {
   findAggBb,
   leaveTrace,
   traceRoutes,
+  choosePlan,
 } from './helpers'
 
 // The trace from a switch's inspector, then ← Back, so the hierarchy stays the view and its own buttons are on screen.
@@ -48,7 +49,7 @@ test('POL-02 every overlay button stays clickable with each tool open in the doc
     await expect(page.locator('.dock:not([hidden])')).toHaveCount(0)
   }
   // Changes is on the rail only in a plan (entering a plan opens it).
-  await page.getByRole('button', { name: 'Plan: Expansion' }).click()
+  await choosePlan(page, 'Expansion')
   await expect(page.locator('.dock:not([hidden])')).toBeVisible()
   await check()
 })

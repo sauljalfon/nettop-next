@@ -45,10 +45,14 @@ export function disabledReason(
       `${count(k)} ${what} are selected, and a batch is up to ${count(BULK_MAX)}. Narrow the selection.`,
     )
   const over = n > BULK_MAX ? overBy(n, 'rows') : null
+  // M7 T6: the role or the draft's state says why, in the server's words.
+  const said = (text?: string): TextPiece[] | null => (text ? [{ text }] : null)
   const frozen =
     !ctx.installed && !ctx.canEdit
-      ? why("this plan can't be changed. Open a current draft.")
+      ? (said(ctx.planWhy) ??
+        why("this plan can't be changed. Open a current draft."))
       : null
+  const noFix = ctx.installed ? said(ctx.fixWhy) : null
   switch (command) {
     case 'deleteMany':
       if (ctx.installed)
@@ -64,6 +68,7 @@ export function disabledReason(
       return over
     case 'edit':
       if (frozen) return frozen
+      if (noFix) return noFix
       if (n === 0) return why('select the rows to edit.')
       if (over) return over
       if (!ctx.installed && selection.rows.some((r) => !r.proposed))
@@ -74,9 +79,11 @@ export function disabledReason(
         return why(
           'a model is set on Installed, as a direct fix. Switch to Installed.',
         )
+      if (noFix) return noFix
       if (n === 0) return why('select the switches to set.')
       return over
     case 'disconnectMany': {
+      if (frozen) return frozen
       if (n === 0) return why('select the rows with a cable to disconnect.')
       const cables = new Set(selection.rows.flatMap((r) => r.cableId ?? []))
       if (cables.size === 0)

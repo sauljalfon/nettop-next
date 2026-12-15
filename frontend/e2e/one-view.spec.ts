@@ -9,6 +9,8 @@ import {
   showNodeDetails,
   viewport,
   viewportParts,
+  choosePlan,
+  chooseInstalled,
 } from './helpers'
 
 // OV-07 to OV-09. The acceptance fixture; the selection is session-only, so no spec cleans up.
@@ -256,7 +258,7 @@ test('OV-05 EDGE-17’s way up through PANEL-A 1, HDF-01 3C/5 and HDF-02 2B/3 to
 test('OV-07 a card the plan adds is Proposed on the tree; back in Installed the selection is gone', async ({
   page,
 }) => {
-  await page.getByRole('button', { name: 'Plan: Expansion' }).click()
+  await choosePlan(page, 'Expansion')
   await selectEquipment(page, 'EDGE-18')
   await showNodeDetails(page)
   await expect(drawer(page).locator('h2')).toHaveText('EDGE-18')
@@ -264,7 +266,7 @@ test('OV-07 a card the plan adds is Proposed on the tree; back in Installed the 
     drawer(page).locator('.chip', { hasText: 'Proposed' }),
   ).toBeVisible()
   await expect(drawer(page).getByTestId('hd-way')).toContainText('AGG-15')
-  await page.getByRole('button', { name: 'Installed', exact: true }).click()
+  await chooseInstalled(page)
   await expect(drawer(page)).toHaveCount(0)
   await expect(page.locator('[data-lit]')).toHaveCount(0)
 })

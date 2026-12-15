@@ -5,10 +5,7 @@ import type { CheckResult, Plan, Snapshot } from '../../shared/types'
 import ChangeList, { type CutsFrom } from './ChangeList'
 import {
   MAX_NOTE,
-  MAX_RECORDED_BY,
   isAlreadyRecorded,
-  lastRecordedBy,
-  rememberRecordedBy,
   reviewState,
   withoutKeys,
 } from './changes'
@@ -27,6 +24,15 @@ import Field from '../../shared/ui/Field'
 import Facts from '../../shared/ui/Facts'
 import PageHead from '../../shared/ui/PageHead'
 import type { TextPiece } from '../../shared/textPieces'
+import { useSession } from '../account/session'
+import { allowedOf } from '../approval/allowed'
+import { Why } from '../approval/ApprovalFoot'
+import { draftNotes } from '../approval/draftNotes'
+import { reviewStart } from '../approval/reviewStart'
+import SendBackForm, { SEND_BACK_OPENER } from '../approval/SendBackForm'
+import { bothKept, en as approvalWords } from '../approval/strings'
+import { shortWhen } from '../audit/when'
+import '../approval/approval.css'
 
 /** How often an open Review checks again; a check applies the whole plan, so not often. */
 const CHECK_EVERY_MS = 10_000
@@ -36,6 +42,8 @@ export interface RecordedInfo {
   plan: Plan
   changes: number
   already?: boolean
+  /** Installed's revision after the record (absent when it was already recorded). */
+  revision?: string
 }
 
 /**
@@ -43,8 +51,11 @@ export interface RecordedInfo {
  * `review` view, like Trace): a read-only check runs when it opens and lists
  * any problem first, then the grouped list, in a left panel that scrolls
  * inside itself. The right column is pinned and always on screen: "Only record
- * what is physically done.", a required note, a required "Recorded by", and
- * Record. Record is off while a problem stands or a request runs, and says why
+ * what is physically done.", a required note, Recorded by (the signed-in
+ * account, M7; for a requested draft its requester is named and kept too), and
+ * Record, with Send back… for a requested draft (it swaps the column for
+ * Send back's form). The notes typed are kept for the session by draft
+ * (`draftNotes`: Review is a browser step, 4c review M5). Record is off while a problem stands or a request runs, and says why
  * under the button (`recordBlock`); when on, it names the two revisions. A
  * problem is shown with the drawer's block (Plan-3): Update draft and Drop
  * that change work here too. If the server says the plan is already recorded,
@@ -61,6 +72,7 @@ export default function ReviewPage({
   onSaved,
   notify,
   cuts,
+  onSentBack,
 }: {
   plan: Plan
   lines: readonly ChangeLine[]
@@ -78,9 +90,31 @@ export default function ReviewPage({
   notify: (message: readonly TextPiece[]) => void
   /** What a removed line is judged on (Q9). */
   cuts?: CutsFrom
+  /** Sent back (M7): the page goes to Requested drafts. */
+  onSentBack?: (plan: Plan) => void
 }) {
-  const [note, setNote] = useState('')
-  const [by, setBy] = useState(() => lastRecordedBy())
+  const [note, setNoteState] = useState(() => draftNotes.get(plan.id, 'record'))
+  const setNote = (text: string) => {
+    setNoteState(text)
+    draftNotes.set(plan.id, 'record', text)
+  }
+  const signedIn = useSession()
+  const me = signedIn.state === 'signed-in' ? signedIn.session.user : undefined
+  const allowed = allowedOf(plan)
+  // The server says whether this account may record or send back (M7).
+  // The flag decides; the sentence is only what is shown (review minor 4).
+  // Without the server's word, closed (final review M4).
+  const mayRecord = allowed.record
+  const refused = mayRecord ? undefined : allowed.reasons.record?.message
+  const requested = plan.approval?.state === 'requested'
+  const requester = requested ? (plan.requestedBy ?? plan.createdBy) : undefined
+  const othersRequest = !!requester && requester.id !== me?.id
+  const canSendBack = allowed.sendBack
+  const [sendingBack, setSendingBack] = useState(false)
+  // Opened from Changes' Send back…: start on its form (asked once, taken once).
+  useEffect(() => {
+    if (canSendBack && reviewStart.take(plan.id)) setSendingBack(true)
+  }, [canSendBack, plan.id])
   const [check, setCheck] = useState<CheckResult>()
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
@@ -106,7 +140,7 @@ export default function ReviewPage({
   // hidden page and never starts a second fetch over one in flight), and at
   // once on a new revision (its key).
   const query = useQuery({
-    ...planCheckQuery(plan, installedRevision),
+    ...planCheckQuery(plan, installedRevision, undefined, true),
     refetchOnMount: 'always',
     refetchInterval: CHECK_EVERY_MS,
   })
@@ -127,7 +161,6 @@ export default function ReviewPage({
   const problems = check ? conflicts + (isStale ? 1 : 0) : 0
   const state = reviewState({
     note,
-    recordedBy: by,
     problems: conflicts + (isStale ? 1 : 0) + (checkError ? 1 : 0),
     checking: !check && !checkError,
     pending,
@@ -135,7 +168,6 @@ export default function ReviewPage({
   })
   const why = recordBlock({
     note,
-    recordedBy: by,
     conflicts,
     stale: isStale,
     checking: !check && !checkError,
@@ -146,22 +178,22 @@ export default function ReviewPage({
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     setTouched(true)
-    if (!state.canRecord || sending.current) return
+    if (!state.canRecord || !mayRecord || sending.current) return
     sending.current = true
     setPending(true)
     setError('')
     try {
-      const result = await recordPlan(
-        plan.id,
-        plan.revision,
-        note.trim(),
-        by.trim(),
-      )
-      rememberRecordedBy(by)
-      await onRecorded({ plan: result.plan, changes: lines.length })
+      const result = await recordPlan(plan.id, plan.revision, note.trim())
+      draftNotes.clear(plan.id)
+      await onRecorded({
+        plan: result.plan,
+        changes: lines.length,
+        revision: result.installedRevision,
+      })
     } catch (e) {
       if (e instanceof APIError && isAlreadyRecorded(e.status, e.message)) {
         // A repeated request: the plan is recorded, so show it as recorded.
+        draftNotes.clear(plan.id)
         await onRecorded({ plan, changes: lines.length, already: true })
         return
       }
@@ -260,83 +292,140 @@ export default function ReviewPage({
           data-testid="review-side"
           aria-label="Record"
         >
-          <div className="note">
-            <strong>Only record what is physically done.</strong>
-            <span>
-              Recording updates Installed for everyone in one step and makes
-              this plan read-only. Other drafts will show “Installed changed”
-              and need Update draft.
-            </span>
-          </div>
-          <form className="review-form" onSubmit={submit} noValidate>
-            <Field
-              label="Note (required)"
-              hint={
+          {requester && (
+            <dl className="review-requester" data-testid="review-requester">
+              <dt>{approvalWords.review.requestedBy}</dt>
+              <dd>
+                <strong>
+                  <Name text={requester.displayName} />
+                </strong>
+              </dd>
+              {plan.approval?.requestedAt && (
                 <>
-                  {note.trim().length}/{MAX_NOTE}
+                  <dt>{approvalWords.review.when}</dt>
+                  <dd>{shortWhen(plan.approval.requestedAt)}</dd>
                 </>
-              }
-              error={
-                (touched || note.trim().length > MAX_NOTE) && state.noteError
-                  ? state.noteError
-                  : undefined
-              }
-            >
-              {(id) => (
-                <textarea
-                  id={id}
-                  value={note}
-                  placeholder="e.g. Installed EDGE-18 in A03 U5, patched port 1 to PANEL-A 4"
-                  onChange={(e) => setNote(e.target.value)}
-                />
               )}
-            </Field>
-            <Field
-              label="Recorded by"
-              error={
-                (touched || by.trim().length > MAX_RECORDED_BY) && state.byError
-                  ? state.byError
-                  : undefined
-              }
-            >
-              {(id) => (
-                <input
-                  id={id}
-                  type="text"
-                  value={by}
-                  maxLength={MAX_RECORDED_BY + 20}
-                  onChange={(e) => setBy(e.target.value)}
-                />
+              {plan.approval?.requestNote && (
+                <>
+                  <dt>{approvalWords.review.note}</dt>
+                  <dd className="approval-quote" dir="auto">
+                    {plan.approval.requestNote}
+                  </dd>
+                </>
               )}
-            </Field>
-            {error && (
-              <span className="error" role="alert" data-testid="record-error">
-                {error}
-              </span>
-            )}
-            <button
-              className="btn primary record-go"
-              disabled={!state.canRecord}
-            >
-              {pending
-                ? 'Recording…'
-                : `Record ${plural(lines.length, 'change')} as installed`}
-            </button>
-            {why ? (
-              <p className="hint" data-testid="record-block">
-                <Pieces pieces={why} />
-              </p>
-            ) : (
-              <p className="hint" data-testid="record-on">
-                <Pieces
-                  pieces={recordOnLine(plan.baseRevision, installedRevision)}
-                />
-              </p>
-            )}
-          </form>
-          <button type="button" className="btn quiet" onClick={onBack}>
-            Back to the draft
-          </button>
+            </dl>
+          )}
+          {sendingBack ? (
+            <SendBackForm
+              plan={plan}
+              onBack={() => setSendingBack(false)}
+              onSaved={onSaved}
+              onSent={(sent) => onSentBack?.(sent)}
+            />
+          ) : (
+            <>
+              <div className="note">
+                <strong>Only record what is physically done.</strong>
+                <span>
+                  Recording updates Installed for everyone in one step and makes
+                  this plan read-only. Other drafts will show “Installed
+                  changed” and need Update draft.
+                </span>
+              </div>
+              <form className="review-form" onSubmit={submit} noValidate>
+                <Field
+                  label="Note (required)"
+                  hint={
+                    <>
+                      {note.trim().length}/{MAX_NOTE}
+                    </>
+                  }
+                  error={
+                    (touched || note.trim().length > MAX_NOTE) &&
+                    state.noteError
+                      ? state.noteError
+                      : undefined
+                  }
+                >
+                  {(id) => (
+                    <textarea
+                      id={id}
+                      value={note}
+                      placeholder="e.g. Installed EDGE-18 in A03 U5, patched port 1 to PANEL-A 4"
+                      onChange={(e) => setNote(e.target.value)}
+                    />
+                  )}
+                </Field>
+                <div
+                  className="review-account"
+                  data-testid="review-recorded-by"
+                >
+                  <span className="label">
+                    {approvalWords.review.recordedBy}
+                  </span>
+                  <strong>
+                    <Name text={me?.displayName ?? ''} />
+                  </strong>
+                  <span className="hint">
+                    {approvalWords.review.yourAccount}
+                    {othersRequest && (
+                      <>
+                        {' '}
+                        <Pieces pieces={bothKept(requester.displayName)} />
+                      </>
+                    )}
+                  </span>
+                </div>
+                {error && (
+                  <span
+                    className="error"
+                    role="alert"
+                    data-testid="record-error"
+                  >
+                    {error}
+                  </span>
+                )}
+                <button
+                  className="btn primary record-go"
+                  disabled={!state.canRecord || !mayRecord}
+                >
+                  {pending
+                    ? 'Recording…'
+                    : `Record ${plural(lines.length, 'change')} as installed`}
+                </button>
+                {!mayRecord ? (
+                  refused && <Why>{refused}</Why>
+                ) : why ? (
+                  <p className="hint" data-testid="record-block">
+                    <Pieces pieces={why} />
+                  </p>
+                ) : (
+                  <p className="hint" data-testid="record-on">
+                    <Pieces
+                      pieces={recordOnLine(
+                        plan.baseRevision,
+                        installedRevision,
+                      )}
+                    />
+                  </p>
+                )}
+              </form>
+              {canSendBack && (
+                <button
+                  type="button"
+                  className="btn"
+                  data-opener={SEND_BACK_OPENER}
+                  onClick={() => setSendingBack(true)}
+                >
+                  {approvalWords.review.sendBack}
+                </button>
+              )}
+              <button type="button" className="btn quiet" onClick={onBack}>
+                Back to the draft
+              </button>
+            </>
+          )}
         </section>
       </div>
     </div>
@@ -365,6 +454,7 @@ export function ReviewHost({
   onRecorded: (info: RecordedInfo) => Promise<void>
   onSaved: (plan: Plan) => Promise<void>
   notify: (message: readonly TextPiece[]) => void
+  onSentBack?: (plan: Plan) => void
 }) {
   const lines = useMemo(() => planSummary(plan, installed), [plan, installed])
   return (

@@ -17,6 +17,7 @@ import {
   leaveTrace,
   traceRoutes,
   openInspector,
+  choosePlan,
 } from './helpers'
 
 // VP-02 (D34): on pages an open right drawer keeps the content clear; on the
@@ -95,7 +96,7 @@ test('VP-02 a switch page keeps clear of the inspector', async ({ page }) => {
 
 test('VP-02 the rack keeps clear of the Changes drawer', async ({ page }) => {
   await openRackInPhysical(page, 'Main Campus', 'Building A', 'Rack A03')
-  await page.getByRole('button', { name: 'Plan: Expansion' }).click()
+  await choosePlan(page, 'Expansion')
   const drawer = page.getByRole('complementary', { name: 'Changes & plans' })
   await expect(drawer).toBeVisible()
   const box = (await drawer.boundingBox())!
@@ -379,7 +380,7 @@ const CORE_03 = {
 test('VP-04 the small box: label above, focus rings inside, ink and paper buttons, dashed', async ({
   page,
 }) => {
-  await page.getByRole('button', { name: 'Plan: Expansion' }).click()
+  await choosePlan(page, 'Expansion')
   await page.getByRole('button', { name: 'Close Changes & plans' }).click()
   await pickAndOpenBox(page, 'HDF', CORE_03, 12)
   const form = addBox(page)
@@ -433,7 +434,7 @@ test('VP-04 the small box: label above, focus rings inside, ink and paper button
 test('VP-04 a library entry is one card: icon, then name over its description', async ({
   page,
 }) => {
-  await page.getByRole('button', { name: 'Plan: Expansion' }).click()
+  await choosePlan(page, 'Expansion')
   await openLibrary(page)
   const item = libraryEntry(page, 'Patch panel')
   const icon = (await item.locator('.face-icon').boundingBox())!
@@ -450,7 +451,7 @@ test('VP-04 a library entry is one card: icon, then name over its description', 
 test('VP-04 the patching screen: the far end Site, Node and Rack share a row, Equipment is below', async ({
   page,
 }) => {
-  await page.getByRole('button', { name: 'Plan: Expansion' }).click()
+  await choosePlan(page, 'Expansion')
   await openRackInPhysical(page, 'Main Campus', 'Building A', 'Rack A03')
   await page.locator('.rack-block[data-equipment-id="edge-17"]').dblclick()
   await page.locator('[data-endpoint-id="edge-17:p4"]').click()
@@ -553,7 +554,7 @@ test('VP-05 Physical: the site canvas, Rack A03 and HDF-01 have no text under 11
 test('VP-05 the small box and the Changes drawer have no text under 11px', async ({
   page,
 }) => {
-  await page.getByRole('button', { name: 'Plan: Expansion' }).click()
+  await choosePlan(page, 'Expansion')
   await page.getByRole('button', { name: 'Close Changes & plans' }).click()
   await pickAndOpenBox(page, 'HDF', CORE_03, 12)
   await expect(addBox(page)).toBeVisible()

@@ -286,3 +286,12 @@
   color: var(--warn-text);
   border: 1px solid var(--plan-edge);
 }
+
+/* M7 T6: the editor's fields, read-only for anyone but an Admin. */
+.model-fieldset {
+  display: contents;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}

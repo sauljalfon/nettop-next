@@ -1,7 +1,8 @@
 import Icon, { BrandMark } from '../shared/ui/Icon'
 import type { Context, Network, Plan } from '../shared/types'
-import Name from '../shared/ui/Name'
 import EnvironmentBadge from '../features/environment/EnvironmentBadge'
+import AccountMenu from '../features/account/AccountMenu'
+import PlanMenu from '../features/approval/PlanMenu'
 import { findKeyLabel, findSession } from '../features/find/findSession'
 import { dockSession } from '../features/frame/dock'
 import { inventorySession } from '../features/inventory/inventorySession'
@@ -12,7 +13,7 @@ import {
   type MapView,
 } from '../features/map/MapControls'
 
-/** The frame's 44px header: brand, the view switch, the network, Find anything's box, Installed | Plan. */
+/** The frame's 44px header: brand, the view switch, the network, Find anything's box, the Plan menu (M7, decision 13), the account. */
 export default function StudioHeader({
   view,
   onView,
@@ -24,7 +25,15 @@ export default function StudioHeader({
   context,
   onMode,
   selectedPlan,
+  plans,
+  installedRevision,
+  onOpenDraft,
+  onRequested,
+  onNewDraft,
   inert,
+  onSettings,
+  onAccountPage,
+  onModels,
 }: {
   view: MapView
   onView: (view: MapView) => void
@@ -37,8 +46,21 @@ export default function StudioHeader({
   context: Context
   onMode: (next: Context) => void
   selectedPlan: Plan | undefined
+  /** The plans and Installed's revision, for the Plan menu (decision 13). */
+  plans?: readonly Plan[]
+  installedRevision?: string
+  /** The Plan menu's draft: opened in Plan. */
+  onOpenDraft: (id: string) => void
+  /** The Plan menu's Requested drafts (Editors and Admins). */
+  onRequested: () => void
+  /** The Plan menu's New draft…. */
+  onNewDraft: () => void
   /** While a node's racks are arranged (C2): dimmed and out of reach. */
   inert?: boolean
+  /** The account menu's Settings, pages and Device models. */
+  onSettings: () => void
+  onAccountPage: (page: 'users' | 'audit') => void
+  onModels: () => void
 }) {
   return (
     <header className="studio-header" inert={inert || undefined}>
@@ -72,24 +94,22 @@ export default function StudioHeader({
         <span>Find equipment, a port, a cable label</span>
         <kbd>{findKeyLabel()}</kbd>
       </button>
-      <div className="seg context-switch">
-        <button
-          className={context === 'installed' ? 'active' : ''}
-          aria-pressed={context === 'installed'}
-          onClick={() => onMode('installed')}
-        >
-          Installed
-        </button>
-        <button
-          className={context === 'planned' ? 'plan active' : 'plan'}
-          aria-pressed={context === 'planned'}
-          onClick={() => onMode('planned')}
-        >
-          <Icon name="plan" />
-          Plan: {selectedPlan ? <Name text={selectedPlan.name} /> : 'New draft'}
-        </button>
-      </div>
+      <PlanMenu
+        context={context}
+        selectedPlan={selectedPlan}
+        plans={plans}
+        installedRevision={installedRevision}
+        onInstalled={() => onMode('installed')}
+        onOpenDraft={onOpenDraft}
+        onRequested={onRequested}
+        onNewDraft={onNewDraft}
+      />
       <EnvironmentBadge />
+      <AccountMenu
+        onSettings={onSettings}
+        onPage={onAccountPage}
+        onModels={onModels}
+      />
     </header>
   )
 }

@@ -24,7 +24,8 @@ export function useInlineDialog<T extends HTMLElement>(
     const el = ref.current
     if (!el) return
     const first = el.querySelector<HTMLElement>(
-      'input:not([disabled]), select:not([disabled]), textarea:not([disabled])',
+      // Not a hidden field (a password form's username for the password manager).
+      'input:not([disabled]):not([hidden]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled])',
     )
     ;(first ?? el).focus()
     return () => {

@@ -177,6 +177,24 @@ describe('AD-09 a link to a plan that is not an open draft', () => {
   })
 })
 
+describe('M7 the account pages are views in the address', () => {
+  it('round-trips requests, users and audit as views, with the plan', () => {
+    for (const view of ['requests', 'users', 'audit'] as const) {
+      const a: Address = { view, plan: 'p1' }
+      expect(toSearch(a)).toBe(`?view=${view}&plan=p1`)
+      expect(fromSearch(toSearch(a))).toEqual(a)
+    }
+    expect(fromSearch('?view=users')).toEqual({ view: 'users' })
+  })
+  it('ignores a view it does not know (the Trace page is not in the address)', () => {
+    expect(fromSearch('?view=trace')).toEqual({ view: 'map' })
+  })
+  it('opening or closing a page is a step', () => {
+    expect(isStep({ view: 'map' }, { view: 'audit' })).toBe(true)
+    expect(isStep({ view: 'audit' }, { view: 'map' })).toBe(true)
+  })
+})
+
 describe('4c R9 (call 5): Review is a view of the address', () => {
   it('round-trips view=review with its plan', () => {
     const a: Address = { view: 'review', plan: 'p1' }

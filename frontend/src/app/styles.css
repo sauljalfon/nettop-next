@@ -84,17 +84,15 @@ button:hover:not(:disabled) {
   gap: var(--s-4);
   padding: 0 var(--s-4);
   position: relative;
-  z-index: 60;
+  /* Over everything the page draws in place (the tree's strip is 60), so the
+     header's menus (Plan, account) open on top; under the window-wide layers (80+). */
+  z-index: 65;
 }
 .studio.in-plan .studio-header {
   background: var(--plan-band);
   border-bottom: var(--edge-w) solid var(--plan-edge);
 }
-/* The header's switches are .seg (D66 R2, theme.css): raised, never an ink pill. The Plan
-   segment is amber, chosen or not (the chosen one's amber is .seg's .plan rule). */
-.context-switch button.plan {
-  color: var(--proposed);
-}
+/* The header's view switch is a .seg (D66 R2, theme.css): raised, never an ink pill. */
 .brand {
   display: flex;
   align-items: center;
@@ -120,7 +118,7 @@ button:hover:not(:disabled) {
 .studio-header > .network-select {
   margin: 0;
 }
-.studio-header > .context-switch {
+.studio-header > .plan-menu {
   margin: 0;
   margin-inline-start: auto;
 }
@@ -155,12 +153,6 @@ button:hover:not(:disabled) {
 .view-switch button[aria-pressed='true'] svg {
   color: var(--accent);
 }
-/* The Plan segment holds its icon and the plan's name. */
-.context-switch button {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s-3);
-}
 .tool-rail button {
   position: relative;
 }
@@ -179,6 +171,18 @@ button:hover:not(:disabled) {
   font-size: var(--t-xs);
   line-height: 14px;
   text-align: center;
+}
+/* Add off for this role or draft (M7 T6, the demo's .lockmark). */
+.tool-rail .rail-lock {
+  position: absolute;
+  top: var(--s-1);
+  right: var(--s-2);
+  display: flex;
+  color: var(--text-faint);
+}
+.tool-rail .rail-lock svg {
+  width: var(--mark-icon);
+  height: var(--mark-icon);
 }
 .local-label {
   font-size: var(--t-xs);
@@ -271,9 +275,9 @@ button:hover:not(:disabled) {
   inset: 0;
   background: var(--surface-page);
 }
-/* A full page (Trace, Device models) replaces the view while it is open; the view stays mounted under it, untouched. */
+/* A full page (Trace, Device models, M7's pages) replaces the view while it is open; the view stays mounted under it, untouched. */
 .workspace-canvas.page-open
-  > :not(.trace-page):not(.models-page):not(.error-toast) {
+  > :not(.trace-page):not(.models-page):not(.full-page):not(.error-toast) {
   visibility: hidden;
 }
 /* Review (4c, R9): its page covers the view, which stays mounted under it. */
@@ -730,9 +734,6 @@ button:hover:not(:disabled) {
   .studio-header {
     gap: var(--s-3);
     padding: 0 var(--s-4);
-  }
-  .context-switch button {
-    padding: 0 var(--s-3);
   }
   .trace-context {
     display: none;

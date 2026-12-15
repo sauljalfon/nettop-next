@@ -5,6 +5,7 @@ import {
   openRackInPhysical,
   traceRoutes,
   openNodeRacks,
+  chooseInstalled,
 } from './helpers'
 import { chooseRack } from './patching-helpers'
 import { getPlan, unique } from './plan-api'
@@ -119,7 +120,7 @@ test('rack drops, persisted moves, collisions, and tracing through the rack view
   await expect(page.getByTestId('rack-slot-rack-core-02-4')).toContainText(
     'EDGE-17',
   )
-  await page.getByRole('button', { name: 'Installed', exact: true }).click()
+  await chooseInstalled(page)
   await openRackInPhysical(page, 'Main Campus', 'Building A', 'Rack A03')
   await expect(page.getByTestId('rack-slot-rack-a03-8')).toContainText(
     'EDGE-17',

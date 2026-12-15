@@ -1,9 +1,14 @@
 // First: the stylesheets in their cascade order (styleOrder).
 import './styleOrder'
 import { useCallback, useEffect, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import NewPasswordPage from '../features/account/NewPasswordPage'
+import SignInPage from '../features/account/SignInPage'
+import { session, useSession, useWhyNot } from '../features/account/session'
+import { en as accountWords } from '../features/account/strings'
 import Dock, { DockBody, DockProvider } from '../features/frame/DockView'
 import { startThemeSync } from '../shared/themeMode'
-import Rail from '../features/frame/Rail'
+import Rail, { OPEN_A_PLAN } from '../features/frame/Rail'
 import FindHost from '../features/find/FindHost'
 import ShortcutsSheet from '../features/frame/ShortcutsSheet'
 import { dockSession, useDock } from '../features/frame/dock'
@@ -27,12 +32,97 @@ import { usePages, useReview } from './usePages'
 import { usePlanActions } from './usePlanActions'
 import { usePlanData } from './usePlanData'
 import Workspace, { type FindHandlers } from './Workspace'
+import { addRefusalHook, getPlans } from '../shared/api'
+import { refreshesPlans } from '../features/approval/refusals'
+import { draftNotes } from '../features/approval/draftNotes'
+import { lastRecorded } from '../features/approval/recorded'
+import { withdrawConfirm } from '../features/approval/withdrawConfirm'
+import { newDraftAsk } from '../features/approval/newDraftAsk'
+import { reviewStart } from '../features/approval/reviewStart'
+import { announceSentBack } from '../features/approval/signInLines'
+import WithdrawEditConfirm from '../features/approval/WithdrawEditConfirm'
 import {
   arrangeSession,
   useArranging,
 } from '../features/physical/arrangeSession'
 
+/**
+ * The gate (M7): nobody signed in → the sign-in page in place of the frame (the
+ * address is kept, so the frame opens where it was); a new password required →
+ * the new-password page; else the frame. The session is read at the start and
+ * checked in the background every minute.
+ */
 export default function App() {
+  const state = useSession()
+  const client = useQueryClient()
+  // Auto follows the system, and a theme chosen in another tab reaches this one.
+  useEffect(() => startThemeSync(), [])
+  useEffect(() => {
+    void session.load()
+    return session.startCheck()
+  }, [])
+  // M7 (review focus 7): a refusal for the draft's owner, its approval state or
+  // the role means the plans on screen are old: read them again, so the
+  // banner, the foot and every plan's `allowed` follow the server.
+  useEffect(
+    () =>
+      addRefusalHook((error, stale) => {
+        if (!stale && refreshesPlans(error))
+          void client.invalidateQueries({ queryKey: ['plans'] })
+        // The Admin's lists are not kept for another role.
+        client.removeQueries({ queryKey: ['users'], type: 'inactive' })
+        client.removeQueries({ queryKey: ['audit'], type: 'inactive' })
+      }),
+    [client],
+  )
+  // M7 T6 (review I2): a role raised or lowered makes every plan's `allowed`
+  // old (a Viewer made a Planner would keep the Viewer's locks): read them again.
+  useEffect(
+    () =>
+      session.onRoleChanged(() => {
+        void client.invalidateQueries({ queryKey: ['plans'] })
+      }),
+    [client],
+  )
+  // M7: a sign-in says which of one's drafts were sent back since the last one.
+  useEffect(
+    () =>
+      session.onSignedIn(
+        (s) =>
+          void announceSentBack(
+            s,
+            () => getPlans(),
+            (line, tone) => statusLog.push(line, tone),
+          ),
+      ),
+    [],
+  )
+  // What the last account read is not kept for the next one: on the sign-in
+  // page every query but the server's health goes.
+  useEffect(() => {
+    if (state.state === 'signed-out') {
+      client.removeQueries({ predicate: (q) => q.queryKey[0] !== 'health' })
+      draftNotes.reset()
+      lastRecorded.set(undefined)
+      reviewStart.reset()
+      withdrawConfirm.reset()
+    }
+  }, [state.state, client])
+  if (state.state === 'loading')
+    return (
+      <div className="workspace-message" role="status">
+        {accountWords.signIn.loading}
+      </div>
+    )
+  if (state.state === 'signed-out')
+    return <SignInPage note={state.note} unreachable={state.unreachable} />
+  if (state.session.user.mustChangePassword)
+    return <NewPasswordPage username={state.session.user.username} />
+  return <Frame />
+}
+
+/** The frame: header, rail, dock, page, status line, wired from the hooks. */
+function Frame() {
   const dock = useDock()
   const refreshing = useRefreshMark()
   // Arranging a node's racks (C2): the rest of the frame is dimmed and inert, its
@@ -48,6 +138,7 @@ export default function App() {
     modelsNew,
     openTracePage,
     openModelsPage,
+    openPage,
     closeTracePage,
     openReviewPage,
     closeReviewPage,
@@ -66,8 +157,6 @@ export default function App() {
     error,
     ready,
   } = data
-  // Auto follows the system, and a theme chosen in another tab reaches this one.
-  useEffect(() => startThemeSync(), [])
   const {
     notify,
     refresh,
@@ -92,6 +181,11 @@ export default function App() {
     pillNetworks,
     mapNetworkId,
   } = useHeaderNetworks(view, topology.data, installed.data)
+  // Add is off with the lock when the role or the open draft says no (M7 T6).
+  const addWhy = useWhyNot(
+    'plan',
+    context === 'planned' ? selectedPlan : undefined,
+  )
   useEffect(() => {
     dockSession.setPlanned(context === 'planned')
   }, [context])
@@ -110,6 +204,7 @@ export default function App() {
     view,
     pageBack,
     setView,
+    openPage,
     mapNetworkId,
     networkId,
     setNetworkChoice,
@@ -143,7 +238,32 @@ export default function App() {
           context={context}
           onMode={(next) => guarded(() => setMode(next))}
           selectedPlan={selectedPlan}
+          plans={plans.data}
+          installedRevision={installed.data?.revision}
+          onOpenDraft={(id) =>
+            guarded(() => {
+              addSession.clear()
+              if (isPage(view)) closeTracePage(false)
+              openPlan(id)
+            })
+          }
+          onRequested={() => guarded(() => openPage('requests'))}
+          onNewDraft={() =>
+            guarded(() => {
+              if (isPage(view)) closeTracePage(false)
+              dockSession.open('changes')
+              newDraftAsk.ask()
+            })
+          }
           inert={arranging}
+          onSettings={() =>
+            guarded(() => {
+              if (isPage(view)) closeTracePage(false)
+              dockSession.open('settings')
+            })
+          }
+          onAccountPage={(page) => guarded(() => openPage(page))}
+          onModels={() => guarded(() => openModelsPage())}
         />
         {refreshing && (
           <div
@@ -161,10 +281,11 @@ export default function App() {
           inert={arranging}
           open={!isPage(view) && dock.open ? dock.tab : undefined}
           planned={context === 'planned'}
+          addWhy={addWhy}
           changes={changeCount(selectedPlan)}
           onChoose={(tab, button, wasOpen) => {
-            if (tab === 'add' && context !== 'planned') {
-              statusLog.push([{ text: 'Open a plan to add equipment' }], 'bad')
+            if (tab === 'add' && (addWhy || context !== 'planned')) {
+              statusLog.push([{ text: addWhy ?? OPEN_A_PLAN }], 'bad')
               return
             }
             if (wasOpen) forget()
@@ -231,16 +352,39 @@ export default function App() {
                 modelsNew={modelsNew}
                 onBack={() => closeTracePage()}
                 networkId={networkId}
+                plans={plans.data}
+                onOpenPlan={(id) => {
+                  const plan = plans.data?.find((p) => p.id === id)
+                  if (!plan) return
+                  closeTracePage(false)
+                  // A recorded plan is read in Installed's Changes; a draft opens in Plan.
+                  if (plan.status === 'recorded') {
+                    setMode('installed')
+                    dockSession.open('changes')
+                  } else openPlan(id)
+                }}
+                onOpenRequested={(id) => {
+                  // Requested drafts' Open: the draft in Plan, on its Review page.
+                  addSession.clear()
+                  openPlan(id)
+                  openReviewPage()
+                }}
               />
             )
           )}
           {reviewing && selectedPlan && (
             <ReviewHost
+              key={selectedPlan.id}
               plan={selectedPlan}
               installed={installed.data!}
               drawn={!stale ? topology.data : undefined}
               stale={stale}
               onBack={closeReviewPage}
+              onSentBack={() => {
+                // Sent back (M7): the Editor goes on with Requested drafts.
+                setMode('installed')
+                openPage('requests')
+              }}
               onRecorded={recorded}
               onSaved={saved}
               onGo={goTo}
@@ -265,7 +409,11 @@ export default function App() {
               onOpenPlan={openPlan}
               onCreated={createdFromInstalled}
               onSaved={saved}
-              onReview={openReviewPage}
+              onReview={(sendBack) => {
+                if (sendBack && selectedPlan)
+                  reviewStart.sendBack(selectedPlan.id)
+                openReviewPage()
+              }}
               onDeleted={deleted}
               onGo={goTo}
               notify={notify}
@@ -284,6 +432,7 @@ export default function App() {
           </DockBody>
         )}
         <ShortcutsSheet disabled={arranging} />
+        <WithdrawEditConfirm />
         <FindHost
           disabled={arranging}
           items={findHandlers?.items}

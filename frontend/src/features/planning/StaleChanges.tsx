@@ -1,9 +1,13 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useWhyNot } from '../account/session'
+import WhyLine from '../account/WhyLine'
 import { useQuery } from '@tanstack/react-query'
 import { removeChange } from '../../shared/api'
 import type { Plan, PlanConflict, Snapshot } from '../../shared/types'
 import ChangeList from './ChangeList'
 import { changesHead, conflictsTitle, stillFit } from './changes'
+import { confirmEdit, needsWithdraw } from '../approval/withdrawConfirm'
+import { status as approvalStatus } from '../approval/strings'
 import { errorMessage } from './editing'
 import { checkHolds, planCheckQuery } from './planCheck'
 import { rebaseSession } from './rebaseSession'
@@ -59,16 +63,23 @@ export function ConflictBlock({
   testId: string
 }) {
   const update = useUpdateDraft({ plan, onSaved, notify })
+  // M7 T6: Update draft follows `allowed.rebase`, Drop that change `allowed.edit`
+  // (both the role first), off in place with the server's sentence.
+  const rebaseWhy = useWhyNot('rebase', plan)
+  const dropWhy = useWhyNot('plan', plan)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState<string>()
   const drop = async (key: string) => {
     setBusy(key)
     setError('')
     try {
+      const asked = needsWithdraw(plan)
+      await confirmEdit(plan)
       const result = await removeChange(plan.id, plan.revision, key)
       onDropped(result.removed)
       await onSaved(result.plan)
       notify(undoMessage(lines, result.removed))
+      if (asked) notify(approvalStatus.withdrawn(plan.name, true))
     } catch (e) {
       setError(errorMessage(e))
     } finally {
@@ -98,11 +109,16 @@ export function ConflictBlock({
               type="button"
               className="btn primary"
               disabled={update.pending || busy !== undefined}
-              onClick={() => void update.run()}
+              aria-disabled={rebaseWhy ? true : undefined}
+              title={rebaseWhy}
+              onClick={() => {
+                if (!rebaseWhy) void update.run()
+              }}
             >
               {update.pending ? 'Updating…' : 'Update draft'}
             </button>
           </div>
+          <WhyLine why={rebaseWhy} />
           {update.error && (
             <span className="error" role="alert">
               {update.error}
@@ -159,7 +175,11 @@ export function ConflictBlock({
                   className="btn"
                   aria-label={`Drop that change: ${what}`}
                   disabled={busy !== undefined || update.pending}
-                  onClick={() => void drop(c.change)}
+                  aria-disabled={dropWhy ? true : undefined}
+                  title={dropWhy}
+                  onClick={() => {
+                    if (!dropWhy) void drop(c.change)
+                  }}
                 >
                   Drop that change
                 </button>
@@ -168,6 +188,7 @@ export function ConflictBlock({
           })}
         </div>
       )}
+      {n > 0 && (!stale || dropWhy !== rebaseWhy) && <WhyLine why={dropWhy} />}
       {error && (
         <span className="error" role="alert">
           {error}

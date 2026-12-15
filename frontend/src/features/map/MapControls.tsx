@@ -5,12 +5,31 @@ import Icon, { type IconName } from '../../shared/ui/Icon'
 
 /** The header's views, and the full pages while they replace them. */
 export type MapView =
-  'conceptual' | 'physical' | 'inventory' | 'trace' | 'models' | 'review'
+  | 'conceptual'
+  | 'physical'
+  | 'inventory'
+  | 'trace'
+  | 'models'
+  | 'review'
+  | AccountPage
 
-/** The full pages that replace the views while open (D46 Trace, D51 Device models, 4c R9 Review): none of the three views is pressed. */
-export type PageView = 'trace' | 'models' | 'review'
+/** The pages of accounts and approval (M7), opened from the account and Plan menus; the address names them. */
+export type AccountPage = 'requests' | 'users' | 'audit'
+export const ACCOUNT_PAGES: readonly AccountPage[] = [
+  'requests',
+  'users',
+  'audit',
+]
+export const isAccountPage = (view: unknown): view is AccountPage =>
+  ACCOUNT_PAGES.includes(view as AccountPage)
+
+/** The full pages that replace the views while open (D46 Trace, D51 Device models, 4c R9 Review, M7's pages): none of the three views is pressed. */
+export type PageView = 'trace' | 'models' | 'review' | AccountPage
 export const isPage = (view: MapView): view is PageView =>
-  view === 'trace' || view === 'models' || view === 'review'
+  view === 'trace' ||
+  view === 'models' ||
+  view === 'review' ||
+  isAccountPage(view)
 
 const VIEW_LABEL: Record<Exclude<MapView, PageView>, string> = {
   conceptual: 'Conceptual',
@@ -98,9 +117,15 @@ export function NetworkSelect({
 export function ResetLayout({
   onReset,
   label = 'Reset layout',
+  why,
+  onRefused,
 }: {
   onReset: () => void
   label?: string
+  /** M7 T6 (answer 5a): why this account cannot reset it; the button stays, off. */
+  why?: string
+  /** A click while off: say why. */
+  onRefused?: () => void
 }) {
   const [confirming, setConfirming] = useState(false)
   if (!confirming)
@@ -108,7 +133,9 @@ export function ResetLayout({
       <button
         className="map-tool btn"
         aria-label={label}
-        onClick={() => setConfirming(true)}
+        aria-disabled={why ? true : undefined}
+        title={why}
+        onClick={() => (why ? onRefused?.() : setConfirming(true))}
       >
         {label}
       </button>

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from './fixtures'
+import { APP_HEADERS, expect, test, type Page } from './fixtures'
 import { fitted, settledViewport } from './helpers'
 
 // HI-13. A direct fix while the hierarchy is open: the drawer stays on the same
@@ -19,7 +19,7 @@ const HEBREW =
 const renameNode = async (page: Page, name: string) => {
   const response = await page.request.patch(
     '/api/installed/nodes/node-building-a',
-    { data: { name } },
+    { headers: APP_HEADERS, data: { name } },
   )
   expect(response.status(), await response.text()).toBe(200)
 }

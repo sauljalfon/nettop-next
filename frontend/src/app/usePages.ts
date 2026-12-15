@@ -7,21 +7,37 @@ import {
 } from '../features/frame/dock'
 import { fromSearch } from '../features/frame/address'
 import {
+  isAccountPage,
   isPage,
+  type AccountPage,
   type MapView,
   type PageView,
 } from '../features/map/MapControls'
 import { traceSession } from '../features/pathfinding/traceSession'
 
-/** The view shown, and the full pages (Trace, Device models, Review) opened over it and closed with ← Back. */
+type BaseView = Exclude<MapView, PageView>
+
+/** The view an address names (the map is Conceptual). */
+const baseOf = (view: 'map' | BaseView): BaseView =>
+  view === 'map' ? 'conceptual' : view
+
+/** The pages the address itself names: M7's pages and Review (4c, R9). */
+const addressPage = (
+  view: ReturnType<typeof fromSearch>['view'],
+): view is AccountPage | 'review' => isAccountPage(view) || view === 'review'
+
+/** The view shown, and the full pages (Trace, Device models, Review, M7's pages) opened over it and closed with ← Back. */
 export function usePages() {
   const [view, setView] = useState<MapView>(() => {
     const first = fromSearch(location.search).view
-    return first === 'map' ? 'conceptual' : first
+    return addressPage(first) ? first : baseOf(first)
   })
   // The view a full page (Trace, Device models) was opened from: ← Back returns to it, still mounted.
-  const [pageBack, setPageBack] =
-    useState<Exclude<MapView, PageView>>('conceptual')
+  // A page named by the address opens over the Map.
+  const [pageBack, setPageBack] = useState<BaseView>(() => {
+    const first = fromSearch(location.search).view
+    return addressPage(first) ? 'conceptual' : baseOf(first)
+  })
   // The Device models page starts on a new model (the library's + New model…).
   const [modelsNew, setModelsNew] = useState(false)
   // The dock as it was when the page opened: ← Back puts it back (the page itself has no dock).
@@ -48,6 +64,20 @@ export function usePages() {
       setModelsNew(startNew)
       dockSession.close()
       setView('models')
+    },
+    [view],
+  )
+  // M7's pages (Requested drafts, Users, Audit), from the menus or the address;
+  // `under` is the view the address puts under the page.
+  const openPage = useCallback(
+    (page: AccountPage, under?: BaseView) => {
+      if (under) setPageBack(under)
+      else if (!isPage(view)) {
+        setPageBack(view)
+        dockBefore.current = dockSession.get()
+      }
+      dockSession.close()
+      setView(page)
     },
     [view],
   )
@@ -85,6 +115,7 @@ export function usePages() {
     modelsNew,
     openTracePage,
     openModelsPage,
+    openPage,
     closeTracePage,
     openReviewPage,
     closeReviewPage,

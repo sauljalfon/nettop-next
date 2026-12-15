@@ -1,11 +1,14 @@
 package httpapi
 
 import (
+	"context"
 	"encoding/json"
 	"strings"
 	"testing"
+	"time"
 
 	"nettop.local/backend/internal/acceptance"
+	"nettop.local/backend/internal/fixes"
 	"nettop.local/backend/internal/planning"
 	"nettop.local/backend/internal/topology"
 )
@@ -14,7 +17,7 @@ import (
 // an invalid value and an installed target are 422, in names; nothing changes.
 func TestFD02DetailsContractOverHTTP(t *testing.T) {
 	repo := &memoryRepo{plan: planning.Plan{ID: "p", BaseRevision: "acceptance-1", Revision: "1"}}
-	call := newCaller(t, New(repo, "dev"))
+	call := newCaller(t, newTestServer(repo, "dev"))
 	path := "/api/plans/p/commands"
 	add := `{"type":"add_equipment","expectedRevision":"1","equipment":{"name":"EDGE-30","kind":"switch","role":"access","networkId":"net-a","rackId":"rack-a03","unit":3,"height":1,"portCount":2,"details":%s}}`
 	for _, c := range []struct {
@@ -68,7 +71,7 @@ func TestFD02DetailsContractOverHTTP(t *testing.T) {
 // FD-03 over HTTP: marking ports faulty or disabled changes no trace.
 func TestFD03TraceIgnoresPortState(t *testing.T) {
 	trace := func(repo *memoryRepo) string {
-		call := newCaller(t, New(repo, "dev"))
+		call := newCaller(t, newTestServer(repo, "dev"))
 		a := call("POST", "/api/traces?context=installed", `{"mode":"distribution","device":"edge-17"}`, 200).Body.String()
 		b := call("POST", "/api/traces?context=installed", `{"mode":"point_to_point","start":"edge-17:p1","end":"agg-03:p1"}`, 200).Body.String()
 		return a + b
@@ -80,5 +83,33 @@ func TestFD03TraceIgnoresPortState(t *testing.T) {
 	}
 	if got := trace(&memoryRepo{installed: &marked}); got != want {
 		t.Fatalf("port state changed a trace:\n%s\nvs\n%s", got, want)
+	}
+}
+
+// changeLogRepo answers GET /api/change-log with one entry by a user and one
+// from before accounts.
+type changeLogRepo struct{ stubRepo }
+
+func (changeLogRepo) ChangeLog(context.Context, string, string, bool) ([]fixes.Entry, error) {
+	at := time.Date(2026, 12, 14, 9, 0, 0, 0, time.UTC)
+	return []fixes.Entry{
+		{ID: 2, At: at, EntityKind: "equipment", EntityID: "edge-17", Field: "name", OldValue: "A", NewValue: "B", User: &planning.UserRef{ID: "user-planner", DisplayName: "Pat Planner"}},
+		{ID: 1, At: at, EntityKind: "equipment", EntityID: "edge-17", Field: "name", OldValue: "", NewValue: "A"},
+	}, nil
+}
+
+// History entries name their user ({id, displayName}), or none before accounts.
+func TestChangeLogNamesTheUser(t *testing.T) {
+	w := newCaller(t, newTestServer(changeLogRepo{}, "dev"))("GET", "/api/change-log?entityKind=equipment&entityId=edge-17", "", 200)
+	var entries []map[string]any
+	if err := json.Unmarshal(w.Body.Bytes(), &entries); err != nil || len(entries) != 2 {
+		t.Fatalf("%v %s", err, w.Body.String())
+	}
+	user, _ := entries[0]["user"].(map[string]any)
+	if user["id"] != "user-planner" || user["displayName"] != "Pat Planner" {
+		t.Fatalf("user: %v", entries[0])
+	}
+	if _, ok := entries[1]["user"]; ok {
+		t.Fatalf("before accounts: %v", entries[1])
 	}
 }

@@ -16,6 +16,9 @@ import {
 import ModelEditor from './ModelEditor'
 import { useSwitchModels } from './useSwitchModels'
 import './models.css'
+import { useWhyNot } from '../account/session'
+import WhyLine from '../account/WhyLine'
+import { en } from './strings'
 import type { TextPiece } from '../../shared/textPieces'
 
 interface Props {
@@ -53,14 +56,16 @@ export default function ModelsPage({
   onFixed,
 }: Props) {
   const api = useSwitchModels()
+  // M7 T6 (D60): only Admins add and edit models; anyone else reads them.
+  const why = useWhyNot('models')
   const [choice, setChoice] = useState<string | undefined>(
-    startNew ? 'new' : undefined,
+    startNew && !why ? 'new' : undefined,
   )
   const [offer, setOffer] = useState<Offer>()
   const update = useAsyncAction()
   const models = api.models ?? []
   const chosen: SwitchModel | 'new' | undefined =
-    choice === 'new'
+    choice === 'new' && !why
       ? 'new'
       : (models.find((m) => m.id === choice) ?? models[0])
   const used = offer?.ids.length ?? 0
@@ -129,14 +134,17 @@ export default function ModelsPage({
               ))
             )}
           </div>
-          <button
-            type="button"
-            className="btn"
-            {...{ [OPENER]: 'model:new' }}
-            onClick={() => choose('new')}
-          >
-            + New model
-          </button>
+          {!why && (
+            <button
+              type="button"
+              className="btn"
+              {...{ [OPENER]: 'model:new' }}
+              onClick={() => choose('new')}
+            >
+              + New model
+            </button>
+          )}
+          <WhyLine why={why} />
           {api.error && (
             <p className="model-error" role="alert">
               {api.error}
@@ -221,6 +229,7 @@ export default function ModelsPage({
           {chosen ? (
             <ModelEditor
               onDirty={onDirty}
+              readOnly={!!why}
               key={chosen === 'new' ? 'new' : chosen.id}
               model={chosen === 'new' ? undefined : chosen}
               onCreate={api.create}
@@ -245,7 +254,7 @@ export default function ModelsPage({
           ) : (
             !api.loading && (
               <div className="model-editor card muted">
-                Choose a model or make a new one.
+                {why ? en.chooseOnly : 'Choose a model or make a new one.'}
               </div>
             )
           )}

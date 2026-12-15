@@ -1,14 +1,11 @@
 import { useId, useRef, type KeyboardEvent } from 'react'
+import { useThemeChoice, type ThemeChoice } from '../../shared/themeMode'
 import {
-  chooseTheme,
-  useThemeChoice,
-  type ThemeChoice,
-} from '../../shared/themeMode'
-import {
-  setDefaultNumbering,
   useDefaultNumbering,
   type HdfNumbering,
 } from '../physical/hdfNumbering'
+import { chooseSetting } from '../account/accountSettings'
+import { en as accountWords } from '../account/strings'
 import './settings.css'
 
 const THEMES: readonly [ThemeChoice, string][] = [
@@ -76,7 +73,11 @@ function Row<T extends string>({
   )
 }
 
-/** The Settings panel: the choices kept in this browser. No Language row until part 8. */
+/**
+ * The Settings panel: the account's choices (M7), applied at once and saved to
+ * the account; a failed save puts the choice back. The account keeps the
+ * language too; its row comes with part 8.
+ */
 export default function SettingsPanel() {
   const theme = useThemeChoice()
   const numbering = useDefaultNumbering()
@@ -87,16 +88,16 @@ export default function SettingsPanel() {
         hint="Auto follows the system."
         choices={THEMES}
         value={theme}
-        onChoose={chooseTheme}
+        onChoose={(v) => void chooseSetting('theme', v)}
       />
       <Row
         label="HDFs and panels"
         hint="A face's own Pairs | Pigtails switch changes that face only, until you reload."
         choices={NUMBERINGS}
         value={numbering}
-        onChoose={setDefaultNumbering}
+        onChoose={(v) => void chooseSetting('numbering', v)}
       />
-      <p className="settings-note">Kept in this browser.</p>
+      <p className="settings-note">{accountWords.settings.note}</p>
     </div>
   )
 }

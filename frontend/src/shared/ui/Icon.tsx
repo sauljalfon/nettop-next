@@ -18,6 +18,7 @@ import {
   GripVertical,
   Info,
   Layers,
+  Lock,
   MapPin,
   MoreHorizontal,
   Pencil,
@@ -79,6 +80,8 @@ const GENERAL = {
   node: Building2,
   grip: GripVertical,
   inventory: Table2,
+  // M7: an action the role or the draft's state keeps off (the demo's lock).
+  lock: Lock,
 } satisfies Record<string, LucideIcon>
 
 /*

@@ -1,7 +1,7 @@
-import { expect, test, type Locator, type Page } from './fixtures'
+import { APP_HEADERS, expect, test, type Locator, type Page } from './fixtures'
 import { addFilter, pickOnly } from './inventory-filters'
 import { readFileSync } from 'node:fs'
-import { fitted } from './helpers'
+import { fitted, choosePlan, chooseInstalled } from './helpers'
 import { patching, nearJack } from './patching-helpers'
 
 /**
@@ -39,7 +39,7 @@ async function openInventory(page: Page, plan = false) {
   await page.goto('/')
   await fitted(page)
   if (plan) {
-    await page.getByRole('button', { name: 'Plan: Expansion' }).click()
+    await choosePlan(page, 'Expansion')
     await page.getByRole('button', { name: 'Close Changes & plans' }).click()
   }
   await page
@@ -416,7 +416,7 @@ test('INV-11 the Work list is for a plan, first in the menu', async ({
   ).toHaveCount(0)
   await page.goto('/')
   await fitted(page)
-  await page.getByRole('button', { name: 'Plan: Expansion' }).click()
+  await choosePlan(page, 'Expansion')
   await page.getByRole('button', { name: 'Close Changes & plans' }).click()
   await page
     .getByRole('group', { name: 'View' })
@@ -512,7 +512,7 @@ test('INV-11 a session on the Work list falls back to Equipment on Installed', a
 }) => {
   await openInventory(page, true)
   await chooseList(page, 'Work list', 'work')
-  await page.getByRole('button', { name: 'Installed' }).click()
+  await chooseInstalled(page)
   await expect(root(page)).toHaveAttribute('data-inventory-list', 'equipment')
   await expect(
     lists(page).getByRole('button', { name: /^Work list/ }),
@@ -692,7 +692,7 @@ test('INV-14 a view of the Work list says to switch to a plan on Installed', asy
       .filter({ hasText: 'Switch to a plan to open the Work list' }),
   ).toBeVisible()
   // In the plan it opens.
-  await page.getByRole('button', { name: 'Plan: Expansion' }).click()
+  await choosePlan(page, 'Expansion')
   await page.getByRole('button', { name: 'Close Changes & plans' }).click()
   await views(page)
     .getByRole('button', { name: 'My steps', exact: true })
@@ -805,7 +805,10 @@ test('INV-15 labels for Selected and Listed cables, with a Hebrew name kept apar
     (e) => e.id === 'agg-03',
   )!.name
   const rename = (name: string) =>
-    page.request.patch('/api/installed/equipment/agg-03', { data: { name } })
+    page.request.patch('/api/installed/equipment/agg-03', {
+      headers: APP_HEADERS,
+      data: { name },
+    })
   const hebrew = 'מתג ליבה 3'
   expect((await rename(hebrew)).ok()).toBe(true)
   try {

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from './fixtures'
+import { APP_HEADERS, expect, test, type Page } from './fixtures'
 import { filterPill, openFilter } from './inventory-filters'
 import { readFileSync } from 'node:fs'
 import {
@@ -6,6 +6,7 @@ import {
   openPlaceFromExplore,
   openExplore,
   selectEquipment,
+  choosePlan,
 } from './helpers'
 
 interface Topology {
@@ -188,7 +189,10 @@ test('INV-01 a Hebrew name stays one isolated name', async ({ page }) => {
     await (await page.request.get('/api/topology?context=installed')).json()
   ).racks.find((r: { id: string }) => r.id === rack).name as string
   const fix = (n: string) =>
-    page.request.patch(`/api/installed/racks/${rack}`, { data: { name: n } })
+    page.request.patch(`/api/installed/racks/${rack}`, {
+      headers: APP_HEADERS,
+      data: { name: n },
+    })
   expect((await fix(name)).ok()).toBe(true)
   try {
     await openInventory(page)
@@ -377,7 +381,7 @@ test('INV-06 the header network and the Network pill follow each other', async (
 test('Plan: the Expansion draft marks its proposed rows', async ({ page }) => {
   await page.goto('/')
   await fitted(page)
-  await page.getByRole('button', { name: 'Plan: Expansion' }).click()
+  await choosePlan(page, 'Expansion')
   await page.getByRole('button', { name: 'Close Changes & plans' }).click()
   await page
     .getByRole('group', { name: 'View' })
@@ -474,7 +478,7 @@ function portRow(page: Page, equipment: string, label: string) {
 async function inExpansionPlan(page: Page) {
   await page.goto('/')
   await fitted(page)
-  await page.getByRole('button', { name: 'Plan: Expansion' }).click()
+  await choosePlan(page, 'Expansion')
   await page.getByRole('button', { name: 'Close Changes & plans' }).click()
   await page
     .getByRole('group', { name: 'View' })

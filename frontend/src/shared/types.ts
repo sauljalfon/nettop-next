@@ -9,6 +9,76 @@ export interface Health {
   status: string
   storage: string
   environment: AppEnvironment
+  /** How the deployment serves HTTPS (e.g. "self-signed"); missing when not told. */
+  tls?: string
+}
+
+/** An account's role; each has everything of the one before it. */
+export type Role = 'viewer' | 'planner' | 'editor' | 'admin'
+
+/** What a role may do beyond reading (GET /api/session's `can`). */
+export type Ability = 'plan' | 'fix' | 'record' | 'admin'
+
+/** The account's own settings; a missing field keeps the app's default. */
+export interface AccountSettings {
+  theme?: 'light' | 'dark' | 'auto'
+  language?: 'en' | 'he'
+  numbering?: 'pairs' | 'pigtails'
+}
+
+/** Who is signed in. */
+export interface SessionUser {
+  id: string
+  username: string
+  displayName: string
+  role: Role
+  /** Until a new password is chosen only the session routes answer. */
+  mustChangePassword: boolean
+}
+
+/** GET /api/session, and the answer of POST /api/session (sign-in). */
+export interface Session {
+  user: SessionUser
+  settings: AccountSettings
+  can: Ability[]
+  /** Only in the sign-in's answer, when the user signed in before. */
+  previousSignInAt?: string
+}
+
+/** GET /api/users (Admins only). */
+export interface User {
+  id: string
+  username: string
+  displayName: string
+  role: Role
+  active: boolean
+  lastSignInAt?: string
+  createdAt: string
+}
+
+export type AuditKind =
+  'fix' | 'approval' | 'record' | 'network' | 'model' | 'user'
+
+/** One audit entry; `actor` null is the server command (cmd/db). */
+export interface AuditRow {
+  id: number
+  at: string
+  actor: { id: string; displayName: string } | null
+  kind: AuditKind
+  action: string
+  objectKind: string
+  objectId: string
+  objectLabel: string
+  details: Record<string, unknown>
+}
+
+/** GET /api/audit: one page, newest first. */
+export interface AuditPage {
+  entries: AuditRow[]
+  /** The `before` cursor of the next page; missing on the last. */
+  next?: number
+  matching: number
+  total: number
 }
 
 export interface Placement {
@@ -100,6 +170,65 @@ export interface ChangeLogEntry {
   oldValue: string
   newValue: string
   note?: string
+  /** Who made the fix; absent before accounts or for the server command (M7). */
+  user?: UserRef
+}
+
+/** An account by its ID and its current display name (M7). */
+export interface UserRef {
+  id: string
+  displayName: string
+}
+
+/** A draft's approval state; absent on a plain draft and on every recorded plan. */
+export interface Approval {
+  state: 'requested' | 'sent_back'
+  requestedAt?: string
+  requestNote?: string
+  sentBackBy?: UserRef
+  sentBackAt?: string
+  sentBackNote?: string
+}
+
+/**
+ * What the signed-in user may do with a plan, computed by the server per
+ * request. `reasons` holds one refusal per action that is off, keyed like the
+ * flags. `reason` is the code of the first refused of the actions that matter
+ * most to this user (a Viewer or Planner: edit, then request; an Editor or
+ * Admin: record, then edit, then request); absent when none of those is off.
+ * It need not explain the first button: for a button's own reason, read
+ * `reasons`.
+ */
+export interface PlanAllowed {
+  edit: boolean
+  rebase: boolean
+  request: boolean
+  withdraw: boolean
+  sendBack: boolean
+  record: boolean
+  delete: boolean
+  takeOver: boolean
+  reason?: string
+  reasons: Partial<Record<PlanAction, PlanRefusal>>
+}
+
+/** The actions of a plan, as `PlanAllowed` names them. */
+export type PlanAction =
+  | 'edit'
+  | 'rebase'
+  | 'request'
+  | 'withdraw'
+  | 'sendBack'
+  | 'record'
+  | 'delete'
+  | 'takeOver'
+
+/** Why one action is off: a stable code, the English sentence, its names. */
+export interface PlanRefusal {
+  code: string
+  message: string
+  /** owner (draft_waiting, draft_owner, owner_active) or need (role). */
+  fields?: Record<string, string>
 }
 
 /**
@@ -152,8 +281,18 @@ export interface Plan {
   status: 'draft' | 'recorded'
   recordedAt?: string
   recordNote?: string
-  /** Free-text name until identities exist (M7). */
+  /**
+   * The name shown as Recorded by: typed before accounts (M7), the recording
+   * account's display name since.
+   */
   recordedBy?: string
+  /** The draft's owner; absent on a plan from before accounts. */
+  createdBy?: UserRef
+  approval?: Approval
+  /** Who requested approval; kept after recording. */
+  requestedBy?: UserRef
+  recordedByUser?: UserRef
+  allowed?: PlanAllowed
   /**
    * Names of the objects the plan touches, by ID (equipment, racks, nodes, sites,
    * endpoints, removed cables), kept by the server so lines read in names even

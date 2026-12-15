@@ -1,0 +1,253 @@
+/* M7 approval (T7): the banners, the forms and the foot of Changes, Review's
+   requester block, Requested drafts and the Plan menu. Tokens only. */
+
+/* Changes: the owner line under the picker. */
+.approval-owner {
+  font-size: var(--t-xs);
+  color: var(--text-muted);
+}
+
+/* The waiting and sent-back banners: the plan's amber for waiting, warn for sent back. */
+.approval-banner {
+  display: grid;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--proposed-edge);
+  border-inline-start: var(--s-1) solid var(--proposed);
+  border-radius: var(--r-lg);
+  background: var(--proposed-soft);
+}
+.approval-banner.sent-back {
+  border-color: var(--warn-edge);
+  border-inline-start-color: var(--warn);
+  background: var(--warn-soft);
+}
+.approval-banner .title {
+  font-weight: 600;
+  color: var(--text);
+}
+.approval-banner .when {
+  font-size: var(--t-xs);
+  color: var(--text-muted);
+}
+.approval-quote {
+  margin: 0;
+  padding-inline-start: var(--s-3);
+  border-inline-start: var(--s-1) solid var(--border-strong);
+  color: var(--text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.approval-banner .hint,
+.approval-foot .hint,
+.approval-form .hint {
+  font-size: var(--t-xs);
+  color: var(--text-muted);
+}
+
+/* The foot's lock line: a reason, with the lock icon. */
+.approval-foot {
+  display: grid;
+  gap: var(--s-2);
+  min-width: 0;
+}
+.approval-foot .actions,
+.approval-form .actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+.approval-form {
+  display: grid;
+  gap: var(--s-3);
+}
+.approval-form textarea {
+  min-height: var(--row-xl);
+}
+.approval-error {
+  font-size: var(--t-xs);
+  color: var(--danger);
+}
+
+/* Review: who asked, when, the note. */
+.review-requester {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--s-1) var(--s-3);
+  margin: 0;
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface-sunk);
+}
+.review-requester dt {
+  font-size: var(--t-xs);
+  color: var(--text-muted);
+}
+.review-requester dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.review-account {
+  display: grid;
+  gap: var(--s-1);
+}
+.review-account .label {
+  font-size: var(--t-xs);
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+/* The recorded card on Installed's Changes. */
+.recorded-card {
+  display: grid;
+  gap: var(--s-1);
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--border);
+  border-inline-start: var(--s-1) solid var(--success);
+  border-radius: var(--r-lg);
+  background: var(--success-soft);
+}
+.recorded-card .by {
+  font-size: var(--t-xs);
+  color: var(--text-muted);
+}
+
+/* Requested drafts. */
+.requests-table td.note {
+  max-width: calc(var(--form-w) / 2);
+  overflow-wrap: anywhere;
+}
+.requests-table td.num,
+.requests-table th.num {
+  text-align: end;
+}
+.requests-table .faint {
+  color: var(--text-faint);
+}
+.requests-empty,
+.requests-foot {
+  font-size: var(--t-sm);
+  color: var(--text-muted);
+}
+
+/* The Plan menu (decision 13), in the header's place of Installed | Plan. */
+.plan-menu {
+  position: relative;
+  flex: none;
+}
+.plan-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  max-width: calc(var(--form-w) / 3);
+  height: var(--h-control-sm);
+  padding: 0 var(--s-3);
+  border: 1px solid var(--border-field);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+/* In a plan (the demo's `.top.plan .plan-btn`, FR-23): amber text on the band, the plan's edge. */
+.plan-button.in-plan {
+  border-color: var(--plan-edge);
+  color: var(--proposed);
+  font-weight: 600;
+}
+.plan-button .name-cut {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.plan-count {
+  min-width: var(--s-5);
+  padding: 0 var(--s-1);
+  border-radius: var(--r-pill);
+  background: var(--proposed);
+  color: var(--on-proposed);
+  font-size: var(--t-xs);
+  font-weight: 600;
+  text-align: center;
+}
+.plan-list {
+  position: absolute;
+  inset-inline-end: 0;
+  top: calc(100% + var(--s-1));
+  z-index: 30;
+  display: grid;
+  min-width: calc(var(--form-w) / 2);
+  max-height: 70vh;
+  overflow: auto;
+  padding: var(--s-1) 0;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+}
+.plan-list [role='menuitem'],
+.plan-list [role='menuitemradio'] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: var(--row);
+  padding: var(--s-1) var(--s-4);
+  border: 0;
+  border-inline-start: var(--select-w) solid transparent;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.plan-list [role='menuitem']:hover,
+.plan-list [role='menuitemradio']:hover,
+.plan-list [role='menuitem']:focus-visible,
+.plan-list [role='menuitemradio']:focus-visible {
+  background: var(--surface-hover);
+}
+.plan-list [aria-checked='true'] {
+  background: var(--surface-selected);
+  border-inline-start-color: var(--select);
+}
+.plan-list [aria-disabled='true'] {
+  color: var(--text-disabled);
+  cursor: default;
+}
+.plan-list .r {
+  font-size: var(--t-xs);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.plan-list hr {
+  width: 100%;
+  margin: var(--s-1) 0;
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+}
+.plan-list .lbl,
+.plan-list .sub {
+  padding: var(--s-1) var(--s-4);
+  font-size: var(--t-xs);
+  color: var(--text-muted);
+}
+/* New draft… off: the lock and the reason (M7 T6). */
+.plan-list .plan-menu-why {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-2);
+}
+
+/* Delete draft's icon when the server says no (M7): drawn like .btn:disabled,
+   still focusable so its reason (the title) can be read. */
+.delete-draft .btn.icon[aria-disabled='true'],
+.delete-draft .btn.icon[aria-disabled='true']:hover {
+  background: var(--surface);
+  color: var(--text-disabled);
+  border-color: var(--border-subtle);
+  cursor: default;
+}

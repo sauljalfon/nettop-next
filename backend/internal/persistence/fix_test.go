@@ -31,7 +31,7 @@ func installedEquipment(t *testing.T, s *Store, id string) topology.Equipment {
 // topology revision and drafts valid.
 func TestFX01RenameWritesOneLogRowAndKeepsRevisionAndDrafts(t *testing.T) {
 	s, _ := seeded(t, expansionDraft())
-	ctx := context.Background()
+	ctx := serverCtx()
 	revision := installedRevision(t, s)
 
 	entries, err := s.Fix(ctx, fixes.Fix{Kind: fixes.Equipment, ID: "agg-03", Name: ptr("AGG-03A"), Note: " relabelled on site "})
@@ -69,7 +69,7 @@ func TestFX01RenameWritesOneLogRowAndKeepsRevisionAndDrafts(t *testing.T) {
 // FX-03 at the store: history lists every change, newest first, and only the asked object's.
 func TestFX03ChangeLogListsNewestFirst(t *testing.T) {
 	s, _ := seeded(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	if _, err := s.Fix(ctx, fixes.Fix{Kind: fixes.Equipment, ID: "agg-03", Details: topology.Details{Manufacturer: ptr("Cisco")}}); err != nil {
 		t.Fatal(err)
 	}
@@ -94,7 +94,7 @@ func TestFX03ChangeLogListsNewestFirst(t *testing.T) {
 
 func TestClearingADetailWritesNullAndLogsIt(t *testing.T) {
 	s, _ := seeded(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	if _, err := s.Fix(ctx, fixes.Fix{Kind: fixes.Link, ID: "cable-a01", Details: topology.Details{Label: ptr("A01")}}); err != nil {
 		t.Fatal(err)
 	}
@@ -110,7 +110,7 @@ func TestClearingADetailWritesNullAndLogsIt(t *testing.T) {
 
 func TestARefusedFixWritesNothing(t *testing.T) {
 	s, _ := seeded(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	if _, err := s.Fix(ctx, fixes.Fix{Kind: fixes.Equipment, ID: "agg-03", Name: ptr("AGG-08")}); !errors.Is(err, topology.ErrDuplicateName) {
 		t.Fatalf("err = %v", err)
 	}
@@ -129,11 +129,11 @@ func TestARefusedFixWritesNothing(t *testing.T) {
 // Review focus 2: a fix and then Record of a draft made before it.
 func TestFixThenRecordKeepsTheFix(t *testing.T) {
 	s, _ := seeded(t, expansionDraft())
-	ctx := context.Background()
+	ctx := serverCtx()
 	if _, err := s.Fix(ctx, fixes.Fix{Kind: fixes.Equipment, ID: "agg-15", Name: ptr("AGG-15X")}); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := s.Record(ctx, "expansion", "1", "EDGE-18 installed", "Tester"); err != nil {
+	if _, _, err := s.Record(ctx, "expansion", "1", "EDGE-18 installed"); err != nil {
 		t.Fatalf("record after a fix: %v", err)
 	}
 	if got := installedEquipment(t, s, "agg-15").Name; got != "AGG-15X" {
@@ -146,7 +146,7 @@ func TestRI04RackItemFixWritesChangeLog(t *testing.T) {
 	base := acceptance.Installed()
 	base.Equipment = append(base.Equipment, topology.Equipment{ID: "ri", Name: "Shelf 1", Kind: "rack_item", Role: "none", RackID: "rack-a03", Unit: 7, Height: 1, ItemType: "shelf"})
 	s, _ := testStore(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	if err := s.Seed(ctx, base); err != nil {
 		t.Fatal(err)
 	}
@@ -185,7 +185,7 @@ func TestRI04RackItemFixWritesChangeLog(t *testing.T) {
 // M5d Task 2: with ports, an equipment's log also lists its endpoints' fixes, newest first.
 func TestChangeLogWithPortsListsTheEquipmentsEndpointsToo(t *testing.T) {
 	s, _ := seeded(t)
-	ctx := context.Background()
+	ctx := serverCtx()
 	ports := []string{}
 	for _, e := range acceptance.Installed().Endpoints {
 		if e.EquipmentID == "edge-17" {
