@@ -84,7 +84,7 @@ A result carries the context (Installed or a plan), the traced revision, start a
 ## 4. Installed, plans and layout (locked 10, D17–D21)
 
 - **Installed** is the revisioned physical truth. It changes in exactly two ways:
-  - **Record as installed:** a plan, checked against the current installed revision, written atomically with a note and a Recorded by name; the revision moves once. The only path for topology changes.
+  - **Record as installed:** a plan, checked against the current installed revision, written atomically with a note and the recording account (D60; plans recorded before M7 keep a typed name); the revision moves once. The only path for topology changes.
   - **Direct fixes:** names and detail fields of installed objects, each changed field written to the change log; the topology revision never moves, so drafts stay valid. Never topology fields.
 - **A plan** is a revisioned overlay on a known installed base revision: container additions, equipment additions, placements (IDs only), removals, cable additions, detail updates, renames of what the plan adds and the networks of installed routers and firewalls (`set_networks`, D59: the only network change a plan makes; a switch's or a server's network is C3). `Apply(base, plan)` builds the proposed topology without touching the base and validates it with the same rules as Installed. `Check` lists every change that does not apply, keyed `<kind>:<id>`.
 - **Changes are explicit and reversible inside a draft:** each change can be removed (`remove_change`, with its dependents), also on a stale draft. A draft behind Installed is never rebased automatically: Update draft moves it or lists the conflicts.
@@ -103,18 +103,28 @@ A Go modular monolith on `net/http`, PostgreSQL through pgx, explicit SQL migrat
 | `internal/pathfinding` | Pure traversal: point to point and Find AGG / BB |
 | `internal/planning` | Plan overlays, `Apply`, `Check`, `Diff`, commands, `batch`, `remove_change`, labels |
 | `internal/fixes` | Pure direct fixes of installed names and details |
-| `internal/persistence` | Repositories, transactions, Record, Update draft, fixes, layout, networks |
-| `internal/httpapi` | HTTP boundary; talks to a `Repository` interface |
+| `internal/identity` | Pure: roles and what each may do, password and username rules, bcrypt, session tokens, the sign-in lockout, account settings, the `Actor` in a context (M7) |
+| `internal/governance` | Pure draft rules: who may edit, request, withdraw, send back, record, delete or take over a plan, and a plan's `allowed` set (M7) |
+| `internal/persistence` | Repositories, transactions, Record, Update draft, fixes, layout, networks, accounts and sessions, approval, the audit trail |
+| `internal/httpapi` | HTTP boundary: the route table, the session guard; talks to a `Repository` interface |
 | `migrations/` | Embedded, checksummed, append-only SQL |
 
 Traversal and planning never depend on SQL, HTTP, the canvas or names. Handlers call the repository, never other handlers.
+
+### Identity and governance (M7, D60, D63)
+
+- **Accounts live inside Net-Top.** Users have a username (never changes), a display name and one of four roles in order, Viewer < Planner < Editor < Admin; roles are an explicit field, never inferred from a name. Passwords are hashed with bcrypt; a session token is random, sent only in an HttpOnly, SameSite=Strict cookie and stored only as its hash; a session ends after 12 hours idle. Users are deactivated, never deleted, and at least one active Admin always remains.
+- **One route table.** Every route is registered with the least role it needs; the guard checks, in order, the `X-Net-Top` header and `Origin` on unsafe methods (CSRF), the session, the must-change-password gate and the role, then puts the `Actor` in the request's context. A route outside the table answers 404, and a test walks every route with each role.
+- **Role rules in `httpapi`, draft rules in `persistence`.** Whether an actor may change a given draft (its owner, its approval state: plain, requested, sent back) is decided by `governance` under the plan's `FOR UPDATE` lock, after installed's lock, so a race cannot slip past a check. The approval fields are plan-row columns, never part of the overlay JSON.
+- **Nothing writes without an actor.** Every write takes the actor from the context and refuses without one; the server command (`cmd/db create-admin`) is an actor with no ID, shown as "Server command".
+- **The audit trail** is written in the same transaction as the change it records (direct fixes, approval, recorded plans, networks, device models, users), append-only and kept forever; viewing and node positions are not audited. Each plan the API returns carries `allowed` (and the reason for each off action), so the screens never decide alone.
 
 ### Transactions
 
 - Snapshot reads are repeatable-read and consistent (plan metadata and every HDF identity included); BFS never queries per endpoint.
 - Plan commands lock the installed root `FOR SHARE`, then the draft `FOR UPDATE`; check the draft revision and its base; validate the whole overlay; save atomically and bump the draft revision only on success.
 - Writes to Installed (Record, direct fixes) lock the root `FOR UPDATE` first, so they never interleave.
-- Status codes: 400 malformed or unknown fields, 404 missing, 409 revision conflict or duplicate, 422 invalid domain operation, 500 persistence failure, 503 unhealthy database. Errors are written in names ("U4–6 in Rack SM01 is taken by HDF-01"). A failed write changes nothing. An unreachable trace is a result, not an error.
+- Status codes: 400 malformed or unknown fields, 401 no session, 403 a role, CSRF or draft rule (with a `code`), 404 missing, 409 revision conflict or duplicate, 422 invalid domain operation, 500 persistence failure, 503 unhealthy database. Errors are written in names ("U4–6 in Rack SM01 is taken by HDF-01"). A failed write changes nothing. An unreachable trace is a result, not an error.
 - A trace request can pin the revision the UI loaded; a stale pin is 409.
 
 ### Schema rules

@@ -30,7 +30,7 @@ paths:
                     description: The header shows DEV or TEST for these and nothing for prod.
                   tls:
                     type: string
-                    description: 'How the deployment serves HTTPS when the API is told (TLS_NOTE), e.g. "self-signed" on the test server; missing otherwise.'
+                    description: 'How the deployment serves HTTPS when the API is told (TLS_NOTE), e.g. "self-signed"; missing otherwise (the compose test server leaves TLS_NOTE unset: it runs over HTTP).'
         '503': {$ref: '#/components/responses/Error'}
   /topology:
     get:
@@ -842,7 +842,7 @@ paths:
       operationId: signIn
       summary: Sign in
       description: |
-        Checks the lockout (5 wrong passwords for one username within 15 minutes refuse it for 15 minutes from the last, known username or not), then the password, then that the account is active, and opens a session. The token travels only in the `Set-Cookie` session cookie (HttpOnly, SameSite=Strict, Path=/, no Domain, no Max-Age; `__Host-nettop_session` and Secure when APP_ENV is test or prod, `nettop_session` in dev). A session already in this browser ends. "This account is deactivated" is answered only after the right password.
+        Checks the lockout (5 wrong passwords for one username within 15 minutes refuse it for 15 minutes from the last, known username or not), then the password, then that the account is active, and opens a session. The token travels only in the `Set-Cookie` session cookie (HttpOnly, SameSite=Strict, Path=/, no Domain, no Max-Age; `__Host-nettop_session` and Secure when APP_ENV is prod or TLS_NOTE is set, otherwise `nettop_session` without Secure, as on the compose test server over HTTP). A session already in this browser ends. "This account is deactivated" is answered only after the right password.
       security: []
       parameters:
         - $ref: '#/components/parameters/NetTop'
@@ -1079,7 +1079,7 @@ components:
       type: apiKey
       in: cookie
       name: __Host-nettop_session
-      description: 'The session cookie set by POST /session (named nettop_session, without Secure, when APP_ENV is dev and on the browser-test server). A session ends after 12 hours without activity, at sign-out, or when an Admin resets the password or deactivates the account. A request with `X-Net-Top-Background: 1` does not count as activity. Every POST, PUT, PATCH and DELETE also needs the X-Net-Top header (403 csrf without it, or with an Origin of another site). The role is read on every request: 401 signed_out or session_expired without a session, 403 password_change_required while a new password is required, 403 role when the role is below what the operation needs.'
+      description: 'The session cookie set by POST /session (named nettop_session, without Secure, unless APP_ENV is prod or TLS_NOTE is set: so in dev, on the browser-test server and on the compose test server over HTTP). A session ends after 12 hours without activity, at sign-out, or when an Admin resets the password or deactivates the account. A request with `X-Net-Top-Background: 1` does not count as activity. Every POST, PUT, PATCH and DELETE also needs the X-Net-Top header (403 csrf without it, or with an Origin of another site). The role is read on every request: 401 signed_out or session_expired without a session, 403 password_change_required while a new password is required, 403 role when the role is below what the operation needs.'
   parameters:
     NetTop:
       in: header

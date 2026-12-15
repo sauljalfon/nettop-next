@@ -30,6 +30,7 @@ cp .env.example .env                 # once; DATABASE_URL, TEST_DATABASE_URL, AP
 cd backend
 go run ./cmd/db migrate              # repeatable
 go run ./cmd/db seed                 # the fictional acceptance fixture; empty database only
+go run ./cmd/db create-admin -username <u> -name "<Display name>"   # the first Admin; asks the password twice
 go run ./cmd/api                     # :8080
 ```
 
@@ -42,6 +43,7 @@ npm run dev                          # http://127.0.0.1:5174, proxies /api to :8
 ```
 
 - A database for **real data** is started with `go run ./cmd/db migrate` then `go run ./cmd/db init` (an empty installed root, safe to repeat), never `seed`. `seed` refuses an initialized database.
+- **Accounts (M7):** the app asks to sign in, and nobody can until the first Admin exists: `go run ./cmd/db create-admin -username <u> -name "<Display name>"` (the password, at least 12 characters, typed twice and never shown). That Admin adds everyone else on the Users page.
 - `.env` is read by the Go commands, the Go database tests and Playwright; a variable already set in the environment wins. Document new settings in `.env.example`.
 - Startup never migrates or seeds. If port 8080 is taken, change `HTTP_ADDR` and `API_PROXY_TARGET` together.
 - **A database seeded before M1** is refused by migrations 003/004 (switch network membership and HDF subpanels are unknown). Only for a development database you do not need: `docker compose down -v` (this **deletes all its data**), then `up`, `migrate`, `seed`.
@@ -53,7 +55,7 @@ Tests, the smoke flow and the browser test setup are in [docs/testing.md](docs/t
 
 ```text
 backend/cmd/api/                 HTTP server
-backend/cmd/db/                  migrate, init and seed
+backend/cmd/db/                  migrate, init, seed and create-admin
 backend/cmd/testserver/          Isolated API for browser tests
 backend/migrations/              Versioned, checksummed SQL migrations
 backend/internal/topology/       Domain types and invariants

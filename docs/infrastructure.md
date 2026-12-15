@@ -19,9 +19,9 @@ Decisions asked of the owner on 2026-10-06.
 
 1. **Sizing:** small team (under ~20 users), and no downtime: a server failure or an update must not cause a visible outage. A few seconds of reconnect during a database failover is acceptable.
 2. **Platform:** Kubernetes (k3s) with CloudNativePG and Garage (the Prometheus stack later, see 10), chosen deliberately over the simpler alternative (Patroni + keepalived + pgBackRest + Podman/systemd services, roughly half the components). The owner accepts the higher operational cost of running Kubernetes alone and offline.
-3. **HTTPS:** version 1 serves plain HTTP inside the closed network: no user-facing CA. HTTPS (an offline root CA signing an intermediate CA whose key lives in the cluster, renewed by cert-manager) is added in the same step that adds any login, so a password never travels in clear text.
+3. **HTTPS:** version 1 serves plain HTTP inside the closed network: no user-facing CA. HTTPS (an offline root CA signing an intermediate CA whose key lives in the cluster, renewed by cert-manager) is added in the same step that adds any login, so a password never travels in clear text. *Amended for the compose test server only by [D60](decisions.md) (2026-12-14: its login runs over HTTP); the production servers keep this decision.*
 4. **Site loss:** accepted risk. The site has UPS, a generator and a secured room. There is no routine off-site copy. Garage's three in-cluster copies are the backup. A manual `backup-export` command (plain files to a USB disk, no schedule, no alert) exists for use before risky operations such as a k3s upgrade or a node rebuild.
-5. **Access control before M7:** no login stopgap. Access is restricted by network: only listed workstation addresses can reach the app. Real authentication arrives with M7, together with HTTPS.
+5. **Access control before M7:** no login stopgap. Access is restricted by network: only listed workstation addresses can reach the app. Real authentication arrives with M7, together with HTTPS. *Amended by [D60](decisions.md): M7 brings the login; on the test server the address list and Traefik's password stay beside it.*
 6. **Rehearsal location:** one real server as a temporary VM host (section 13).
 7. **Environments:** dev on the owner's Mac; test and prod on the cluster, in separate namespaces. Test holds a copy of prod data, refreshed by restoring the latest prod backup (section 10a).
 8. **DNS:** CoreDNS instead of Pi-hole (section 9).
@@ -174,6 +174,8 @@ The bundle carries no OS packages, so patches use a separate path.
 | SSH keys (`admin`, `operator`) | Owner | Owner's computer; public halves on nodes | USB in the secured room | Baseline run with new public keys |
 | CIMC credentials | Owner | Owner's offline record | — | Changed in CIMC |
 | HTTPS root and intermediate CA keys | Not in version 1 (decision 3) | — | — | — |
+| The first Admin's password (M7) | The owner, typed into `cmd/db create-admin` (never shown or logged) | Only its bcrypt hash, in the database; the password in the owner's offline record | With the database backups | Change password… in the app; another Admin's Reset password… |
+| Users' passwords and session tokens (M7) | Each user (a first password from an Admin, replaced at the first sign-in); tokens by the API | Only hashes, in the database | With the database backups | Change password…; an Admin's reset ends the user's sessions |
 
 "Owner's offline record" is an encrypted file (for example a KeePassXC database) on the owner's computer, with a copy on the USB in the secured room.
 

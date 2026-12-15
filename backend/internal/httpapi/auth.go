@@ -37,7 +37,7 @@ type Accounts interface {
 	Audit(ctx context.Context, q persistence.AuditQuery) (persistence.AuditPage, error)
 }
 
-// Options are the deployment's: SecureCookie (APP_ENV test or prod) makes the
+// Options are the deployment's: SecureCookie (APP_ENV prod, or TLS_NOTE set) makes the
 // session cookie Secure under the __Host- name; TLS is reported by
 // GET /api/health (e.g. "self-signed").
 type Options struct {
