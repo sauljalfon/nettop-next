@@ -23,6 +23,17 @@ export interface NetworkMix {
   count: number
 }
 
+/** A site card's facts (Task 13): `3` nodes · `5` racks · `11` equipment. */
+export const siteFacts = (c: {
+  nodes: number
+  racks: number
+  equipment: number
+}): { value: number; label: string }[] => [
+  { value: c.nodes, label: c.nodes === 1 ? 'node' : 'nodes' },
+  { value: c.racks, label: c.racks === 1 ? 'rack' : 'racks' },
+  { value: c.equipment, label: 'equipment' },
+]
+
 export function mixOf(
   active: ReadonlyMap<string, number>,
   networks: readonly Network[],

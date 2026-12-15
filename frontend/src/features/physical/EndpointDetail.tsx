@@ -23,7 +23,10 @@ export default function EndpointDetail({
   actions,
   onClose,
   children,
+  deviceLine = true,
 }: {
+  /** The device's name under the label; the equipment page leaves it out (R5), the rack level keeps it. */
+  deviceLine?: boolean
   /** Plan editing for the selected endpoint (Connect / Disconnect), at the top of the panel. */
   actions?: ReactNode
   /** Clears the selection: the card's ×, Esc. */
@@ -71,10 +74,17 @@ export default function EndpointDetail({
           <h3 className="detail-label">
             <Name text={model.label} />
           </h3>
-          <p className="detail-sub">
-            <Name text={model.equipmentName} />
-            {model.side && ` · ${model.sideName ?? model.side}`}
-          </p>
+          {deviceLine ? (
+            <p className="detail-sub">
+              <Name text={model.equipmentName} />
+              {model.side && ` · ${model.sideName ?? model.side}`}
+            </p>
+          ) : (
+            // On the equipment's own page the device is the title: only the side is said (R5).
+            model.side && (
+              <p className="detail-sub">{model.sideName ?? model.side}</p>
+            )
+          )}
         </div>
         <div className="detail-icons">
           <button
@@ -150,25 +160,54 @@ function ChainBox({
   // The verb is visible, and the accessible name starts with it (Phys-12).
   const verb = item.action ? chainVerb(item) : undefined
   const label = verb && `${verb}: ${item.title}`
-  const inner = (
-    <>
-      {verb && (
-        <span className="chain-verb" data-testid="peer-verb">
-          {verb}
-        </span>
-      )}
-      <strong>
-        <Name text={item.title} />
-      </strong>
-      {item.place && item.place.length > 0 ? (
-        <small>
-          <PlacePath parts={item.place} />
-        </small>
-      ) : (
-        item.sub && <small>{item.sub}</small>
-      )}
-    </>
-  )
+  // Go to peer (R5): the name (two lines at most), the port on its own line,
+  // then the rack only, cut, with the whole place in its tooltip.
+  const rack = item.place?.[item.place.length - 1]
+  const inner =
+    item.name !== undefined ? (
+      <>
+        {verb && (
+          <span className="chain-verb" data-testid="peer-verb">
+            {verb}
+          </span>
+        )}
+        <strong className="peer-name clamp2" title={item.name}>
+          <Name text={item.name} />
+        </strong>
+        {item.port && (
+          <span className="peer-port">
+            <Name text={item.port} />
+          </span>
+        )}
+        {rack && (
+          <small
+            className="peer-rack"
+            title={item.place!.join(' › ')}
+            data-testid="peer-place"
+          >
+            <Name text={rack} className="name-cut" />
+          </small>
+        )}
+      </>
+    ) : (
+      <>
+        {verb && (
+          <span className="chain-verb" data-testid="peer-verb">
+            {verb}
+          </span>
+        )}
+        <strong>
+          <Name text={item.title} />
+        </strong>
+        {item.place && item.place.length > 0 ? (
+          <small>
+            <PlacePath parts={item.place} />
+          </small>
+        ) : (
+          item.sub && <small>{item.sub}</small>
+        )}
+      </>
+    )
   return (
     <div
       className="chain-box"

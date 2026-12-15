@@ -12,7 +12,7 @@ import {
 } from '../planning/containers'
 import CopyRackLayout from '../planning/CopyRackLayout'
 import type { PlanEdit } from '../planning/editing'
-import { networkColors } from '../map/networkColors'
+import { colorOf, networkColors } from '../map/networkColors'
 import type { SnapshotIndex } from '../map/snapshotIndex'
 import {
   filterRackPreviews,
@@ -24,7 +24,7 @@ import {
 } from './explorerModel'
 import { breadcrumbs } from './history'
 import { buildInventory, rackEquipment, routeMarks } from './inventory'
-import { fillPieces, rackFill } from './rackFill'
+import { rackFacts, rackFill } from './rackFill'
 import NodeLevel from './NodeLevel'
 import EquipmentPage from './EquipmentPage'
 import RackLevel from './RackLevel'
@@ -37,7 +37,9 @@ import NetworksForm from '../planning/NetworksForm'
 import { hasNetworksForm } from '../planning/networksModel'
 import { locationTree } from '../patching/patching'
 import { hasPorts, sideLabel } from '../../shared/equipment'
-import { faceMarks, pageFace } from './equipmentModel'
+import { equipmentFacts, faceMarks, pageFace } from './equipmentModel'
+import { networksOf } from '../../shared/networks'
+import Facts, { type Fact } from '../../shared/ui/Facts'
 import PrintSheet from './PrintSheet'
 import { currentStep, routeName, trailSteps } from './trail'
 import { switchSide } from './detail'
@@ -301,6 +303,38 @@ export default function PhysicalExplorer({
     [onPage, index, equipment, location.side, location.endpointId, marks],
   )
   const faceMark = face ? faceMarks(face) : undefined
+  // The head's facts strip (R5): what the details sentence said, without the place.
+  const facts: Fact[] | undefined =
+    onPage && equipment
+      ? equipmentFacts(equipment, face, {
+          side:
+            face && face.kind !== 'switch'
+              ? (location.side ?? 'front')
+              : undefined,
+          networks: snapshot.networks,
+          networkIds: networksOf(index, equipment),
+        }).map((f) => ({
+          label: f.label,
+          value:
+            'networks' in f ? (
+              f.networks.map((n, i) => (
+                <span key={n.id} className="fact-network">
+                  {i > 0 && ', '}
+                  <i
+                    className="fact-dot"
+                    aria-hidden="true"
+                    style={{ background: colorOf(colors, n.id) }}
+                  />
+                  <Name text={n.name} />
+                </span>
+              ))
+            ) : (
+              <Pieces pieces={f.value} />
+            ),
+        }))
+      : undefined
+  // Edit details in the head opens the editor under it (a new number asks again).
+  const [editAsk, setEditAsk] = useState(0)
   const neighbours = useMemo(
     () =>
       onPage
@@ -534,6 +568,9 @@ export default function PhysicalExplorer({
               onOpenInventory={
                 face ? () => onOpenInInventory(equipment.name) : undefined
               }
+              facts={facts}
+              onEditDetails={face ? () => setEditAsk((n) => n + 1) : undefined}
+              editOpener={`details:${equipment.id}`}
               menuItems={menuItems}
               menuOpenerKey={menuKey}
             />
@@ -612,31 +649,31 @@ export default function PhysicalExplorer({
               ) : (
                 <Name
                   text={crumbs[crumbs.length - 1].label}
-                  className="name-cut"
+                  // With the facts strip the title takes two lines (PageHead's clamp).
+                  className={location.level === 'rack' ? undefined : 'name-cut'}
                 />
               )
             }
+            // The rack's head is a facts strip (R6); the scope sentence goes there.
+            facts={
+              location.level === 'rack' &&
+              fill && <Facts items={rackFacts(fill)} testId="rack-fill" />
+            }
             meta={
-              <>
-                {location.level === 'node' && (
-                  <>
-                    {plural(previews.length, 'rack')} {' · '}
-                  </>
-                )}
-                {location.level === 'rack' && fill && (
-                  <>
-                    <span data-testid="rack-fill">
-                      <Pieces pieces={fillPieces(fill)} />
-                    </span>
-                    {' · '}
-                  </>
-                )}
-                <span data-testid="scope-note">
-                  <Pieces
-                    pieces={scopeNote(snapshot.networks, selectedNetwork)}
-                  />
-                </span>
-              </>
+              location.level !== 'rack' && (
+                <>
+                  {location.level === 'node' && (
+                    <>
+                      {plural(previews.length, 'rack')} {' · '}
+                    </>
+                  )}
+                  <span data-testid="scope-note">
+                    <Pieces
+                      pieces={scopeNote(snapshot.networks, selectedNetwork)}
+                    />
+                  </span>
+                </>
+              )
             }
             aside={
               headStrip &&
@@ -738,7 +775,6 @@ export default function PhysicalExplorer({
                   <CopyRackLayout snapshot={snapshot} rackId={id} edit={edit} />
                 ))
               }
-              installed={snapshot.context === 'installed'}
               canEdit={canEdit}
               onMoveEquipment={onMoveEquipment}
               onCreateEquipment={onCreateEquipment}
@@ -749,6 +785,8 @@ export default function PhysicalExplorer({
               onOpenEquipment={openUnitInRack}
               arrange={arrange}
               planName={planName}
+              snapshot={snapshot}
+              index={index}
             />
           ))}
         {location.level === 'node' && <ArrangeLive arrange={arrange} />}
@@ -809,6 +847,7 @@ export default function PhysicalExplorer({
             routeName={routeNameText}
             focusRequest={peerFocus}
             onFocused={() => setPeerFocus(undefined)}
+            editAsk={editAsk}
           />
         )}
         {sheet && (

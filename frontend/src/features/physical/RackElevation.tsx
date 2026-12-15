@@ -48,14 +48,24 @@ import { piecesText } from '../../shared/textPieces'
 import Pieces from '../../shared/ui/Pieces'
 import Name from '../../shared/ui/Name'
 import Chip from '../../shared/ui/Chip'
+import { colorOf, UNRESOLVED_COLOR } from '../map/networkColors'
+import type { SnapshotIndex } from '../map/snapshotIndex'
+import {
+  DOT_SIZES,
+  dotsLabel,
+  portDots,
+  showDots,
+  type PortDot,
+} from './portDots'
 
 const NO_NETWORK_EDGE = 'var(--steel-5)'
 /** The compact cabinet's padding above and below its units (`.rack-cabinet.compact`). */
 const COMPACT_FRAME_PX = 12
 /** The shortest the compact cabinet is ever drawn, whatever the window leaves. */
 const COMPACT_MIN_BOX_PX = 160
-/** The gap under the cabinet before the hint line. */
-const HINT_GAP_PX = 6
+/** `--rack-w-only` and `--rack-w`: the cabinet's width before it is measured. */
+const RACK_W_ONLY_PX = 400
+const RACK_W_PX = 300
 
 interface Props extends DropHandlers {
   snapshot: Snapshot
@@ -68,6 +78,10 @@ interface Props extends DropHandlers {
   compact?: boolean
   /** Compact: pixels kept free under the rack (the path card's height and gap). */
   keepBelow?: number
+  /** Compact: the snapshot index, for the blocks' port dots (R6). */
+  index?: SnapshotIndex
+  /** Compact: the rack alone (400 px, 5 px dots); else beside a chosen unit (300 px, 4 px dots). */
+  wide?: boolean
   /** A library entry picked by a click: the free units are its targets. */
   picked?: NewItem
   /** The units the open add box will take, and its half when Half width is on. */
@@ -88,7 +102,8 @@ interface Props extends DropHandlers {
  * alone), the unit height (32-40 px) fitted to the room above the path card and
  * scrolling inside its box past that, the free runs of three or more folded
  * into one dashed row in Installed; every block shows two lines, its name over
- * its type and size (`blockLines`). A click picks a unit, a double-click (or
+ * its type and size (`blockLines`), and a block with ports its port dots on
+ * the right when its name keeps 96 px (R6, `portDots`). A click picks a unit, a double-click (or
  * Enter on the chosen one) opens it. Not compact (the print sheet): the full
  * elevation at `fixedUnitPx`, each equipment a faceplate with port dots, an HDF
  * grid or a row of jacks. Route equipment has a teal border, the selected one a
@@ -104,6 +119,8 @@ export default function RackElevation({
   canEdit,
   compact,
   keepBelow = 0,
+  index,
+  wide = false,
   onPick,
   onOpen,
   fixedUnitPx,
@@ -114,8 +131,9 @@ export default function RackElevation({
   preview,
 }: Props) {
   const cabinetBox = useRef<HTMLDivElement>(null)
-  const hintBox = useRef<HTMLParagraphElement>(null)
   const [room, setRoom] = useState(600)
+  // The cabinet's inner width (no scrollbar): whether a block's port dots leave its name room.
+  const [cabinetWidth, setCabinetWidth] = useState<number>()
   // The free unit under the pointer (or a drag) and the zone of it (D61 Q3); a drawing aid only.
   const [hot, setHot] = useState<{ unit: number; zone: Zone }>()
   const { dragging, pickedCanHalf, box } = useAddSession()
@@ -135,7 +153,7 @@ export default function RackElevation({
   const span = (row: RackRow) => (row.kind === 'equipment' ? row.height : 1)
   const total = shown.reduce((n, r) => n + span(r), 0)
   // The room for the cabinet, from its top edge to the bottom of the scrolling
-  // page, less what is kept free under it (the path card) and the hint line.
+  // page, less what is kept free under it (the path card).
   // Measured in the viewport, never from the page's own height (which grows with the cabinet).
   useLayoutEffect(() => {
     const el = cabinetBox.current
@@ -146,22 +164,16 @@ export default function RackElevation({
         el!.getBoundingClientRect().top -
         scroller.getBoundingClientRect().top +
         scroller.scrollTop
-      const hint = hintBox.current
-        ? hintBox.current.offsetHeight + HINT_GAP_PX
-        : 0
       const bottom = parseFloat(getComputedStyle(scroller).paddingBottom) || 0
       const next = Math.max(
         0,
         Math.floor(
-          scroller.clientHeight -
-            top -
-            bottom -
-            keepBelow -
-            hint -
-            COMPACT_FRAME_PX,
+          scroller.clientHeight - top - bottom - keepBelow - COMPACT_FRAME_PX,
         ),
       )
       setRoom((r) => (r === next ? r : next))
+      const width = el!.clientWidth
+      setCabinetWidth((w) => (w === width ? w : width))
     }
     measure()
     const resize = new ResizeObserver(measure)
@@ -171,7 +183,7 @@ export default function RackElevation({
       resize.disconnect()
       window.removeEventListener('resize', measure)
     }
-  }, [compact, keepBelow, total])
+  }, [compact, keepBelow, total, wide])
   // The chosen unit stays in view inside a cabinet that scrolls (never the page).
   const selectedId = rows.flatMap(rowCells).find((c) => c.selected)?.equipmentId
   const boxMax = Math.max(COMPACT_MIN_BOX_PX, room + COMPACT_FRAME_PX)
@@ -209,6 +221,15 @@ export default function RackElevation({
     () => new Map(snapshot.networks.map((n) => [n.id, n.name])),
     [snapshot.networks],
   )
+  // The rack level's port dots (R6), per equipment of this rack: one per port in face order.
+  const dotsOf = useMemo(() => {
+    const out = new Map<string, PortDot[]>()
+    if (!compact || !index) return out
+    for (const e of snapshot.equipment)
+      if (e.rackId === rackId && !e.half) out.set(e.id, portDots(index, e.id))
+    return out
+  }, [compact, index, snapshot.equipment, rackId])
+  const dotSize = wide ? DOT_SIZES.wide : DOT_SIZES.narrow
 
   const rack = snapshot.racks.find((r) => r.id === rackId)
   if (!rack) return null
@@ -332,6 +353,19 @@ export default function RackElevation({
     const networkNames = networkIds.map((id) => networkName.get(id) ?? id)
     const stripe = networkIds.length ? stripeOf(colors, networkIds) : undefined
     const many = stripe && stripeText(stripe)
+    const dots = dotsOf.get(e.id) ?? []
+    const dotRows = e.kind === 'hdf' ? Math.max(1, fact?.rows ?? 1) : 2
+    const withDots =
+      compact &&
+      showDots({
+        cabinetWidth: cabinetWidth ?? (wide ? RACK_W_ONLY_PX : RACK_W_PX),
+        count: dots.length,
+        rows: dotRows,
+        size: dotSize,
+        half,
+        blockHeight: cell.height * unitPx + (cell.height - 1) * gap,
+      })
+    const dotsId = `rack-dots-${rackId}-${e.id}`
     return (
       <button
         key={e.id}
@@ -354,6 +388,7 @@ export default function RackElevation({
         aria-label={piecesText(
           blockName(e, { proposed: cell.proposed }, networkNames),
         )}
+        aria-describedby={withDots ? dotsId : undefined}
         title={`${e.name} · ${subtitle}${many ? ` · ${many}` : ''}${cell.proposed ? ' · Proposed' : ''}`}
         style={{
           ['--stripe' as string]: stripe
@@ -408,6 +443,39 @@ export default function RackElevation({
                 {many && ` · ${many}`}
               </small>
             )}
+          </span>
+        )}
+        {withDots && (
+          <span
+            // An HDF fills row by row, as its face reads; a switch column by column (port 1 over port 2).
+            className={`port-dots${e.kind === 'hdf' ? ' by-row' : ''}`}
+            id={dotsId}
+            data-testid="port-dots"
+            data-count={dots.length}
+            title={dotsLabel(dots)}
+            style={{
+              ['--dot-rows' as string]: dotRows,
+              ['--dot-cols' as string]: Math.ceil(dots.length / dotRows),
+            }}
+          >
+            <span className="sr-only">{dotsLabel(dots)}</span>
+            {dots.map((d, i) => (
+              <i
+                key={i}
+                aria-hidden="true"
+                className={d.cabled ? 'on' : undefined}
+                // A cabled port whose network is unresolved takes the app's unresolved colour, never a free look.
+                style={
+                  d.cabled
+                    ? {
+                        ['--dot' as string]: d.networkId
+                          ? colorOf(colors, d.networkId)
+                          : UNRESOLVED_COLOR,
+                      }
+                    : undefined
+                }
+              />
+            ))}
           </span>
         )}
         {!half && !compact && (
@@ -658,15 +726,11 @@ export default function RackElevation({
       </div>
     </section>
   )
+  // The hint is the rack list's line now (R6): the rack alone says it under its list.
   if (compact)
     return (
       <div className="rack-column" data-testid="rack-column">
         {figure}
-        <p className="rack-hint" data-testid="rack-hint" ref={hintBox}>
-          {canEdit && !rows.some((r) => r.kind !== 'free')
-            ? 'Click a free unit, or drag from the library.'
-            : 'Double-click a unit to open its page.'}
-        </p>
       </div>
     )
   return (

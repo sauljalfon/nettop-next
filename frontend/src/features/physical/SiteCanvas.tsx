@@ -21,7 +21,6 @@ import {
 } from '@xyflow/react'
 import AddContainer from '../planning/AddContainer'
 import ContainerFoot from '../planning/ContainerFoot'
-import { installedHint } from '../planning/containers'
 import type { PlanEdit } from '../planning/editing'
 import '../planning/editing.css'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -174,6 +173,68 @@ const SiteNodeCard = memo(function SiteNodeCard({ data }: NodeProps<CardNode>) {
     </div>
   )
 })
+
+/**
+ * What the site's map is (Task 13): a "?" button at the top left whose popover
+ * holds the explanation. A failed load of the saved positions is said on the
+ * map itself too, since it is news, not help.
+ */
+function AboutMap({ loadFailed }: { loadFailed: boolean }) {
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const away = (event: PointerEvent) => {
+      if (!box.current?.contains(event.target as globalThis.Node))
+        setOpen(false)
+    }
+    // Esc closes it wherever the focus is (a click does not focus a button in every browser).
+    const esc = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.stopPropagation()
+      setOpen(false)
+      box.current?.querySelector('button')?.focus()
+    }
+    document.addEventListener('pointerdown', away)
+    document.addEventListener('keydown', esc, true)
+    return () => {
+      document.removeEventListener('pointerdown', away)
+      document.removeEventListener('keydown', esc, true)
+    }
+  }, [open])
+  return (
+    <div className="site-about-box" ref={box}>
+      <button
+        type="button"
+        className="btn icon site-about-button"
+        aria-label="About this map"
+        aria-expanded={open}
+        aria-controls={open ? 'site-note' : undefined}
+        title="About this map"
+        onClick={() => setOpen((v) => !v)}
+      >
+        ?
+      </button>
+      {open && (
+        <p className="site-note" id="site-note" data-testid="site-note">
+          Lines are cables between nodes, counted from real cable records.
+          Positions are your arrangement, not a floor plan.
+          {loadFailed &&
+            ' Saved positions could not be loaded; defaults are shown.'}
+        </p>
+      )}
+      {loadFailed && !open && (
+        <p
+          className="site-note warn"
+          data-testid="site-load-failed"
+          role="status"
+        >
+          Saved positions could not be loaded; defaults are shown.
+        </p>
+      )}
+    </div>
+  )
+}
 
 /**
  * One line per pair of nodes, over real cables. Solid with rounded ends, wider
@@ -364,7 +425,6 @@ function Canvas({
   onReset: () => void
 }) {
   const flow = useReactFlow()
-  const snapshotIsInstalled = snapshot.context === 'installed'
   const nodesOfSite = useMemo(
     () => snapshot.nodes.filter((n) => n.siteId === siteId),
     [snapshot.nodes, siteId],
@@ -738,29 +798,16 @@ function Canvas({
             size={1.2}
           />
           <Controls showInteractive={false} />
-          <Panel
-            position="top-left"
-            className="site-note"
-            data-testid="site-note"
-          >
-            Lines are cables between nodes, counted from real cable records.
-            Positions are your arrangement, not a floor plan.
-            {loadFailed &&
-              ' Saved positions could not be loaded; defaults are shown.'}
+          <Panel position="top-left" className="site-about nodrag nopan">
+            <AboutMap loadFailed={loadFailed} />
           </Panel>
-          {(edit || snapshotIsInstalled) && (
+          {edit && (
             <Panel
               position="bottom-right"
               className="site-edit nodrag nopan"
               data-testid="site-edit"
             >
-              {edit ? (
-                <AddContainer kind="node" parentId={siteId} edit={edit} />
-              ) : (
-                <p className="installed-hint" data-testid="installed-hint">
-                  {installedHint('add a node')}
-                </p>
-              )}
+              <AddContainer kind="node" parentId={siteId} edit={edit} />
             </Panel>
           )}
           <Panel position="top-right" className="map-tools">

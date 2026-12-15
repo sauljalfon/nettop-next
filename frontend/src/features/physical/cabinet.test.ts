@@ -7,6 +7,8 @@ import {
   blockDetail,
   compactUnitPx,
   labelEvery,
+  MINI_RACK_PAD,
+  MINI_RACK_PX,
   previewUnitPx,
   rackMetrics,
   unitColumnText,
@@ -90,12 +92,15 @@ describe('RK-02 the name and the small line go on the block only when there is r
   })
 })
 
-describe('node previews use a fixed small height', () => {
-  it('a 42U rack is about 260 px; a 12U rack keeps its 11 px units', () => {
-    expect(previewUnitPx(12)).toBe(11)
-    expect(Math.round(previewUnitPx(42) * 42)).toBeGreaterThanOrEqual(255)
-    expect(Math.round(previewUnitPx(42) * 42)).toBeLessThanOrEqual(262)
-    expect(previewUnitPx(100) * 100).toBeLessThanOrEqual(262)
+describe('a node card’s mini rack is 180 px high whatever its U (Task 13)', () => {
+  const height = (units: number) =>
+    units * previewUnitPx(units) + 2 * MINI_RACK_PAD
+  it('a 12U and a 42U rack are both 180 px, their units scaled', () => {
+    expect(MINI_RACK_PX).toBe(180)
+    expect(height(12)).toBeCloseTo(180, 6)
+    expect(height(42)).toBeCloseTo(180, 6)
+    expect(previewUnitPx(12)).toBeCloseTo(172 / 12, 6)
+    expect(previewUnitPx(42)).toBeCloseTo(172 / 42, 6)
   })
 })
 

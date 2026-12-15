@@ -245,14 +245,14 @@ test('D49-09 an Explore port hit opens that jack on its page', async ({
   await expect(equipmentBar(page)).toContainText('HDF-01')
 })
 
-test('D49-10 a switch’s page has Edit details at the end of its details line: a box under the bar that closes on Escape', async ({
+test('D49-10 a switch’s page has Edit details in its head (R5): a box under the bar that closes on Escape', async ({
   page,
 }) => {
   await page.goto('/')
   await fitted(page)
   await openEquipmentPage(page, 'EDGE-17')
   const link = page
-    .locator('p[data-testid="equipment-details"]')
+    .getByTestId('equipment-bar')
     .getByRole('button', { name: 'Edit details' })
   await link.click()
   const form = page.getByTestId('details-form')

@@ -12,7 +12,7 @@ test('FR-20 a direct fix says Fixed in the status line, stays after 6 s, and a c
   await fitted(page)
   await openEquipmentPage(page, 'BB-01')
   await page
-    .getByTestId('equipment-details')
+    .getByTestId('equipment-bar')
     .getByRole('button', { name: 'Edit details' })
     .click()
   const form = page.getByTestId('details-form')

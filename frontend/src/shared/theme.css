@@ -266,15 +266,17 @@
   --work-side-wide: 400px; /* the same from 1700px of page width */
   --work-gap: 14px;
   --rack-w: 300px; /* the rack level's rack beside a chosen unit (D61 Q1): a half reads "SRV-01" over "Server" */
-  --rack-w-only: clamp(
-    300px,
-    26vw,
-    400px
-  ); /* the rack alone (D52): wide enough to read names */
+  --rack-w-only: 400px; /* the rack alone (R6): on the left, its list beside it */
   --rack-unit-label: 26px; /* its unit-number column */
   --rack-unit-min: 32px; /* its unit height, never smaller (cabinet.ts COMPACT_MIN_UNIT_PX) */
   --rack-unit-max: 40px; /* and never taller (COMPACT_MAX_UNIT_PX) */
-  --rack-plate-dot: 5px; /* one port dot on a block's plate (the printed sheet) */
+  --rack-plate-dot: 5px; /* one port dot on a block's plate (the printed sheet; the rack alone, R6) */
+  --rack-plate-dot-sm: 4px; /* the same beside a chosen unit (R6, call 4) */
+  --card-w: 220px; /* a node's rack card and a site card, at their least (Task 13); the row fills from here */
+  --card-w-max: 320px; /* and at their most */
+  --rack-place-min: 200px; /* a D68 place at its least (C2's width): five fit at 1280 (portDots.ts MINI_DOTS_W) */
+  --card-name-h: 44px; /* two lines of --type-card: a card's name, kept even when short */
+  --rack-card-h: 300px; /* a rack card's one height: name, bar, mini rack (cabinet.ts MINI_RACK_PX) */
   --work-connects-max: 330px; /* Connects to scrolls inside itself past this */
 
   --s-1: 2px;
@@ -318,6 +320,9 @@
   --net-bar: 4px; /* a chosen jack's network bar */
   --tree-card-h: 36px; /* a tree card's row (equals CARD_H in hierarchyLayout.ts) */
   --tree-key-w: 300px; /* the tree's Key, open under the strip */
+  --ports-max: calc(
+    var(--row) * 13
+  ); /* the ports table's box: its head and 12 rows; the rest scrolls inside it (R7) */
 
   font-synthesis: none;
 }
@@ -893,12 +898,24 @@ input.field-num {
   flex-direction: column-reverse;
   min-width: 0;
 }
-.facts dd {
+.facts dd,
+.facts .fact-value {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
   margin: 0;
   font: var(--type-card);
   white-space: nowrap;
 }
-.facts dt {
+/* A network's dot before its name in a fact. */
+.facts .fact-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.facts dt,
+.facts .fact-label {
   font: var(--type-small);
   color: var(--text-faint);
   white-space: nowrap;
@@ -924,4 +941,11 @@ input.field-num {
 }
 .page-actions .btn {
   height: 28px;
+}
+/* A button that is only an icon: square, named by its aria-label and title. */
+.btn.icon {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  flex: none;
 }

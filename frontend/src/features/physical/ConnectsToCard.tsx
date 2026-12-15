@@ -1,6 +1,5 @@
 import { colorOf } from '../map/networkColors'
 import Name from '../../shared/ui/Name'
-import PlacePath from '../../shared/ui/PlacePath'
 import { connectsHead, type FarEquipment } from './connectsTo'
 
 /**
@@ -50,7 +49,7 @@ export default function ConnectsTo({
       <div className="connects-body" data-testid="connects-body">
         {far.length === 0 && <p className="connects-empty">No cables yet.</p>}
         {far.map((f) => {
-          const rack = f.place[f.place.length - 1]
+          // The rack is in the tooltip (R5): the line keeps its count whole.
           return (
             <button
               key={f.equipmentId}
@@ -77,11 +76,6 @@ export default function ConnectsTo({
                 ))}
               </span>
               <Name text={f.name} className="connects-name" />
-              {rack && (
-                <span className="connects-rack">
-                  <PlacePath parts={[rack]} />
-                </span>
-              )}
               <span className="connects-count" data-testid="connects-count">
                 {f.cables}
               </span>

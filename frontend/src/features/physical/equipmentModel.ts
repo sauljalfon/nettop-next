@@ -6,11 +6,11 @@ import {
 } from '../../shared/equipment'
 import { hasSide } from '../../shared/ports'
 import { rackItemPieces } from '../../shared/rackItems'
-import type { TextPiece } from '../../shared/textPieces'
+import { piecesText, type TextPiece } from '../../shared/textPieces'
 import type { Equipment, Network } from '../../shared/types'
 import { facetLabel } from '../map/facets'
 import type { SnapshotIndex } from '../map/snapshotIndex'
-import { readableEndpoint } from '../pathfinding/hops'
+import { readableEndpoint, readableEndpointPieces } from '../pathfinding/hops'
 import { endpointDetail } from './detail'
 import {
   fiberPair,
@@ -288,16 +288,105 @@ export function equipmentSubtitle(
     : [...pieces, { text: units }]
 }
 
+/** One fact of the equipment page's head (R5): a value over its label; a network fact carries its networks for their dots. */
+export type EquipmentFact =
+  | { label: string; value: TextPiece[] }
+  | { label: string; networks: { id: string; name: string }[] }
+
+const ROLE_FACT: Record<string, string> = {
+  access: 'Access',
+  aggregation: 'AGG',
+  backbone: 'BB',
+}
+
 /**
- * The details line's free count: "3 free on the front" for a passive's shown
- * side, "3 free" for a switch (one face); nothing when none is free (Phys-22).
+ * The equipment page's facts strip (R5), replacing its details sentence: the
+ * ports (positions on a passive, converters on a Lancast), the free ones of the
+ * face shown, an HDF's rows, the height, a switch's role and the device's
+ * networks. A type with no role or no network leaves that fact out; a rack item
+ * (no face) has its height only. The place is the breadcrumb's.
  */
-export function freeText(
-  free: number,
-  side?: 'front' | 'rear',
-): string | undefined {
-  if (free <= 0) return undefined
-  return side ? `${free} free on the ${side}` : `${free} free`
+export function equipmentFacts(
+  e: Pick<Equipment, 'kind' | 'role' | 'networkId' | 'height' | 'deviceType'>,
+  face: Face | undefined,
+  info: {
+    side?: 'front' | 'rear'
+    networks: readonly Network[]
+    /** All the device's network IDs (a router's are several); else its own. */
+    networkIds?: readonly string[]
+  },
+): EquipmentFact[] {
+  const height: EquipmentFact = {
+    label: 'height',
+    value: [{ text: `${e.height}U` }],
+  }
+  if (!face) return [height]
+  const cells =
+    face.kind === 'switch'
+      ? face.rows.flat()
+      : face.kind === 'panel'
+        ? face.face.positions
+        : face.face.blocks.flatMap((b) => b.positions)
+  const free = cells.filter((c) => cellLook(c).fill === 'free').length
+  const passive = face.kind !== 'switch'
+  const facts: EquipmentFact[] = [
+    {
+      label: !passive
+        ? 'ports'
+        : e.deviceType === 'lancast'
+          ? cells.length === 1
+            ? 'converter'
+            : 'converters'
+          : 'positions',
+      value: [{ text: String(cells.length) }],
+    },
+    {
+      label: passive && info.side ? `free on the ${info.side}` : 'free',
+      value: [{ text: String(free) }],
+    },
+  ]
+  if (face.kind === 'hdf')
+    facts.push({ label: 'rows', value: [{ text: String(face.face.rows) }] })
+  facts.push(height)
+  if (passive) return facts
+  // Only a switch has a role; a router or server is its type.
+  const role =
+    !e.deviceType || e.deviceType === 'switch' ? ROLE_FACT[e.role] : undefined
+  if (role) facts.push({ label: 'role', value: [{ text: role }] })
+  const networks = (info.networkIds ?? (e.networkId ? [e.networkId] : []))
+    .map((id) => info.networks.find((n) => n.id === id))
+    .filter((n): n is Network => n !== undefined)
+    .map((n) => ({ id: n.id, name: n.name }))
+  if (networks.length > 0)
+    facts.push({
+      label: networks.length === 1 ? 'network' : 'networks',
+      networks,
+    })
+  return facts
+}
+
+/**
+ * The face's label strip on its own page (R5): the model and the count, or
+ * with no model the type and the count ("S-48 · 48 ports", "Switch · 48
+ * ports"); the name is the page's title, so it is not said again. A model is
+ * a name piece, never joined with the count.
+ */
+export function plateTape(
+  e: Pick<Equipment, 'kind' | 'deviceType' | 'deviceText' | 'model'>,
+  count: number,
+): TextPiece[] {
+  const model = e.model?.trim()
+  const unit =
+    e.kind === 'switch'
+      ? 'port'
+      : e.deviceType === 'lancast'
+        ? 'converter'
+        : 'position'
+  const tail = `${count} ${unit}${count === 1 ? '' : 's'}`
+  // The model, or an Other device's text, is user text: its own name piece.
+  if (model) return [{ name: model }, { text: ` · ${tail}` }]
+  if (typeIsName(e)) return [{ name: typeLabel(e) }, { text: ` · ${tail}` }]
+  return [{ text: `${typeLabel(e)} · ${tail}` }]
 }
 
 /** ‹ › named with the neighbour: "Previous in this rack: EDGE-16" (Phys-13). */
@@ -383,6 +472,9 @@ export type ChainItem =
       role: 'far' | 'self' | 'other' | 'otherFar' | 'none'
       /** "PANEL-A · 1 rear", "3C / 5 rear", "no cable". */
       title: string
+      /** A far end's equipment name and its port, apart (Go to peer draws them on their own lines). */
+      name?: string
+      port?: string
       /** "Site / Node / Rack" of a far end. */
       sub?: string
       /** The same far end's site, node and rack, for rendering. */
@@ -412,6 +504,14 @@ export function chainVerb(item: Extract<ChainItem, { kind: 'box' }>): string {
   return item.action === 'switch'
     ? `Switch to ${item.sideName ?? item.side ?? ''}`.trim()
     : 'Go to peer'
+}
+
+/** "PANEL-A" and "1 rear" from a far end's pieces (name, " · ", port). */
+function namePort(pieces: TextPiece[]): { name?: string; port?: string } {
+  const [name, , port] = pieces
+  return name && 'name' in name
+    ? { name: name.name, port: port && piecesText([port]) }
+    : {}
 }
 
 /**
@@ -450,6 +550,7 @@ export function connectionChain(
             kind: 'box',
             role,
             title: readableEndpoint(index, farId),
+            ...namePort(readableEndpointPieces(index, farId)),
             sub: far.farLocation,
             place: far.farPlace,
             endpointId: farId,

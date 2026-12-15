@@ -1,15 +1,18 @@
-import type { ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
+import type { Snapshot } from '../../shared/types'
+import type { SnapshotIndex } from '../map/snapshotIndex'
 import AddContainer from '../planning/AddContainer'
 import ContainerFoot from '../planning/ContainerFoot'
-import { installedHint } from '../planning/containers'
 import type { PlanEdit } from '../planning/editing'
 import '../planning/editing.css'
 import { DRAG_TYPE, dropInto, type DropHandlers } from './drops'
 import { previewUnitPx } from './cabinet'
 import type { RackPreview } from './explorerModel'
-import { fillLine } from './rackFill'
+import { usedFree, usedShare } from './rackFill'
+import { blockFacts } from './blockLines'
+import { portDots } from './portDots'
 import Name from '../../shared/ui/Name'
-import MiniRack from './MiniRack'
+import MiniRack, { type MiniDots } from './MiniRack'
 import Chip from '../../shared/ui/Chip'
 import { GRID_COLS, gridRows } from './rackGrid'
 import { WORDS, barLabel, draftTitle, rowsToDraw } from './arrangeModel'
@@ -21,7 +24,9 @@ import type { Arrange } from './useArrange'
  * rows of 5 places, each a scaled elevation; a gap is blank space. In arrange
  * mode (`arrange.arranging`) the name bars are the handles (grips; a click no
  * longer opens), empty places are dotted, a New row waits at the bottom, and
- * everything else on the cards is inert.
+ * everything else on the cards is inert. A card (Task 13) is one size: its
+ * name on two lines at most, a used/free bar and line, and the mini rack 180 px
+ * high whatever its U, with its port dots small.
  */
 export default function NodeLevel({
   canEdit,
@@ -37,10 +42,11 @@ export default function NodeLevel({
   edit,
   proposedIds,
   childCounts,
-  installed,
   renderCopyLayout,
   arrange,
   planName,
+  snapshot,
+  index,
 }: DropHandlers & {
   nodeId: string
   nodeName: string
@@ -51,8 +57,6 @@ export default function NodeLevel({
   childCounts: ReadonlyMap<string, number>
   /** In a plan: "Copy rack layout…" for an empty rack, shown next to its Delete. */
   renderCopyLayout?: (rackId: string) => ReactNode
-  /** Installed context: shows the read-only hint. */
-  installed: boolean
   /** In a plan, a preview accepts the drops a free unit accepts, so equipment moves between racks of this node. */
   canEdit: boolean
   /** All the node's racks. */
@@ -66,6 +70,9 @@ export default function NodeLevel({
   arrange: Arrange
   /** The open plan's name: a draft-only rack's tooltip says it. */
   planName?: string
+  /** For the cards' port dots. */
+  snapshot: Pick<Snapshot, 'endpoints' | 'subpanels'>
+  index: SnapshotIndex
 }) {
   const arranging = arrange.arranging
   const byId = new Map(previews.map((p) => [p.rackId, p]))
@@ -73,6 +80,22 @@ export default function NodeLevel({
   const keep = arranging ? undefined : matches
   const rows = rowsToDraw(arrange.shown, arrange.rows, keep)
   const drops = canEdit && !arranging
+  const facts = useMemo(() => blockFacts(snapshot), [snapshot])
+  // Each whole block's port dots, as the rack level draws them (an HDF row by row).
+  const dots = useMemo(() => {
+    const out = new Map<string, MiniDots>()
+    for (const rack of previews)
+      for (const b of rack.blocks)
+        if (!b.half)
+          out.set(b.equipmentId, {
+            dots: portDots(index, b.equipmentId),
+            rows:
+              b.kind === 'hdf'
+                ? Math.max(1, facts.get(b.equipmentId)?.rows ?? 1)
+                : 2,
+          })
+    return out
+  }, [previews, index, facts])
 
   const card = (rack: RackPreview, ghost = false) => {
     const proposed = proposedIds.has(rack.rackId)
@@ -148,7 +171,7 @@ export default function NodeLevel({
               }
             >
               <span className="grip" aria-hidden="true" />
-              <Name text={rack.name} className="name-cut" />
+              <Name text={rack.name} className="clamp2" />
             </button>
           </strong>
           {proposed && (
@@ -161,8 +184,11 @@ export default function NodeLevel({
               on route
             </Chip>
           )}
-          <small>
-            {fillLine(rack.fill)}
+          <span className="meter rack-card-bar" aria-hidden="true">
+            <i style={{ width: `${usedShare(rack.fill) * 100}%` }} />
+          </span>
+          <small className="rack-card-fill" data-testid="rack-card-fill">
+            {usedFree(rack.fill)}
             {rack.proposedCount > 0 && ` · ${rack.proposedCount} proposed`}
           </small>
         </header>
@@ -175,6 +201,8 @@ export default function NodeLevel({
             canEdit={drops}
             onOpenEquipment={onOpenEquipment}
             onClick={() => onOpen(rack.rackId)}
+            // The lifted copy draws no dots: their ids are the card's own.
+            dots={ghost ? undefined : dots}
           />
           {edit && (
             <ContainerFoot
@@ -282,11 +310,6 @@ export default function NodeLevel({
         <div className="rack-grid" inert={arranging || undefined}>
           <AddContainer kind="rack" parentId={nodeId} edit={edit} />
         </div>
-      )}
-      {installed && (
-        <p className="installed-hint" data-testid="installed-hint">
-          {installedHint('add a rack')}
-        </p>
       )}
       {/* Inside the node level, so its arrange rules reach the lifted copy (fixed, under the pointer). */}
       {dragged && card(dragged, true)}

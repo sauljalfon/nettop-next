@@ -186,7 +186,7 @@ test('Plan-1 a detail edit in a draft is counted and listed as Details changed, 
   await fitted(page)
   await openEquipmentPage(page, `SW-${label}`)
   await page
-    .getByTestId('equipment-details')
+    .getByTestId('equipment-bar')
     .getByRole('button', { name: 'Edit details' })
     .click()
   const form = page.getByTestId('details-form')

@@ -108,7 +108,13 @@ export default function EquipmentWork({
   focusRequest,
   onFocused,
   sideOnDemandWhenNarrow = false,
+  tape,
+  deviceLine = true,
 }: {
+  /** The jack card's device line: the equipment page leaves it out (its title says it, R5); the rack level keeps it. */
+  deviceLine?: boolean
+  /** The face's label strip on its own page: the model and the count, not the name (R5). */
+  tape?: TextPiece[]
   /**
    * The rack level (the owner, 2026-12-14): in the narrow layout the side
    * column is on demand: Connects to behind a button, the jack's card over the
@@ -235,6 +241,7 @@ export default function EquipmentWork({
   )
   const card = (
     <EndpointDetail
+      deviceLine={deviceLine}
       onClose={onDemand ? closeCard : close}
       actions={
         detail &&
@@ -340,6 +347,7 @@ export default function EquipmentWork({
           face={face}
           side={side}
           meta={meta}
+          tape={tape}
           headless
           fit={{ maxJack: jackMax(face.kind === 'hdf'), keepBelow }}
           focusRequest={focusRequest}

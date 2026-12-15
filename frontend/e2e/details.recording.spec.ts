@@ -18,9 +18,9 @@ import {
 
 const shot = (page: Page, name: string) =>
   page.screenshot({ path: `test-results/fd-${name}.png` })
-/** The equipment page's Edit details link, at the end of its details line. */
+/** The equipment page's Edit details button, in its head (R5). */
 const editLink = (page: Page) =>
-  page.getByTestId('equipment-details').getByRole('button', {
+  page.getByTestId('equipment-bar').getByRole('button', {
     name: 'Edit details',
   })
 const form = (page: Page) => page.getByTestId('details-form')

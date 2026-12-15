@@ -154,6 +154,13 @@ const TOKENS: Record<string, string> = {
   '--rack-unit-min': '32px',
   '--rack-unit-max': '40px',
   '--rack-plate-dot': '5px',
+  '--rack-plate-dot-sm': '4px',
+  '--rack-w-only': '400px',
+  '--card-w': '220px',
+  '--card-w-max': '320px',
+  '--rack-card-h': '300px',
+  '--rack-place-min': '200px',
+  '--card-name-h': '44px',
   '--row-s': '24px',
   '--row': '32px',
   '--row-l': '40px',
@@ -1109,6 +1116,7 @@ const SIZE_TOKENS = [
   '--review-side',
   '--select-w',
   '--net-bar',
+  '--ports-max',
 ]
 
 // Lines inside `/* hardware geometry */ … /* end hardware geometry */`.

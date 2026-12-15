@@ -82,8 +82,8 @@ test('D50-04 (a) the side column is 340px wide, 400px from 1700px of page width,
 })
 
 const pathCard = (page: Page) => page.getByTestId('path-bar')
-const emptyLine =
-  'Select a cabled jack on the face to draw its path to the AGG or BB.'
+/** R7: with no jack the page has no path card; the ports table is there. */
+const portsTable = (page: Page) => page.getByTestId('ports-table')
 
 async function openHdf01(page: Page) {
   await openRackInPhysical(page, 'Main Campus', 'North Sub-main', 'Rack SM01')
@@ -101,8 +101,9 @@ test('D50-04 (rest) the path card is under the face and the side column, spannin
   await page.goto('/')
   await fitted(page)
   await openEdge17(page)
-  // No jack: the card is there as one line.
-  await expect(pathCard(page)).toContainText(emptyLine)
+  // No jack: no path card, the ports table instead (R7).
+  await expect(pathCard(page)).toHaveCount(0)
+  await expect(portsTable(page)).toBeVisible()
   await page.locator('[data-endpoint-id="edge-17:p1"]').click()
   await expect(pathCard(page).getByTestId('path-plate').first()).toBeVisible()
   const face = await box(page, '.face-card')
@@ -121,8 +122,8 @@ test('D50-04 (rest) the path card is under the face and the side column, spannin
   await expect(page.getByTestId('endpoint-detail')).toHaveCount(0)
   await expect(page.getByTestId('endpoint-empty')).toBeVisible()
   await expect(page.locator('[data-selected="true"]')).toHaveCount(0)
-  await expect(pathCard(page)).toContainText(emptyLine)
-  await expect(pathCard(page).getByTestId('path-plate')).toHaveCount(0)
+  await expect(pathCard(page)).toHaveCount(0)
+  await expect(portsTable(page)).toBeVisible()
 })
 
 /** A jack of the path card: its width, and whether the last plate is inside the card (scrolled into view first). */

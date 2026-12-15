@@ -119,8 +119,9 @@ const RIM_PX = 2
  * What an HDF or panel jack shows at its size. Pairs: the position. Pigtails
  * (the owner, 2026-12-14): under `PIGTAIL_ONE_LINE_PX` only the first fiber
  * ("9"; the pair stays in the tooltip, the card and the accessible name); from
- * there "9/10" on one line when it fits the jack at its text size, else one
- * fiber per line. A face that is not fitted (no size) keeps two lines.
+ * there "9/10" on one line when it fits the jack at its text size, else the
+ * first fiber again (D61 (c): never a pair cut to "9/1"). A face that is not
+ * fitted (no size) keeps two lines.
  */
 export function jackText(
   position: number,
@@ -133,5 +134,5 @@ export function jackText(
   const pair = lines.join('/')
   return pair.length * MONO_ADVANCE * jackFontPx(jack) <= jack - RIM_PX
     ? [pair]
-    : lines
+    : [lines[0]]
 }

@@ -284,7 +284,9 @@ test('ED-10 add a site, a node and a rack (dashed, PROPOSED), see the server ref
   )
   await expect(rack).toHaveAttribute('data-proposed-rack', 'true')
   await expect(rack).toContainText('Proposed')
-  await expect(rack).toContainText('0U used · 24U free · largest 24U')
+  await expect(rack.getByTestId('rack-card-fill')).toHaveText(
+    '0U used · 24U free',
+  )
 
   // Delete the empty proposed rack: its addition is dropped.
   await rack.getByRole('button', { name: 'Delete rack R1' }).click()
@@ -296,18 +298,16 @@ test('ED-10 add a site, a node and a rack (dashed, PROPOSED), see the server ref
   expect((await getPlan(request, id)).racks ?? []).toEqual([])
 })
 
-test('ED-10 an installed empty rack can be deleted in a plan; a rack with equipment says it must be emptied first; Installed only shows a hint', async ({
+test('ED-10 an installed empty rack can be deleted in a plan; a rack with equipment says it must be emptied first; Installed shows no controls', async ({
   page,
   request,
 }) => {
   const id = await newPlan(request, 'ED-10 delete')
-  // Installed: read-only, with one hint line and no controls.
+  // Installed: no controls, and no read-only note (Task 13: the header says Installed).
   await page.goto('/')
   await fitted(page)
   await toSites(page)
-  await expect(page.getByTestId('installed-hint')).toHaveText(
-    'Installed is read-only. Open a plan to add a site, node or rack.',
-  )
+  await expect(page.getByText('Installed is read-only')).toHaveCount(0)
   await expect(page.getByTestId('add-site')).toHaveCount(0)
   await expectMark(page, 'data-can-edit', 'false')
 

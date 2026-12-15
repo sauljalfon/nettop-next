@@ -41,11 +41,23 @@ test('PS-01 Rack A03’s heading and its node card read how full it is', async (
   await page.goto('/')
   await fitted(page)
   await openBuildingA(page)
-  await expect(card(page)).toContainText('5U used · 7U free · largest 5U')
-  await openRackA03(page)
-  await expect(page.getByTestId('rack-fill')).toHaveText(
-    '12U · 5U used · 7U free · largest gap 5U (U3–7)',
+  await expect(card(page).getByTestId('rack-card-fill')).toHaveText(
+    '5U used · 7U free',
   )
+  await openRackA03(page)
+  // R6: the head's facts strip, each value over its label.
+  await expect(page.getByTestId('rack-fill').locator('dd')).toHaveText([
+    '12U',
+    '5U',
+    '7U',
+    '5U',
+  ])
+  await expect(page.getByTestId('rack-fill').locator('dt')).toHaveText([
+    'height',
+    'used',
+    'free',
+    'largest gap (U3–7)',
+  ])
 })
 
 test('PS-01 in a draft the heading and the node card count the proposed halves', async ({
@@ -65,12 +77,19 @@ test('PS-01 in a draft the heading and the node card count the proposed halves',
   await page.goto(`/?plan=${id}`)
   await fitted(page)
   await openBuildingA(page)
-  await expect(card(page)).toContainText(
-    '9.5U used · 2.5U free · largest 2U · 5 proposed',
+  await expect(card(page).getByTestId('rack-card-fill')).toHaveText(
+    '9.5U used · 2.5U free · 5 proposed',
   )
   await openRackA03(page)
-  await expect(page.getByTestId('rack-fill')).toHaveText(
-    '12U · 9.5U used · 2.5U free · largest gap 2U (U9–10)',
+  // R6: the head's facts strip, each value over its label.
+  await expect(page.getByTestId('rack-fill').locator('dd')).toHaveText([
+    '12U',
+    '9.5U',
+    '2.5U',
+    '2U',
+  ])
+  await expect(page.getByTestId('rack-fill').locator('dt').last()).toHaveText(
+    'largest gap (U9–10)',
   )
 
   // The Inventory's Racks list counts the same.
@@ -93,7 +112,14 @@ test('PS-01 in a draft the heading and the node card count the proposed halves',
   // Installed ignores the plan.
   await page.getByRole('button', { name: 'Installed', exact: true }).click()
   await openRackInPhysical(page, 'Main Campus', 'Building A', 'Rack A03')
-  await expect(page.getByTestId('rack-fill')).toHaveText(
-    '12U · 5U used · 7U free · largest gap 5U (U3–7)',
+  // R6: the head's facts strip, each value over its label.
+  await expect(page.getByTestId('rack-fill').locator('dd')).toHaveText([
+    '12U',
+    '5U',
+    '7U',
+    '5U',
+  ])
+  await expect(page.getByTestId('rack-fill').locator('dt').last()).toHaveText(
+    'largest gap (U3–7)',
   )
 })

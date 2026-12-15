@@ -1,17 +1,20 @@
 import type { Snapshot } from '../../shared/types'
 import AddContainer from '../planning/AddContainer'
 import ContainerFoot from '../planning/ContainerFoot'
-import { installedHint } from '../planning/containers'
 import type { PlanEdit } from '../planning/editing'
 import '../planning/editing.css'
 import { colorOf, networkColors } from '../map/networkColors'
 import type { Inventory, RouteMarks } from './inventory'
-import { mixOf, sortedByName } from './explorerModel'
-import { plural } from './text'
+import { mixOf, siteFacts, sortedByName } from './explorerModel'
 import Name from '../../shared/ui/Name'
 import Chip from '../../shared/ui/Chip'
+import Facts from '../../shared/ui/Facts'
 
-/** The Sites level: one card per site, in a grid. No positions, no lines between sites. */
+/**
+ * The Sites level: one card per site, in a grid that fills the row (Task 13).
+ * Its counts are a facts strip, the network chips below. No positions, no
+ * lines between sites.
+ */
 export default function SitesGrid({
   snapshot,
   inv,
@@ -63,10 +66,7 @@ export default function SitesGrid({
               <strong className="site-name">
                 <Name text={site.name} />
               </strong>
-              <span className="phys-counts">
-                {plural(c.nodes, 'node')} · {plural(c.racks, 'rack')} ·{' '}
-                {c.equipment} equipment
-              </span>
+              <Facts inline items={siteFacts(c)} testId="site-facts" />
               <span className="phys-badges">
                 {mixOf(c.active, snapshot.networks).map((m) => (
                   <NetworkChip
@@ -98,11 +98,6 @@ export default function SitesGrid({
         )
       })}
       {edit && <AddContainer kind="site" edit={edit} />}
-      {snapshot.context === 'installed' && (
-        <p className="installed-hint" data-testid="installed-hint">
-          {installedHint('add a site, node or rack')}
-        </p>
-      )}
     </div>
   )
 }
