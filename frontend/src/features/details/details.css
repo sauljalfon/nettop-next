@@ -52,20 +52,28 @@
   font-size: var(--t-xs);
   color: var(--text-muted);
 }
+/* History: rows of --row (D66), a hairline between them, not a stack of cards. */
 .history-list {
   display: grid;
-  gap: var(--s-3);
   margin: 0;
   padding: 0;
   list-style: none;
+  border-top: 1px solid var(--border-subtle);
 }
 .history-list li {
   display: grid;
+  align-content: center;
   gap: var(--s-1);
-  padding: var(--s-3) var(--s-3);
+  min-height: var(--row);
+  padding: var(--s-2) var(--s-2);
   font-size: var(--t-xs);
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.history-list .history-list {
+  margin-top: var(--s-2);
+}
+.history-list .history-list li:last-child {
+  border-bottom: 0;
 }
 .history-list time,
 .history-list .who {

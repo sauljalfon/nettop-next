@@ -130,14 +130,14 @@
   background: var(--surface-sunk);
 }
 .trace-page .dlist > button[aria-pressed='true'] {
-  background: var(--route-soft);
-  box-shadow: inset 3px 0 0 var(--route);
+  background: var(--surface-selected);
+  box-shadow: inset var(--select-w) 0 0 var(--select);
 }
 .trace-page .dlist > button.mm {
   box-shadow: inset 3px 0 0 var(--mixed-networks);
 }
 .trace-page .dlist > button.mm[aria-pressed='true'] {
-  background: var(--surface-sunk);
+  background: var(--surface-selected);
 }
 .trace-page .dlist .r {
   color: var(--text-muted);
@@ -202,7 +202,7 @@
 }
 
 /* The drawing: the jack path's plates (D45), each node's steps in a dashed frame. */
-/* the frame's label row and border put the cable line's top at 21.5px + 18px, so they stay exact */
+/* the frame's label row and border put the cable line's top at 21.5px + 20px, so they stay exact */
 /* hardware geometry */
 .nframe {
   flex: none;
@@ -233,13 +233,46 @@
 .trace-line .pn {
   min-width: 116px;
 }
+/* Defect 10 (D66, 4c): under a place frame the rack's name has its own line above the
+   first plate, never behind it; cut at 300px, whole in the tooltip. The row is the line
+   (16px) and its margin (4px), so every cable line drops by 20px to meet the jacks. */
+/* hardware geometry */
+.trace-line .pcell {
+  --rack-cut: 300px; /* the rack's name is cut here */
+  grid-template-rows: 20px var(--plate);
+}
+.trace-line .pcell .rack {
+  padding: 0;
+  margin: 0 0 4px 2px;
+  font: var(--type-small);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.trace-line .pcell .rack .place-path {
+  display: block;
+  width: max-content;
+  max-width: var(--rack-cut);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.trace-line .pcell.node.first.last .rack {
+  max-width: var(--rack-cut);
+}
+.trace-line .pcell.link .cable-line {
+  top: calc(20px + var(--jack-y));
+}
+.trace-line .pcell.link {
+  --line-top: calc(20px + var(--jack-y));
+}
 /* A cable between two frames: its line drops by the frame's label and border, to meet the jacks. */
 .trace-line > .pcell.link .cable-line {
-  top: calc(21.5px + 18px + var(--jack-y));
+  top: calc(21.5px + 20px + var(--jack-y));
 }
 .trace-line > .pcell.link {
-  --line-top: calc(21.5px + 18px + var(--jack-y));
+  --line-top: calc(21.5px + 20px + var(--jack-y));
 }
+/* end hardware geometry */
 .pn.shared {
   box-shadow:
     0 0 0 2px var(--surface),
@@ -270,8 +303,12 @@
   height: 24px;
   padding: 0 var(--s-3);
 }
+.tp-pic-route[aria-current='true'] .lbl {
+  box-shadow: inset var(--select-w) 0 0 var(--select);
+  padding-left: var(--s-3);
+}
 .tp-pic-route[aria-current='true'] .lbl b {
-  color: var(--route-text);
+  color: var(--text);
 }
 
 /* The canvas: zoom, drag, Picture only. */
@@ -325,7 +362,7 @@
   z-index: 3;
   display: flex;
   align-items: center;
-  background: var(--surface);
+  background: var(--surface-sunk);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
   overflow: hidden;
@@ -337,18 +374,24 @@
   padding: 0 var(--s-3);
   border: 0;
   border-left: 1px solid var(--border);
-  background: var(--surface);
+  background: var(--surface-sunk);
+  color: var(--text);
   white-space: nowrap;
 }
 .tp-zoom button:first-child {
   border-left: 0;
 }
 .tp-zoom button:hover {
-  background: var(--surface-sunk);
+  background: var(--surface-hover);
 }
+/* Picture only, when on: a raised segment (D66 B), not an ink pill. */
 .tp-zoom button[aria-pressed='true'] {
-  background: var(--g12);
-  color: var(--on-ink);
+  font-weight: 600;
+  color: var(--text);
+  background: var(--surface);
+  box-shadow:
+    var(--shadow-1),
+    0 0 0 1px var(--border);
 }
 .tp-zoom span {
   min-width: 50px;

@@ -1,4 +1,16 @@
-/* The table follows the inspector's port table (inspector.css). */
+/* The networks, one row each: rows of --row (D66), a hairline between them. */
+.network-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.network-table td {
+  height: var(--row);
+  padding: 0 var(--s-2);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.network-row:hover td {
+  background: var(--surface-hover);
+}
 .network-table .col-dot {
   width: 18px;
   padding-left: var(--s-3);
