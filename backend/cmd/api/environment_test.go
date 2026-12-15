@@ -34,3 +34,15 @@ func TestSecureCookieDecision(t *testing.T) {
 		}
 	}
 }
+
+// Guest viewer: only the exact "on" lets a request without a session read.
+func TestGuestViewFromEnv(t *testing.T) {
+	if !guestView("on") {
+		t.Error(`guestView("on") = false`)
+	}
+	for _, off := range []string{"", "off", "ON", "yes", "true", " on"} {
+		if guestView(off) {
+			t.Errorf("guestView(%q) = true; want off", off)
+		}
+	}
+}

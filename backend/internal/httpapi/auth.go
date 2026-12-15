@@ -40,10 +40,13 @@ type Accounts interface {
 
 // Options are the deployment's: SecureCookie (APP_ENV prod, or TLS_NOTE set) makes the
 // session cookie Secure under the __Host- name; TLS is reported by
-// GET /api/health (e.g. "self-signed").
+// GET /api/health (e.g. "self-signed"). GuestView (GUEST_VIEW=on) lets a
+// request without a session cookie through the Viewer's routes as a guest,
+// with no actor; every 401 then says fields.guest, so the app knows.
 type Options struct {
 	SecureCookie bool
 	TLS          string
+	GuestView    bool
 }
 
 // cookieName is the session cookie's name: __Host- (Secure, Path=/, no
@@ -69,6 +72,16 @@ func (s *server) sessionToken(r *http.Request) string {
 		return ""
 	}
 	return c.Value
+}
+
+// refuse401 is the guard's 401: when the server lets guests read, it says so
+// in fields.guest, which is how the app learns it may show the guest frame.
+func (s *server) refuse401(w http.ResponseWriter, code, message string) {
+	var fields map[string]any
+	if s.options.GuestView {
+		fields = map[string]any{"guest": true}
+	}
+	refuse(w, 401, code, message, fields)
 }
 
 // refuse answers a refusal with its stable code (D62), and the names and
@@ -146,7 +159,8 @@ func sessionFrom(ctx context.Context) (signedIn, bool) {
 // guard wraps a route's handler with the rules every request passes, in
 // order: the CSRF header and Origin on unsafe methods; for a non-public
 // route the session, the must-change gate and the role; then the actor in
-// the context.
+// the context. With GuestView, a request with no session cookie passes a
+// Viewer's route as a guest: no actor, no session in the context.
 func (s *server) guard(rt route, h http.HandlerFunc) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if unsafeMethod(r.Method) {
@@ -164,8 +178,12 @@ func (s *server) guard(rt route, h http.HandlerFunc) http.Handler {
 			return
 		}
 		token := s.sessionToken(r)
+		if token == "" && s.options.GuestView && rt.need == viewer {
+			h(w, r)
+			return
+		}
 		if token == "" {
-			refuse(w, 401, "signed_out", msgSignedOut, nil)
+			s.refuse401(w, "signed_out", msgSignedOut)
 			return
 		}
 		touch := r.Header.Get("X-Net-Top-Background") != "1"
@@ -173,18 +191,18 @@ func (s *server) guard(rt route, h http.HandlerFunc) http.Handler {
 		switch {
 		case errors.Is(err, persistence.ErrSessionExpired):
 			s.clearSessionCookie(w)
-			refuse(w, 401, "session_expired", msgSessionExpired, nil)
+			s.refuse401(w, "session_expired", msgSessionExpired)
 			return
 		case errors.Is(err, persistence.ErrSignedOut):
 			s.clearSessionCookie(w)
-			refuse(w, 401, "signed_out", msgSignedOut, nil)
+			s.refuse401(w, "signed_out", msgSignedOut)
 			return
 		case err != nil:
 			accountError(w, err)
 			return
 		case actor.ID == "":
 			// An actor without an ID would be written as the server command.
-			refuse(w, 401, "signed_out", msgSignedOut, nil)
+			s.refuse401(w, "signed_out", msgSignedOut)
 			return
 		}
 		if user.MustChangePassword && rt.need != session {

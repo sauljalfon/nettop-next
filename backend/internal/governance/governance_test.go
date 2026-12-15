@@ -206,7 +206,7 @@ func TestTakeOver(t *testing.T) {
 		{"planner, lapsed owner", withRole(dan, identity.Planner), lapsed("plain"), "role"},
 		{"editor, recorded", ed, lapsed("recorded"), "recorded"},
 		{"server command", identity.ServerCommand, lapsed("plain"), "role"},
-		{"zero actor", identity.Actor{}, lapsed("plain"), "role"},
+		{"zero actor (a guest)", identity.Actor{}, lapsed("plain"), "guest"},
 	} {
 		got := "ok"
 		if r := CanTakeOver(c.actor, c.p); r != nil {
@@ -321,7 +321,7 @@ func TestServerCommand(t *testing.T) {
 
 // Only identity.ServerCommand itself is the server command: an actor with no
 // ID but anything else (a zero Actor, a role, another name) is refused
-// everything, so a session bug cannot fail open.
+// everything, as a guest (code guest), so a session bug cannot fail open.
 func TestEmptyIDIsNotTheServerCommand(t *testing.T) {
 	for _, a := range []identity.Actor{
 		{},
@@ -331,12 +331,12 @@ func TestEmptyIDIsNotTheServerCommand(t *testing.T) {
 	} {
 		for _, state := range []string{"plain", "ownerless", "requested", "sent_back"} {
 			for _, c := range checks {
-				if r := c.fn(a, plan(state)); r == nil || r.Code != "role" {
+				if r := c.fn(a, plan(state)); r == nil || r.Code != "guest" || r.Status != 401 || r.Message != "Sign in to change this." {
 					t.Errorf("%+v, %s, %s: %v", a, state, c.name, r)
 				}
 			}
 		}
-		if got := For(a, plan("ownerless")); got.Edit || got.Rebase || got.Record || got.Delete || got.Reason != "role" {
+		if got := For(a, plan("ownerless")); got.Edit || got.Rebase || got.Record || got.Delete || got.Reason != "guest" {
 			t.Errorf("For %+v: %+v", a, got)
 		}
 	}

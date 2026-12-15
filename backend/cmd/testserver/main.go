@@ -97,7 +97,7 @@ func run() error {
 		return err
 	}
 	// Plain HTTP on 127.0.0.1: the cookie cannot be Secure.
-	server := &http.Server{Addr: *addr, Handler: httpapi.New(store, store, "dev", httpapi.Options{SecureCookie: false}), ReadHeaderTimeout: 5 * time.Second}
+	server := &http.Server{Addr: *addr, Handler: httpapi.New(store, store, "dev", httpapi.Options{SecureCookie: false, GuestView: true}), ReadHeaderTimeout: 5 * time.Second}
 	finished := make(chan error, 1)
 	go func() { finished <- server.ListenAndServe() }()
 	select {

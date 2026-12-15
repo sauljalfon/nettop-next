@@ -45,7 +45,11 @@ func main() {
 		slog.Error("database is not initialized; run `go run ./cmd/db migrate` and then `go run ./cmd/db init`", "error", err)
 		os.Exit(1)
 	}
-	server := &http.Server{Addr: addr, Handler: httpapi.New(store, store, env, httpapi.Options{SecureCookie: secureCookie(env, os.Getenv("TLS_NOTE")), TLS: os.Getenv("TLS_NOTE")}), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second}
+	guests := guestView(os.Getenv("GUEST_VIEW"))
+	if guests {
+		slog.Info("guests are on (GUEST_VIEW=on): a request without a session reads as a Viewer")
+	}
+	server := &http.Server{Addr: addr, Handler: httpapi.New(store, store, env, httpapi.Options{SecureCookie: secureCookie(env, os.Getenv("TLS_NOTE")), TLS: os.Getenv("TLS_NOTE"), GuestView: guests}), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second}
 	go func() {
 		<-ctx.Done()
 		shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
