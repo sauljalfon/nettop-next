@@ -80,7 +80,8 @@ export default function Cell({
     if (parts.length === 0) return <Empty />
     return (
       <span className="inv-place" title={text}>
-        <bdi dir="ltr">
+        {/* A span, not a bdi: the only bdi holding a name is the name's own. */}
+        <span dir="ltr">
           {parts.map((part, i) => (
             // Each name isolated, without its own tooltip: the cell's is the whole place.
             <Fragment key={i}>
@@ -90,7 +91,7 @@ export default function Cell({
               </bdi>
             </Fragment>
           ))}
-        </bdi>
+        </span>
       </span>
     )
   }

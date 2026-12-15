@@ -236,17 +236,18 @@ test('INV-02 the CSV holds the visible columns and every filtered record', async
   await expect(pane).toContainText(/inventory-ports-\d{4}-\d{2}-\d{2}\.csv/)
   await expect(pane.getByRole('textbox')).toHaveValue(/^\uFEFFPort,Equipment/)
   await pane.getByRole('button', { name: 'Close' }).first().click()
-  const { text, name } = await downloadCsv(page)
-  expect(name).toMatch(/^inventory-ports-\d{4}-\d{2}-\d{2}\.csv$/)
-  expect(text.charCodeAt(0)).toBe(0xfeff)
-  const lines = text.slice(1).split('\r\n')
   // The CSV holds the columns chosen in Edit columns: show the empty ones
-  // the table hides by default (D66 R8) before comparing.
+  // the table hides by default (D66 R8) before exporting and comparing
+  // (the Export pane, left open by the download, covers the table's foot).
   // The acceptance ports have no connector or speed: empty columns.
   await root(page)
     .locator('[data-inventory-empty]')
     .getByRole('button', { name: 'Show' })
     .click()
+  const { text, name } = await downloadCsv(page)
+  expect(name).toMatch(/^inventory-ports-\d{4}-\d{2}-\d{2}\.csv$/)
+  expect(text.charCodeAt(0)).toBe(0xfeff)
+  const lines = text.slice(1).split('\r\n')
   const headers = await table(page).getByRole('columnheader').allTextContents()
   // The first header is the checkbox column, the last the ⋯ column: neither is in the CSV.
   const labels = headers
@@ -388,7 +389,11 @@ test('Plan: the Expansion draft marks its proposed rows', async ({ page }) => {
     .click()
   await expect(root(page)).toBeVisible()
   await expect(page.getByText('proposed items are marked')).toBeVisible()
-  await expect(table(page).locator('.chip.proposed').first()).toBeVisible()
+  // A proposed row is marked (its edge and fill, Task 9); it says "Proposed" as a
+  // chip when the Name column has room (proposedChipFits), else to a screen reader.
+  const proposed = table(page).locator('tbody tr.proposed').first()
+  await expect(proposed).toBeVisible()
+  await expect(proposed).toContainText('Proposed')
   const planned = await topology(page, 'context=installed')
   expect(Number(await mark(page, 'data-inventory-total'))).toBeGreaterThan(
     planned.equipment.length,

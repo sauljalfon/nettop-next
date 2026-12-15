@@ -4,6 +4,7 @@ import Name from '../../shared/ui/Name'
 import Pieces from '../../shared/ui/Pieces'
 import { colorOf } from '../map/networkColors'
 import { rackListHead, type RackListRow } from './rackList'
+import { rovingTo } from './portsTable'
 
 /**
  * The rack's list beside the rack alone (R6, "In this rack"): every item, top
@@ -33,16 +34,7 @@ export default function RackListPanel({
     ? focus
     : rows[0]?.equipmentId
   const onKeyDown = (event: KeyboardEvent, at: number) => {
-    const to =
-      event.key === 'ArrowDown'
-        ? Math.min(rows.length - 1, at + 1)
-        : event.key === 'ArrowUp'
-          ? Math.max(0, at - 1)
-          : event.key === 'Home'
-            ? 0
-            : event.key === 'End'
-              ? rows.length - 1
-              : undefined
+    const to = rovingTo(event.key, at, rows.length)
     if (to === undefined) return
     event.preventDefault()
     const id = rows[to].equipmentId
@@ -69,7 +61,7 @@ export default function RackListPanel({
         )}
       </div>
       {rows.length > 0 && (
-        <div className="rack-list-box">
+        <div className="rack-list-box tbl-box">
           <table className="tbl">
             <thead>
               <tr>

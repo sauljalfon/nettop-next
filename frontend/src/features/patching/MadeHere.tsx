@@ -54,7 +54,7 @@ export default function MadeHere({
   })
   return (
     <section
-      className="patching-made"
+      className="patching-made tbl-box"
       aria-label="Made here"
       data-testid="patching-made"
     >

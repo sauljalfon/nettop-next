@@ -6,7 +6,7 @@
   inset: 0;
   z-index: 90;
   display: grid;
-  grid-template-rows: 44px var(--bar-h) minmax(0, 1fr) auto;
+  grid-template-rows: var(--strip-h) var(--bar-h) minmax(0, 1fr) auto;
   min-height: 0;
   overflow: hidden;
   background: var(--surface);
@@ -110,7 +110,7 @@
   align-items: center;
   gap: var(--s-2);
   min-width: 0;
-  height: 32px;
+  height: var(--h-control);
   padding: 0 var(--s-4);
   font: var(--type-section);
   color: var(--text);
@@ -224,7 +224,7 @@
   align-items: center;
   gap: var(--s-4);
   min-width: 0;
-  min-height: 56px;
+  min-height: var(--bar-h);
   padding: var(--s-3) 0;
 }
 .patching-col-head .who {
@@ -292,7 +292,6 @@
 /* Made here: the full width under the faces, scrolling inside. */
 .patching-made {
   max-height: 190px;
-  overflow: auto;
   background: var(--surface);
   border-top: 1px solid var(--border);
 }
@@ -348,7 +347,7 @@
 /* Pointing at a Made here row lights its two jacks (keyboard focus keeps its own ring). */
 .patching .face-cell[data-lit='true']:not(:focus-visible) {
   z-index: 1;
-  outline: 3px solid var(--select);
+  outline: var(--select-w) solid var(--select);
   outline-offset: 1px;
 }
 
@@ -397,7 +396,7 @@
 .face-cell.tone-preview {
   font-weight: 600;
   color: var(--select-ink);
-  background: var(--select-fill);
+  background-color: var(--select-fill);
   border: var(--select-w) solid var(--select);
   box-shadow: var(--shadow-2);
 }

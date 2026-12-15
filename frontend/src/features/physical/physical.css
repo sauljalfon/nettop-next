@@ -2117,17 +2117,21 @@ button.mini-block {
   overflow: hidden;
   container: rack-list / inline-size;
 }
-.rack-list .panel-h {
+/* The head line of the rack's list and of the ports table. */
+.rack-list .panel-h,
+.ports-table .panel-h {
   display: flex;
   align-items: center;
   gap: var(--s-3);
   min-width: 0;
   padding: var(--s-3) var(--s-4);
 }
-.rack-list .panel-h h3 {
+.rack-list .panel-h h3,
+.ports-table .panel-h h3 {
   font: var(--type-section);
 }
-.rack-list .panel-h .rest {
+.rack-list .panel-h .rest,
+.ports-table .panel-h .rest {
   min-width: 0;
   overflow: hidden;
   font: var(--type-dense);
@@ -2138,14 +2142,7 @@ button.mini-block {
 /* The table scrolls inside its box under its sticky head (a full 42U rack); the page does not grow. */
 .rack-list-box {
   max-height: var(--ports-max);
-  overflow: auto;
   border-top: 1px solid var(--border);
-  scroll-padding-top: var(--row);
-}
-/* Under border-collapse a border does not stick with its cell: the head's line is a shadow. */
-.rack-list-box .tbl th {
-  border-bottom: 0;
-  box-shadow: inset 0 -1px 0 var(--border);
 }
 .rack-list .col-unit {
   width: 84px;
@@ -2642,37 +2639,10 @@ button.mini-block {
 .ports-table {
   overflow: hidden;
 }
-.ports-table .panel-h {
-  display: flex;
-  align-items: center;
-  gap: var(--s-3);
-  min-width: 0;
-  padding: var(--s-3) var(--s-4);
-}
-/* The table's own scroll box: its head sticks, the page never moves for a row. */
+/* The table's own scroll box (.tbl-box): the page never moves for a row. */
 .ports-box {
   max-height: var(--ports-max);
-  overflow: auto;
   border-top: 1px solid var(--border);
-  scroll-padding-top: var(
-    --row
-  ); /* a focused row never lands under the sticky head */
-}
-/* Under border-collapse a border does not stick with its cell: the head's line is a shadow. */
-.ports-box .tbl th {
-  border-bottom: 0;
-  box-shadow: inset 0 -1px 0 var(--border);
-}
-.ports-table .panel-h h3 {
-  font: var(--type-section);
-}
-.ports-table .panel-h .rest {
-  min-width: 0;
-  overflow: hidden;
-  font: var(--type-dense);
-  color: var(--text-muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .ports-table .col-port {
   width: 130px;
@@ -2745,7 +2715,7 @@ button.mini-block {
 }
 @media (max-width: 1400px) {
   .page-head[data-testid='equipment-bar'] .btn.labelled {
-    width: 28px;
+    width: var(--h-control-sm);
     padding: 0;
   }
   .page-head[data-testid='equipment-bar'] .btn-label {

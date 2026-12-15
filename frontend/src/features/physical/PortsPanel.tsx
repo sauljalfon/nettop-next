@@ -6,6 +6,7 @@ import { colorOf } from '../map/networkColors'
 import {
   portsHead,
   revealRow,
+  rovingTo,
   tabStop,
   type PortRow,
   type RowFocus,
@@ -68,16 +69,7 @@ export default function PortsPanel({
       `tr[data-port-row="${CSS.escape(id)}"] button`,
     )
   const onKeyDown = (event: KeyboardEvent, at: number) => {
-    const to =
-      event.key === 'ArrowDown'
-        ? Math.min(rows.length - 1, at + 1)
-        : event.key === 'ArrowUp'
-          ? Math.max(0, at - 1)
-          : event.key === 'Home'
-            ? 0
-            : event.key === 'End'
-              ? rows.length - 1
-              : undefined
+    const to = rovingTo(event.key, at, rows.length)
     if (to === undefined) return
     event.preventDefault()
     const id = rows[to].endpointId
@@ -99,7 +91,7 @@ export default function PortsPanel({
         </span>
       </div>
       {/* The table scrolls inside its box, under its sticky head: the page never moves. */}
-      <div className="ports-box" ref={scroller}>
+      <div className="ports-box tbl-box" ref={scroller}>
         <table className="tbl">
           <colgroup>
             <col className="col-port" />

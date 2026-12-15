@@ -149,7 +149,7 @@ button.pn:hover {
 }
 /* The start plate (D66 R10): the ink edge; the end plate keeps the route. */
 .pn.here {
-  outline: 3px solid var(--select);
+  outline: var(--select-w) solid var(--select);
   outline-offset: 1px;
 }
 /* Chosen and focused (D66 R10): the ink edge stays an outline and the focus ring is a band

@@ -135,3 +135,28 @@ export function revealRow(
   if (row.bottom > box.bottom) return box.scrollTop + (row.bottom - box.bottom)
   return undefined
 }
+
+/**
+ * The row a roving key moves to in a table of `count` rows (the ports table, the
+ * rack's list): ↑ ↓ one row, stopping at the ends; Home and End the first and last.
+ * Undefined for any other key, or an empty table.
+ */
+export function rovingTo(
+  key: string,
+  at: number,
+  count: number,
+): number | undefined {
+  if (count === 0) return undefined
+  switch (key) {
+    case 'ArrowDown':
+      return Math.min(count - 1, at + 1)
+    case 'ArrowUp':
+      return Math.max(0, at - 1)
+    case 'Home':
+      return 0
+    case 'End':
+      return count - 1
+    default:
+      return undefined
+  }
+}
