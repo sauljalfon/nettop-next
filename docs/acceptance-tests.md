@@ -254,7 +254,7 @@ D52; [plan](history/plans/2026-12-01-look-and-dark.md).
 
 | ID | Scenario | Where it runs |
 | --- | --- | --- |
-| D52-15 | The type roles and their values; no 26px or 11px outside jack numbers; weights 400/500/600 only. Browser: the page title is 20px on every page; a fitted jack number is 11–16px | `theme.test.ts`; `frame` |
+| D52-15 | The type roles and their values; no 26px or 11px outside jack numbers; weights 400/500/600 only, and 700 for the page title alone (D66). Browser: the page title is 24px on every page; a fitted jack number is 11–16px | `theme.test.ts`; `frame` |
 | D52-16 | The demo's contrast checks in light and dark (`contrast`), every light token redefined in dark, the theme choice (`themeMode`: stored wins, then the system, junk ignored, no follow once chosen). Browser: Light \| Dark sets the theme and survives a reload; a dark system opens dark with the attribute set before the first paint; in dark the main pages' text is 4.5:1 or more | `contrast.test.ts`, `theme.test.ts`, `themeMode.test.ts`; `frame` |
 | D52-17 | A PNG export in dark captures in light (`inLightTheme`, restored after an error too) | `themeMode.test.ts`; `frame` |
 | D52-18 | A2b: spacing and radius values in every CSS file are tokens, named size tokens or marked hardware geometry; the checker's own test | `theme.test.ts` |
