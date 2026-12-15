@@ -107,9 +107,5 @@ for (const theme of THEMES)
         await snap(page, 'change-password', 'empty')
         await page.keyboard.press('Escape')
       })
-      await attempt(page, AREA, 'users-stub', async () => {
-        await page.goto('/?view=users')
-        await expect(page.getByTestId('users-page')).toBeVisible()
-        await snap(page, 'users-stub', 'the page T8 fills')
-      })
+      // The Users page itself, its dialogs and Audit: admin.screens.spec.ts (T8).
     })

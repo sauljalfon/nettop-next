@@ -6,6 +6,8 @@ import './details.css'
 import { historyItems, recordedLine, type FixLine } from './model'
 import Name from '../../shared/ui/Name'
 import Chip from '../../shared/ui/Chip'
+import Pieces from '../../shared/ui/Pieces'
+import { en } from './strings'
 
 const when = (iso: string) =>
   iso
@@ -15,19 +17,15 @@ const when = (iso: string) =>
       })
     : ''
 
-/**
- * An equipment's history: its direct fixes and its ports' fixes (newest first,
- * one list; more than ten port fixes of one moment fold into one row) and the
- * recorded plans that added, moved or removed it.
- */
+/** One fix: what changed, then who and when ("Before accounts" for older ones), then its note. */
 function FixItem({ f }: { f: FixLine }) {
   return (
     <li>
-      <time dateTime={f.at}>{when(f.at)}</time>
       <span>
         {f.port !== undefined && (
           <>
-            Port <Name text={f.port} />:{' '}
+            {en.port}
+            <Name text={f.port} />:{' '}
           </>
         )}
         <b>{f.field}</b>:{' '}
@@ -39,11 +37,19 @@ function FixItem({ f }: { f: FixLine }) {
           <Name text={f.to} />
         </ins>
       </span>
+      <span className="who" data-testid="history-who">
+        <Pieces pieces={f.who} /> · <time dateTime={f.at}>{when(f.at)}</time>
+      </span>
       {f.note && <span className="who">“{f.note}”</span>}
     </li>
   )
 }
 
+/**
+ * An equipment's history: its direct fixes and its ports' fixes (newest first,
+ * one list; more than ten port fixes of one moment fold into one row) and the
+ * recorded plans that added, moved or removed it, each with who and when (M7).
+ */
 export default function HistoryTab({
   equipmentId,
   endpoints,
@@ -75,17 +81,18 @@ export default function HistoryTab({
     () => (history.data ? historyItems(history.data.entries, portLabels) : []),
     [history.data, portLabels],
   )
-  if (history.isPending) return <p className="muted">Loading the history…</p>
+  if (history.isPending) return <p className="muted">{en.loading}</p>
   if (history.isError)
     return (
       <p className="muted" role="alert">
-        Could not load the history: {history.error.message}
+        {en.loadFailed}
+        {history.error.message}
       </p>
     )
   const { plans } = history.data
   return (
     <div className="inspector-history" data-testid="history">
-      <h3 className="inspector-section section-title">Direct fixes</h3>
+      <h3 className="inspector-section section-title">{en.fixes}</h3>
       {fixes.length ? (
         <ul className="history-list" data-testid="history-fixes">
           {fixes.map((item) =>
@@ -96,7 +103,7 @@ export default function HistoryTab({
                 <details>
                   <summary>
                     <time dateTime={item.at}>{when(item.at)}</time>{' '}
-                    {item.lines.length} port fixes
+                    {en.portFixes(item.lines.length)}
                   </summary>
                   <ul className="history-list">
                     {item.lines.map((f) => (
@@ -109,31 +116,38 @@ export default function HistoryTab({
           )}
         </ul>
       ) : (
-        <p className="muted">No direct fixes yet.</p>
+        <p className="muted">{en.noFixes}</p>
       )}
-      <h3 className="inspector-section section-title">Recorded plans</h3>
+      <h3 className="inspector-section section-title">{en.plans}</h3>
       {plans.length ? (
         <ul className="history-list" data-testid="history-plans">
           {plans.map((p) => (
             <li key={p.id}>
-              <time dateTime={p.at}>{when(p.at)}</time>
               <span>
                 <b>
                   <Name text={p.name} />
                 </b>
                 <Chip kind="state" className="recorded">
-                  Recorded
+                  {en.recorded}
                 </Chip>
               </span>
-              <span className="who">
-                {p.by} · “{p.note}”
+              <span className="who" data-testid="history-who">
+                {p.by.length > 0 && (
+                  <>
+                    <Pieces pieces={p.by} />
+                    {' · '}
+                  </>
+                )}
+                <time dateTime={p.at}>{when(p.at)}</time>
               </span>
+              {p.note && <span className="who">“{p.note}”</span>}
             </li>
           ))}
         </ul>
       ) : (
-        <p className="muted">No recorded plan has changed it.</p>
+        <p className="muted">{en.noPlans}</p>
       )}
+      <p className="history-foot">{en.foot}</p>
     </div>
   )
 }

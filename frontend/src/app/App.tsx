@@ -266,6 +266,17 @@ function Frame() {
                 modelsNew={modelsNew}
                 onBack={() => closeTracePage()}
                 networkId={networkId}
+                plans={plans.data}
+                onOpenPlan={(id) => {
+                  const plan = plans.data?.find((p) => p.id === id)
+                  if (!plan) return
+                  closeTracePage(false)
+                  // A recorded plan is read in Installed's Changes; a draft opens in Plan.
+                  if (plan.status === 'recorded') {
+                    setMode('installed')
+                    dockSession.open('changes')
+                  } else openPlan(id)
+                }}
               />
             )
           )}

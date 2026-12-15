@@ -154,7 +154,52 @@ describe('FD-model history lines', () => {
       from: '(empty)',
       to: 'SN-1',
       note: 'Asset audit',
+      who: [{ text: 'Before accounts' }],
     })
+  })
+
+  it('M7 a fix names its user, or reads "Before accounts"', () => {
+    const entry: ChangeLogEntry = {
+      id: 8,
+      at: '2026-12-15T09:10:00Z',
+      entityKind: 'equipment',
+      entityId: 'agg-03',
+      field: 'serialNumber',
+      oldValue: 'A',
+      newValue: 'B',
+      user: { id: 'u1', displayName: 'Ada Admin' },
+    }
+    expect(fixLine(entry).who).toEqual([{ name: 'Ada Admin' }])
+    expect(fixLine({ ...entry, user: undefined }).who).toEqual([
+      { text: 'Before accounts' },
+    ])
+  })
+
+  it('M7 a recorded plan names who recorded it and who requested it', () => {
+    const plan = {
+      id: 'p2',
+      name: 'Rack A03 refresh',
+      status: 'recorded',
+      recordedAt: '2026-12-15T09:05:00Z',
+      recordNote: 'done',
+      recordedBy: 'Eden Editor',
+      recordedByUser: { id: 'e', displayName: 'Eden Editor' },
+      requestedBy: { id: 'p', displayName: 'Pat Planner' },
+    } as Plan
+    expect(recordedLine(plan).by).toEqual([
+      { text: 'Recorded by ' },
+      { name: 'Eden Editor' },
+      { text: ', requested by ' },
+      { name: 'Pat Planner' },
+    ])
+    // Recorded by its own requester (an Editor's own draft): one name.
+    expect(
+      recordedLine({ ...plan, requestedBy: plan.recordedByUser }).by,
+    ).toEqual([{ text: 'Recorded by ' }, { name: 'Eden Editor' }])
+    expect(recordedLine({ ...plan, requestedBy: undefined }).by).toEqual([
+      { text: 'Recorded by ' },
+      { name: 'Eden Editor' },
+    ])
   })
 
   it('a recorded plan reads with its name, note and who recorded it', () => {
@@ -171,7 +216,11 @@ describe('FD-model history lines', () => {
       at: '2026-10-10T08:00:00Z',
       name: 'Expansion',
       note: 'EDGE-18 installed',
-      by: 'Saul',
+      by: [
+        { text: 'Recorded by ' },
+        { name: 'Saul' },
+        { text: ' (typed, before accounts)' },
+      ],
     })
   })
 })

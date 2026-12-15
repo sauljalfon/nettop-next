@@ -1,0 +1,148 @@
+/* M7's Users page (Task 8): the table of accounts, the Admins' card, its dialogs' roles. */
+
+.users-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  max-width: calc(var(--form-w) * 1.6);
+}
+.users-card {
+  overflow: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-1);
+}
+.users-col-name {
+  width: 22%;
+}
+.users-col-username {
+  width: 13%;
+}
+.users-col-role {
+  width: 13%;
+}
+.users-col-last {
+  width: 14%;
+}
+.users-col-active {
+  width: 11%;
+}
+.users-table td {
+  height: var(--row-l);
+}
+.users-you,
+.users-when {
+  color: var(--text-muted);
+}
+.users-username {
+  font: var(--type-code);
+}
+.users-table select {
+  height: var(--row-s);
+  max-width: 100%;
+}
+.users-table select[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+.users-inactive td {
+  color: var(--text-faint);
+}
+/* Active or deactivated: a dot and the word, never colour alone. */
+.users-state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.users-state::before {
+  content: '';
+  width: var(--s-2);
+  height: var(--s-2);
+  border-radius: var(--r-pill);
+}
+.users-state.on::before {
+  background: var(--success);
+}
+.users-state.off {
+  color: var(--text-faint);
+}
+.users-state.off::before {
+  border: 1px solid var(--text-faint);
+}
+.users-actions {
+  text-align: right;
+}
+.users-actions .btn {
+  height: var(--row-s);
+  padding: 0 var(--s-3);
+  margin-left: var(--s-2);
+}
+.users-refusal td {
+  height: auto;
+  padding-block: var(--s-2);
+  white-space: normal;
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+.users-refusal td svg {
+  vertical-align: middle;
+  margin-right: var(--s-2);
+}
+.users-also {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-4);
+  padding: var(--s-3) var(--s-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+}
+.users-also-text {
+  flex: 1;
+  color: var(--text-muted);
+}
+.users-also-actions {
+  display: flex;
+  gap: var(--s-2);
+}
+.users-foot {
+  color: var(--text-muted);
+  font: var(--type-small);
+}
+
+/* Add user's roles: each a radio with its name over its sentence. */
+.users-roles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.users-roles legend {
+  margin-bottom: var(--s-2);
+  font: var(--type-label);
+  color: var(--text);
+}
+.users-role {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-3);
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-md);
+}
+.users-role:has(input:checked) {
+  background: var(--surface-selected);
+  border-color: var(--border);
+  box-shadow: inset var(--select-w) 0 0 var(--select);
+}
+.users-role span {
+  display: flex;
+  flex-direction: column;
+}
+.users-role small {
+  color: var(--text-muted);
+  font: var(--type-small);
+}

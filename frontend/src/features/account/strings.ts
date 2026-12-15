@@ -68,6 +68,9 @@ export const en = {
     editor: 'Editor',
     admin: 'Admin',
   } satisfies Record<Role, string>,
+  /** "a Viewer", "an Admin": the article before a role's name. */
+  roleArticle: (role: Role) =>
+    role === 'admin' || role === 'editor' ? 'an' : 'a',
   roleSentences: {
     viewer: 'Sees everything and traces. Changes nothing.',
     planner:

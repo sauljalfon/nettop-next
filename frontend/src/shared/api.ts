@@ -6,6 +6,9 @@ import {
 } from '@tanstack/react-query'
 import type {
   AccountSettings,
+  AuditPage,
+  Role,
+  User,
   BatchCommand,
   BatchResult,
   ChangeLogEntry,
@@ -159,6 +162,31 @@ export const changePassword = (password: string, current?: string) =>
 /** Merges the fields sent into the account's settings; answers them all. */
 export const saveSettings = (settings: AccountSettings) =>
   request<AccountSettings>('/session/settings', json('PUT', settings))
+
+/** Every account (Admins only), by display name. */
+export const getUsers = (signal?: AbortSignal) =>
+  request<User[]>('/users', { signal })
+/** A new account; its first password must be changed at the first sign-in. */
+export const createUser = (input: {
+  username: string
+  displayName: string
+  role: Role
+  password: string
+}) => request<User>('/users', json('POST', input))
+/** A role, a display name, or active: one change per call from the page. */
+export const updateUser = (
+  id: string,
+  change: { displayName?: string; role?: Role; active?: boolean },
+) => request<User>(`/users/${encodeURIComponent(id)}`, json('PATCH', change))
+/** An Admin's reset: the user is signed out and chooses a new password at the next sign-in. */
+export const resetUserPassword = (id: string, password: string) =>
+  noContent(
+    `/users/${encodeURIComponent(id)}/password`,
+    json('POST', { password }),
+  )
+/** One page of the audit trail, newest first (`features/audit/query` builds the query). */
+export const getAudit = (params: URLSearchParams, signal?: AbortSignal) =>
+  request<AuditPage>(`/audit?${params.toString()}`, { signal })
 
 /** The API's health and environment; the header reads the environment once. */
 export const getHealth = (signal?: AbortSignal) =>

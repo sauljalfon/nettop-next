@@ -11,6 +11,8 @@ export default function FullPage({
   page,
   title,
   meta,
+  facts,
+  actions,
   back,
   refused,
   children,
@@ -18,6 +20,10 @@ export default function FullPage({
   page: 'requests' | 'users' | 'audit'
   title: string
   meta?: string
+  /** The head's facts strip (`Facts`), shown only to a role that may see the page. */
+  facts?: ReactNode
+  /** The head's actions (Add user), shown only to a role that may see the page. */
+  actions?: ReactNode
   back: { label: string; onClick: () => void }
   refused?: string
   children?: ReactNode
@@ -29,6 +35,8 @@ export default function FullPage({
         crumbs={[{ pieces: [{ text: title }] }]}
         title={title}
         meta={meta}
+        facts={refused ? undefined : facts}
+        actions={refused ? undefined : actions}
       />
       <div className="full-page-body">
         {refused ? (

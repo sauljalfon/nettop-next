@@ -1,0 +1,88 @@
+/* M7's Audit page (Task 8): the filters, the windowed list, Load more. */
+
+.audit-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  max-width: calc(var(--form-w) * 1.8);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-1);
+  overflow: hidden;
+}
+.audit-tools {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-4);
+  padding: var(--s-3);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.audit-tools label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  font: var(--type-label);
+  color: var(--text-muted);
+}
+.audit-tools select {
+  height: var(--h-control);
+}
+.audit-search {
+  height: var(--h-control);
+  width: calc(var(--form-w) / 3);
+}
+.audit-count {
+  margin-left: auto;
+  color: var(--text-muted);
+  font: var(--type-small);
+}
+.audit-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.audit-col-when {
+  width: 14%;
+}
+.audit-col-who {
+  width: 15%;
+}
+.audit-col-kind {
+  width: 12%;
+}
+.audit-when,
+.audit-kind,
+.audit-server {
+  color: var(--text-muted);
+}
+.audit-spacer td {
+  padding: 0;
+  border: 0;
+}
+/* Rows of two lines (the window's ROW): the What line wraps once, then is cut; its title holds it whole. */
+.audit-table tbody tr:not(.audit-spacer) td {
+  box-sizing: border-box;
+  height: var(--audit-row-h);
+}
+.audit-what {
+  white-space: normal;
+}
+/* A name in a What line that opens its object: a link in the line's own type. */
+.audit-what .audit-link {
+  padding: 0;
+  font: inherit;
+}
+.audit-empty {
+  padding: var(--s-6);
+  text-align: center;
+  color: var(--text-muted);
+}
+.audit-more {
+  display: flex;
+  justify-content: center;
+  padding: var(--s-3);
+}

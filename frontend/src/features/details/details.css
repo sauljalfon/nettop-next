@@ -89,3 +89,12 @@
 .history-fold summary {
   cursor: pointer;
 }
+/* Who in a History line (M7): the name in the text's colour, the rest muted. */
+.history-list .who bdi {
+  color: var(--text);
+}
+.history-foot {
+  margin-top: var(--s-3);
+  font: var(--type-small);
+  color: var(--text-muted);
+}

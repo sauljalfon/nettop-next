@@ -786,3 +786,58 @@ it('M7: a refusal of a request sent before the latest sign-in is marked stale', 
   stop()
   expect(seen).toEqual([true, false])
 })
+
+it('M7 Task 8: the users and audit calls, each with its method, body and the header', async () => {
+  const fetchMock = vi
+    .fn()
+    .mockResolvedValue({ ok: true, status: 200, json: async () => ({}) })
+  vi.stubGlobal('fetch', fetchMock)
+  await client.getUsers()
+  await client.createUser({
+    username: 'noa.l',
+    displayName: 'Noa Levi',
+    role: 'viewer',
+    password: 'twelve chars',
+  })
+  await client.updateUser('u/1', { role: 'planner' })
+  await client.resetUserPassword('u/1', 'twelve chars')
+  await client.getAudit(new URLSearchParams({ kind: 'fix', limit: '100' }))
+  const calls = fetchMock.mock.calls.map(([url, init]) => ({
+    url,
+    method: init?.method ?? 'GET',
+    body: init?.body,
+    header: init?.headers?.['X-Net-Top'],
+  }))
+  expect(calls).toEqual([
+    { url: '/api/users', method: 'GET', body: undefined, header: '1' },
+    {
+      url: '/api/users',
+      method: 'POST',
+      body: JSON.stringify({
+        username: 'noa.l',
+        displayName: 'Noa Levi',
+        role: 'viewer',
+        password: 'twelve chars',
+      }),
+      header: '1',
+    },
+    {
+      url: '/api/users/u%2F1',
+      method: 'PATCH',
+      body: JSON.stringify({ role: 'planner' }),
+      header: '1',
+    },
+    {
+      url: '/api/users/u%2F1/password',
+      method: 'POST',
+      body: JSON.stringify({ password: 'twelve chars' }),
+      header: '1',
+    },
+    {
+      url: '/api/audit?kind=fix&limit=100',
+      method: 'GET',
+      body: undefined,
+      header: '1',
+    },
+  ])
+})
