@@ -67,6 +67,7 @@ export default function EquipmentDetails({
           }
           saveLabel={mode === 'fix' ? 'Save fix' : 'Save in plan'}
           openerKey={opener}
+          page
           onClose={() => {
             setOpen(false)
             onClosed?.()

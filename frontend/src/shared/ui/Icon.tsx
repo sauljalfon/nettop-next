@@ -111,6 +111,15 @@ const DRAWN = {
       <path d="M10 2.75v14.5M3.75 10h12.5M6.9 6.4h.01M13.1 6.4h.01M6.9 13.6h.01M13.1 13.6h.01" />
     </>,
   ),
+  // The Conceptual view (the identity demo's): three cards and the lines between them.
+  conceptual: onGrid20(
+    <>
+      <rect x="2.5" y="8" width="4" height="4" rx="1" />
+      <rect x="13.5" y="3.5" width="4" height="4" rx="1" />
+      <rect x="13.5" y="12.5" width="4" height="4" rx="1" />
+      <path d="M6.5 10H10M13.5 5.5H10v9h3.5" />
+    </>,
+  ),
   rack: onGrid20(
     <>
       <rect x="4.75" y="2.75" width="10.5" height="14.5" rx="1.5" />
