@@ -3,9 +3,12 @@ import type { TextPiece } from '../../shared/textPieces'
 /** One saved message of the status line (D57): names stay pieces, never one string. */
 export interface StatusEntry {
   pieces: readonly TextPiece[]
-  tone: 'ok' | 'bad'
+  /** `warn`: something to act on that is not an error (a draft sent back, M7). */
+  tone: StatusTone
   at: number
 }
+
+export type StatusTone = 'ok' | 'bad' | 'warn'
 
 export const STATUS_KEEP = 10
 
@@ -23,7 +26,7 @@ function createStatusLog() {
   let log: StatusEntry[] = []
   const listeners = new Set<Listener>()
   return {
-    push(pieces: readonly TextPiece[], tone: 'ok' | 'bad' = 'ok') {
+    push(pieces: readonly TextPiece[], tone: StatusTone = 'ok') {
       log = pushEntry(log, { pieces, tone, at: Date.now() })
       listeners.forEach((l) => l())
     },

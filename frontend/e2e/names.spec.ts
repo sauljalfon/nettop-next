@@ -1,5 +1,11 @@
 import { expect, test } from './fixtures'
-import { chooseMore, findAggBb, fitted, openEquipmentPage } from './helpers'
+import {
+  chooseMore,
+  findAggBb,
+  fitted,
+  openEquipmentPage,
+  choosePlan,
+} from './helpers'
 import { addSwitch, newPlan, unique } from './plan-api'
 
 // A Hebrew name ending in a digit: in running text it must stay its own isolated run.
@@ -7,7 +13,7 @@ const HEBREW = 'אולם-מזרחי 3'
 
 test('Names a toast shows a Hebrew name inside a bdi', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Plan: Expansion' }).click()
+  await choosePlan(page, 'Expansion')
   await page.getByRole('button', { name: 'New draft', exact: true }).click()
   await page.getByLabel('Draft name').fill(HEBREW)
   await page.getByRole('button', { name: 'Create draft', exact: true }).click()

@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { Plan } from '../shared/types'
-import { canEditDraft, loadError, pickPlan, workspaceReady } from './planState'
+import {
+  backgroundPlansFit,
+  canEditDraft,
+  loadError,
+  pickPlan,
+  workspaceReady,
+} from './planState'
 
 const plan = (id: string, extra: Partial<Plan> = {}) =>
   ({
@@ -85,5 +91,21 @@ describe('canEditDraft', () => {
     expect(canEditDraft(p, 'r1/a@3', true)).toBe(false)
     expect(canEditDraft(p, 'r1/a@2', false)).toBe(false)
     expect(canEditDraft(undefined, 'r1', false)).toBe(false)
+  })
+})
+
+describe('backgroundPlansFit (review minor 8)', () => {
+  it('writes a background read only when nothing newer came and nothing is being saved', () => {
+    expect(
+      backgroundPlansFit({ started: 100, updatedAt: 90, mutating: 0 }),
+    ).toBe(true)
+    // A read or a save landed after this one started: it is newer.
+    expect(
+      backgroundPlansFit({ started: 100, updatedAt: 120, mutating: 0 }),
+    ).toBe(false)
+    // An edit is on its way: its answer decides.
+    expect(
+      backgroundPlansFit({ started: 100, updatedAt: 90, mutating: 1 }),
+    ).toBe(false)
   })
 })

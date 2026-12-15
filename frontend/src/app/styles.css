@@ -90,11 +90,7 @@ button:hover:not(:disabled) {
   background: var(--plan-band);
   border-bottom: var(--edge-w) solid var(--plan-edge);
 }
-/* The header's switches are .seg (D66 R2, theme.css): raised, never an ink pill. The Plan
-   segment is amber, chosen or not (the chosen one's amber is .seg's .plan rule). */
-.context-switch button.plan {
-  color: var(--proposed);
-}
+/* The header's view switch is a .seg (D66 R2, theme.css): raised, never an ink pill. */
 .brand {
   display: flex;
   align-items: center;
@@ -120,7 +116,7 @@ button:hover:not(:disabled) {
 .studio-header > .network-select {
   margin: 0;
 }
-.studio-header > .context-switch {
+.studio-header > .plan-menu {
   margin: 0;
   margin-inline-start: auto;
 }
@@ -154,12 +150,6 @@ button:hover:not(:disabled) {
 }
 .view-switch button[aria-pressed='true'] svg {
   color: var(--accent);
-}
-/* The Plan segment holds its icon and the plan's name. */
-.context-switch button {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s-3);
 }
 .tool-rail button {
   position: relative;
@@ -730,9 +720,6 @@ button:hover:not(:disabled) {
   .studio-header {
     gap: var(--s-3);
     padding: 0 var(--s-4);
-  }
-  .context-switch button {
-    padding: 0 var(--s-3);
   }
   .trace-context {
     display: none;

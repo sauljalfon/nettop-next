@@ -8,7 +8,7 @@
 // state makes its drafts just before it uses them, on the revision it finds.
 // Run: `SHOTS=1 npm run test:e2e:remote -- e2e/4c-plans.screens.spec.ts`
 import { expect, test } from './fixtures'
-import { addActiveDevices, fitted, railButton } from './helpers'
+import { addActiveDevices, fitted, railButton, planButton } from './helpers'
 import {
   addRoom,
   addSwitch,
@@ -185,7 +185,6 @@ for (const theme of THEMES)
         await review
           .getByLabel(/^Note/)
           .fill('Installed the room and patched the two switches')
-        await review.getByLabel(/^Recorded by/).fill('Dana Cohen')
         const record = review.getByRole('button', {
           name: /^Record \d+ change/,
         })
@@ -195,9 +194,10 @@ for (const theme of THEMES)
 
       await run('recorded-toast', async () => {
         await review.getByRole('button', { name: /^Record \d+ change/ }).click()
-        await expect(
-          page.getByRole('button', { name: 'Installed', exact: true }),
-        ).toHaveAttribute('aria-pressed', 'true')
+        await expect(planButton(page)).toHaveAttribute(
+          'data-context',
+          'installed',
+        )
         await expect(
           page.getByRole('status').filter({ hasText: 'Recorded' }),
         ).toBeVisible()

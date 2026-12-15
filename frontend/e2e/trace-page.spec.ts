@@ -15,6 +15,7 @@ import {
   selectEquipment,
   settledViewport,
   showNodeDetails,
+  chooseInstalled,
 } from './helpers'
 import { newPlan, command } from './plan-api'
 
@@ -729,7 +730,7 @@ test('TP-13 a cleared trace shows “No trace” with ← Back', async ({
     const mod = await import('/src/features/pathfinding/traceSession.ts')
     mod.traceSession.clear()
   })
-  await page.getByRole('button', { name: 'Installed', exact: true }).click()
+  await chooseInstalled(page)
   await expect(tp(page)).toContainText('No trace')
   await expect(items(page)).toHaveCount(0)
   await expect(exportButton(page, 'PNG')).toHaveCount(0)

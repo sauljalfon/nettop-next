@@ -32,6 +32,15 @@ import { usePages, useReview } from './usePages'
 import { usePlanActions } from './usePlanActions'
 import { usePlanData } from './usePlanData'
 import Workspace, { type FindHandlers } from './Workspace'
+import { addRefusalHook, getPlans } from '../shared/api'
+import { refreshesPlans } from '../features/approval/refusals'
+import { draftNotes } from '../features/approval/draftNotes'
+import { lastRecorded } from '../features/approval/recorded'
+import { withdrawConfirm } from '../features/approval/withdrawConfirm'
+import { newDraftAsk } from '../features/approval/newDraftAsk'
+import { reviewStart } from '../features/approval/reviewStart'
+import { announceSentBack } from '../features/approval/signInLines'
+import WithdrawEditConfirm from '../features/approval/WithdrawEditConfirm'
 import {
   arrangeSession,
   useArranging,
@@ -52,11 +61,40 @@ export default function App() {
     void session.load()
     return session.startCheck()
   }, [])
+  // M7 (review focus 7): a refusal for the draft's owner, its approval state or
+  // the role means the plans on screen are old: read them again, so the
+  // banner, the foot and every plan's `allowed` follow the server.
+  useEffect(
+    () =>
+      addRefusalHook((error, stale) => {
+        if (!stale && refreshesPlans(error))
+          void client.invalidateQueries({ queryKey: ['plans'] })
+      }),
+    [client],
+  )
+  // M7: a sign-in says which of one's drafts were sent back since the last one.
+  useEffect(
+    () =>
+      session.onSignedIn(
+        (s) =>
+          void announceSentBack(
+            s,
+            () => getPlans(),
+            (line, tone) => statusLog.push(line, tone),
+          ),
+      ),
+    [],
+  )
   // What the last account read is not kept for the next one: on the sign-in
   // page every query but the server's health goes.
   useEffect(() => {
-    if (state.state === 'signed-out')
+    if (state.state === 'signed-out') {
       client.removeQueries({ predicate: (q) => q.queryKey[0] !== 'health' })
+      draftNotes.reset()
+      lastRecorded.set(undefined)
+      reviewStart.reset()
+      withdrawConfirm.reset()
+    }
   }, [state.state, client])
   if (state.state === 'loading')
     return (
@@ -183,6 +221,23 @@ function Frame() {
           context={context}
           onMode={(next) => guarded(() => setMode(next))}
           selectedPlan={selectedPlan}
+          plans={plans.data}
+          installedRevision={installed.data?.revision}
+          onOpenDraft={(id) =>
+            guarded(() => {
+              addSession.clear()
+              if (isPage(view)) closeTracePage(false)
+              openPlan(id)
+            })
+          }
+          onRequested={() => guarded(() => openPage('requests'))}
+          onNewDraft={() =>
+            guarded(() => {
+              if (isPage(view)) closeTracePage(false)
+              dockSession.open('changes')
+              newDraftAsk.ask()
+            })
+          }
           inert={arranging}
           onSettings={() =>
             guarded(() => {
@@ -290,16 +345,28 @@ function Frame() {
                     dockSession.open('changes')
                   } else openPlan(id)
                 }}
+                onOpenRequested={(id) => {
+                  // Requested drafts' Open: the draft in Plan, on its Review page.
+                  addSession.clear()
+                  openPlan(id)
+                  openReviewPage()
+                }}
               />
             )
           )}
           {reviewing && selectedPlan && (
             <ReviewHost
+              key={selectedPlan.id}
               plan={selectedPlan}
               installed={installed.data!}
               drawn={!stale ? topology.data : undefined}
               stale={stale}
               onBack={closeReviewPage}
+              onSentBack={() => {
+                // Sent back (M7): the Editor goes on with Requested drafts.
+                setMode('installed')
+                openPage('requests')
+              }}
               onRecorded={recorded}
               onSaved={saved}
               onGo={goTo}
@@ -324,7 +391,11 @@ function Frame() {
               onOpenPlan={openPlan}
               onCreated={createdFromInstalled}
               onSaved={saved}
-              onReview={openReviewPage}
+              onReview={(sendBack) => {
+                if (sendBack && selectedPlan)
+                  reviewStart.sendBack(selectedPlan.id)
+                openReviewPage()
+              }}
               onDeleted={deleted}
               onGo={goTo}
               notify={notify}
@@ -343,6 +414,7 @@ function Frame() {
           </DockBody>
         )}
         <ShortcutsSheet disabled={arranging} />
+        <WithdrawEditConfirm />
         <FindHost
           disabled={arranging}
           items={findHandlers?.items}

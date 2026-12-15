@@ -7,6 +7,7 @@ import { piecesText } from '../../shared/textPieces'
 import Name from '../../shared/ui/Name'
 import { statusLog } from './statusLog'
 import { serverText } from '../environment/environmentLabel'
+import { en as approvalWords } from '../approval/strings'
 import './statusline.css'
 
 /**
@@ -23,7 +24,13 @@ export default function StatusLine({
   refreshError,
   onRetry,
 }: {
-  plan?: { id: string; name: string; revision: string }
+  plan?: {
+    id: string
+    name: string
+    revision: string
+    /** M7: the plan part says "Waiting for approval" or "Sent back". */
+    approval?: { state: 'requested' | 'sent_back' }
+  }
   changes: number
   /** The open draft is on an older Installed. */
   stale: boolean
@@ -90,7 +97,7 @@ export default function StatusLine({
           <button
             ref={button}
             type="button"
-            className={`status-last ${last.tone === 'bad' ? 'status-bad' : 'status-ok'}`}
+            className={`status-last status-${last.tone}`}
             title={piecesText(last.pieces)}
             aria-expanded={listed}
             aria-controls={listed ? listId : undefined}
@@ -116,7 +123,9 @@ export default function StatusLine({
                 >
                   {new Date(e.at).toLocaleTimeString()}
                 </time>
-                <span className={e.tone === 'bad' ? 'status-bad' : undefined}>
+                <span
+                  className={e.tone === 'ok' ? undefined : `status-${e.tone}`}
+                >
                   <Pieces pieces={e.pieces} />
                 </span>
               </li>
@@ -132,6 +141,16 @@ export default function StatusLine({
           <span className="status-item">
             <span className="status-k">Changes</span> {changes}
           </span>
+          {plan.approval && (
+            <span
+              className={`status-item ${plan.approval.state === 'requested' ? 'status-waiting' : 'status-warn'}`}
+              data-testid="status-approval"
+            >
+              {plan.approval.state === 'requested'
+                ? approvalWords.menu.waiting
+                : approvalWords.menu.sentBack}
+            </span>
+          )}
         </>
       )}
       {conflicts !== undefined && (

@@ -841,3 +841,36 @@ it('M7 Task 8: the users and audit calls, each with its method, body and the hea
     },
   ])
 })
+
+it('M7 Task 7: the plans refresh for Requested drafts is a background read', async () => {
+  const fetchMock = vi.fn().mockResolvedValue({
+    ok: true,
+    status: 200,
+    json: async () => [],
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  await client.getPlans(undefined, true)
+  expect(fetchMock.mock.calls[0][0]).toBe('/api/plans')
+  expect(fetchMock.mock.calls[0][1].headers['X-Net-Top-Background']).toBe('1')
+  await client.getPlans()
+  expect(fetchMock.mock.calls[1][1].headers['X-Net-Top-Background']).toBe(
+    undefined,
+  )
+})
+
+it('M7 Task 7: a refusal also reaches every hook (the plans refetch), and the hook stops', async () => {
+  const seen: (string | undefined)[] = []
+  const stop = client.addRefusalHook((e) => seen.push(e.code))
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue({
+      ok: false,
+      status: 403,
+      json: async () => ({ error: 'x', code: 'draft_waiting' }),
+    }),
+  )
+  await deleteNetwork('n').catch(() => {})
+  stop()
+  await deleteNetwork('n').catch(() => {})
+  expect(seen).toEqual(['draft_waiting'])
+})

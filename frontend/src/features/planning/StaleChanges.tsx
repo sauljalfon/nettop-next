@@ -4,6 +4,8 @@ import { removeChange } from '../../shared/api'
 import type { Plan, PlanConflict, Snapshot } from '../../shared/types'
 import ChangeList from './ChangeList'
 import { changesHead, conflictsTitle, stillFit } from './changes'
+import { confirmEdit, needsWithdraw } from '../approval/withdrawConfirm'
+import { status as approvalStatus } from '../approval/strings'
 import { errorMessage } from './editing'
 import { checkHolds, planCheckQuery } from './planCheck'
 import { rebaseSession } from './rebaseSession'
@@ -65,10 +67,13 @@ export function ConflictBlock({
     setBusy(key)
     setError('')
     try {
+      const asked = needsWithdraw(plan)
+      await confirmEdit(plan)
       const result = await removeChange(plan.id, plan.revision, key)
       onDropped(result.removed)
       await onSaved(result.plan)
       notify(undoMessage(lines, result.removed))
+      if (asked) notify(approvalStatus.withdrawn(plan.name, true))
     } catch (e) {
       setError(errorMessage(e))
     } finally {

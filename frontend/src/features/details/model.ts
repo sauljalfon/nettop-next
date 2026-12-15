@@ -353,7 +353,7 @@ const fixWho = (e: ChangeLogEntry): TextPiece[] =>
  * Who recorded a plan: the account, with its requester when another; before
  * accounts the typed name, marked so.
  */
-function recordedWho(p: Plan): TextPiece[] {
+export function recordedWho(p: Plan): TextPiece[] {
   const by = p.recordedByUser
   if (!by)
     return p.recordedBy

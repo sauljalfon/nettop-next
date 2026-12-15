@@ -29,6 +29,12 @@ export default function DeleteDraft({
   const [asking, setAsking] = useState(false)
   const action = useAsyncAction()
   const key = `delete-draft:${plan.id}`
+  // M7: the server says whether this account may delete it, and why not.
+  const refused = plan.allowed?.delete === false
+  const why = refused ? plan.allowed?.reasons.delete?.message : undefined
+  const ask = () => {
+    if (!refused) setAsking(true)
+  }
   return (
     <div className={`delete-draft as-${as}`} data-testid="delete-draft">
       {!asking && as === 'menu' && (
@@ -38,7 +44,9 @@ export default function DeleteDraft({
             {
               label: 'Delete draft…',
               danger: true,
-              onSelect: () => setAsking(true),
+              disabled: refused,
+              hint: why,
+              onSelect: ask,
             },
           ]}
         />
@@ -49,8 +57,9 @@ export default function DeleteDraft({
           className="btn icon danger-outline"
           data-opener={key}
           aria-label="Delete draft…"
-          title="Delete draft…"
-          onClick={() => setAsking(true)}
+          aria-disabled={refused || undefined}
+          title={why ?? 'Delete draft…'}
+          onClick={ask}
         >
           <Icon name="delete" />
         </button>
@@ -60,12 +69,14 @@ export default function DeleteDraft({
           type="button"
           className="btn danger-outline"
           data-opener={key}
-          onClick={() => setAsking(true)}
+          disabled={refused}
+          onClick={ask}
         >
           <Icon name="delete" />
           Delete draft…
         </button>
       )}
+      {!asking && as === 'button' && why && <p className="hint">{why}</p>}
       {asking && (
         <ConfirmShell
           label="Delete draft"

@@ -17,6 +17,9 @@ import {
   selectEquipment,
   settledViewport,
   viewport,
+  choosePlan,
+  chooseInstalled,
+  planButton,
 } from './helpers'
 import { addBox, dragAndOpenBox } from './add-box'
 import { createModel, modelInput, openModelsFromPlan } from './models-api'
@@ -55,9 +58,9 @@ test('FR-01 the header is 44px and the rail 48px', async ({ page }) => {
   await expect(
     rail(page).getByRole('button', { name: 'Changes', exact: true }),
   ).toBeVisible()
-  await page.getByRole('button', { name: 'Plan: Expansion' }).click()
+  await choosePlan(page, 'Expansion')
   await expect(rail(page).locator('button')).toHaveCount(5)
-  await page.getByRole('button', { name: 'Installed', exact: true }).click()
+  await chooseInstalled(page)
   await expect(rail(page).locator('button')).toHaveCount(5)
   await expect(open(page, 'Open trace tools')).toHaveCount(0)
   // Each icon has its caption under it, Settings at the foot.
@@ -129,7 +132,7 @@ test('FR-05 Add is only in a plan', async ({ page }) => {
   await expect(add).toHaveAttribute('aria-disabled', 'true')
   await open(page, 'Explore').click()
   await expect(add).toHaveAttribute('aria-expanded', 'false')
-  await page.getByRole('button', { name: 'Plan: Expansion' }).click()
+  await choosePlan(page, 'Expansion')
   await expect(add).toBeEnabled()
   await add.click()
   await expect(dock(page, 'Equipment library')).toBeVisible()
@@ -143,7 +146,7 @@ test('FR-06 Changes is a rail button with the count; the header has none', async
   await expect(
     header(page).getByRole('button', { name: /Changes/ }),
   ).toHaveCount(0)
-  await page.getByRole('button', { name: 'Plan: Expansion' }).click()
+  await choosePlan(page, 'Expansion')
   await expect(
     header(page).getByRole('button', { name: /Changes/ }),
   ).toHaveCount(0)
@@ -168,7 +171,7 @@ test.describe('1280×720', () => {
       await expect(page.getByRole('complementary')).toBeVisible()
       expect(await sidewaysScroll(page)).toEqual([])
     }
-    await page.getByRole('button', { name: 'Plan: Expansion' }).click()
+    await choosePlan(page, 'Expansion')
     await open(page, 'Add').click()
     expect(await sidewaysScroll(page)).toEqual([])
   })
@@ -181,12 +184,12 @@ test('FR-07b in a plan the header is amber and shows the plan name; in Installed
   const bg = () =>
     header(page).evaluate((el) => getComputedStyle(el).backgroundColor)
   expect(await bg()).toBe(await tokenColor(page, '--surface'))
-  await page.getByRole('button', { name: 'Plan: Expansion' }).click()
+  await choosePlan(page, 'Expansion')
   await expect(
-    header(page).getByRole('button', { name: /Plan:.*Expansion/ }),
+    planButton(page).filter({ hasText: /Plan:.*Expansion/ }),
   ).toBeVisible()
   expect(await bg()).toBe(await tokenColor(page, '--plan-band'))
-  await page.getByRole('button', { name: 'Installed', exact: true }).click()
+  await chooseInstalled(page)
   expect(await bg()).toBe(await tokenColor(page, '--surface'))
 })
 
@@ -194,18 +197,18 @@ test('FR-07c switching Installed ↔ Plan keeps the dock', async ({ page }) => {
   await page.goto('/')
   await expect(canvas(page)).toBeVisible()
   // Entering a plan still opens Changes.
-  await page.getByRole('button', { name: 'Plan: Expansion' }).click()
+  await choosePlan(page, 'Expansion')
   await expect(dock(page, 'Changes & plans')).toBeVisible()
   // Inspector open → back to Installed → still the Inspector.
   await open(page, 'Details').click()
   await expect(dock(page, 'Equipment inspector')).toBeVisible()
-  await page.getByRole('button', { name: 'Installed', exact: true }).click()
+  await chooseInstalled(page)
   await expect(dock(page, 'Equipment inspector')).toBeVisible()
   // Add open in a plan → Installed → Changes.
-  await page.getByRole('button', { name: 'Plan: Expansion' }).click()
+  await choosePlan(page, 'Expansion')
   await open(page, 'Add').click()
   await expect(dock(page, 'Equipment library')).toBeVisible()
-  await page.getByRole('button', { name: 'Installed', exact: true }).click()
+  await chooseInstalled(page)
   await expect(dock(page, 'Changes & plans')).toBeVisible()
   await expect(open(page, 'Add')).toHaveAttribute('aria-disabled', 'true')
   await expect(
@@ -218,7 +221,7 @@ test('FR-07d the dock has no tab row, and × stays inside its 380px', async ({
 }) => {
   await page.setViewportSize({ width: 1280, height: 720 })
   await page.goto('/')
-  await page.getByRole('button', { name: 'Plan: Expansion' }).click()
+  await choosePlan(page, 'Expansion')
   await page
     .getByRole('combobox', { name: 'Show network' })
     .selectOption({ label: 'Manage networks…' })
@@ -348,7 +351,7 @@ test('FR-11b (D50) a jack opened from the Changes list keeps Changes and adds no
 }) => {
   await page.goto('/')
   await fitted(page)
-  await page.getByRole('button', { name: 'Plan: Expansion' }).click()
+  await choosePlan(page, 'Expansion')
   await expect(dock(page, 'Changes & plans')).toBeVisible()
   await page
     .getByTestId('change-line')
@@ -473,7 +476,7 @@ test('D52-03 Changes on the rail has no count in Installed and opens the drafts 
   await changes.click()
   await expect(dock(page, 'Changes & plans')).toBeVisible()
   await expect(page.getByTestId('draft-row').first()).toBeVisible()
-  await page.getByRole('button', { name: 'Plan: Expansion' }).click()
+  await choosePlan(page, 'Expansion')
   await page.getByRole('button', { name: 'Close Changes & plans' }).click()
   await expect(
     rail(page).getByRole('button', { name: /^Changes, \d+$/ }),
@@ -844,7 +847,7 @@ test('D52-08 a draft can be deleted from the Changes panel and from the chooser;
       site: { name: unique(`Scrap site ${n}`) },
     })
   await page.goto(`/?plan=${id}`)
-  await page.getByRole('button', { name: /^Plan: / }).click()
+  await choosePlan(page, { id })
   await page.getByRole('combobox', { name: 'Draft' }).selectOption(id)
   await page.getByRole('button', { name: 'Delete draft…' }).click()
   const confirm = page.getByRole('group', { name: 'Delete draft' })
@@ -860,9 +863,7 @@ test('D52-08 a draft can be deleted from the Changes panel and from the chooser;
   await confirm
     .getByRole('button', { name: 'Delete draft', exact: true })
     .click()
-  await expect(
-    page.getByRole('button', { name: 'Installed', exact: true }),
-  ).toHaveAttribute('aria-pressed', 'true')
+  await expect(planButton(page)).toHaveAttribute('data-context', 'installed')
   await expect(page.locator(`[data-plan-id="${id}"]`)).toHaveCount(0)
   expect((await request.get(`/api/plans/${id}`)).status()).toBe(404)
 
@@ -1512,10 +1513,16 @@ test.describe('the status line, the plan edge, the refresh mark and the title (t
   }) => {
     await page.goto('/')
     await fitted(page)
-    await page.getByRole('button', { name: /^Plan:/ }).click()
-    await expect(page.getByRole('button', { name: /^Plan:/ })).toHaveCSS(
+    // M7 decision 13: the Plan menu's button, in Plan (the demo's .top.plan .plan-btn).
+    await choosePlan(page, 'Expansion')
+    await expect(planButton(page)).toHaveText(/^Plan: Expansion/)
+    await expect(planButton(page)).toHaveCSS(
       'color',
       await tokenColor(page, '--proposed'),
+    )
+    await expect(planButton(page)).toHaveCSS(
+      'border-top-color',
+      await tokenColor(page, '--plan-edge'),
     )
   })
 

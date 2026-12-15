@@ -62,3 +62,32 @@ describe('StatusLine at a narrow width', () => {
     expect(html).toContain('status-item status-plan')
   })
 })
+
+describe('M7 the plan part says the draft’s approval state', () => {
+  const at = (approval?: { state: 'requested' | 'sent_back' }) =>
+    renderToStaticMarkup(
+      <QueryClientProvider client={new QueryClient()}>
+        <StatusLine
+          plan={{ id: 'p', name: 'Expansion', revision: 'r', approval }}
+          changes={3}
+          stale={false}
+          revision="acceptance-1"
+          refreshError={false}
+          onRetry={() => {}}
+        />
+      </QueryClientProvider>,
+    )
+  it('Waiting for approval, Sent back, or nothing', () => {
+    expect(at({ state: 'requested' })).toMatch(
+      /data-testid="status-approval"[^>]*>Waiting for approval</,
+    )
+    expect(at({ state: 'sent_back' })).toMatch(
+      /class="status-item status-warn"[^>]*data-testid="status-approval"[^>]*>Sent back</,
+    )
+    expect(at()).not.toContain('status-approval')
+  })
+  it('a sent-back line in the log is warn', () => {
+    statusLog.push([{ text: 'Sent back by ' }, { name: 'Eden' }], 'warn')
+    expect(at()).toMatch(/class="status-last status-warn"/)
+  })
+})

@@ -4,6 +4,7 @@ import type { Plan } from '../../shared/types'
 import { draftsOf, planOption } from './changes'
 import { errorMessage } from './editing'
 import { useInlineDialog } from './useInlineDialog'
+import { useNewDraftAsk } from '../approval/newDraftAsk'
 import Field from '../../shared/ui/Field'
 import './changes.css'
 
@@ -27,6 +28,8 @@ export default function DraftPicker({
 }) {
   const drafts = draftsOf(plans)
   const [creating, setCreating] = useState(false)
+  // The Plan menu's New draft… (M7).
+  useNewDraftAsk(() => setCreating(true))
   return (
     <div className="changes draft-picker" data-testid="draft-picker">
       <div className="head">

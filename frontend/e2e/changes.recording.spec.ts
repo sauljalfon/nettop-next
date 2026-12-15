@@ -10,6 +10,7 @@ import {
   leaveTrace,
   openRackInPhysical,
   traceRoutes,
+  planButton,
 } from './helpers'
 import {
   addRoom,
@@ -43,12 +44,8 @@ const drawer = (page: Page) =>
 const review = (page: Page) => page.getByTestId('review-step')
 const recordButton = (page: Page) =>
   review(page).getByRole('button', { name: /^Record \d+ change/ })
-const fillReview = async (page: Page, note: string, by?: string) => {
+const fillReview = async (page: Page, note: string) => {
   await review(page).getByLabel(/^Note/).fill(note)
-  if (by !== undefined)
-    await review(page)
-      .getByLabel(/^Recorded by/)
-      .fill(by)
 }
 /** A draft that adds a room with two switches joined by one cable: 6 changes. */
 async function roomDraft(request: APIRequestContext, label: string) {
@@ -74,7 +71,7 @@ async function physicalWithTrace(page: Page, planId: string) {
   await expect(page.getByTestId('route-chip')).toBeVisible()
 }
 
-test('RC-05 the review step checks first, needs a note and Recorded by, records, and Installed then shows it with the location and trace kept', async ({
+test('RC-05 the review step checks first, needs a note, names the account as Recorded by, records, and Installed then shows it with the location and trace kept', async ({
   page,
   request,
 }) => {
@@ -104,13 +101,11 @@ test('RC-05 the review step checks first, needs a note and Recorded by, records,
   )
   await expect(recordButton(page)).toHaveText('Record 6 changes as installed')
   await expect(recordButton(page)).toBeDisabled()
+  // M7: Recorded by is the signed-in account, nothing to type.
+  const by = page.getByTestId('review-recorded-by')
+  await expect(by).toContainText('Ada Admin')
+  await expect(by).toContainText('Your account.')
   await fillReview(page, 'Installed the room and patched the two switches')
-  await expect(recordButton(page)).toBeDisabled() // Recorded by is still empty
-  await fillReview(
-    page,
-    'Installed the room and patched the two switches',
-    'Dana Cohen',
-  )
   await expect(recordButton(page)).toBeEnabled()
   await fillReview(page, 'x'.repeat(501))
   await expect(recordButton(page)).toBeDisabled()
@@ -121,12 +116,10 @@ test('RC-05 the review step checks first, needs a note and Recorded by, records,
   await recordButton(page).click()
 
   // Installed, with the same place and route; the toast says what happened.
-  await expect(
-    page.getByRole('button', { name: 'Installed', exact: true }),
-  ).toHaveAttribute('aria-pressed', 'true')
+  await expect(planButton(page)).toHaveAttribute('data-context', 'installed')
   await expect(page.getByRole('status')).toHaveText(
     new RegExp(
-      `Recorded 6 changes from “Record ${label}”. Installed is updated; \\d+ other drafts? now needs? Update draft.`,
+      `Recorded: Record ${label}. Installed is now revision \\S+\\. \\d+ other drafts? now needs? Update draft.`,
     ),
   )
   await expectMark(page, 'data-location', location)
@@ -156,7 +149,14 @@ test('RC-05 the review step checks first, needs a note and Recorded by, records,
     `[data-testid="recorded-row"][data-plan-id="${d.id}"]`,
   )
   await expect(row.getByTestId('recorded-line')).toContainText(
-    'by Ada Admin · Installed the room and patched the two switches',
+    'Recorded by Ada Admin · Installed the room and patched the two switches',
+  )
+  // The recorded card (M7): his own draft, so no requester.
+  await expect(page.getByTestId('recorded-card')).toContainText(
+    `Recorded. Record ${label} is now Installed, revision`,
+  )
+  await expect(page.getByTestId('recorded-card')).toContainText(
+    /Recorded by Ada Admin$/,
   )
   await row.getByRole('button', { name: 'Show 6 changes' }).click()
   await expect(row.getByTestId('recorded-changes')).toContainText(
@@ -166,7 +166,7 @@ test('RC-05 the review step checks first, needs a note and Recorded by, records,
     `Cables connected · SW-`,
   )
 
-  // The typed Recorded by is no longer remembered (M7: it is the account).
+  // Recorded by is the account (M7): there is no name to type.
   const next = await newPlan(request, `Next ${label}`)
   await command(request, next, {
     type: 'add_site',
@@ -176,7 +176,10 @@ test('RC-05 the review step checks first, needs a note and Recorded by, records,
   await fitted(page)
   await openChanges(page)
   await page.getByRole('button', { name: 'Record as installed…' }).click()
-  await expect(review(page).getByLabel(/^Recorded by/)).toHaveValue('')
+  await expect(review(page).getByLabel(/^Recorded by/)).toHaveCount(0)
+  await expect(page.getByTestId('review-recorded-by')).toContainText(
+    'Your account.',
+  )
 })
 
 test('RC-05 a problem found by the check is listed first and keeps Record off', async ({
@@ -208,7 +211,7 @@ test('RC-05 a problem found by the check is listed first and keeps Record off', 
   await expect(
     problems.getByRole('button', { name: 'Update draft' }),
   ).toBeVisible()
-  await fillReview(page, 'Done', 'Dana Cohen')
+  await fillReview(page, 'Done')
   await expect(recordButton(page)).toBeDisabled()
   // Why Record is off, under the button.
   await expect(page.getByTestId('record-block')).toHaveText(
@@ -238,12 +241,10 @@ test('RC-09 a double click records once and shows the recorded plan', async ({
   await fitted(page)
   await openChanges(page)
   await page.getByRole('button', { name: 'Record as installed…' }).click()
-  await fillReview(page, 'One site', 'Dana Cohen')
+  await fillReview(page, 'One site')
   await recordButton(page).dblclick()
-  await expect(
-    page.getByRole('button', { name: 'Installed', exact: true }),
-  ).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.getByRole('status')).toContainText('Recorded 1 change from')
+  await expect(planButton(page)).toHaveAttribute('data-context', 'installed')
+  await expect(page.getByRole('status')).toContainText('Recorded: ')
   const row = page.locator(`[data-testid="recorded-row"][data-plan-id="${id}"]`)
   await expect(row).toContainText('Recorded')
   const installed = await (
@@ -276,12 +277,10 @@ test('RC-09 a record that finds the plan already recorded shows it as recorded, 
   await fitted(page)
   await openChanges(page)
   await page.getByRole('button', { name: 'Record as installed…' }).click()
-  await fillReview(page, 'Recorded in another window', 'Dana Cohen')
+  await fillReview(page, 'Recorded in another window')
   await record(request, id, 'Recorded in another window') // the other window
   await recordButton(page).click()
-  await expect(
-    page.getByRole('button', { name: 'Installed', exact: true }),
-  ).toHaveAttribute('aria-pressed', 'true')
+  await expect(planButton(page)).toHaveAttribute('data-context', 'installed')
   await expect(page.getByRole('status')).toContainText(
     `“Twice ${label}” was already recorded.`,
   )
@@ -431,9 +430,7 @@ test('RB-03 a stale draft shows the card in Plan view, and the drawer banner and
   await place
     .getByRole('button', { name: new RegExp(`^SW1 ${s.label}`) })
     .click()
-  await expect(
-    page.getByRole('button', { name: 'Installed', exact: true }),
-  ).toHaveAttribute('aria-pressed', 'true')
+  await expect(planButton(page)).toHaveAttribute('data-context', 'installed')
   await expectMark(page, 'data-physical-level', 'equipment')
   await expectMark(page, 'data-selected-equipment', s.sw1)
 
@@ -448,9 +445,7 @@ test('RB-03 a stale draft shows the card in Plan view, and the drawer banner and
     .getByTestId('stale-card')
     .getByRole('button', { name: 'View Installed' })
     .click()
-  await expect(
-    page.getByRole('button', { name: 'Installed', exact: true }),
-  ).toHaveAttribute('aria-pressed', 'true')
+  await expect(planButton(page)).toHaveAttribute('data-context', 'installed')
 })
 
 test('RB-04 Drop removes a conflicting change, and Update draft then succeeds', async ({
@@ -524,7 +519,7 @@ test('Plan-4 Review re-checks when Installed moves: it says Installed changed, R
   await expect(page.getByTestId('review-check')).toContainText(
     'No problems found.',
   )
-  await fillReview(page, 'Done', 'Dana Cohen')
+  await fillReview(page, 'Done')
   await expect(recordButton(page)).toBeEnabled()
 
   // Another draft is recorded while Review is open.

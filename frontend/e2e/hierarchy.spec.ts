@@ -7,6 +7,8 @@ import {
   settledViewport,
   showNodeDetails,
   viewport,
+  choosePlan,
+  chooseInstalled,
 } from './helpers'
 
 // HI-09. The hierarchy of one network, from the acceptance fixture and the
@@ -367,7 +369,7 @@ test('HI-09 the Expansion plan: EDGE-18 gives a dashed card and line under AGG-1
 }) => {
   await toHierarchy(page)
   await expect(card(page, 'agg-15|node-building-a')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Plan: Expansion' }).click()
+  await choosePlan(page, 'Expansion')
   await fitted(page)
   const proposed = card(page, 'agg-15|node-building-a')
   await expect(proposed).toBeVisible()
@@ -392,7 +394,7 @@ test('HI-09 the Expansion plan: EDGE-18 gives a dashed card and line under AGG-1
     .first()
     .evaluate((p) => getComputedStyle(p).strokeDasharray)
   expect(dash).not.toBe('none')
-  await page.getByRole('button', { name: 'Installed', exact: true }).click()
+  await chooseInstalled(page)
   await fitted(page)
   await expect(card(page, 'agg-15|node-building-a')).toHaveCount(0)
 })

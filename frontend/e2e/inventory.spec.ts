@@ -6,6 +6,7 @@ import {
   openPlaceFromExplore,
   openExplore,
   selectEquipment,
+  choosePlan,
 } from './helpers'
 
 interface Topology {
@@ -379,7 +380,7 @@ test('INV-06 the header network and the Network pill follow each other', async (
 test('Plan: the Expansion draft marks its proposed rows', async ({ page }) => {
   await page.goto('/')
   await fitted(page)
-  await page.getByRole('button', { name: 'Plan: Expansion' }).click()
+  await choosePlan(page, 'Expansion')
   await page.getByRole('button', { name: 'Close Changes & plans' }).click()
   await page
     .getByRole('group', { name: 'View' })
@@ -472,7 +473,7 @@ function portRow(page: Page, equipment: string, label: string) {
 async function inExpansionPlan(page: Page) {
   await page.goto('/')
   await fitted(page)
-  await page.getByRole('button', { name: 'Plan: Expansion' }).click()
+  await choosePlan(page, 'Expansion')
   await page.getByRole('button', { name: 'Close Changes & plans' }).click()
   await page
     .getByRole('group', { name: 'View' })

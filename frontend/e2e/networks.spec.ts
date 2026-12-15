@@ -15,6 +15,7 @@ import {
   expectNotRefit,
   settledViewport,
   viewport,
+  choosePlan,
 } from './helpers'
 import { getPlan, newPlan, unique } from './plan-api'
 
@@ -138,7 +139,7 @@ test('NET-04 adding a network shows it in the selector, the drawer and the add b
   // The add box's Network select offers it.
   const model = await createModel(request, modelInput(unique('NET04')))
   await page.getByRole('button', { name: 'Close Manage networks' }).click()
-  await page.getByRole('button', { name: 'Plan: Expansion' }).click()
+  await choosePlan(page, 'Expansion')
   await page.getByRole('button', { name: 'Close Changes & plans' }).click()
   await pickAndOpenBox(page, model.name, BUILDING_A_RACK, 10)
   await expect(

@@ -1,9 +1,18 @@
-import { useMemo, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useEffect, useMemo, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useCan } from '../features/account/session'
 import { getPlans, getSnapshot } from '../shared/api'
 import type { Context } from '../shared/types'
 import { draftsOf, isStale } from '../features/planning/changes'
-import { loadError, pickPlan, workspaceReady } from './planState'
+import {
+  backgroundPlansFit,
+  loadError,
+  pickPlan,
+  workspaceReady,
+} from './planState'
+
+/** How often an Editor's page reads the plans again (Requested drafts). */
+const PLANS_EVERY_MS = 60_000
 
 /** Installed or Plan view, the open draft, and the data each needs (plans, Installed, the drawn topology). */
 export function usePlanData() {
@@ -17,6 +26,42 @@ export function usePlanData() {
     queryKey: ['plans'],
     queryFn: ({ signal }) => getPlans(signal),
   })
+  // Editors and Admins: the plans again every minute in the background (the
+  // Requested drafts count), as a background read that keeps no session alive.
+  const reviewer = useCan('record')
+  const client = useQueryClient()
+  useEffect(() => {
+    if (!reviewer) return
+    let inFlight: AbortController | undefined
+    const id = setInterval(() => {
+      if (document.visibilityState !== 'visible' || inFlight) return
+      const read = new AbortController()
+      inFlight = read
+      const started = Date.now()
+      getPlans(read.signal, true)
+        .then((fresh) => {
+          const updatedAt = client.getQueryState(['plans'])?.dataUpdatedAt ?? 0
+          if (
+            backgroundPlansFit({
+              started,
+              updatedAt,
+              mutating: client.isMutating(),
+            })
+          )
+            client.setQueryData(['plans'], fresh)
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (inFlight === read) inFlight = undefined
+        })
+    }, PLANS_EVERY_MS)
+    // Leaving (a sign-out, a role change): the read in flight is dropped, so
+    // it never refills what the sign-out emptied.
+    return () => {
+      clearInterval(id)
+      inFlight?.abort()
+    }
+  }, [reviewer, client])
   const installed = useQuery({
     queryKey: ['topology', 'installed'],
     queryFn: ({ signal }) => getSnapshot('installed', signal),

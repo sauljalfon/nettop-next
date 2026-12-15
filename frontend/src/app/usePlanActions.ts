@@ -9,7 +9,9 @@ import { indexSnapshot } from '../features/map/snapshotIndex'
 import { physicalSession } from '../features/physical/physicalSession'
 import { addSession } from '../features/planning/addSession'
 import { draftGone } from '../features/planning/draftGone'
-import { draftsOf, recordedMessage } from '../features/planning/changes'
+import { draftsOf } from '../features/planning/changes'
+import { lastRecorded } from '../features/approval/recorded'
+import { status } from '../features/approval/strings'
 import { locationFor } from '../features/planning/goTo'
 import type { RecordedInfo } from '../features/planning/ReviewPage'
 import type { GoTarget } from '../features/planning/summary'
@@ -83,6 +85,7 @@ export function usePlanActions(
   }
   // Installed's drawer: open a draft in Plan view, or start a new one.
   const openPlan = (id: string) => {
+    lastRecorded.set(undefined)
     setPlanID(id)
     setMode('planned')
   }
@@ -94,7 +97,7 @@ export function usePlanActions(
   // After a record (or a repeated one that found the plan already recorded):
   // Installed, with the same physical location and trace (the Workspace reruns
   // the remembered trace when its topology revision changes).
-  const recorded = async ({ plan, changes, already }: RecordedInfo) => {
+  const recorded = async ({ plan, revision, already }: RecordedInfo) => {
     addSession.clear()
     setPlanID('')
     setContext('installed')
@@ -109,8 +112,10 @@ export function usePlanActions(
             { name: plan.name },
             { text: '” was already recorded.' },
           ]
-        : recordedMessage(plan.name, changes, others),
+        : status.recorded(plan.name, revision ?? '', others),
     )
+    // The demo's recorded card, on Installed's Changes.
+    if (!already && revision) lastRecorded.set({ plan, revision })
   }
   // A draft deleted here: if it is the open one, Installed; the chooser refetches either way.
   const deleted = async (plan: Plan) => {

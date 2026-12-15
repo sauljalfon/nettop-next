@@ -14,6 +14,8 @@ import {
   openInspector,
   oneRoute,
   traceRoutes,
+  choosePlan,
+  chooseInstalled,
 } from './helpers'
 
 // The explorer and the map write their state as data marks; these specs assert them.
@@ -282,7 +284,7 @@ test('F11 Installed/Plan keeps the physical location, falling back to the neares
     'data-location',
     /rack:rack-a03\/equipment:edge-18$/,
   )
-  await page.getByRole('button', { name: 'Installed', exact: true }).click()
+  await chooseInstalled(page)
   // It does not exist as installed equipment: the explorer shows its rack, not Sites.
   await expectMark(page, 'data-physical-level', 'rack')
   await expect(root(page)).toHaveAttribute(
@@ -292,7 +294,7 @@ test('F11 Installed/Plan keeps the physical location, falling back to the neares
   // Where it exists in both, the place is kept.
   await page.locator('.rack-block[data-equipment-id="edge-17"]').dblclick()
   await expectMark(page, 'data-physical-level', 'equipment')
-  await page.getByRole('button', { name: /^Plan: / }).click()
+  await choosePlan(page, 'Expansion')
   await expect(root(page)).toHaveAttribute(
     'data-location',
     /rack:rack-a03\/equipment:edge-17$/,

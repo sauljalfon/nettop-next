@@ -58,6 +58,25 @@
 .status-bad {
   color: var(--danger);
 }
+/* M7: the plan part's approval state; waiting is the plan's amber. */
+.status-waiting {
+  color: var(--proposed);
+  font-weight: 600;
+}
+/* A draft sent back (M7): to act on, not an error. */
+.status-warn {
+  color: var(--warn-text);
+}
+.status-last.status-warn::before {
+  content: '';
+  display: inline-block;
+  vertical-align: middle;
+  width: var(--s-3);
+  height: var(--s-3);
+  margin-inline-end: var(--s-2);
+  border-radius: var(--r-pill);
+  background: var(--warn);
+}
 .status-item {
   flex: none;
   display: inline-flex;

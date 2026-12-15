@@ -100,6 +100,8 @@ interface WorkspaceProps {
   plans?: readonly Plan[]
   /** An Audit line's plan: a draft opens in Plan, a recorded one in Installed's Changes. */
   onOpenPlan?: (id: string) => void
+  /** Requested drafts' Open (M7): the draft in Plan, on its Review page. */
+  onOpenRequested?: (id: string) => void
 }
 
 const noop = () => {}
@@ -129,6 +131,7 @@ export default function Workspace({
   networkId,
   plans,
   onOpenPlan,
+  onOpenRequested,
 }: WorkspaceProps) {
   const dock = useDock()
   // On a full page (Trace, Device models, M7's pages) the view underneath is the one it came from.
@@ -303,7 +306,7 @@ export default function Workspace({
   )
   const dockErrors = (
     <>
-      {placement.error && (
+      {placement.error?.message && (
         <p role="alert" className="inline-error">
           {placement.error.message}
           <button className="text-button" onClick={() => void onRefresh()}>
@@ -459,7 +462,13 @@ export default function Workspace({
             onFixed={onFixed}
           />
         )}
-        {accountPage === 'requests' && <RequestsView onBack={onBack} />}
+        {accountPage === 'requests' && (
+          <RequestsView
+            plans={plans}
+            onBack={onBack}
+            onOpen={(id) => onOpenRequested?.(id)}
+          />
+        )}
         {accountPage === 'users' && (
           <UsersView
             onBack={onBack}
@@ -477,7 +486,7 @@ export default function Workspace({
             onOpen={openAudit}
           />
         )}
-        {placement.error &&
+        {placement.error?.message &&
           !(
             dock.open &&
             dock.tab === 'details' &&

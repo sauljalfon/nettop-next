@@ -10,6 +10,16 @@ import type { Placement, Plan, PlanCommand, Snapshot } from '../shared/types'
 import type { PlanEdit } from '../features/planning/editing'
 import { movePlacement } from '../features/planning/placement'
 import { canEditDraft } from './planState'
+import {
+  confirmEdit,
+  needsWithdraw,
+} from '../features/approval/withdrawConfirm'
+import { status } from '../features/approval/strings'
+import { statusLog } from '../features/frame/statusLog'
+
+/** After an edit withdrew the request: the status line says so, last. */
+const withdrawnByEdit = (plan: Plan) =>
+  statusLog.push(status.withdrawn(plan.name, true), 'ok')
 
 /** Edits to the open draft: a move (drag or Move form) and every other command (`edit`). */
 export function usePlanEdit(
@@ -19,13 +29,20 @@ export function usePlanEdit(
   onRefresh: () => Promise<void>,
 ) {
   const placement = useMutation({
-    mutationFn: (input: Placement) =>
-      sendPlanCommand(plan!.id, {
+    mutationFn: async (input: Placement) => {
+      const asked = needsWithdraw(plan!)
+      await confirmEdit(plan!)
+      const saved = await sendPlanCommand(plan!.id, {
         type: 'move_equipment',
         expectedRevision: plan!.revision,
         placement: input,
-      }),
-    onSuccess: onPlanSaved,
+      })
+      return { saved, asked }
+    },
+    onSuccess: async ({ saved, asked }) => {
+      await onPlanSaved(saved)
+      if (asked) withdrawnByEdit(saved)
+    },
   })
   const canEdit = canEditDraft(plan, snapshot.revision, placement.isPending)
   // One command to the open draft, then the plan and the planned topology are
@@ -35,6 +52,10 @@ export function usePlanEdit(
     () =>
       canEdit && plan
         ? async (command) => {
+            // One's own requested draft: "Edit {draft}?" first (M7); the
+            // server withdraws the request with the edit.
+            const asked = needsWithdraw(plan)
+            await confirmEdit(plan)
             let saved: Plan
             try {
               // A batch is the same edit: one revision, all or nothing.
@@ -71,6 +92,7 @@ export function usePlanEdit(
               throw e
             }
             await onPlanSaved(saved)
+            if (asked) withdrawnByEdit(saved)
             return saved
           }
         : undefined,

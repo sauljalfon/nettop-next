@@ -4,6 +4,9 @@ import {
   openEquipmentPage,
   openRackInPhysical,
   selectEquipment,
+  choosePlan,
+  chooseInstalled,
+  planButton,
 } from './helpers'
 import { addRoom, addSwitch, command, newPlan, unique } from './plan-api'
 
@@ -162,19 +165,15 @@ test('AD-05 Back from Installed after leaving a plan returns to the plan', async
   page,
 }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Plan: Expansion' }).click()
+  await choosePlan(page, 'Expansion')
   await expect(page).toHaveURL(/plan=/)
-  await page.getByRole('button', { name: 'Installed', exact: true }).click()
+  await chooseInstalled(page)
   await expect(page).not.toHaveURL(/plan=/)
   await page.goBack()
   await expect(page).toHaveURL(/plan=/)
-  await expect(
-    page.getByRole('button', { name: 'Plan: Expansion' }),
-  ).toHaveAttribute('aria-pressed', 'true')
+  await expect(planButton(page)).toHaveAttribute('data-context', 'planned')
   await page.goBack()
-  await expect(
-    page.getByRole('button', { name: 'Installed', exact: true }),
-  ).toHaveAttribute('aria-pressed', 'true')
+  await expect(planButton(page)).toHaveAttribute('data-context', 'installed')
 })
 
 test('AD-06 the tree’s selected switch survives a reload', async ({ page }) => {
@@ -197,9 +196,7 @@ test('AD-08 a link to a deleted plan opens Installed with a message, and one Bac
   expect(gone.ok(), await gone.text()).toBe(true)
   await page.goto('/')
   await page.goto(`/?plan=${id}`)
-  await expect(
-    page.getByRole('button', { name: 'Installed', exact: true }),
-  ).toHaveAttribute('aria-pressed', 'true')
+  await expect(planButton(page)).toHaveAttribute('data-context', 'installed')
   await expect(status(page)).toContainText('That plan is not an open draft.')
   await expect(page).not.toHaveURL(/plan=/)
   // One Back leaves for the entry before (another page load): no loop back into the link.

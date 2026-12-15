@@ -100,6 +100,20 @@ export function setRefusalListener(
   }
 }
 
+const refusalHooks = new Set<(error: APIError, stale: boolean) => void>()
+/**
+ * Hears every refusal too, beside the session's listener (M7 T7: a governance
+ * refusal refetches the plans). Returns the function that stops it.
+ */
+export function addRefusalHook(
+  hook: (error: APIError, stale: boolean) => void,
+): () => void {
+  refusalHooks.add(hook)
+  return () => {
+    refusalHooks.delete(hook)
+  }
+}
+
 /** The APIError of a failed answer, with the server's sentence, code and fields. */
 async function failure(response: Response, sent: number): Promise<APIError> {
   const body = await response.json().catch(() => null)
@@ -114,6 +128,7 @@ async function failure(response: Response, sent: number): Promise<APIError> {
   if (body?.fields && typeof body.fields === 'object')
     error.fields = body.fields
   refusalListener?.(error, sent !== epoch)
+  refusalHooks.forEach((hook) => hook(error, sent !== epoch))
   return error
 }
 
@@ -208,8 +223,12 @@ export const trace = (
     body: JSON.stringify(body),
   })
 
-export const getPlans = (signal?: AbortSignal) =>
-  request<Plan[]>('/plans', { signal })
+/** Every plan; `background` for the minute's refresh of Requested drafts (it keeps no session alive). */
+export const getPlans = (signal?: AbortSignal, background = false) =>
+  request<Plan[]>('/plans', {
+    signal,
+    ...(background ? { headers: BACKGROUND } : {}),
+  })
 export const createPlan = (name: string, expectedBaseRevision: string) =>
   request<Plan>('/plans', {
     method: 'POST',

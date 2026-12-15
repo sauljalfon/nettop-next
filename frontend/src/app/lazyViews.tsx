@@ -5,7 +5,7 @@ import type PhysicalExplorer from '../features/physical/PhysicalExplorer'
 import type InventoryPage from '../features/inventory/InventoryPage'
 import type TracePage from '../features/trace/TracePage'
 import type ModelsPage from '../features/models/ModelsPage'
-import type RequestsPage from '../features/approval/RequestsPage'
+import type RequestedDraftsPage from '../features/approval/RequestedDraftsPage'
 import type UsersPage from '../features/users/UsersPage'
 import type AuditPage from '../features/audit/AuditPage'
 import { LazyView, retryableLazy, retryOnce } from './lazyView'
@@ -15,7 +15,7 @@ const loads = {
   inventory: retryOnce(() => import('../features/inventory/InventoryPage')),
   trace: retryOnce(() => import('../features/trace/TracePage')),
   models: retryOnce(() => import('../features/models/ModelsPage')),
-  requests: retryOnce(() => import('../features/approval/RequestsPage')),
+  requests: retryOnce(() => import('../features/approval/RequestedDraftsPage')),
   users: retryOnce(() => import('../features/users/UsersPage')),
   audit: retryOnce(() => import('../features/audit/AuditPage')),
 }
@@ -59,7 +59,9 @@ export function ModelsView(props: ComponentProps<typeof ModelsPage>) {
 }
 
 /** M7's pages (Requested drafts, Users, Audit): loaded on first use, like Device models. */
-export function RequestsView(props: ComponentProps<typeof RequestsPage>) {
+export function RequestsView(
+  props: ComponentProps<typeof RequestedDraftsPage>,
+) {
   return <LazyView view={requests} shell="full-page" props={props} />
 }
 

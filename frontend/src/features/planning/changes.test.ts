@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { status } from '../approval/strings'
 import type { Plan } from '../../shared/types'
 import { piecesText } from '../../shared/textPieces'
 import {
@@ -9,7 +10,6 @@ import {
   isStale,
   planOption,
   recordedLine,
-  recordedMessage,
   recordedOf,
   reviewState,
   stillFit,
@@ -73,14 +73,38 @@ it('recorded plans are listed newest first with who, when and why', () => {
   expect(recordedOf([older, newer]).map((p) => p.id)).toEqual(['n', 'o'])
   const line = piecesText(recordedLine(newer, 'en-GB'))
   expect(line).toMatch(
-    /^Recorded on .*2026.* by Dana Cohen · Installed EDGE-18$/,
+    /^Recorded on .*2026.* · Recorded by Dana Cohen \(typed, before accounts\) · Installed EDGE-18$/,
   )
 })
 
-it('RC-05 the review step enables Record only with a note, a name, no problems, and no request running', () => {
+it('M7 recordedLine: the recording account, and the requester when another', () => {
+  const eden = { id: 'e', displayName: 'Eden Editor' }
+  const pat = { id: 'p', displayName: 'Pat Planner' }
+  const byAccount = plan({
+    id: 'a',
+    status: 'recorded',
+    recordedAt: '2026-12-15T10:00:00Z',
+    recordedBy: 'Eden Editor',
+    recordedByUser: eden,
+    requestedBy: pat,
+    recordNote: 'Done',
+  })
+  expect(piecesText(recordedLine(byAccount, 'en-GB'))).toMatch(
+    /^Recorded on .*2026.* · Recorded by Eden Editor, requested by Pat Planner · Done$/,
+  )
+  expect(
+    piecesText(recordedLine({ ...byAccount, requestedBy: eden }, 'en-GB')),
+  ).toMatch(/ · Recorded by Eden Editor · Done$/)
+  expect(recordedLine(byAccount).filter((p) => 'name' in p)).toEqual([
+    { name: 'Eden Editor' },
+    { name: 'Pat Planner' },
+    { name: 'Done' },
+  ])
+})
+
+it('RC-05 the review step enables Record only with a note, no problems, and no request running (Recorded by is the account, M7)', () => {
   const ok = {
     note: 'Done',
-    recordedBy: 'Dana',
     problems: 0,
     checking: false,
     pending: false,
@@ -95,13 +119,6 @@ it('RC-05 the review step enables Record only with a note, a name, no problems, 
     'Keep the note under 500 characters.',
   )
   expect(reviewState({ ...ok, note: 'x'.repeat(500) }).canRecord).toBe(true)
-  expect(reviewState({ ...ok, recordedBy: '' })).toMatchObject({
-    canRecord: false,
-    byError: 'Add who recorded this.',
-  })
-  expect(reviewState({ ...ok, recordedBy: 'n'.repeat(101) }).byError).toBe(
-    'Keep the name under 100 characters.',
-  )
   expect(reviewState({ ...ok, problems: 1 }).canRecord).toBe(false)
   expect(reviewState({ ...ok, checking: true }).canRecord).toBe(false)
   expect(reviewState({ ...ok, pending: true }).canRecord).toBe(false)
@@ -125,15 +142,15 @@ it('RC-09 an "already recorded" 409 is recognized; other conflicts are not', () 
   expect(isAlreadyRecorded(422, 'recorded and read-only')).toBe(false)
 })
 
-it('the toasts count changes and the other drafts that now need Update draft', () => {
-  expect(piecesText(recordedMessage('Expansion', 3, 2))).toBe(
-    'Recorded 3 changes from “Expansion”. Installed is updated; 2 other drafts now need Update draft.',
+it('M7 the recorded status line names the draft and the new revision, and the drafts that need Update draft', () => {
+  expect(piecesText(status.recorded('Expansion', '12', 2))).toBe(
+    'Recorded: Expansion. Installed is now revision 12. 2 other drafts now need Update draft.',
   )
-  expect(piecesText(recordedMessage('X', 1, 1))).toBe(
-    'Recorded 1 change from “X”. Installed is updated; 1 other draft now needs Update draft.',
+  expect(piecesText(status.recorded('X', '12', 1))).toBe(
+    'Recorded: X. Installed is now revision 12. 1 other draft now needs Update draft.',
   )
-  expect(piecesText(recordedMessage('X', 1, 0))).toBe(
-    'Recorded 1 change from “X”. Installed is updated.',
+  expect(piecesText(status.recorded('X', '12'))).toBe(
+    'Recorded: X. Installed is now revision 12.',
   )
 })
 
@@ -218,10 +235,28 @@ it('the recorded line keeps who and the note as their own pieces', () => {
   expect(pieces.at(-2)).toEqual({ text: ' · ' })
 })
 
-it('the recorded toast keeps the plan name as its own piece', () => {
-  expect(recordedMessage('אולם-מזרחי 3', 2, 0)).toEqual([
-    { text: 'Recorded 2 changes from “' },
-    { name: 'אולם-מזרחי 3' },
-    { text: '”. Installed is updated.' },
-  ])
+it('the recorded status line keeps the plan name as its own piece', () => {
+  expect(status.recorded('אולם-מזרחי 3', '4')[1]).toEqual({
+    name: 'אולם-מזרחי 3',
+  })
+})
+
+it('M7 the plan selector names each draft’s owner and state', () => {
+  const pat = { id: 'p', displayName: 'Pat Planner' }
+  expect(
+    planOption(
+      plan({ createdBy: pat, approval: { state: 'requested' } }),
+      'r1',
+    ),
+  ).toBe('Expansion · ‎Pat Planner · ‎Waiting for approval · revision 3')
+  expect(
+    planOption(
+      plan({ createdBy: pat, approval: { state: 'sent_back' } }),
+      'r1',
+    ),
+  ).toBe('Expansion · ‎Pat Planner · ‎Sent back · revision 3')
+  // A draft from before accounts: no owner, the state only when it waits or came back.
+  expect(planOption(plan({ approval: { state: 'requested' } }), 'r1')).toBe(
+    'Expansion · ‎Waiting for approval · revision 3',
+  )
 })

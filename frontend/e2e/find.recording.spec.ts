@@ -1,5 +1,5 @@
 import { APP_HEADERS, expect, test } from './fixtures'
-import { fitted } from './helpers'
+import { fitted, planButton } from './helpers'
 import { staleDraft } from './plan-api'
 
 test('FD-20 a cable label finds the cable and opens its card with that label', async ({
@@ -37,9 +37,7 @@ test('FD-22 on a stale draft’s card Ctrl K opens Find at once, Esc closes it, 
     .getByTestId('stale-card')
     .getByRole('button', { name: 'View Installed' })
     .click()
-  await expect(
-    page.getByRole('button', { name: 'Installed', exact: true }),
-  ).toHaveAttribute('aria-pressed', 'true')
+  await expect(planButton(page)).toHaveAttribute('data-context', 'installed')
   await page.waitForTimeout(500)
   await expect(find).toHaveCount(0)
 })

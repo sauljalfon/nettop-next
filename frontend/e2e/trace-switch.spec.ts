@@ -8,6 +8,8 @@ import {
   findAggBb,
   leaveTrace,
   traceRoutes,
+  choosePlan,
+  chooseInstalled,
 } from './helpers'
 
 const rows = traceRoutes
@@ -16,10 +18,10 @@ const note = (page: Page) => page.getByTestId('route-note')
 const NOTE = 'The selected route is not in this context; showing the first.'
 
 async function toPlan(page: Page) {
-  await page.getByRole('button', { name: /^Plan: / }).click()
+  await choosePlan(page, 'Expansion')
 }
 async function toInstalled(page: Page) {
-  await page.getByRole('button', { name: 'Installed', exact: true }).click()
+  await chooseInstalled(page)
 }
 async function findFromEdge17(page: Page) {
   await findAggBb(page)
@@ -172,7 +174,7 @@ test('TR-06 an error shows as usual and the trace comes back with its context; C
   await expect(page.getByTestId('route-chip')).toHaveCount(0)
   const sent = traces.length
   await toInstalled(page)
-  await page.getByRole('button', { name: /^Plan: / }).click()
+  await choosePlan(page, 'Expansion')
   await page.waitForTimeout(500)
   expect(traces.length).toBe(sent)
   await expect(page.getByTestId('trace-page')).toHaveCount(0)

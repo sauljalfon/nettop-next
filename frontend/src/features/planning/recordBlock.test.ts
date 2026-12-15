@@ -10,7 +10,6 @@ import {
 
 const ready: RecordBlockState = {
   note: 'Done',
-  recordedBy: 'Dana Cohen',
   conflicts: 0,
   stale: false,
   checking: false,
@@ -35,7 +34,7 @@ it('RB-why-2 a conflict keeps Record off with the demo sentence', () => {
     'Record is off until the conflicts above are settled. The check runs again whenever Installed changes.',
   )
   // A conflict outweighs an empty field.
-  expect(why({ conflicts: 1, recordedBy: '' })).toMatch(
+  expect(why({ conflicts: 1, note: '' })).toMatch(
     /^Record is off until the conflict/,
   )
 })
@@ -46,14 +45,10 @@ it('RB-why-3 a stale draft with no conflict waits for Update draft', () => {
   )
 })
 
-it('RB-why-4 the fields: an empty or too long note or Recorded by', () => {
-  expect(why({ recordedBy: '  ' })).toBe('Record is off: Recorded by is empty.')
+it('RB-why-4 the note: empty or too long (Recorded by is the account, M7)', () => {
   expect(why({ note: '' })).toBe('Record is off: write the note first.')
   expect(why({ note: 'x'.repeat(501) })).toBe(
     'Record is off: the note is over 500 characters.',
-  )
-  expect(why({ recordedBy: 'x'.repeat(101) })).toBe(
-    'Record is off: Recorded by is over 100 characters.',
   )
 })
 
@@ -89,15 +84,12 @@ it('RB-why-7 Record is off exactly when a reason is shown', () => {
     { pending: true },
     { note: '' },
     { note: 'x'.repeat(501) },
-    { recordedBy: ' ' },
-    { recordedBy: 'x'.repeat(101) },
     { changes: 0, note: '' },
   ]
   for (const over of states) {
     const s = { ...ready, ...over }
     const { canRecord } = reviewState({
       note: s.note,
-      recordedBy: s.recordedBy,
       problems: s.conflicts + (s.stale ? 1 : 0) + (s.checkFailed ? 1 : 0),
       checking: s.checking,
       pending: s.pending,

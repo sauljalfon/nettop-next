@@ -5,7 +5,7 @@ import {
   type APIRequestContext,
   type Page,
 } from './fixtures'
-import { fitted, selectEquipment, openNodeRacks } from './helpers'
+import { choosePlan, fitted, selectEquipment, openNodeRacks } from './helpers'
 import { addSwitch, freeUnit, newPlan, unique } from './plan-api'
 
 // VP-01: Hebrew names read correctly everywhere. The renames are direct fixes
@@ -119,11 +119,11 @@ test('VP-01 Hebrew names sit in their own bdi, and a location reads site › nod
   )
   await page.goto('/')
   await fitted(page)
-  await page.getByRole('button', { name: /^Plan:/ }).click()
+  await choosePlan(page, { id: planId })
   const drawer = page.getByRole('complementary', { name: 'Changes & plans' })
   if (!(await drawer.isVisible()))
     await page.getByRole('button', { name: /^Changes/ }).click()
-  await drawer.getByLabel('Draft').selectOption(planId)
+  await drawer.getByLabel('Draft', { exact: true }).selectOption(planId)
   const row = page.getByTestId('change-line').filter({ hasText: `SW-${label}` })
   await expect(row.locator('bdi', { hasText: `SW-${label}` })).toBeVisible()
   await expect(row.locator('bdi', { hasText: HEBREW.racks.now })).toBeVisible()

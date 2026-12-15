@@ -60,3 +60,18 @@ export function canEditDraft(
     !pending
   )
 }
+
+/**
+ * Whether the minute's background read of the plans may replace what the page
+ * has (review minor 8): not when a newer read or save landed after it started,
+ * and not while an edit is on its way (its answer decides).
+ */
+export const backgroundPlansFit = ({
+  started,
+  updatedAt,
+  mutating,
+}: {
+  started: number
+  updatedAt: number
+  mutating: number
+}) => mutating === 0 && updatedAt <= started
