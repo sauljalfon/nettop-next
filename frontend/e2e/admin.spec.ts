@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import {
   APP_HEADERS,
+  openSignIn,
   expect,
   test,
   type APIRequestContext,
@@ -76,7 +77,7 @@ test('ID-41 the role select makes her a Planner', async ({ page }) => {
   ).toHaveValue('planner')
 })
 
-test('ID-42 Deactivate…: her open page meets the sign-in page; the right password says she is deactivated', async ({
+test('ID-42 Deactivate…: her open page turns guest; the right password says she is deactivated', async ({
   page,
   browser,
   laneURL,
@@ -114,10 +115,9 @@ test('ID-42 Deactivate…: her open page meets the sign-in page; the right passw
       userRow(page, username).getByRole('button', { name: 'Reactivate' }),
     ).toBeVisible()
 
-    // Her next request finds no session.
+    // Her next request finds no session: a guest (Guest Viewer), who signs in from the circle.
     await noa.reload()
-    const form = noa.getByTestId('sign-in')
-    await expect(form).toBeVisible()
+    const form = await openSignIn(noa)
     await form.getByLabel('Username').fill(username)
     await form.getByLabel('Password').fill(password)
     await form.getByRole('button', { name: 'Sign in' }).click()

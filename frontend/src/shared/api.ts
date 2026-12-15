@@ -44,6 +44,8 @@ export interface ErrorFields {
   group?: 'users' | 'audit' | 'networks' | 'models'
   username?: string
   count?: number
+  /** Guest Viewer: on a 401, the server lets guests read without signing in. */
+  guest?: boolean
 }
 
 export class APIError extends Error {

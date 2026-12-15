@@ -61,6 +61,21 @@ export const en = {
     models: 'Device models',
     changePassword: 'Change password…',
     signOut: 'Sign out',
+    /** Guest Viewer (proposed): the guest's way to the sign-in page. */
+    signIn: 'Sign in…',
+  },
+  /** Guest Viewer (proposed words): reading without an account. */
+  guest: {
+    /** The circle's visible label. */
+    label: 'Guest',
+    /** The circle's accessible name. */
+    circle: 'Guest, not signed in',
+    /** The sign-in page's way back to the guest frame. */
+    back: 'Back',
+    /** Why every change is off for a guest (the server's own sentence too). */
+    why: 'Sign in to change this.',
+    /** The Settings panel's note for a guest. */
+    settingsNote: 'Kept in this browser. Sign in to keep them in your account.',
   },
   roles: {
     viewer: 'Viewer',

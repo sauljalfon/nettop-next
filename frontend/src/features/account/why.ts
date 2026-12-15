@@ -59,13 +59,16 @@ const ROLE_WHY: Record<Need, string> = {
  * when it can. Read from the server only: the session's `can`, then the plan's
  * `allowed` and its sentence. The role comes first, so a Viewer always reads
  * the role's sentence. The server still refuses on its own; this only says why
- * a control is off.
+ * a control is off. A guest (`'guest'`: no session, the server lets guests
+ * read) reads "Sign in to change this." for every need.
  */
 export function whyNot(
-  session: Session | undefined,
+  session: Session | 'guest' | undefined,
   need: Need,
   plan?: Plan,
 ): string | undefined {
+  // Guest Viewer: signing in is what would help, whatever the need.
+  if (session === 'guest') return en.guest.why
   if (!session?.can.includes(ABILITY[need])) return ROLE_WHY[need]
   if (plan?.status !== 'draft') return undefined
   // A draft without the server's `allowed` is closed (final review M4).

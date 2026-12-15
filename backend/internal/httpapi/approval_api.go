@@ -40,7 +40,7 @@ type planBody struct {
 }
 
 // withAllowed adds the request's actor's allowed set to a plan. With no actor
-// (never, behind the guard) everything is off.
+// (a guest) everything is off, each for the reason "guest".
 func withAllowed(r *http.Request, p planning.Plan) planBody {
 	actor, _ := identity.ActorFrom(r.Context())
 	a := governance.For(actor, p)

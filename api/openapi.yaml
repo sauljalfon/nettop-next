@@ -1079,7 +1079,7 @@ components:
       type: apiKey
       in: cookie
       name: __Host-nettop_session
-      description: 'The session cookie set by POST /session (named nettop_session, without Secure, unless APP_ENV is prod or TLS_NOTE is set: so in dev, on the browser-test server and on the compose test server over HTTP). A session ends after 12 hours without activity, at sign-out, or when an Admin resets the password or deactivates the account. A request with `X-Net-Top-Background: 1` does not count as activity. Every POST, PUT, PATCH and DELETE also needs the X-Net-Top header (403 csrf without it, or with an Origin of another site). The role is read on every request: 401 signed_out or session_expired without a session, 403 password_change_required while a new password is required, 403 role when the role is below what the operation needs.'
+      description: 'The session cookie set by POST /session (named nettop_session, without Secure, unless APP_ENV is prod or TLS_NOTE is set: so in dev, on the browser-test server and on the compose test server over HTTP). A session ends after 12 hours without activity, at sign-out, or when an Admin resets the password or deactivates the account. A request with `X-Net-Top-Background: 1` does not count as activity. Every POST, PUT, PATCH and DELETE also needs the X-Net-Top header (403 csrf without it, or with an Origin of another site). The role is read on every request: 401 signed_out or session_expired without a session, 403 password_change_required while a new password is required, 403 role when the role is below what the operation needs. Guests: when the server runs with GUEST_VIEW=on, a request with no session cookie at all is let through every operation a Viewer may call (GET /topology, POST /traces, GET /plans, GET /plans/{id}, POST /plans/{id}/check, the layouts, GET /networks/{id}/usage, GET /switch-models, GET /change-log) as a guest, with no user; every other operation still answers 401, and the session check''s 401 signed_out and session_expired then carry fields.guest: true (not bad_credentials, nor a 401 for a session that ended while the request was on its way). A request with a cookie is handled as above, guests or not.'
   parameters:
     NetTop:
       in: header
@@ -1127,13 +1127,14 @@ components:
                 enum: [signed_out, session_expired, bad_credentials, deactivated, locked, csrf, password_change_required, role, last_admin, self_deactivate, username_taken, password_short, password_long, password_wrong, password_same, username_invalid, name_required, name_long, draft_waiting, draft_owner, record_not_requested, not_requested, already_requested, draft_stale, recorded, owner_active, no_owner, note_required, draft_empty]
               fields:
                 type: object
-                description: 'The names and numbers the sentence names: role {need, group}, username_taken {username}, password_short {count}, draft_waiting, draft_owner and owner_active {owner}.'
+                description: 'The names and numbers the sentence names: role {need, group}, username_taken {username}, password_short {count}, draft_waiting, draft_owner and owner_active {owner}; guest: true on the session check''s 401 signed_out and session_expired when the server lets guests read (GUEST_VIEW=on).'
                 properties:
                   owner: {type: string, description: The owner's display name.}
                   need: {type: string, enum: [planner, editor, admin]}
                   group: {type: string, enum: [users, audit, networks, models]}
                   username: {type: string}
                   count: {type: integer}
+                  guest: {type: boolean, description: 'Only on a 401, and only when the server lets guests read without signing in: the app may show the guest frame instead of the sign-in page.'}
   schemas:
     DirectFix:
       type: object
@@ -1374,7 +1375,7 @@ components:
       type: object
       required: [code, message]
       properties:
-        code: {type: string, description: 'One of Error.code''s values (role, recorded, draft_waiting, draft_owner, …).'}
+        code: {type: string, description: 'One of Error.code''s values (role, recorded, draft_waiting, draft_owner, …), or guest for a guest (no session, GUEST_VIEW=on), whose every action is off with the message "Sign in to change this."'}
         message: {type: string, description: The English sentence.}
         fields:
           type: object

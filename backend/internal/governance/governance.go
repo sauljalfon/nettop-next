@@ -213,7 +213,8 @@ func NoteRequired() *Refusal {
 // ID is refused whatever role it carries.
 func common(actor identity.Actor, p planning.Plan, need identity.Role) *Refusal {
 	if actor.ID == "" && !actor.IsServerCommand() {
-		return roleRefusal(need)
+		// A guest (no session, GUEST_VIEW on): signing in may help.
+		return &Refusal{Status: http.StatusUnauthorized, Code: "guest", Message: "Sign in to change this."}
 	}
 	if !actor.IsServerCommand() && !actor.Role.AtLeast(need) {
 		return roleRefusal(need)

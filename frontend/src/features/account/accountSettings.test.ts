@@ -24,6 +24,7 @@ function targets(saveAnswer?: () => Promise<AccountSettings>) {
         state.numbering = n
       },
     },
+    account: () => true,
     save: (s) => {
       saved.push(s)
       return saveAnswer ? saveAnswer() : Promise.resolve(s)
@@ -144,5 +145,15 @@ describe('chooseSetting', () => {
       'start light',
       'end light',
     ])
+  })
+})
+
+describe('Guest Viewer: a guest’s choice', () => {
+  it('is applied and kept in this browser only: no account write, no line', async () => {
+    const { t, state, saved, lines } = targets()
+    await chooseSetting('theme', 'dark', { ...t, account: () => false })
+    expect(state.theme).toBe('dark')
+    expect(saved).toEqual([])
+    expect(lines).toEqual([])
   })
 })

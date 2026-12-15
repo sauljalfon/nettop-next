@@ -19,3 +19,7 @@ func environment(value string) (string, error) {
 func secureCookie(env, tlsNote string) bool {
 	return env == "prod" || tlsNote != ""
 }
+
+// guestView reads GUEST_VIEW: only the exact "on" lets a request without a
+// session read as a Viewer; anything else, unset included, is off (M7).
+func guestView(value string) bool { return value == "on" }

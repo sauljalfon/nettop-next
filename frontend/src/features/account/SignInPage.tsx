@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { APIError, getHealth } from '../../shared/api'
 import Field from '../../shared/ui/Field'
@@ -13,14 +13,18 @@ const markedBy = (code: string | undefined) =>
 /**
  * The sign-in page (the demo's step 1), in place of the frame while nobody is
  * signed in; the address stays as it was, so the frame opens where it was.
+ * Opened by a guest (Guest Viewer), it has Back to the guest frame.
  */
 export default function SignInPage({
   note,
   unreachable,
+  onBack,
 }: {
   note?: SignedOutNote
   /** The first read of the session failed (server down): its sentence, with Retry. */
   unreachable?: string
+  /** A guest's way back to the frame; no Back without it. */
+  onBack?: () => void
 }) {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
@@ -48,6 +52,11 @@ export default function SignInPage({
       setSending(false)
     }
   }
+  // Over the guest frame, the tab says so too (the frame's title comes back with it).
+  const overGuest = !!onBack
+  useEffect(() => {
+    if (overGuest) document.title = en.signIn.tabTitle
+  }, [overGuest])
   const marked = markedBy(error?.code)
   return (
     <AccountShell title={en.signIn.title} testId="sign-in">
@@ -105,6 +114,11 @@ export default function SignInPage({
         <button type="submit" className="btn primary lg" disabled={sending}>
           {sending ? en.signIn.sending : en.signIn.submit}
         </button>
+        {onBack && (
+          <button type="button" className="btn quiet lg" onClick={onBack}>
+            {en.guest.back}
+          </button>
+        )}
       </form>
       <p className="account-help">{en.signIn.help}</p>
       {health.data?.tls === 'self-signed' && (

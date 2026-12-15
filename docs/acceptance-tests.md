@@ -392,11 +392,11 @@ D60, D63; [plan](plans/2026-12-14-m7-identity.md). Each spec signs in through `e
 
 | ID | Proves | Where |
 | --- | --- | --- |
-| ID-01 | Browser: a wrong password shows "The username or the password is wrong." and the page stays | `signin` |
+| ID-01 | Browser: a guest opens the sign-in page from the account circle; a wrong password shows "The username or the password is wrong." and the page stays | `signin` |
 | ID-02, ID-02b | Browser: a Planner signs in where the address was, the header names her and her menu has no Users; an Admin's menu has Users, Audit and Device models, and Users opens over the view, in the address | `signin` |
 | ID-03 | Browser: Settings → Dark is saved to the account; another browser signed in as the same user opens in Dark | `signin` |
-| ID-04 | Browser: Sign out shows the sign-in page with "You signed out." | `signin` |
-| ID-05 | Browser: an Admin resets a Viewer's password: the open page signs out within a minute, and the next sign-in asks for a new password, then opens the frame | `signin` |
+| ID-04 | Browser: Sign out returns to the guest (D69) with "You signed out." in the status line; a reload is still a guest | `signin` |
+| ID-05 | Browser: an Admin resets a Viewer's password: the open page turns guest within a minute (its sentence in the status line and on the sign-in page), and the next sign-in asks for a new password, then opens the frame | `signin` |
 | ID-06 | Browser: Change password… with a wrong current password shows "The current password is wrong." | `signin` |
 | ID-20 | Browser: a Viewer: Add, Edit details and New draft… are off with the reason; Find AGG / BB opens the Trace page; the Expansion draft opens read-only | `roles` |
 | ID-21 | Browser: a Planner sees networks without Rename, Colour or Remove and with the line; Device models has no New model | `roles` |
@@ -410,9 +410,12 @@ D60, D63; [plan](plans/2026-12-14-m7-identity.md). Each spec signs in through `e
 | ID-35 | Browser: the Editor records his own draft directly, with no requester line | `approval.recording` |
 | ID-40 | Browser: Add user refuses an 11-character password and adds with 12; Audit's first line says so | `admin` |
 | ID-41 | Browser: the role select makes her a Planner, with the status line | `admin` |
-| ID-42 | Browser: Deactivate…: her open page meets the sign-in page, and the right password says she is deactivated | `admin` |
+| ID-42 | Browser: Deactivate…: her open page turns guest, and the right password says she is deactivated | `admin` |
 | ID-43 | Browser: the only Admin cannot become an Editor: the row says why and the select shows Admin again | `admin` |
 | ID-44 | Browser: Audit under Direct fix names Ada Admin for EDGE-17's fix; EDGE-17 opens its History with "Ada Admin · …"; Export CSV has the line | `admin` |
+| GV-01 | Browser: Guest Viewer (D69): no session opens the map; the circle says Guest (Sign in… and Settings); Add is off with "Sign in to change this." | `guest` |
+| GV-02 | Browser: circle → Sign in… as a Planner: initials, Add without the lock; Sign out → Guest again, the map still shown | `guest` |
+| GV-03 | Browser: Back on the sign-in page returns to the map | `guest` |
 
 ## M5–M7 — Editing, persistence, scale, and governance
 

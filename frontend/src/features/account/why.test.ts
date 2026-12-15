@@ -199,3 +199,14 @@ describe('whyNot', () => {
     expect(whyNot(as('planner'), 'plan', locked)).toBe(en.why.locked)
   })
 })
+
+describe('Guest Viewer', () => {
+  it('a guest reads "Sign in to change this." for every need, on any plan', () => {
+    for (const need of NEEDS) {
+      expect(whyNot('guest', need)).toBe('Sign in to change this.')
+      expect(whyNot('guest', need, { status: 'draft' } as Plan)).toBe(
+        en.guest.why,
+      )
+    }
+  })
+})

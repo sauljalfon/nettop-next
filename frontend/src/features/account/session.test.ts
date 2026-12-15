@@ -4,8 +4,10 @@ import type { Session } from '../../shared/types'
 import {
   createSessionStore,
   sessionWritesIt,
+  VIEWER_CAN,
   type SessionDeps,
 } from './session'
+import { en } from './strings'
 
 const pat: Session = {
   user: {
@@ -264,4 +266,192 @@ it('final fix FR-21: the one role refusal writes one line; its caller leaves the
   expect(sessionWritesIt(refusal(403, 'csrf'))).toBe(false)
   expect(sessionWritesIt(refusal(409, 'last_admin'))).toBe(false)
   expect(sessionWritesIt(new Error('Network down'))).toBe(false)
+})
+
+describe('Guest Viewer: a server that lets guests read', () => {
+  const guestRefusal = (code: string) => {
+    const e = refusal(401, code)
+    e.fields = { guest: true }
+    return e
+  }
+  it('the first read answered 401 with guest: the guest frame, no sign-in page', async () => {
+    const e = guestRefusal('signed_out')
+    const { d } = deps({ getSession: vi.fn(async () => Promise.reject(e)) })
+    const s = createSessionStore(d)
+    await s.load()
+    expect(s.get()).toEqual({ state: 'guest', signingIn: false })
+  })
+  it('a 401 without guest is still the sign-in page (GUEST_VIEW off)', async () => {
+    const e = refusal(401, 'signed_out')
+    const { d } = deps({ getSession: vi.fn(async () => Promise.reject(e)) })
+    const s = createSessionStore(d)
+    await s.load()
+    expect(s.get()).toEqual({ state: 'signed-out' })
+  })
+  it('openSignIn and closeSignIn toggle the sign-in page over the guest frame', async () => {
+    const e = guestRefusal('signed_out')
+    const { d } = deps({ getSession: vi.fn(async () => Promise.reject(e)) })
+    const s = createSessionStore(d)
+    await s.load()
+    s.openSignIn()
+    expect(s.get()).toEqual({ state: 'guest', signingIn: true })
+    s.closeSignIn()
+    expect(s.get()).toEqual({ state: 'guest', signingIn: false })
+  })
+  it('signing in from the guest frame: signed in', async () => {
+    const e = guestRefusal('signed_out')
+    const { d } = deps({ getSession: vi.fn(async () => Promise.reject(e)) })
+    const s = createSessionStore(d)
+    await s.load()
+    s.openSignIn()
+    await s.signIn('pat', 'a long password')
+    expect(s.get()).toEqual({ state: 'signed-in', session: pat })
+  })
+  it('signing out on a guest server: back to the guest frame, the last user’s page cleared, one line', async () => {
+    const e = guestRefusal('signed_out')
+    const { d, lines } = deps()
+    const s = createSessionStore(d)
+    await s.load()
+    // Signed in, no 401 said whether guests may read: the store asks after the sign-out.
+    d.getSession = vi.fn(async () => {
+      s.refused(e) // the API's listener hears the probe's 401 first
+      return Promise.reject(e)
+    })
+    await s.signOut()
+    expect(s.get()).toEqual({
+      state: 'guest',
+      note: 'signed-out',
+      signingIn: false,
+    })
+    expect(d.signedOutPage).toHaveBeenCalledTimes(1)
+    expect(lines).toEqual([en.signIn.notes['signed-out']])
+  })
+  it('an expired cookie on a guest server: the note once, then a guest', async () => {
+    const { d, lines } = deps()
+    const s = createSessionStore(d)
+    await s.load()
+    s.refused(guestRefusal('session_expired'))
+    expect(s.get()).toEqual({
+      state: 'guest',
+      note: 'expired',
+      signingIn: false,
+    })
+    expect(d.signedOutPage).toHaveBeenCalledTimes(1)
+    // Other requests refused in the same moment add no second line.
+    s.refused(guestRefusal('signed_out'))
+    expect(s.get()).toEqual({
+      state: 'guest',
+      note: 'expired',
+      signingIn: false,
+    })
+    expect(lines).toEqual([en.signIn.notes.expired])
+  })
+  it('an expired cookie at the first read on a guest server: a guest with the note expired', async () => {
+    const e = guestRefusal('session_expired')
+    const { d, lines } = deps({
+      getSession: vi.fn(async () => Promise.reject(e)),
+    })
+    const s = createSessionStore(d)
+    await s.load()
+    expect(s.get()).toEqual({
+      state: 'guest',
+      note: 'expired',
+      signingIn: false,
+    })
+    expect(lines).toEqual([en.signIn.notes.expired])
+  })
+  it('a reset or a deactivation while signed in on a guest server: a guest with the note ended', async () => {
+    const { d } = deps()
+    const s = createSessionStore(d)
+    await s.load()
+    s.refused(guestRefusal('signed_out'))
+    expect(s.get()).toEqual({ state: 'guest', note: 'ended', signingIn: false })
+  })
+  it('a wrong password on the guest’s sign-in page stays a guest on that page', async () => {
+    const bad = refusal(401, 'bad_credentials')
+    const e = guestRefusal('signed_out')
+    const { d } = deps({
+      getSession: vi.fn(async () => Promise.reject(e)),
+      signIn: vi.fn(async () => Promise.reject(bad)),
+    })
+    const s = createSessionStore(d)
+    await s.load()
+    s.openSignIn()
+    s.refused(bad)
+    await expect(s.signIn('pat', 'wrong')).rejects.toBe(bad)
+    expect(s.get()).toEqual({ state: 'guest', signingIn: true })
+  })
+  it('a guest can what a Viewer can, and nothing more', async () => {
+    const e = guestRefusal('signed_out')
+    const { d } = deps({ getSession: vi.fn(async () => Promise.reject(e)) })
+    const s = createSessionStore(d)
+    await s.load()
+    for (const ability of ['plan', 'fix', 'record', 'admin'] as const)
+      expect(s.can(ability)).toBe(VIEWER_CAN.includes(ability))
+    expect(s.can('plan')).toBe(false)
+  })
+})
+
+it('Guest Viewer: signing out on a server without guests is the sign-in page, as before', async () => {
+  const { d, lines } = deps()
+  const s = createSessionStore(d)
+  await s.load()
+  const e = refusal(401, 'signed_out')
+  d.getSession = vi.fn(async () => {
+    s.refused(e)
+    return Promise.reject(e)
+  })
+  await s.signOut()
+  expect(s.get()).toEqual({ state: 'signed-out', note: 'signed-out' })
+  expect(lines).toEqual([])
+})
+
+describe('Guest Viewer fix round 1', () => {
+  const guestRefusal = (code: string) => {
+    const e = refusal(401, code)
+    e.fields = { guest: true }
+    return e
+  }
+  it('I1: a guest tab runs the minute’s check; a session found (another tab signed in) reloads', async () => {
+    vi.useFakeTimers()
+    try {
+      const e = guestRefusal('signed_out')
+      const { d } = deps({ getSession: vi.fn(async () => Promise.reject(e)) })
+      const s = createSessionStore(d, () => true)
+      await s.load()
+      const stop = s.startCheck(60_000)
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(d.getSession).toHaveBeenLastCalledWith(true)
+      expect(d.reload).not.toHaveBeenCalled()
+      expect(s.get()).toEqual({ state: 'guest', signingIn: false })
+      d.getSession = vi.fn(async () => pat)
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(d.reload).toHaveBeenCalledTimes(1)
+      stop()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+  it('M3: once guests are learned, a 401 without the flag (a race) still leads to the guest', async () => {
+    const { d } = deps({
+      getSession: vi.fn(async () => Promise.reject(guestRefusal('signed_out'))),
+    })
+    const s = createSessionStore(d)
+    await s.load()
+    await s.signIn('pat', 'a long password')
+    s.refused(refusal(401, 'signed_out'))
+    expect(s.get()).toEqual({ state: 'guest', note: 'ended', signingIn: false })
+  })
+  it('M1: Back gives the focus back to the circle, once', async () => {
+    const { d } = deps({
+      getSession: vi.fn(async () => Promise.reject(guestRefusal('signed_out'))),
+    })
+    const s = createSessionStore(d)
+    await s.load()
+    expect(s.takeBackFocus()).toBe(false)
+    s.openSignIn()
+    s.closeSignIn()
+    expect(s.takeBackFocus()).toBe(true)
+    expect(s.takeBackFocus()).toBe(false)
+  })
 })

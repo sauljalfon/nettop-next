@@ -22,13 +22,22 @@ import { en } from './strings'
 export interface SettingsTargets {
   theme: { read(): ThemeChoice; choose(choice: ThemeChoice): void }
   numbering: { read(): HdfNumbering; choose(numbering: HdfNumbering): void }
+  /** Whether an account is signed in to save to (a guest's choices stay in this browser). */
+  account(): boolean
   save(settings: AccountSettings): Promise<AccountSettings>
   status(pieces: readonly TextPiece[], tone: 'ok' | 'bad'): void
+}
+
+let signedIn = () => true
+/** The session store says whether an account is signed in (set once, by session.ts). */
+export function settingsAccount(check: () => boolean): void {
+  signedIn = check
 }
 
 const browser: SettingsTargets = {
   theme: { read: readThemeChoice, choose: chooseTheme },
   numbering: { read: defaultNumbering, choose: setDefaultNumbering },
+  account: () => signedIn(),
   save: saveSettings,
   status: (pieces, tone) => statusLog.push(pieces, tone),
 }
@@ -84,7 +93,8 @@ const LABEL: Record<keyof Choosable, string> = {
 const latest: Record<keyof Choosable, number> = { theme: 0, numbering: 0 }
 
 /**
- * One choice in Settings: applied at once, then saved to the account. A failed
+ * One choice in Settings: applied at once, then saved to the account (a
+ * guest's is kept in this browser only). A failed
  * save puts the earlier choice back (unless a newer one was made meanwhile)
  * and writes the server's sentence to the status line.
  */
@@ -100,6 +110,8 @@ export async function chooseSetting<K extends keyof Choosable>(
   const before = store.read()
   const turn = ++latest[key]
   store.choose(value)
+  // A guest: the theme and numbering stores keep it in localStorage, nothing more.
+  if (!t.account()) return
   try {
     await ordered(() => t.save({ [key]: value }))
     t.status(en.settings.saved(LABEL[key]), 'ok')

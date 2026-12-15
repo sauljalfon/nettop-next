@@ -8,6 +8,7 @@ name: nettop
 
 x-api-env: &api-env
   DATABASE_URL: postgres://nettop:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/nettop?sslmode=disable
+  GUEST_VIEW: ${GUEST_VIEW:-off}
 
 services:
   postgres:
