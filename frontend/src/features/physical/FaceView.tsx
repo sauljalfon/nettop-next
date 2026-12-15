@@ -150,6 +150,8 @@ interface Props {
    * printed sheet): the fixed sizes.
    */
   fit?: FaceFit
+  /** The label strip's words instead of the name (patching: "From", "To"; the column head says the name). */
+  plateLabel?: string
   /** Move the focus to this jack once the face is drawn and fitted (Go to peer). */
   focusRequest?: FocusRequest
   /** Called once the requested jack has the focus: the owner drops the request. */
@@ -194,6 +196,7 @@ export default function FaceView({
   bare,
   headless,
   fit,
+  plateLabel,
   focusRequest,
   onFocused,
 }: Props) {
@@ -278,11 +281,13 @@ export default function FaceView({
     const mark = cell.endpointId ? decorate?.(cell.endpointId) : undefined
     const uplink = !!cell.endpointId && !!uplinkIds?.has(cell.endpointId)
     const fill = colorOf(colors, cell.networkId ?? '')
-    const link = hasLink(cell) && !mark?.tone
+    // Patching (D66 R1): a jack that cannot be chosen is flat and pale, its network only a bar.
+    const off = !!mark?.disabled && !mark.tone
+    const link = hasLink(cell) && !mark?.tone && !off
     // A chosen jack is the ink key (D66): its network is only the bar along its bottom.
     const style =
       hasFill(cell) && !mark?.tone
-        ? look.selected
+        ? look.selected || off
           ? ({ '--jack-net': fill } as CSSProperties)
           : ({
               backgroundColor: fill,
@@ -294,7 +299,7 @@ export default function FaceView({
       <button
         key={cell.endpointId ?? `${lines.join()}-${JSON.stringify(extra)}`}
         type="button"
-        className={`face-cell ${kind} fill-${look.fill === 'cabled' && !hasFill(cell) ? 'free' : look.fill} ${look.selected ? 'is-selected' : ''} ${mark?.tone ? `tone-${mark.tone}` : ''} ${cell.portState ? `port-state-${cell.portState}` : ''}`}
+        className={`face-cell ${kind} fill-${look.fill === 'cabled' && !hasFill(cell) ? 'free' : look.fill} ${look.selected ? 'is-selected' : ''} ${mark?.tone ? `tone-${mark.tone}` : ''}${off ? ' is-off' : ''} ${cell.portState ? `port-state-${cell.portState}` : ''}`}
         style={style}
         disabled={!cell.endpointId || !!mark?.disabled}
         tabIndex={cell.endpointId === activeId ? 0 : -1}
@@ -478,7 +483,7 @@ export default function FaceView({
             {...fitProps}
           >
             <PlateHead
-              name={equipment.name}
+              name={plateLabel ?? equipment.name}
               meta={`${face.rows.reduce((n, r) => n + r.length, 0)} ports`}
             />
             {layoutPlate(face.banks, columns).map((row, r) => (
@@ -527,7 +532,7 @@ export default function FaceView({
         {face.kind === 'panel' && (
           <div className="faceplate" data-kind="panel" {...fitProps}>
             <PlateHead
-              name={equipment.name}
+              name={plateLabel ?? equipment.name}
               meta={
                 equipment.deviceType === 'lancast'
                   ? `${sideLabel(equipment, face.face.side)} · ${face.face.positions.length} ${face.face.positions.length === 1 ? 'converter' : 'converters'}`
@@ -562,7 +567,7 @@ export default function FaceView({
         {face.kind === 'hdf' && (
           <div className="faceplate" data-kind="hdf" {...fitProps}>
             <PlateHead
-              name={equipment.name}
+              name={plateLabel ?? equipment.name}
               meta={
                 fit
                   ? hdfHead(side ?? 'front', face.face.rows, fitted.bands)

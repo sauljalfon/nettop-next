@@ -33,34 +33,41 @@ import {
   jackLabel,
   locationTree,
   nextFree,
+  enterConnects,
+  pairChips,
   pairMarks,
   pairsWaitingText,
   sideText,
   type FarTarget,
+  type PendingPair,
   type Side,
 } from './patching'
+import MadeHere, { type MadeRow, type PreviewRow } from './MadeHere'
+import { useSidewaysMore } from './useSidewaysMore'
+import { jackMax } from '../physical/useFaceFit'
+import Icon from '../../shared/ui/Icon'
 import { patchingSession, type PatchRequest } from './patchingSession'
 import '../planning/editing.css'
 import './patching.css'
 import { useInlineDialog } from '../planning/useInlineDialog'
 import Name from '../../shared/ui/Name'
-import Pieces from '../../shared/ui/Pieces'
-import type { TextPiece } from '../../shared/textPieces'
-import PlacePath from '../../shared/ui/PlacePath'
 
-/** A cable made in this screen: Undo last removes it by its plan change key. */
+/** A cable made in this screen: Undo removes it by its plan change key. */
 interface Made {
   linkId: string
   near: string
   far: string
+  label?: string
 }
 
-const linkBetween = (plan: Plan, a: string, b: string) =>
-  plan.links.find(
+const madeBetween = (plan: Plan, a: string, b: string): Made => {
+  const link = plan.links.find(
     (l) =>
       l.kind === 'cable' &&
       ((l.a === a && l.b === b) || (l.a === b && l.b === a)),
-  )?.id ?? ''
+  )
+  return { linkId: link?.id ?? '', near: a, far: b, label: link?.label }
+}
 
 /**
  * The patching screen: the near equipment's faceplate on the left, the far
@@ -146,7 +153,21 @@ export default function PatchingScreen({
   const [farStart, setFarStart] = useState<string>()
   const [skip, setSkip] = useState(false)
   const [asking, setAsking] = useState(false)
-  const [strip, setStrip] = useState(true)
+  /** The two jacks of the Made here row pointed at. */
+  const [lit, setLit] = useState<ReadonlySet<string>>()
+  // Each column's face scrolls sideways below the readable jack; a fade marks the cut edge.
+  const nearBody = useRef<HTMLDivElement>(null)
+  const farBody = useRef<HTMLDivElement>(null)
+  const nearMore = useSidewaysMore(nearBody, `${nearSide ?? ''}`)
+  const farMore = useSidewaysMore(farBody, `${far?.equipmentId}|${far?.side}`)
+  // A jack lit from a Made here row may be in the cut part of a face: bring it in.
+  useEffect(() => {
+    if (!lit) return
+    for (const body of [nearBody.current, farBody.current])
+      body
+        ?.querySelector<HTMLElement>("[data-lit='true']")
+        ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [lit])
   const farEquipment = far ? index.equipment.get(far.equipmentId) : undefined
   // The far end is one button in the To head; the picker is a popover under it,
   // open from the start only when there is no far end yet.
@@ -216,10 +237,7 @@ export default function PatchingScreen({
       live({ type: 'add_cable', cable: { a, b } }),
     )
     if (!saved) return
-    setMade((m) => [
-      ...m,
-      { linkId: linkBetween(saved, a, b), near: a, far: b },
-    ])
+    setMade((m) => [...m, madeBetween(saved, a, b)])
     remember()
     // The refreshed topology may not be here yet: count these two as taken.
     const after = (id: string) => taken(id) || id === a || id === b
@@ -236,11 +254,7 @@ export default function PatchingScreen({
       live({ type: 'batch', batch: { commands: rangeCommands(pairs) } }),
     )
     if (!saved) return false
-    const entries = ok.map((p) => ({
-      linkId: linkBetween(saved, p.near!.id, p.far!.id),
-      near: p.near!.id,
-      far: p.far!.id,
-    }))
+    const entries = ok.map((p) => madeBetween(saved, p.near!.id, p.far!.id))
     setMade((m) => [...m, ...entries])
     remember()
     const used = new Set(entries.flatMap((e) => [e.near, e.far]))
@@ -255,19 +269,41 @@ export default function PatchingScreen({
     return true
   }
 
-  const undoLast = async () => {
-    const last = made.at(-1)
-    if (!live || !last?.linkId || action.pending) return
+  /**
+   * After an Undo the focus stays in the screen, so Enter and Escape keep working:
+   * where it was if that is still there, else the next row's Undo, else the screen.
+   */
+  const refocus = (row: number) =>
+    window.setTimeout(() => {
+      const root = panel.current
+      if (!root) return
+      const a = document.activeElement as HTMLButtonElement | null
+      if (a && a !== document.body && root.contains(a) && !a.disabled) return
+      const undos = root.querySelectorAll<HTMLElement>(
+        '[data-undo]:not(:disabled)',
+      )
+      ;(undos[Math.min(row, undos.length - 1)] ?? root).focus()
+    })
+  /** Undo one cable made here (Undo last: the newest); the newest also gives its jacks back as the next pair. */
+  const undo = async (entry: Made | undefined) => {
+    if (!live || !entry?.linkId || action.pending) return
     const command = {
       type: 'remove_change',
-      change: { key: `add_cable:${last.linkId}` },
+      change: { key: `add_cable:${entry.linkId}` },
     } as EditCommand
     if (!(await action.run(() => live(command)))) return
-    setMade((m) => m.slice(0, -1))
-    const nearEndpoint = index.lookup.endpoints.get(last.near)
+    const newest = made.at(-1)?.linkId === entry.linkId
+    // Its row in Made here, newest first: the focus goes on to the row that takes its place.
+    const row =
+      made.length - 1 - made.findIndex((x) => x.linkId === entry.linkId)
+    setMade((m) => m.filter((x) => x.linkId !== entry.linkId))
+    setLit(undefined)
+    refocus(row)
+    if (!newest) return
+    const nearEndpoint = index.lookup.endpoints.get(entry.near)
     if (nearEndpoint && hasSide(nearEndpoint)) setNearSide(nearEndpoint.side)
-    setNearSel(last.near)
-    if (index.owner.get(last.far) === far?.equipmentId) setFarNext(last.far)
+    setNearSel(entry.near)
+    if (index.owner.get(entry.far) === far?.equipmentId) setFarNext(entry.far)
   }
 
   // Focus: into the screen when it opens, back to the button that opened it.
@@ -292,31 +328,26 @@ export default function PatchingScreen({
       leave()
       return
     }
-    const tag = (event.target as HTMLElement).tagName
-    if (
-      event.key === 'Enter' &&
-      mode === 'one' &&
-      nearSel &&
-      farNext &&
-      !['INPUT', 'SELECT', 'BUTTON', 'TEXTAREA'].includes(tag)
-    ) {
-      event.preventDefault()
-      void connectOne(nearSel, farNext)
-    }
+    if (event.key !== 'Enter') return
+    // Enter does what Connect does, in either mode, while Connect is on (D43).
+    const does = enterConnects({
+      mode,
+      tag: (event.target as HTMLElement).tagName,
+      connectOn: !connectDisabled,
+    })
+    if (!does) return
+    event.preventDefault()
+    if (does === 'one') {
+      if (nearSel && farNext) void connectOne(nearSel, farNext)
+    } else void connectRange()
   }
 
   if (!nearEquipment) return null
-  /** "<equipment> · <port>", with the equipment name as its own piece for <bdi>. */
-  const namePieces = (id: string): TextPiece[] => {
+  /** A jack as patching names it ("Port 14", "1A/5 front"); its equipment is said elsewhere. */
+  const labelOf = (id: string) => {
     const p = index.lookup.endpoints.get(id)
-    return p
-      ? [
-          { name: index.equipment.get(p.equipmentId)?.name ?? '' },
-          { text: ` · ${jackLabel(index, p, numberingOf(p.equipmentId))}` },
-        ]
-      : [{ text: id }]
+    return p ? jackLabel(index, p, numberingOf(p.equipmentId)) : id
   }
-  const named = (id: string) => <Pieces pieces={namePieces(id)} />
   const nearFace = faceFor(index, nearEquipment, nearSide, {
     selectedEndpointId: nearSel,
   })
@@ -341,7 +372,8 @@ export default function PatchingScreen({
     const pair = marks.far.get(id)
     if (pair)
       return {
-        tone: pair.problem ? 'blocked' : 'preview',
+        // Each To of a Range is a next To (amber, dashed); a From is the ink key.
+        tone: pair.problem ? 'blocked' : 'next',
         badge: pair.n,
         note: pair.problem ?? `pair ${pair.n}`,
         disabled: taken(id),
@@ -381,6 +413,8 @@ export default function PatchingScreen({
     } else {
       setFarStart(id)
       setSkip(false)
+      // The far start set: the focus leaves the jack, so Enter connects the range.
+      panel.current?.focus()
     }
   }
 
@@ -415,6 +449,93 @@ export default function PatchingScreen({
   const leave = () => (waiting ? setAsking(true) : onClose())
   const connectLabel =
     mode === 'one' || pairs.length === 0 ? 'Connect' : `Connect ${makeable}`
+  const nearName = nearEquipment.name
+  const farName = farEquipment?.name ?? ''
+  const pending: PendingPair | undefined =
+    mode === 'one'
+      ? nearSel && farNext && farEquipment
+        ? {
+            fromName: nearName,
+            toName: farName,
+            from: [labelOf(nearSel)],
+            to: [labelOf(farNext)],
+          }
+        : undefined
+      : pairs.length > 0
+        ? {
+            fromName: nearName,
+            toName: farName,
+            from: pairs.flatMap((p) => (p.near ? [labelOf(p.near.id)] : [])),
+            to: pairs.flatMap((p) => (p.far ? [labelOf(p.far.id)] : [])),
+          }
+        : undefined
+  const chips = pairChips(mode, pending)
+  /** With nothing pending in One at a time, why: no free jack left on a side. */
+  const noFree =
+    mode === 'one' && !nearSel
+      ? { pieces: ['No free jack left on this side of ', nearName, ''] }
+      : mode === 'one' && !farNext && farEquipment
+        ? {
+            pieces: [
+              'No free jack left on ',
+              farName,
+              `${far?.side ? ` · ${far.side}` : ''}: choose other equipment`,
+            ],
+          }
+        : undefined
+  const noneText = noFree ? (
+    <>
+      {noFree.pieces[0]}
+      <Name text={noFree.pieces[1]} />
+      {noFree.pieces[2]}
+    </>
+  ) : chips.kind === 'none' ? (
+    chips.text
+  ) : null
+  const noneTitle = noFree
+    ? noFree.pieces.join('')
+    : chips.kind === 'none'
+      ? chips.text
+      : undefined
+  /** Range's hint (only the missing step) or a count out of range; a refusal is shown apart. */
+  const hint =
+    mode !== 'range'
+      ? undefined
+      : !countOk
+        ? `Count must be between 1 and ${MAX_RANGE}.`
+        : !farStart
+          ? 'Then click the first position on the right. Shift-click sets the count.'
+          : undefined
+  const skipText = `Skip the ${blocked} pair${blocked === 1 ? '' : 's'} that can’t be made`
+  const madeRows: MadeRow[] = made.map((m) => ({
+    key: m.linkId || `${m.near}-${m.far}`,
+    from: labelOf(m.near),
+    to: labelOf(m.far),
+    label: m.label,
+    ends: [m.near, m.far],
+  }))
+  const previewRows: PreviewRow[] = pairs.map((p) => ({
+    key: `pair-${p.n}`,
+    n: p.n,
+    from: p.near ? labelOf(p.near.id) : '—',
+    to: p.far ? labelOf(p.far.id) : '—',
+    ends: [p.near?.id, p.far?.id].filter((id): id is string => !!id),
+    problem: p.problemPieces,
+  }))
+  /** Where an equipment stands: only its rack on screen, the whole place in the tooltip. */
+  const rackLine = (equipmentId: string) => {
+    const parts = (index.locationParts.get(equipmentId) ?? []).filter(Boolean)
+    const rack = parts.at(-1)
+    return (
+      rack && (
+        <span className="rk" title={parts.join(' › ')}>
+          <bdi dir="auto" className="name-cut">
+            {rack}
+          </bdi>
+        </span>
+      )
+    )
+  }
   return createPortal(
     <div
       ref={panel}
@@ -426,256 +547,28 @@ export default function PatchingScreen({
       onKeyDown={onKeyDown}
       data-testid="patching"
     >
-      <header className="patching-bar">
+      <header className={`patching-head${planName ? ' in-plan' : ''}`}>
         <h2>Patching</h2>
-        <span className="patching-sub">
-          {planName && (
-            <>
-              in plan <Name text={planName} />
-              {' · '}
-            </>
-          )}
-          each cable is saved to the plan at once
-        </span>
+        {planName && (
+          <span className="patching-sub">
+            in plan <Name text={planName} className="name-cut" />
+          </span>
+        )}
         <NumberingSwitch
           equipmentIds={[nearEquipmentId, far?.equipmentId ?? '']}
         />
         <button
           type="button"
-          className="patching-close"
+          className="btn quiet icon patching-close"
           aria-label="Close patching"
+          title="Close"
           onClick={leave}
         >
-          ×
+          <Icon name="close" />
         </button>
       </header>
 
-      <div className="patching-main" data-strip={strip ? 'open' : 'closed'}>
-        <section className="patching-pane" aria-label="From">
-          <div className="patching-col-head">
-            <span className="eyebrow">From</span>
-            <strong>
-              <Name text={nearEquipment.name} />
-            </strong>
-            <span className="quiet where">
-              <PlacePath
-                parts={index.locationParts.get(nearEquipment.id) ?? []}
-              />
-            </span>
-            {sideSwitch(nearFace, nearEquipmentId, nearSide, (s) => {
-              setNearSide(s)
-              setNearSel(nextFree(snapshot, nearEquipmentId, s, taken))
-              setFarStart(undefined)
-            })}
-          </div>
-          <div className="patching-body">
-            <FaceView
-              equipment={nearEquipment}
-              face={nearFace}
-              side={nearSide}
-              meta=""
-              networks={snapshot.networks}
-              colors={colors}
-              tooltip={(cell, ordinal) =>
-                endpointTooltip(index, nearEquipment, cell, ordinal, nearSide)
-              }
-              onSelect={(id, event) => pickNear(id, !!event?.shiftKey)}
-              onSide={() => undefined}
-              decorate={nearMark}
-              legend={false}
-              bare
-              columns={PATCHING_COLUMNS}
-            />
-          </div>
-        </section>
-        <section
-          className="patching-pane"
-          aria-label="To"
-          onKeyDown={(event) => {
-            // Escape closes the open picker first; the page stays open.
-            if (event.key === 'Escape' && pickerOpen) {
-              event.preventDefault()
-              closePicker()
-            }
-          }}
-        >
-          <div className="patching-col-head">
-            <span className="eyebrow">To</span>
-            <button
-              ref={farButton}
-              type="button"
-              className="patching-far"
-              aria-label="Change far end"
-              aria-expanded={pickerOpen}
-              onClick={() => (pickerOpen ? closePicker() : setPickerOpen(true))}
-            >
-              <strong>
-                {farEquipment ? (
-                  <Name text={farEquipment.name} />
-                ) : (
-                  'Choose the far end'
-                )}
-              </strong>
-              {farEquipment && (
-                <span className="quiet where">
-                  <PlacePath
-                    parts={index.locationParts.get(farEquipment.id) ?? []}
-                  />
-                </span>
-              )}
-              {farEquipment && (
-                <span className="quiet free">
-                  {freeCount(index, farEquipment.id)} free
-                </span>
-              )}
-            </button>
-            {farFace &&
-              farEquipment &&
-              sideSwitch(farFace, farEquipment.id, far?.side, (s) =>
-                chooseFar(farEquipment.id, s),
-              )}
-          </div>
-          {pickerOpen && (
-            <div className="patching-far-popover" ref={farPopover}>
-              <LocationPicker
-                tree={tree}
-                equipmentId={far?.equipmentId}
-                exclude={nearEquipmentId}
-                freeOf={(id) => freeCount(index, id)}
-                onChange={(id) => chooseFar(id)}
-                onPicked={closePicker}
-              />
-            </div>
-          )}
-          <div className="patching-body">
-            {farEquipment && farFace ? (
-              <FaceView
-                equipment={farEquipment}
-                face={farFace}
-                side={far?.side}
-                meta=""
-                networks={snapshot.networks}
-                colors={colors}
-                tooltip={(cell, ordinal) =>
-                  endpointTooltip(index, farEquipment, cell, ordinal, far?.side)
-                }
-                onSelect={(id) => pickFar(id)}
-                onSide={() => undefined}
-                decorate={farMark}
-                legend={false}
-                bare
-                columns={PATCHING_COLUMNS}
-              />
-            ) : (
-              <p className="quiet">Choose the far equipment above.</p>
-            )}
-          </div>
-        </section>
-
-        <aside className="patching-strip" aria-label="Pairs and made here">
-          <h3>
-            {strip ? 'Pairs and made here' : 'Pairs'}
-            <button
-              type="button"
-              className="patching-toggle"
-              aria-label={strip ? 'Collapse' : 'Expand'}
-              aria-expanded={strip}
-              onClick={() => setStrip(!strip)}
-            >
-              {strip ? '›' : '‹'}
-            </button>
-          </h3>
-          {strip && (
-            <>
-              <h4>Pairs{pairs.length > 0 && ` (${pairs.length})`}</h4>
-              {pairs.length > 0 ? (
-                <ol className="patching-pairs" data-testid="range-pairs">
-                  {pairs.map((p) => (
-                    <li
-                      key={p.n}
-                      className={p.problem ? 'blocked' : 'ok'}
-                      data-blocked={!!p.problem}
-                    >
-                      <span aria-hidden="true">{p.problem ? '⚠' : '✓'}</span>
-                      <span>
-                        {p.n}.{' '}
-                        {p.near ? (
-                          <Name
-                            text={jackLabel(
-                              index,
-                              p.near,
-                              numberingOf(p.near.equipmentId),
-                            )}
-                          />
-                        ) : (
-                          '—'
-                        )}{' '}
-                        →{' '}
-                        {p.far ? (
-                          <>
-                            <Name
-                              text={
-                                index.equipment.get(p.far.equipmentId)?.name ??
-                                p.far.equipmentId
-                              }
-                            />
-                            {' · '}
-                            <Name
-                              text={jackLabel(
-                                index,
-                                p.far,
-                                numberingOf(p.far.equipmentId),
-                              )}
-                            />
-                          </>
-                        ) : (
-                          '—'
-                        )}
-                      </span>
-                      {p.problemPieces && (
-                        <em>
-                          <Pieces pieces={p.problemPieces} />
-                        </em>
-                      )}
-                    </li>
-                  ))}
-                </ol>
-              ) : (
-                <p className="empty">
-                  {mode === 'range'
-                    ? 'Click the far start on the right to see the pairs.'
-                    : 'One at a time: each click on the right makes a cable.'}
-                </p>
-              )}
-              <div className="patching-made" data-testid="patching-made">
-                <h4>Made here ({made.length})</h4>
-                {made.length === 0 ? (
-                  <p className="empty">
-                    Nothing yet. Each cable is also listed in Changes, with its
-                    own Undo.
-                  </p>
-                ) : (
-                  <ul className="patching-made-list">
-                    {made
-                      .slice()
-                      .reverse()
-                      .map((m) => (
-                        <li key={m.linkId || `${m.near}-${m.far}`}>
-                          <span aria-hidden="true">✓</span>
-                          <span>
-                            {named(m.near)} → {named(m.far)}
-                          </span>
-                        </li>
-                      ))}
-                  </ul>
-                )}
-              </div>
-            </>
-          )}
-        </aside>
-      </div>
-
-      <footer className="patching-actions">
+      <div className="patching-bar">
         <div className="seg patching-mode" role="group" aria-label="Mode">
           {(
             [
@@ -714,60 +607,71 @@ export default function PatchingScreen({
           </label>
         )}
         {mode === 'range' && blocked > 0 && (
-          <label className="patching-skip">
+          <label className="patching-skip" title={skipText}>
             <input
               type="checkbox"
               checked={skip}
               onChange={(e) => setSkip(e.target.checked)}
+              aria-label={skipText}
             />
-            Skip the {blocked} pair{blocked === 1 ? '' : 's'} that can’t be made
+            Skip {blocked} blocked
           </label>
         )}
+        <div
+          className="patching-pair"
+          data-testid="patching-next"
+          title="After each cable both sides move to their next free jack. Enter makes the next one."
+        >
+          {chips.kind === 'pair' && !noneText ? (
+            <>
+              <span
+                className="patching-chip"
+                title={`${chips.from.name} ${chips.from.port}`}
+              >
+                <Name text={chips.from.name} className="name-cut" />
+                <span className="port"> {chips.from.port}</span>
+              </span>
+              <i className="patching-wire" aria-hidden="true" />
+              <span
+                className="patching-chip to"
+                title={`${chips.to.name} ${chips.to.port}`}
+              >
+                <Name text={chips.to.name} className="name-cut" />
+                <span className="port"> {chips.to.port}</span>
+              </span>
+            </>
+          ) : (
+            <span
+              className={`patching-chip none${noFree ? ' state' : ''}`}
+              title={noneTitle}
+            >
+              <span className="none-text">{noneText}</span>
+            </span>
+          )}
+        </div>
+        <button
+          type="button"
+          className="btn primary"
+          disabled={connectDisabled}
+          onClick={() =>
+            mode === 'one'
+              ? nearSel && farNext && void connectOne(nearSel, farNext)
+              : void connectRange()
+          }
+        >
+          {connectLabel}
+          <kbd aria-hidden="true">⏎</kbd>
+        </button>
         {action.error ? (
-          <div className="patching-status">
+          <div className="patching-status error" title={action.error}>
             <EditError message={action.error} />
           </div>
-        ) : mode === 'one' ? (
-          <div
-            className="patching-status"
-            data-testid="patching-next"
-            title="After each cable both sides move to their next free jack. Enter makes the next one."
-          >
-            {nearSel && farNext ? (
-              <>
-                <span>Next:</span>
-                <b>{named(nearSel)}</b>
-                <span aria-hidden="true">→</span>
-                <b>{named(farNext)}</b>
-              </>
-            ) : !nearSel ? (
-              <span>
-                No free jack left on this side of{' '}
-                <Name text={nearEquipment.name} />.
-              </span>
-            ) : (
-              <span>
-                No free jack left on{' '}
-                {farEquipment ? (
-                  <Name text={farEquipment.name} />
-                ) : (
-                  'the far end'
-                )}
-                {far?.side ? ` · ${far.side}` : ''}: choose other equipment.
-              </span>
-            )}
-          </div>
         ) : (
-          <div className="patching-status">
-            {!countOk ? (
-              `Count must be between 1 and ${MAX_RANGE}.`
-            ) : pairs.length ? (
-              <>
-                From {named(nearSel ?? '')}, {pairs.length} pair
-                {pairs.length === 1 ? '' : 's'}.
-              </>
-            ) : farStart ? null : (
-              'Shift-click the last jack on the left to set the count, then click the far start.'
+          <div className="patching-status" aria-live="polite">
+            {hint && (
+              <span className="status-text" title={hint}>
+                {hint}
+              </span>
             )}
           </div>
         )}
@@ -775,8 +679,9 @@ export default function PatchingScreen({
           type="button"
           className="btn"
           disabled={!made.at(-1)?.linkId || action.pending || !live}
-          onClick={() => void undoLast()}
+          onClick={() => void undo(made.at(-1))}
         >
+          <Icon name="undo" />
           Undo last
         </button>
         <button
@@ -799,19 +704,155 @@ export default function PatchingScreen({
             }}
           />
         )}
-        <button
-          type="button"
-          className="btn primary"
-          disabled={connectDisabled}
-          onClick={() =>
-            mode === 'one'
-              ? nearSel && farNext && void connectOne(nearSel, farNext)
-              : void connectRange()
-          }
+      </div>
+
+      <div className="patching-main">
+        <section className="patching-pane" aria-label="From">
+          <div className="patching-col-head">
+            <div className="who">
+              <span className="k">From</span>
+              <Name text={nearName} className="name-cut n" />
+              {rackLine(nearEquipment.id)}
+            </div>
+            <span className="free">
+              {freeCount(index, nearEquipmentId)} free
+            </span>
+            {sideSwitch(nearFace, nearEquipmentId, nearSide, (s) => {
+              setNearSide(s)
+              setNearSel(nextFree(snapshot, nearEquipmentId, s, taken))
+              setFarStart(undefined)
+            })}
+          </div>
+          <div
+            ref={nearBody}
+            className="patching-body"
+            data-more={nearMore || undefined}
+          >
+            <FaceView
+              equipment={nearEquipment}
+              face={nearFace}
+              side={nearSide}
+              meta=""
+              networks={snapshot.networks}
+              colors={colors}
+              tooltip={(cell, ordinal) =>
+                endpointTooltip(index, nearEquipment, cell, ordinal, nearSide)
+              }
+              onSelect={(id, event) => pickNear(id, !!event?.shiftKey)}
+              onSide={() => undefined}
+              decorate={nearMark}
+              lit={lit}
+              legend={false}
+              bare
+              columns={PATCHING_COLUMNS}
+              fit={{
+                maxJack: jackMax(nearFace.kind === 'hdf'),
+                sideways: true,
+              }}
+              plateLabel="From"
+            />
+          </div>
+        </section>
+        <section
+          className="patching-pane"
+          aria-label="To"
+          onKeyDown={(event) => {
+            // Escape closes the open picker first; the page stays open.
+            if (event.key === 'Escape' && pickerOpen) {
+              event.preventDefault()
+              closePicker()
+            }
+          }}
         >
-          {connectLabel}
-        </button>
-      </footer>
+          <div className="patching-col-head">
+            <div className="who">
+              <span className="k">To</span>
+              {farEquipment ? (
+                <Name text={farName} className="name-cut n" />
+              ) : (
+                <span className="n none">Choose the far end</span>
+              )}
+              {farEquipment && rackLine(farEquipment.id)}
+            </div>
+            <button
+              ref={farButton}
+              type="button"
+              className="btn sm patching-far"
+              aria-label="Change far end"
+              aria-expanded={pickerOpen}
+              title="Choose the far end"
+              onClick={() => (pickerOpen ? closePicker() : setPickerOpen(true))}
+            >
+              {farEquipment
+                ? `${freeCount(index, farEquipment.id)} free`
+                : 'Choose'}
+            </button>
+            {farFace &&
+              farEquipment &&
+              sideSwitch(farFace, farEquipment.id, far?.side, (s) =>
+                chooseFar(farEquipment.id, s),
+              )}
+            {pickerOpen && (
+              <div className="patching-far-popover" ref={farPopover}>
+                <LocationPicker
+                  tree={tree}
+                  equipmentId={far?.equipmentId}
+                  exclude={nearEquipmentId}
+                  freeOf={(id) => freeCount(index, id)}
+                  onChange={(id) => chooseFar(id)}
+                  onPicked={closePicker}
+                />
+              </div>
+            )}
+          </div>
+          <div
+            ref={farBody}
+            className="patching-body"
+            data-more={farMore || undefined}
+          >
+            {farEquipment && farFace ? (
+              <FaceView
+                equipment={farEquipment}
+                face={farFace}
+                side={far?.side}
+                meta=""
+                networks={snapshot.networks}
+                colors={colors}
+                tooltip={(cell, ordinal) =>
+                  endpointTooltip(index, farEquipment, cell, ordinal, far?.side)
+                }
+                onSelect={(id) => pickFar(id)}
+                onSide={() => undefined}
+                decorate={farMark}
+                lit={lit}
+                legend={false}
+                bare
+                columns={PATCHING_COLUMNS}
+                fit={{
+                  maxJack: jackMax(farFace.kind === 'hdf'),
+                  sideways: true,
+                }}
+                plateLabel="To"
+              />
+            ) : (
+              <p className="quiet">Choose the far equipment above.</p>
+            )}
+          </div>
+        </section>
+      </div>
+
+      <MadeHere
+        made={madeRows}
+        previews={mode === 'range' ? previewRows : []}
+        range={mode === 'range'}
+        canUndo={!action.pending && !!live}
+        onUndo={(key) =>
+          void undo(
+            made.find((m) => (m.linkId || `${m.near}-${m.far}`) === key),
+          )
+        }
+        onPoint={(ends) => setLit(ends ? new Set(ends) : undefined)}
+      />
     </div>,
     document.body,
   )

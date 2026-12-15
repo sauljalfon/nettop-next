@@ -50,9 +50,13 @@ test('BK-02 ports 1–6 of EDGE-19 connect to PANEL-A front 4–9 in one action'
   await chooseFar(page, { ...BUILDING_A, equipment: 'PANEL-A' }, 'Front')
   await farJack(page, 'panel-a:4:f').click()
   await expect(pairs(page)).toHaveCount(6)
-  await expect(pairs(page).first()).toContainText('Port 1 →')
-  await expect(pairs(page).first()).toContainText('PANEL-A · 4 · Front')
-  await expect(pairs(page).last()).toContainText('PANEL-A · 9 · Front')
+  // A preview row is the From port and the To position; the chips say the two names once.
+  await expect(pairs(page).first()).toContainText('Port 1')
+  await expect(pairs(page).first()).toContainText('4 · Front')
+  await expect(pairs(page).last()).toContainText('9 · Front')
+  await expect(box(page).getByTestId('patching-next')).toContainText(
+    'PANEL-A · 4 → 9 · Front',
+  )
   await box(page).getByRole('button', { name: 'Connect 6' }).click()
   // The screen stays open for the next run; what it made is listed.
   await madeCount(page, 6)
@@ -104,7 +108,7 @@ test('BK-02 a range past the last port is blocked until Skip is ticked, then con
   await box(page)
     .getByLabel(/^Skip the 3 pairs/)
     .check()
-  await expect(connect).toHaveText('Connect 5')
+  await expect(connect).toHaveAccessibleName('Connect 5')
   await expect(connect).toBeEnabled()
   await shot(page, 'skip-ticked')
   await connect.click()
@@ -154,7 +158,7 @@ test('BK-02 an HDF range continues from 1D/6 to 2A/1', async ({
   await farJack(page, `${edge}:p1`).click()
   await expect(pairs(page)).toHaveCount(8)
   const names = await pairs(page).allInnerTexts()
-  expect(names.map((n) => n.match(/(\d[A-D]\/\d) front →/)?.[1])).toEqual([
+  expect(names.map((n) => n.match(/^\d+\. (\d[A-D]\/\d) front/)?.[1])).toEqual([
     '1D/1',
     '1D/2',
     '1D/3',
@@ -328,4 +332,18 @@ test('Plan-22 Escape and × with pairs waiting ask the same question as Done; Ca
     .click()
   await expect(box(page)).toHaveCount(0)
   expect((await getPlan(request, id)).links).toHaveLength(0)
+})
+
+test('D43 Enter connects the range, as Connect does (the owner, 2026-12-15)', async ({
+  page,
+  request,
+}) => {
+  const id = await sixWaiting(page, request)
+  await expect(
+    box(page).getByRole('button', { name: 'Connect 6' }),
+  ).toContainText('⏎')
+  await page.keyboard.press('Enter')
+  await madeCount(page, 6)
+  await expect(pairs(page)).toHaveCount(0)
+  expect((await getPlan(request, id)).links).toHaveLength(6)
 })

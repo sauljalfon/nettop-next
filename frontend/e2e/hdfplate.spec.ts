@@ -236,7 +236,7 @@ const fittedJacks = (page: Page, max: number, min = 18) =>
   )
 const fittedOk = { square: true, small: 0, big: 0, outside: 0 }
 
-test('PB-05 (D50) fitted jacks are square, 18px up to 56 (switch, panel) or 60 (HDF), inside their plate, numbers at least 11px; a switch on the patching screen keeps 28×30', async ({
+test('PB-05 (D50) fitted jacks are square, 18px up to 56 (switch, panel) or 60 (HDF), inside their plate, numbers at least 11px; a switch on the patching screen is fitted too (D66 R1)', async ({
   page,
   request,
 }) => {
@@ -257,13 +257,14 @@ test('PB-05 (D50) fitted jacks are square, 18px up to 56 (switch, panel) or 60 (
   )
   expect(await fittedJacks(page, 60)).toMatchObject({ ...fittedOk })
   expect(await fontOf('hdf-01:sp-3C:5:f')).toBeGreaterThanOrEqual(11)
-  // Unfitted places keep the fixed sizes (the HDF's 32px is D50-03's).
+  // Patching fits its faces to their columns (D66 R1): one square size, 18 to 56.
   await openPatching(page, request, {
     equipment: 'EDGE-19',
     endpoint: '1',
     mode: 'range',
   })
   const sizes = await patching(page)
+    .getByRole('region', { name: 'From' })
     .locator('.face-cell.jack')
     .evaluateAll((els) => [
       ...new Set(
@@ -273,7 +274,11 @@ test('PB-05 (D50) fitted jacks are square, 18px up to 56 (switch, panel) or 60 (
         }),
       ),
     ])
-  expect(sizes).toEqual(['28×30'])
+  expect(sizes).toHaveLength(1)
+  const [w, h] = sizes[0].split('×').map(Number)
+  expect(w).toBe(h)
+  expect(w).toBeGreaterThanOrEqual(18)
+  expect(w).toBeLessThanOrEqual(56)
 })
 
 test('PB-06 every HDF draws its highest row at the top', async ({

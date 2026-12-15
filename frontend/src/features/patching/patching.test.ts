@@ -15,6 +15,9 @@ import {
   jackLabel,
   locationTree,
   nextFree,
+  enterConnects,
+  labelSpan,
+  pairChips,
   pairMarks,
   pairsWaitingText,
   startPlace,
@@ -449,5 +452,126 @@ describe('D48 a panel jack in patching by pairs or pigtails', () => {
     expect(jackLabel(index, panelJack(3, 'rear'), 'pigtails')).toBe(
       '5,6 · Rear',
     )
+  })
+})
+
+describe('R1 the connection bar: the pending pair as two chips', () => {
+  it('one port: the From port and the To position, each after its name', () => {
+    expect(
+      pairChips('one', {
+        fromName: 'EDGE-22',
+        toName: 'PANEL-A',
+        from: ['Port 14'],
+        to: ['14 · Front'],
+      }),
+    ).toEqual({
+      kind: 'pair',
+      from: { name: 'EDGE-22', port: '· Port 14' },
+      to: { name: 'PANEL-A', port: '· 14 · Front' },
+    })
+  })
+
+  it('an HDF position keeps its side', () => {
+    expect(
+      pairChips('one', {
+        fromName: 'EDGE-22',
+        toName: 'HDF-01',
+        from: ['Port 14'],
+        to: ['1A/5 front'],
+      }),
+    ).toMatchObject({ to: { name: 'HDF-01', port: '· 1A/5 front' } })
+  })
+
+  it('a range: the From ports with their count, the To span once with its side', () => {
+    expect(
+      pairChips('range', {
+        fromName: 'EDGE-22',
+        toName: 'HDF-01',
+        from: [
+          'Port 14',
+          'Port 15',
+          'Port 16',
+          'Port 17',
+          'Port 18',
+          'Port 19',
+          'Port 20',
+        ],
+        to: [
+          '1A/5 front',
+          '1A/6 front',
+          '1A/7 front',
+          '1A/8 front',
+          '1A/9 front',
+          '1A/10 front',
+          '1B/2 front',
+        ],
+      }),
+    ).toEqual({
+      kind: 'pair',
+      from: { name: 'EDGE-22', port: '· Ports 14–20 (7)' },
+      to: { name: 'HDF-01', port: '· 1A/5 → 1B/2 front' },
+    })
+  })
+
+  it('a range of one pair reads as one', () => {
+    expect(
+      pairChips('range', {
+        fromName: 'A',
+        toName: 'B',
+        from: ['Port 3'],
+        to: ['3 · Rear'],
+      }),
+    ).toMatchObject({ from: { port: '· Port 3' }, to: { port: '· 3 · Rear' } })
+  })
+
+  it('nothing pending: one quiet chip that says what to do, per mode', () => {
+    expect(pairChips('one')).toEqual({
+      kind: 'none',
+      text: 'Choose a port on the left',
+    })
+    expect(pairChips('range')).toEqual({
+      kind: 'none',
+      text: 'Click the first and the last port on the left',
+    })
+  })
+})
+
+describe('labelSpan: a run of jack labels said once', () => {
+  it('keeps a shared word and a shared side once', () => {
+    expect(labelSpan('Port 14', 'Port 20', '–')).toBe('Ports 14–20')
+    expect(labelSpan('4 · Front', '9 · Front', '–')).toBe('4–9 · Front')
+    expect(labelSpan('9,10 · Front', '19,20 · Front', ' → ')).toBe(
+      '9,10 → 19,20 · Front',
+    )
+    expect(labelSpan('1A/5 front', '1B/2 front', ' → ')).toBe(
+      '1A/5 → 1B/2 front',
+    )
+  })
+  it('joins labels with nothing in common whole, and one label is itself', () => {
+    expect(labelSpan('Gi1/0/1', 'Gi1/0/8', '–')).toBe('Gi1/0/1–Gi1/0/8')
+    expect(labelSpan('Port 3', 'Port 3', '–')).toBe('Port 3')
+  })
+})
+
+describe('D43 Enter on the patching screen (the owner, 2026-12-15)', () => {
+  it('makes the pending cable in One at a time and connects the range in Range, when Connect is on', () => {
+    expect(enterConnects({ mode: 'one', tag: 'DIV', connectOn: true })).toBe(
+      'one',
+    )
+    expect(enterConnects({ mode: 'range', tag: 'DIV', connectOn: true })).toBe(
+      'range',
+    )
+  })
+  it('does nothing while Connect is off, or in a field or on a button', () => {
+    expect(
+      enterConnects({ mode: 'range', tag: 'DIV', connectOn: false }),
+    ).toBeUndefined()
+    expect(
+      enterConnects({ mode: 'one', tag: 'DIV', connectOn: false }),
+    ).toBeUndefined()
+    for (const tag of ['INPUT', 'SELECT', 'BUTTON', 'TEXTAREA'])
+      expect(
+        enterConnects({ mode: 'range', tag, connectOn: true }),
+      ).toBeUndefined()
   })
 })
