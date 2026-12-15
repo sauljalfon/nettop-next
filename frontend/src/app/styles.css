@@ -84,7 +84,9 @@ button:hover:not(:disabled) {
   gap: var(--s-4);
   padding: 0 var(--s-4);
   position: relative;
-  z-index: 60;
+  /* Over everything the page draws in place (the tree's strip is 60), so the
+     header's menus (Plan, account) open on top; under the window-wide layers (80+). */
+  z-index: 65;
 }
 .studio.in-plan .studio-header {
   background: var(--plan-band);
