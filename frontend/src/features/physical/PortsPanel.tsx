@@ -50,7 +50,7 @@ export default function PortsPanel({
     const row =
       selected &&
       body.current?.querySelector<HTMLElement>(
-        `tr[data-endpoint-id="${CSS.escape(selected)}"]`,
+        `tr[data-port-row="${CSS.escape(selected)}"]`,
       )
     if (!box || !row) return
     const b = box.getBoundingClientRect()
@@ -65,7 +65,7 @@ export default function PortsPanel({
   }, [selected])
   const button = (id: string) =>
     body.current?.querySelector<HTMLElement>(
-      `tr[data-endpoint-id="${CSS.escape(id)}"] button`,
+      `tr[data-port-row="${CSS.escape(id)}"] button`,
     )
   const onKeyDown = (event: KeyboardEvent, at: number) => {
     const to =
@@ -124,7 +124,7 @@ export default function PortsPanel({
                 <tr
                   key={r.endpointId}
                   className={chosen ? 'selected' : undefined}
-                  data-endpoint-id={r.endpointId}
+                  data-port-row={r.endpointId}
                   data-testid="ports-row"
                   data-state={r.state}
                   onClick={() => onChoose(r.endpointId)}

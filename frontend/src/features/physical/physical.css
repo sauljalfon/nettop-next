@@ -2535,3 +2535,29 @@ button.mini-block {
 .ports-faint {
   color: var(--text-faint);
 }
+
+/* The equipment page's head on one line (R5): the actions never wrap; the title
+   (two lines at most) gives way first. Under 1400px of window Edit details and
+   Open in inventory keep only their icon; the label stays their accessible
+   name and their tooltip says it. */
+.page-head[data-testid='equipment-bar'] .page-actions {
+  flex: none;
+  flex-wrap: nowrap;
+}
+.page-head[data-testid='equipment-bar'] .page-title {
+  min-width: 0;
+}
+@media (max-width: 1400px) {
+  .page-head[data-testid='equipment-bar'] .btn.labelled {
+    width: 28px;
+    padding: 0;
+  }
+  .page-head[data-testid='equipment-bar'] .btn-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
