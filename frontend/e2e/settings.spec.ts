@@ -215,13 +215,9 @@ test('ST-07 patching’s own switch flips both faces shown, and a face flipped b
   )
   await farJack(page, 'hdf-02:sp-1C:1:r').click()
   await expect(pairs(page)).toHaveCount(6)
-  await expect(pairs(page).nth(0)).toContainText(
-    '1. 2B/1 rear → HDF-02 · 1C/1 rear',
-  )
+  await expect(pairs(page).nth(0)).toContainText('2B/1 rear⇢1C/1 rear')
   await patching(page).getByRole('button', { name: 'Pigtails' }).click()
-  await expect(pairs(page).nth(0)).toContainText(
-    '1. 2B/1,2 rear → HDF-02 · 1C/1,2 rear',
-  )
+  await expect(pairs(page).nth(0)).toContainText('2B/1,2 rear⇢1C/1,2 rear')
   await patching(page).getByRole('button', { name: 'Close patching' }).click()
   await patching(page)
     .getByRole('button', { name: 'Close without connecting' })

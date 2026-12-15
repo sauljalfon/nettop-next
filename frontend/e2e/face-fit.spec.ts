@@ -109,7 +109,7 @@ test('D50-02 a 12-row HDF is two bands at 1920×1080, row 12 first, and the arro
   ).toBe(await id('6A'))
 })
 
-test('D50-03 the patching screen keeps its 32px HDF jacks', async ({
+test('D50-03 (D66 R1) the patching screen fits its HDF faces to their columns: square jacks, 18 up to 60', async ({
   page,
   request,
 }) => {
@@ -121,11 +121,25 @@ test('D50-03 the patching screen keeps its 32px HDF jacks', async ({
     rear: true,
   })
   await useRange(page, 6)
+  await expect(
+    patching(page)
+      .getByRole('region', { name: 'From' })
+      .locator('.faceplate[data-fit]'),
+  ).toHaveCount(1)
   const sizes = await patching(page)
+    .getByRole('region', { name: 'From' })
     .locator('.face-cell.hdf-jack')
     .evaluateAll((els) => [
-      ...new Set(els.map((e) => Math.round(e.getBoundingClientRect().width))),
+      ...new Set(
+        els.map((e) => {
+          const r = e.getBoundingClientRect()
+          return `${Math.round(r.width)}×${Math.round(r.height)}`
+        }),
+      ),
     ])
-  expect(sizes).toEqual([32])
-  await expect(patching(page).locator('.faceplate[data-fit]')).toHaveCount(0)
+  expect(sizes).toHaveLength(1)
+  const [w, h] = sizes[0].split('×').map(Number)
+  expect(w).toBe(h)
+  expect(w).toBeGreaterThanOrEqual(18)
+  expect(w).toBeLessThanOrEqual(60)
 })

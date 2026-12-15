@@ -141,6 +141,52 @@ describe('chooseFit', () => {
   })
 })
 
+describe('D66 R1 the patching column: fitted, and sideways below the readable size', () => {
+  // A plate's size is linear in its jack: a + b * j. The constants are the fitted CSS
+  // (2px jack gap, the plate's padding and head); the rooms are a 1536×864 and a
+  // 1280×720 page's column (half the page, less its padding) above Made here.
+  const plate = (w: [number, number], h: [number, number], bands = 1) =>
+    trial(bands, w[0], w[1], h[0], h[1])
+  const switchOf = (ports: number) => {
+    const cols = ports / 2
+    return plate([2 * (cols - 1) + 26, cols], [42, 2])
+  }
+  const hdf96 = plate([72, 14], [88, 9.6])
+  const column = { 1536: { w: 727, h: 594 }, 1280: { w: 599, h: 450 } }
+  const fit = (t: FitTrial, room: { w: number; h: number }, max = 56) =>
+    chooseFit([t], room, max, 18, { sideways: true }).jack
+
+  it('a 24-port switch draws big jacks, up to 56', () => {
+    expect(fit(switchOf(24), column[1536])).toBe(56)
+    expect(fit(switchOf(24), column[1280])).toBeGreaterThanOrEqual(44)
+  })
+  it('a 48-port switch draws about 28 at 1536 and stays readable at 1280', () => {
+    expect(fit(switchOf(48), column[1536])).toBe(27)
+    expect(fit(switchOf(48), column[1280])).toBe(21)
+  })
+  it('a 96-position HDF is limited by the width and the height left above Made here', () => {
+    expect(fit(hdf96, column[1536], 60)).toBe(46)
+    expect(fit(hdf96, column[1280], 60)).toBe(37)
+  })
+  it('never goes under 18: the face scrolls sideways instead', () => {
+    const narrow = { w: 400, h: 450 }
+    expect(chooseFit([switchOf(48)], narrow, 56).jack).toBe(13)
+    expect(fit(switchOf(48), narrow)).toBe(18)
+    expect(fit(hdf96, { w: 200, h: 120 }, 60)).toBe(18)
+  })
+  it('a tall HDF never takes bands that only fit by scrolling sideways', () => {
+    // 1 band: fits the width at 18 (jw 40), too tall (floored). 4 bands: shorter,
+    // but jw 10: it would only fit by scrolling sideways, so 1 band stays.
+    const room = { w: 400, h: 300 }
+    const one = trial(1, 0, 10, 0, 40)
+    const four = trial(4, 0, 40, 0, 20)
+    expect(chooseFit([one, four], room, 60, 18, { sideways: true })).toEqual({
+      bands: 1,
+      jack: 18,
+    })
+  })
+})
+
 describe('trialBands', () => {
   it('skips counts that draw the same bands as an earlier one', () => {
     expect(trialBands(12)).toEqual([1, 2, 3, 4, 6])

@@ -16,7 +16,13 @@ import {
   openRackInPhysical,
 } from './helpers'
 import { BUILDING_A_RACK, addBox, openLibrary, pickAndOpenBox } from './add-box'
-import { openPatching, patching, toHalf, useRange } from './patching-helpers'
+import {
+  farJack,
+  openPatching,
+  patching,
+  toHalf,
+  useRange,
+} from './patching-helpers'
 import { addSwitch, command, freeUnit, newPlan, unique } from './plan-api'
 import { attempt, prepare, shot, SIZES, STEP, THEMES } from './shots'
 
@@ -289,6 +295,8 @@ for (const theme of THEMES)
           mode: 'range',
         })
         await useRange(page, 6)
+        // The far start makes the pairs: dashed preview rows at the top of Made here.
+        await farJack(page, 'panel-a:4:f').click()
         await expect(patching(page).getByTestId('range-pairs')).toBeVisible()
         await snap(
           'patching-range',

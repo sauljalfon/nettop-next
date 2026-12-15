@@ -362,3 +362,91 @@ export const sideText = (
   equipmentId: string,
   side: Side,
 ): string => sideLabel(index.equipment.get(equipmentId) ?? {}, side)
+
+/**
+ * A run of jack labels said once: a word both start with and the words both
+ * end with (the side) are kept once around `first<sep>last`, and "Port"
+ * becomes "Ports" ("Ports 14–20", "4–9 · Front", "1A/5 → 1B/2 front").
+ */
+export function labelSpan(first: string, last: string, sep: string): string {
+  if (first === last) return first
+  const a = first.split(' ')
+  const b = last.split(' ')
+  const tail: string[] = []
+  while (a.length > 1 && b.length > 1 && a.at(-1) === b.at(-1)) {
+    tail.unshift(a.pop()!)
+    b.pop()
+  }
+  const head: string[] = []
+  while (a.length > 1 && b.length > 1 && a[0] === b[0]) {
+    head.push(a.shift()!)
+    b.shift()
+  }
+  const lead = head.map((w, i) => (i === 0 && w === 'Port' ? 'Ports' : w))
+  return [...lead, `${a.join(' ')}${sep}${b.join(' ')}`, ...tail].join(' ')
+}
+
+/** The pending pair on the connection bar: the two names and the labels, in pair order. */
+export interface PendingPair {
+  fromName: string
+  toName: string
+  from: readonly string[]
+  to: readonly string[]
+}
+
+/** What the connection bar's chips say: the From and To chip, or one quiet chip with nothing pending. */
+export type PairChips =
+  | { kind: 'none'; text: string }
+  | {
+      kind: 'pair'
+      from: { name: string; port: string }
+      to: { name: string; port: string }
+    }
+
+/**
+ * The chip words (D66 R1): the name, then "· Port 14", in Range "· Ports 14–20 (7)";
+ * the To chip "· 1A/5 front", in Range "· 1A/5 → 1B/2 front". No place in a chip.
+ */
+export function pairChips(
+  mode: 'one' | 'range',
+  pending?: PendingPair,
+): PairChips {
+  if (!pending || pending.from.length === 0 || pending.to.length === 0)
+    return {
+      kind: 'none',
+      text:
+        mode === 'range'
+          ? 'Click the first and the last port on the left'
+          : 'Choose a port on the left',
+    }
+  const n = pending.from.length
+  const from =
+    n > 1
+      ? `${labelSpan(pending.from[0], pending.from[n - 1], '–')} (${n})`
+      : pending.from[0]
+  const to = labelSpan(pending.to[0], pending.to[pending.to.length - 1], ' → ')
+  return {
+    kind: 'pair',
+    from: { name: pending.fromName, port: `· ${from}` },
+    to: { name: pending.toName, port: `· ${to}` },
+  }
+}
+
+/**
+ * What Enter does on the patching screen (D43; the owner, 2026-12-15): what
+ * Connect does, in either mode, and only while Connect is on; never from a
+ * field, a list or a button (those keep their own Enter).
+ */
+export function enterConnects({
+  mode,
+  tag,
+  connectOn,
+}: {
+  mode: 'one' | 'range'
+  tag: string
+  connectOn: boolean
+}): 'one' | 'range' | undefined {
+  if (!connectOn) return undefined
+  if (['INPUT', 'SELECT', 'BUTTON', 'TEXTAREA'].includes(tag)) return undefined
+  return mode
+}

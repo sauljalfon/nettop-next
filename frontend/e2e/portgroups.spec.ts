@@ -161,13 +161,13 @@ test('PG-03 Connect a range from Gi1/0/23 with count 4 runs Gi1/0/23, Gi1/0/24, 
     'Front',
   )
   await farJack(page, 'panel-a:4:f').click()
-  const pairs = range.getByTestId('range-pairs').locator('li')
+  const pairs = range.getByTestId('range-pairs').locator('tr')
   await expect(pairs).toHaveCount(4)
   await expect(pairs).toHaveText([
-    /Gi1\/0\/23 →/,
-    /Gi1\/0\/24 →/,
-    /Te1\/1\/1 →/,
-    /Te1\/1\/2 →/,
+    /^1\. Gi1\/0\/23⇢/,
+    /^2\. Gi1\/0\/24⇢/,
+    /^3\. Te1\/1\/1⇢/,
+    /^4\. Te1\/1\/2⇢/,
   ])
   await shot(page, 'range')
   await range.getByRole('button', { name: 'Connect 4' }).click()

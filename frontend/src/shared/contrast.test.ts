@@ -139,6 +139,18 @@ const SECOND_LOOK: Record<
       '--jack-off',
       '--socket',
       3,
+    ], // Patching's jack states (D66 R1, Task 4).
+    [
+      'The next To and made-here number',
+      '--proposed',
+      '--proposed-steel-bg',
+      4.5,
+    ],
+    [
+      'The number on a jack that cannot be chosen',
+      '--steel-7',
+      '--jack-off',
+      4.5,
     ],
   ],
   dark: [
@@ -150,7 +162,19 @@ const SECOND_LOOK: Record<
     ['The chosen edge beside Network A', '--select', NET_A, 3],
     ['The number on the chosen key', '--select-ink', '--select-fill', 7],
     // The report's choice: dark faint text is 5.60, for labels only.
-    ['Faint text on a card (labels only)', '--text-faint', '--surface', 5.5],
+    ['Faint text on a card (labels only)', '--text-faint', '--surface', 5.5], // Patching's jack states (D66 R1, Task 4).
+    [
+      'The next To and made-here number',
+      '--proposed',
+      '--proposed-steel-bg',
+      4.5,
+    ],
+    [
+      'The number on a jack that cannot be chosen',
+      '--steel-7',
+      '--jack-off',
+      4.5,
+    ],
   ],
 }
 

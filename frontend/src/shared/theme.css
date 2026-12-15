@@ -70,7 +70,7 @@
   --danger-solid: #9d2620; /* a filled danger button */
   --danger-hover: #a22b25;
   --danger-soft: #f3dcda;
-  --proposed: #7a4900; /* proposed, always with a dashed border */
+  --proposed: #7a4900; /* proposed: dashed while not saved; solid once in the plan (patching's made here) */
   --proposed-soft: #f9efd8;
   --on-proposed: #ffffff;
   --proposed-on-steel: #7a4900; /* dashed border of a proposed block on steel */
@@ -298,6 +298,8 @@
   --rail-w: 48px; /* the frame's rail; the narrow dock starts after it */
   --h-control: 32px;
   --h-control-lg: 36px;
+  --h-control-sm: 28px; /* .btn.sm and .btn.icon */
+  --h-control-xs: 24px; /* .btn.icon.xs */
   --h-input: 34px;
   --trace-bar-clear: 44px; /* the Trace picture's top padding: clear of the zoom bar */
   --tree-panel-inset: 100px; /* the tree's network panel starts this far from the left */
@@ -434,6 +436,19 @@ input:focus-visible {
   height: var(--h-control-lg);
   padding-inline: var(--s-5);
   font-size: var(--t-md);
+}
+/* A small button, and an icon-only one (it carries aria-label and title, D66 identity). */
+.btn.sm {
+  height: var(--h-control-sm);
+}
+.btn.icon {
+  width: var(--h-control-sm);
+  height: var(--h-control-sm);
+  padding: 0;
+}
+.btn.icon.xs {
+  width: var(--h-control-xs);
+  height: var(--h-control-xs);
 }
 /* Destructive actions: the filled one confirms, the outlined one asks. */
 .btn.danger {
