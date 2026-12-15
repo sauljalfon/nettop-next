@@ -25,6 +25,7 @@ import Facts from '../../shared/ui/Facts'
 import PageHead from '../../shared/ui/PageHead'
 import type { TextPiece } from '../../shared/textPieces'
 import { useSession } from '../account/session'
+import { allowedOf } from '../approval/allowed'
 import { Why } from '../approval/ApprovalFoot'
 import { draftNotes } from '../approval/draftNotes'
 import { reviewStart } from '../approval/reviewStart'
@@ -99,15 +100,16 @@ export default function ReviewPage({
   }
   const signedIn = useSession()
   const me = signedIn.state === 'signed-in' ? signedIn.session.user : undefined
-  const allowed = plan.allowed
+  const allowed = allowedOf(plan)
   // The server says whether this account may record or send back (M7).
   // The flag decides; the sentence is only what is shown (review minor 4).
-  const mayRecord = allowed?.record !== false
-  const refused = mayRecord ? undefined : allowed?.reasons.record?.message
+  // Without the server's word, closed (final review M4).
+  const mayRecord = allowed.record
+  const refused = mayRecord ? undefined : allowed.reasons.record?.message
   const requested = plan.approval?.state === 'requested'
   const requester = requested ? (plan.requestedBy ?? plan.createdBy) : undefined
   const othersRequest = !!requester && requester.id !== me?.id
-  const canSendBack = !!allowed?.sendBack
+  const canSendBack = allowed.sendBack
   const [sendingBack, setSendingBack] = useState(false)
   // Opened from Changes' Send back…: start on its form (asked once, taken once).
   useEffect(() => {

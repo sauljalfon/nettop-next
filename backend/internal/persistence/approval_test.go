@@ -732,6 +732,10 @@ func TestServerCommandOnARequestedDraft(t *testing.T) {
 func TestAP11EveryWriteNeedsAnActor(t *testing.T) {
 	s, url := seeded(t, expansionDraft())
 	bg := context.Background()
+	// A saved position, so a refused reset has something it must not remove.
+	if err := s.SaveNodePosition(serverCtx(), mainCampus, northSub, 10, 20); err != nil {
+		t.Fatal(err)
+	}
 	for _, bare := range []context.Context{
 		bg,
 		identity.WithActor(bg, identity.Actor{}),
@@ -752,6 +756,8 @@ func ap11(t *testing.T, s *Store, url string, bare context.Context) {
 			countRows(t, url, `SELECT count(*) FROM switch_models`),
 			countRows(t, url, `SELECT count(*) FROM change_log`),
 			countRows(t, url, `SELECT count(*) FROM audit_log`),
+			countRows(t, url, `SELECT count(*) FROM node_layouts WHERE x=10 AND y=20`),
+			countRows(t, url, `SELECT count(*) FROM node_rack_places`),
 			installedRevision(t, s),
 		)
 	}
@@ -792,6 +798,11 @@ func ap11(t *testing.T, s *Store, url string, bare context.Context) {
 		},
 		"UpdateSwitchModel": func() error { _, err := s.UpdateSwitchModel(bare, "model-x", modelInput("M2")); return err },
 		"DeleteSwitchModel": func() error { return s.DeleteSwitchModel(bare, "model-x") },
+		"SaveNodePosition":  func() error { return s.SaveNodePosition(bare, mainCampus, northSub, 1, 2) },
+		"ResetSiteLayout":   func() error { return s.ResetSiteLayout(bare, mainCampus) },
+		"SaveNodeRackLayout": func() error {
+			return s.SaveNodeRackLayout(bare, mainDist, []topology.RackPlace{{RackID: "rack-core-01", Row: 1, Col: 1}})
+		},
 	}
 	for name, write := range writes {
 		if err := write(); !errors.Is(err, identity.ErrNoActor) {

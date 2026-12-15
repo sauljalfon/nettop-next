@@ -28,6 +28,17 @@ const draft: Plan = {
   subpanels: [],
   endpoints: [],
   links: [],
+  allowed: {
+    edit: true,
+    rebase: true,
+    request: false,
+    withdraw: false,
+    sendBack: false,
+    record: true,
+    delete: true,
+    takeOver: false,
+    reasons: {},
+  },
 }
 const stale: Plan = { ...draft, id: 'plan-2', baseRevision: 'old' }
 const recorded: Plan = {

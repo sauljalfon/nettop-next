@@ -12,31 +12,15 @@ export type StatusTone = 'ok' | 'bad' | 'warn'
 
 export const STATUS_KEEP = 10
 
-/** Within this many ms, the same refusal (tone `bad`) is one line. */
-export const STATUS_SAME_MS = 2000
-
-const sameText = (a: readonly TextPiece[], b: readonly TextPiece[]) =>
-  a.length === b.length &&
-  a.every((p, i) => JSON.stringify(p) === JSON.stringify(b[i]))
-
 /**
- * The log with `entry` first; at most the last ten. The same refusal said again
- * at once (a 403 for the role is written by the session and by the caller that
- * failed, M7 T5 M10) stays one line, with the later time.
+ * The log with `entry` first; at most the last ten. Every line is written: a
+ * refusal is said once at its source (the session writes a 403 `role`, its
+ * caller does not: `sessionWritesIt`), so nothing is folded here.
  */
 export function pushEntry(
   log: readonly StatusEntry[],
   entry: StatusEntry,
 ): StatusEntry[] {
-  const last = log[0]
-  if (
-    last &&
-    entry.tone === 'bad' &&
-    last.tone === 'bad' &&
-    entry.at - last.at < STATUS_SAME_MS &&
-    sameText(last.pieces, entry.pieces)
-  )
-    return [entry, ...log.slice(1)]
   return [entry, ...log].slice(0, STATUS_KEEP)
 }
 

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import Name from '../../shared/ui/Name'
 import Pieces from '../../shared/ui/Pieces'
+import { menuKey } from '../../shared/menuKeys'
 import { statusLog } from '../frame/statusLog'
 import ChangePasswordDialog, { ACCOUNT_OPENER } from './ChangePasswordDialog'
-import { session, useSession } from './session'
+import { session, useCan, useSession } from './session'
 import { en, initials, whoLine } from './strings'
 import './account.css'
 
@@ -26,6 +27,7 @@ export default function AccountMenu({
   const [changing, setChanging] = useState(false)
   const wrap = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
+  const admin = useCan('admin')
   const entries = () => [
     ...(wrap.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []),
   ]
@@ -40,30 +42,27 @@ export default function AccountMenu({
   }, [open])
   if (state.state !== 'signed-in') return null
   const { user } = state.session
-  const admin = session.can('admin')
   const close = () => {
     setOpen(false)
     button.current?.focus()
   }
   const onKeyDown = (event: KeyboardEvent) => {
     if (!open) return
-    if (event.key === 'Escape') {
+    const list = entries()
+    const did = menuKey(
+      event.key,
+      list.indexOf(document.activeElement as HTMLElement),
+      list.length,
+    )
+    if (!did) return
+    if ('focus' in did) {
+      event.preventDefault()
+      list[did.focus]?.focus()
+    } else if (did.close === 'to-button') {
       event.preventDefault()
       event.stopPropagation()
       close()
-      return
-    }
-    const list = entries()
-    const at = list.indexOf(document.activeElement as HTMLElement)
-    const move = (to: number) => {
-      event.preventDefault()
-      list[(to + list.length) % list.length]?.focus()
-    }
-    if (event.key === 'ArrowDown') move(at + 1)
-    else if (event.key === 'ArrowUp') move(at < 0 ? -1 : at - 1)
-    else if (event.key === 'Home') move(0)
-    else if (event.key === 'End') move(-1)
-    else if (event.key === 'Tab') setOpen(false)
+    } else setOpen(false)
   }
   const items: { label: string; onSelect: () => void }[] = [
     { label: en.menu.settings, onSelect: onSettings },

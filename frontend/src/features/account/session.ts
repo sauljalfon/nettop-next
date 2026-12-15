@@ -9,6 +9,13 @@ import { en } from './strings'
 import { whyNot, type Need } from './why'
 
 /** Why the sign-in page is shown: the line it says above the form. */
+/**
+ * A 403 `role`: the session writes its line (and reads the role again), so the
+ * caller that failed writes none. One refusal, one status line (final fix FR-21).
+ */
+export const sessionWritesIt = (e: unknown): boolean =>
+  e instanceof APIError && e.status === 403 && e.code === 'role'
+
 export type SignedOutNote = 'expired' | 'ended' | 'signed-out'
 
 export type SessionState =
@@ -153,7 +160,7 @@ export function createSessionStore(
         error.code === 'password_change_required'
       )
         void refresh()
-      else if (error.status === 403 && error.code === 'role') {
+      else if (sessionWritesIt(error)) {
         deps.status([{ text: error.message }], 'bad')
         void refresh()
       }

@@ -14,6 +14,8 @@ const OLD_PLANS = new Set([
   'draft_stale',
   'recorded',
   'role',
+  'owner_active',
+  'no_owner',
 ])
 
 export const refreshesPlans = (error: APIError) =>

@@ -55,7 +55,8 @@ test('ID-20 a Viewer (the demo’s step 3): Add, Edit details and New draft… a
   await expect(add).toHaveAttribute('aria-disabled', 'true')
   await expect(add).toHaveAttribute('title', VIEWER)
   await expect(add.locator('.rail-lock')).toHaveCount(1)
-  await add.click()
+  // Playwright refuses to click an aria-disabled control: force it, as a person's click would land.
+  await add.click({ force: true })
   await expect(statusLast(page)).toHaveText(VIEWER)
   await expect(add).toHaveAttribute('aria-expanded', 'false')
 
@@ -63,17 +64,15 @@ test('ID-20 a Viewer (the demo’s step 3): Add, Edit details and New draft… a
   await openEquipmentPage(page, 'EDGE-17')
   await expect(editDetails(page)).toHaveAttribute('aria-disabled', 'true')
   await expect(editDetails(page)).toHaveAttribute('title', VIEWER)
-  // The status line folds a refusal said again within 2 s: wait past it, so
-  // this click's own line is counted (review M10).
-  await page.waitForTimeout(2100)
-  await editDetails(page).click()
+  await editDetails(page).click({ force: true })
   await expect(form(page)).toHaveCount(0)
+  // Each click writes its own line (no fold): the two newest both say why.
   await statusLast(page).click()
-  await expect(
-    page
-      .getByRole('region', { name: 'Recent messages' })
-      .getByText(VIEWER, { exact: true }),
-  ).toHaveCount(2)
+  const recent = page
+    .getByRole('region', { name: 'Recent messages' })
+    .locator('li')
+  await expect(recent.nth(0)).toContainText(VIEWER)
+  await expect(recent.nth(1)).toContainText(VIEWER)
   await statusLast(page).click()
 
   // Answer 5a: the site screen's Reset layout is off with the reason.

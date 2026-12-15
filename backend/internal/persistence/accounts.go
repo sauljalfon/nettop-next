@@ -301,8 +301,11 @@ func (s *Store) ChangeOwnPassword(ctx context.Context, token string, current *st
 
 // Settings reads the actor's own settings.
 func (s *Store) Settings(ctx context.Context) (identity.Settings, error) {
-	actor, ok := identity.ActorFrom(ctx)
-	if !ok || actor.ID == "" {
+	actor, err := actorOf(ctx)
+	if err != nil {
+		return identity.Settings{}, err
+	}
+	if actor.ID == "" { // the server command has no settings
 		return identity.Settings{}, identity.ErrNoActor
 	}
 	var raw []byte
@@ -319,15 +322,18 @@ func (s *Store) Settings(ctx context.Context) (identity.Settings, error) {
 // SaveSettings merges the given settings into the actor's own. A preference,
 // not a change of the network: not audited.
 func (s *Store) SaveSettings(ctx context.Context, next identity.Settings) (identity.Settings, error) {
-	actor, ok := identity.ActorFrom(ctx)
-	if !ok || actor.ID == "" {
+	actor, err := actorOf(ctx)
+	if err != nil {
+		return identity.Settings{}, err
+	}
+	if actor.ID == "" { // the server command has no settings
 		return identity.Settings{}, identity.ErrNoActor
 	}
 	if err := next.Validate(); err != nil {
 		return identity.Settings{}, err
 	}
 	var merged identity.Settings
-	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		var raw []byte
 		if err := tx.QueryRow(ctx, `SELECT settings FROM users WHERE id=$1 FOR UPDATE`, actor.ID).Scan(&raw); err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
@@ -394,16 +400,6 @@ func insertUser(ctx context.Context, tx pgx.Tx, u NewUser, hash string, mustChan
 	return created, err
 }
 
-// accountWriter is the actor of a user change: a user with an ID, or exactly
-// the server command; any other actor without an ID is refused.
-func accountWriter(ctx context.Context) (identity.Actor, error) {
-	actor, ok := identity.ActorFrom(ctx)
-	if !ok || (actor.ID == "" && actor != identity.ServerCommand) {
-		return identity.Actor{}, identity.ErrNoActor
-	}
-	return actor, nil
-}
-
 // lockUsers locks every user (a small table) in one order, so concurrent
 // user changes serialize, and returns them; a change that committed first is
 // seen here (READ COMMITTED re-reads locked rows).
@@ -436,7 +432,7 @@ func checkActingAdmin(actor identity.Actor, all []UserInfo) error {
 // CreateUser adds an account by the Admin in ctx; they choose their own
 // password at the first sign-in (answer 2).
 func (s *Store) CreateUser(ctx context.Context, n NewUser) (UserInfo, error) {
-	actor, err := accountWriter(ctx)
+	actor, err := actorOf(ctx)
 	if err != nil {
 		return UserInfo{}, err
 	}
@@ -487,7 +483,7 @@ func (s *Store) CreateAdmin(ctx context.Context, username, displayName, password
 // with every user locked, so the last active Admin always stays (also when
 // two Admins demote each other at once). One audit row per changed field.
 func (s *Store) UpdateUser(ctx context.Context, id string, c UserChange) (UserInfo, error) {
-	actor, err := accountWriter(ctx)
+	actor, err := actorOf(ctx)
 	if err != nil {
 		return UserInfo{}, err
 	}
@@ -580,7 +576,7 @@ func (s *Store) UpdateUser(ctx context.Context, id string, c UserChange) (UserIn
 // ResetPassword sets a password the user must replace at the next sign-in,
 // ends their sessions and lifts a sign-in lockout.
 func (s *Store) ResetPassword(ctx context.Context, id, password string) error {
-	actor, err := accountWriter(ctx)
+	actor, err := actorOf(ctx)
 	if err != nil {
 		return err
 	}

@@ -10,6 +10,17 @@ const plan = {
   revision: 'r1',
   baseRevision: 'b1',
   commands: [],
+  allowed: {
+    edit: true,
+    rebase: true,
+    request: false,
+    withdraw: false,
+    sendBack: false,
+    record: true,
+    delete: true,
+    takeOver: false,
+    reasons: {},
+  },
 } as unknown as Plan
 const refused = {
   ...plan,
@@ -49,4 +60,13 @@ it('review minor 5: Delete draft follows allowed.delete, with the server’s sen
   )
   expect(menu).toContain('disabled=""')
   expect(menu).toContain('Only Pat Planner or an Editor deletes it.')
+})
+
+it('final review M4: a draft without the server’s `allowed` is closed', () => {
+  const { allowed: _sent, ...bare } = plan
+  void _sent
+  const off = renderToStaticMarkup(
+    <DeleteDraft plan={bare as Plan} onDeleted={() => {}} as="icon" />,
+  )
+  expect(off).toContain('aria-disabled="true"')
 })

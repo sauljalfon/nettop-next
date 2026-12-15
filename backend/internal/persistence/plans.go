@@ -168,7 +168,7 @@ func (s *Store) command(ctx context.Context, id string, command planning.Command
 	}
 	// A requested draft is edited only by its owner (CanEdit). A sent-back
 	// draft keeps the Editor's note until its owner edits it (answer 1B).
-	ownersEdit := actor.ID != "" && p.CreatedBy != nil && p.CreatedBy.ID == actor.ID
+	ownersEdit := governance.Owns(actor, p)
 	if p.Approval != nil && (p.Approval.State == planning.ApprovalRequested || ownersEdit) {
 		if err = clearApproval(ctx, tx, id); err != nil {
 			return p, nil, err

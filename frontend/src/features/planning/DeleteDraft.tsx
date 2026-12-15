@@ -10,6 +10,7 @@ import { useAsyncAction } from './useAsyncAction'
 import './editing.css'
 import Icon from '../../shared/ui/Icon'
 import MoreMenu from '../physical/MoreMenu'
+import { allowedOf } from '../approval/allowed'
 
 /**
  * "Delete draft…" with its inline confirm in place of the button. Only a draft
@@ -30,8 +31,10 @@ export default function DeleteDraft({
   const action = useAsyncAction()
   const key = `delete-draft:${plan.id}`
   // M7: the server says whether this account may delete it, and why not.
-  const refused = plan.allowed?.delete === false
-  const why = refused ? plan.allowed?.reasons.delete?.message : undefined
+  // Without the server's word, closed (final review M4).
+  const allowed = allowedOf(plan)
+  const refused = !allowed.delete
+  const why = refused ? allowed.reasons.delete?.message : undefined
   const ask = () => {
     if (!refused) setAsking(true)
   }

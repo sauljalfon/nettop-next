@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 import { APIError } from '../../shared/api'
 import type { Session } from '../../shared/types'
-import { createSessionStore, type SessionDeps } from './session'
+import {
+  createSessionStore,
+  sessionWritesIt,
+  type SessionDeps,
+} from './session'
 
 const pat: Session = {
   user: {
@@ -247,4 +251,17 @@ describe('M7 T6 review I2: a role that changes', () => {
     await s.refresh()
     expect(heard).toEqual(['editor', 'viewer'])
   })
+})
+
+it('final fix FR-21: the one role refusal writes one line; its caller leaves the line to the session', () => {
+  const role = refusal(
+    403,
+    'role',
+    'Only Editors and Admins record plans as installed.',
+  )
+  expect(sessionWritesIt(role)).toBe(true)
+  // Every other failure is the caller's to write.
+  expect(sessionWritesIt(refusal(403, 'csrf'))).toBe(false)
+  expect(sessionWritesIt(refusal(409, 'last_admin'))).toBe(false)
+  expect(sessionWritesIt(new Error('Network down'))).toBe(false)
 })

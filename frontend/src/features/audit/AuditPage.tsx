@@ -11,7 +11,7 @@ import type { AuditKind, AuditRow } from '../../shared/types'
 import Icon from '../../shared/ui/Icon'
 import Name from '../../shared/ui/Name'
 import FullPage from '../account/FullPage'
-import { useCan } from '../account/session'
+import { sessionWritesIt, useCan } from '../account/session'
 import { statusLog } from '../frame/statusLog'
 import { download } from '../map/exportRoute'
 import { auditCsv, auditFileName } from './csv'
@@ -177,10 +177,11 @@ export default function AuditPage({
       )
       statusLog.push([{ text: en.exported(all.length) }], 'ok')
     } catch (e) {
-      statusLog.push(
-        [{ text: e instanceof Error ? e.message : String(e) }],
-        'bad',
-      )
+      if (!sessionWritesIt(e))
+        statusLog.push(
+          [{ text: e instanceof Error ? e.message : String(e) }],
+          'bad',
+        )
     } finally {
       setExporting(false)
     }

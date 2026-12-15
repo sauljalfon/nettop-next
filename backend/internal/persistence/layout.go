@@ -57,6 +57,9 @@ func (s *Store) SiteLayout(ctx context.Context, siteID string) (topology.SiteLay
 
 // SaveNodePosition upserts one node's position; the last write wins.
 func (s *Store) SaveNodePosition(ctx context.Context, siteID, nodeID string, x, y float64) error {
+	if _, err := actorOf(ctx); err != nil { // not audited, but never without an actor
+		return err
+	}
 	if err := s.requireSite(ctx, s.pool, siteID); err != nil {
 		return err
 	}
@@ -76,6 +79,9 @@ func (s *Store) SaveNodePosition(ctx context.Context, siteID, nodeID string, x, 
 
 // ResetSiteLayout removes the saved positions of this site's nodes only.
 func (s *Store) ResetSiteLayout(ctx context.Context, siteID string) error {
+	if _, err := actorOf(ctx); err != nil { // not audited, but never without an actor
+		return err
+	}
 	if err := s.requireSite(ctx, s.pool, siteID); err != nil {
 		return err
 	}
@@ -131,6 +137,9 @@ func (s *Store) NodeRackLayout(ctx context.Context, nodeID string) ([]topology.R
 // wholly before or after the save; saves still share it), then the node row,
 // which orders two saves of the same node. Neither changes a revision.
 func (s *Store) SaveNodeRackLayout(ctx context.Context, nodeID string, places []topology.RackPlace) error {
+	if _, err := actorOf(ctx); err != nil { // not audited, but never without an actor
+		return err
+	}
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return err

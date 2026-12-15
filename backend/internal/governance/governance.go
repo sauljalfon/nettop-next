@@ -91,7 +91,7 @@ func CanEdit(actor identity.Actor, p planning.Plan) *Refusal {
 	if r := common(actor, p, identity.Planner); r != nil {
 		return r
 	}
-	if requested(p) && !owns(actor, p) {
+	if requested(p) && !Owns(actor, p) {
 		return waiting(p)
 	}
 	return nil
@@ -102,7 +102,7 @@ func CanRebase(actor identity.Actor, p planning.Plan) *Refusal {
 	if r := common(actor, p, identity.Planner); r != nil {
 		return r
 	}
-	if requested(p) && !owns(actor, p) && !isEditor(actor) {
+	if requested(p) && !Owns(actor, p) && !isEditor(actor) {
 		return waiting(p)
 	}
 	return nil
@@ -117,7 +117,7 @@ func CanRequest(actor identity.Actor, p planning.Plan) *Refusal {
 	if actor.IsServerCommand() {
 		return needsAccount()
 	}
-	if p.CreatedBy != nil && !owns(actor, p) {
+	if p.CreatedBy != nil && !Owns(actor, p) {
 		return ownerOnly(p)
 	}
 	if requested(p) {
@@ -140,7 +140,7 @@ func CanWithdraw(actor identity.Actor, p planning.Plan) *Refusal {
 	if !requested(p) {
 		return notRequested()
 	}
-	if !owns(actor, p) {
+	if !Owns(actor, p) {
 		return ownerOnly(p)
 	}
 	return nil
@@ -166,7 +166,7 @@ func CanRecord(actor identity.Actor, p planning.Plan) *Refusal {
 	if r := common(actor, p, identity.Editor); r != nil {
 		return r
 	}
-	if requested(p) || p.CreatedBy == nil || owns(actor, p) {
+	if requested(p) || p.CreatedBy == nil || Owns(actor, p) {
 		return nil
 	}
 	return &Refusal{Status: http.StatusForbidden, Code: "record_not_requested", Message: "Only a requested draft, or your own, can be recorded."}
@@ -191,7 +191,7 @@ func CanTakeOver(actor identity.Actor, p planning.Plan) *Refusal {
 	if p.CreatedBy == nil {
 		return &Refusal{Status: http.StatusConflict, Code: "no_owner", Message: "This draft has no owner. Any Planner can request approval of it."}
 	}
-	if !p.OwnerLapsed || owns(actor, p) {
+	if !p.OwnerLapsed || Owns(actor, p) {
 		o := ownerName(p)
 		return &Refusal{Status: http.StatusConflict, Code: "owner_active", Message: fmt.Sprintf("%s can still work on this draft.", o), Fields: map[string]string{"owner": o}}
 	}
@@ -224,12 +224,17 @@ func common(actor identity.Actor, p planning.Plan, need identity.Role) *Refusal 
 	return nil
 }
 
-func roleRefusal(need identity.Role) *Refusal {
-	msg := "Viewers can look and trace; ask an Admin for Planner access."
+// RoleMessage is the one sentence of a refusal for want of a Planner's or an
+// Editor's role; the route table's refusals use it too.
+func RoleMessage(need identity.Role) string {
 	if need == identity.Editor {
-		msg = "Only Editors and Admins record plans as installed."
+		return "Only Editors and Admins record plans as installed."
 	}
-	return &Refusal{Status: http.StatusForbidden, Code: "role", Message: msg, Fields: map[string]string{"need": string(need)}}
+	return "Viewers can look and trace; ask an Admin for Planner access."
+}
+
+func roleRefusal(need identity.Role) *Refusal {
+	return &Refusal{Status: http.StatusForbidden, Code: "role", Message: RoleMessage(need), Fields: map[string]string{"need": string(need)}}
 }
 
 func needsAccount() *Refusal {
@@ -240,7 +245,8 @@ func requested(p planning.Plan) bool {
 	return p.Approval != nil && p.Approval.State == planning.ApprovalRequested
 }
 
-func owns(actor identity.Actor, p planning.Plan) bool {
+// Owns is true when the actor is the draft's owner (never the server command).
+func Owns(actor identity.Actor, p planning.Plan) bool {
 	return actor.ID != "" && p.CreatedBy != nil && p.CreatedBy.ID == actor.ID
 }
 

@@ -1,6 +1,7 @@
 import type { TextPiece } from '../../shared/textPieces'
 import type { Ability, Plan, PlanAllowed, UserRef } from '../../shared/types'
 import { shortWhen } from '../audit/when'
+import { allowedOf } from './allowed'
 import { changeCount } from '../planning/changeCount'
 import { draftsOf } from '../planning/changes'
 import {
@@ -46,19 +47,6 @@ export interface ChangesView {
   foot: Foot
 }
 
-/** Before M7 the server sent no `allowed`: everything as it was then. */
-const ALL: PlanAllowed = {
-  edit: true,
-  rebase: true,
-  request: false,
-  withdraw: false,
-  sendBack: false,
-  record: true,
-  delete: true,
-  takeOver: false,
-  reasons: {},
-}
-
 const firstName = (name: string) => name.split(' ')[0] || name
 
 /**
@@ -71,7 +59,7 @@ export function changesView(
   me: UserRef | undefined,
   now: Date = new Date(),
 ): ChangesView {
-  const allowed = plan.allowed ?? ALL
+  const allowed = allowedOf(plan)
   const mine = !!me && plan.createdBy?.id === me.id
   const approval = plan.approval
   const head = plan.createdBy ? ownersDraft(plan.createdBy.displayName) : []

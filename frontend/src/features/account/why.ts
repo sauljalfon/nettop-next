@@ -1,4 +1,5 @@
 import type { Ability, Plan, Session } from '../../shared/types'
+import { allowedOf } from '../approval/allowed'
 import { en } from './strings'
 
 /**
@@ -66,8 +67,9 @@ export function whyNot(
   plan?: Plan,
 ): string | undefined {
   if (!session?.can.includes(ABILITY[need])) return ROLE_WHY[need]
-  const allowed = plan?.status === 'draft' ? plan.allowed : undefined
-  if (!allowed) return undefined
+  if (plan?.status !== 'draft') return undefined
+  // A draft without the server's `allowed` is closed (final review M4).
+  const allowed = allowedOf(plan)
   if (need === 'plan' && !allowed.edit)
     return allowed.reasons.edit?.message || en.why.locked
   if (need === 'rebase' && !allowed.rebase)

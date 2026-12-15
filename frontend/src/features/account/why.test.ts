@@ -187,10 +187,10 @@ describe('whyNot', () => {
     expect(whyNot(as('viewer'), 'plan', plan)).toBe(PLANNER)
   })
 
-  it('a plan without `allowed`, or a fix in a plan, goes by the role only', () => {
-    expect(
-      whyNot(as('planner'), 'plan', draft({ allowed: undefined })),
-    ).toBeUndefined()
+  it('a draft without `allowed` is closed (final review M4); a fix in a plan goes by the role only', () => {
+    expect(whyNot(as('planner'), 'plan', draft({ allowed: undefined }))).toBe(
+      en.why.locked,
+    )
     const locked = draft({
       allowed: allowed({ edit: false, reasons: {} }),
     })

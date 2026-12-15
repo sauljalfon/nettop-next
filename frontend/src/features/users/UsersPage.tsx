@@ -8,7 +8,12 @@ import Icon from '../../shared/ui/Icon'
 import Name from '../../shared/ui/Name'
 import { en as account } from '../account/strings'
 import FullPage from '../account/FullPage'
-import { session, useCan, useSession } from '../account/session'
+import {
+  session,
+  sessionWritesIt,
+  useCan,
+  useSession,
+} from '../account/session'
 import { statusLog } from '../frame/statusLog'
 import AddUserDialog, { ADD_OPENER } from './AddUserDialog'
 import DeactivateConfirm from './DeactivateConfirm'
@@ -69,7 +74,7 @@ export default function UsersPage({
   const ok = (pieces: TextPiece[]) => statusLog.push(pieces, 'ok')
   const refused = (userId: string, e: unknown) => {
     setRefusal(rowRefusal(userId, e))
-    statusLog.push([{ text: errorText(e) }], 'bad')
+    if (!sessionWritesIt(e)) statusLog.push([{ text: errorText(e) }], 'bad')
   }
   const changed = async () => {
     await client.invalidateQueries({ queryKey: USERS_KEY })

@@ -18,6 +18,9 @@ it('review focus 7: a governance or role refusal means the plans on screen are o
     [403, 'role'],
     [409, 'draft_stale'],
     [409, 'recorded'],
+    // Take over (final review M9): the owner came back, or the draft lost its owner.
+    [409, 'owner_active'],
+    [409, 'no_owner'],
   ] as const)
     expect(refreshesPlans(refusal(status, code)), code).toBe(true)
   for (const e of [

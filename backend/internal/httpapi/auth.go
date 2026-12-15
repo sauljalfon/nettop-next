@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"nettop.local/backend/internal/governance"
 	"nettop.local/backend/internal/identity"
 	"nettop.local/backend/internal/persistence"
 )
@@ -92,9 +93,9 @@ const (
 func roleMessage(n need, group string) string {
 	switch n {
 	case planner:
-		return "Viewers can look and trace; ask an Admin for Planner access."
+		return governance.RoleMessage(identity.Planner)
 	case editor:
-		return "Only Editors and Admins record plans as installed."
+		return governance.RoleMessage(identity.Editor)
 	case admin:
 		switch group {
 		case "users":

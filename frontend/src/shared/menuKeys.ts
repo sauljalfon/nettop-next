@@ -2,7 +2,7 @@
 export type MenuKey = { focus: number } | { close: 'to-button' | 'let-go' }
 
 /**
- * The Plan menu's keys, like the account menu: arrows move and wrap (from no
+ * A header menu's keys (the account menu and the Plan menu): arrows move and wrap (from no
  * focus, down is the first and up the last), Home and End, Escape closes back
  * to the button, Tab closes and lets focus go on.
  */
