@@ -172,7 +172,7 @@ for (const theme of THEMES)
 
       await run('switch-edit-details', async () => {
         await page
-          .getByTestId('equipment-details')
+          .getByTestId('equipment-bar')
           .getByRole('button', { name: 'Edit details' })
           .click()
         await expect(page.getByTestId('details-form')).toBeVisible()

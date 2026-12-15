@@ -18,6 +18,9 @@ describe('inventorySession', () => {
     expect(q.collapsed.size).toBe(0)
     expect(q.selected.size).toBe(0)
     expect([...s.getSnapshot().hidden.equipment]).toEqual([
+      'site',
+      'node',
+      'rack',
       'manufacturer',
       'ip',
       'missing',
@@ -527,5 +530,34 @@ describe('inventorySession', () => {
       expect(s.openView(work)).toEqual({ ok: true })
       expect(s.getSnapshot().list).toBe('work')
     })
+  })
+})
+
+describe('empty columns (D66 R8)', () => {
+  it('are hidden by default; the choice to show them is kept per list', () => {
+    const s = createInventorySession()
+    expect(s.getSnapshot().showEmpty.equipment).toBe(false)
+    s.setShowEmpty('equipment', true)
+    expect(s.getSnapshot().showEmpty.equipment).toBe(true)
+    expect(s.getSnapshot().showEmpty.ports).toBe(false)
+    s.setList('ports')
+    s.setList('equipment')
+    expect(s.getSnapshot().showEmpty.equipment).toBe(true)
+  })
+
+  it('a column ticked in Edit columns is never hidden as empty; unticked, it is hidden', () => {
+    const s = createInventorySession()
+    expect(s.getSnapshot().ticked.equipment.has('model')).toBe(false)
+    s.setColumn('equipment', 'model', true)
+    expect(s.getSnapshot().ticked.equipment.has('model')).toBe(true)
+    expect(s.getSnapshot().hidden.equipment.has('model')).toBe(false)
+    s.setColumn('equipment', 'site', true)
+    expect(s.getSnapshot().hidden.equipment.has('site')).toBe(false)
+    s.setColumn('equipment', 'model', false)
+    expect(s.getSnapshot().ticked.equipment.has('model')).toBe(false)
+    expect(s.getSnapshot().hidden.equipment.has('model')).toBe(true)
+    // The first column cannot be hidden.
+    s.setColumn('equipment', 'name', false)
+    expect(s.getSnapshot().hidden.equipment.has('name')).toBe(false)
   })
 })

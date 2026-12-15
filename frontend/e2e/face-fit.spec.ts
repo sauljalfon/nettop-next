@@ -38,6 +38,8 @@ async function faceMetrics(page: Page) {
 test('D50-01 a jack is inside its plate and the plate inside its card at four sizes, and an HDF jack grows with the screen', async ({
   page,
 }) => {
+  // Eight page loads (two devices at four sizes): ~29 s when green, at the 30 s limit.
+  test.slow()
   const hdfJack: Record<number, number> = {}
   for (const name of ['HDF-01', 'EDGE-17']) {
     for (const size of SIZES) {

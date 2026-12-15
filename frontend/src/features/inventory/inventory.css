@@ -46,12 +46,13 @@
 }
 .inv-menu button {
   width: 100%;
+  height: var(--row);
   display: flex;
   align-items: center;
   gap: var(--s-3);
   border: 0;
   background: none;
-  padding: var(--s-3) var(--s-3);
+  padding: 0 var(--s-3);
   border-radius: var(--r-md);
   font-size: var(--t-sm);
   color: var(--text);
@@ -344,7 +345,7 @@
   letter-spacing: var(--ls-label);
   color: var(--text-muted);
   border-bottom: 1px solid var(--border);
-  height: var(--inv-row-h);
+  height: var(--row);
   padding: 0 var(--s-3);
   white-space: nowrap;
 }
@@ -372,7 +373,7 @@
   color: var(--text);
 }
 .inv-scroll td {
-  height: var(--inv-row-h);
+  height: var(--row);
   padding: 0 var(--s-3);
   border-bottom: 1px solid var(--border-subtle);
   white-space: nowrap;
@@ -544,18 +545,6 @@
   .inv-wrap {
     grid-template-columns: 1fr;
   }
-}
-
-/* One-row commands: a thin rule between the list's commands and these. */
-.inv-sep {
-  width: 1px;
-  align-self: stretch;
-  margin: var(--s-1) var(--s-2);
-  background: var(--border);
-}
-.inv-cmdbar .btn.danger-outline:disabled,
-.inv-cmdbar .btn.danger-outline[aria-disabled='true'] {
-  color: var(--text-muted);
 }
 
 /* The last, narrow column and its ⋯ button. */
@@ -944,14 +933,49 @@
   left: var(--s-4);
 }
 
-/* The batch bar: "2 selected · Clear", the hidden count, and why a command is off. */
+/* The selection bar (D66 R8): in the filter row's place while rows are ticked, one line. */
+.inv-selbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  /* Exactly the filter row's height (8 + 32 + 4): the table never moves on a tick. */
+  height: var(--h-control);
+  margin: var(--s-3) 0 var(--s-2);
+  padding: 0 var(--s-4);
+  background: var(--surface-selected);
+  box-shadow: inset var(--select-w) 0 0 var(--select);
+  font: var(--type-dense);
+  white-space: nowrap;
+  overflow: hidden;
+  min-width: 0;
+}
+.inv-selbar-rule {
+  flex: none;
+  width: 1px;
+  height: var(--sep-h);
+  margin: 0 calc(var(--s-2) + var(--s-1));
+  background: var(--border-strong);
+}
+.inv-selbar .btn.quiet,
+.inv-selbar .btn.quiet.danger-outline {
+  height: var(--h-control-sm);
+  color: var(--text);
+  background: transparent;
+}
+.inv-selbar .btn.quiet.danger-outline:not([aria-disabled='true']) {
+  color: var(--danger);
+}
+.inv-selbar .btn.quiet:hover {
+  background: var(--surface);
+}
 .inv-batch {
+  flex: none;
   display: inline-flex;
   align-items: center;
   gap: var(--s-2);
-  font-size: var(--t-sm);
   color: var(--text);
-  padding: 0 var(--s-2);
+  padding: 0 var(--s-2) 0 0;
 }
 .inv-batch b {
   font-weight: 600;
@@ -965,19 +989,21 @@
 }
 /* A batch command that is off stays focusable (aria-disabled) and looks like the shared disabled button. */
 .inv-cmd .btn[aria-disabled='true'],
-.inv-cmd .btn[aria-disabled='true']:hover {
+.inv-cmd .btn[aria-disabled='true']:hover,
+.inv-selbar .inv-cmd .btn[aria-disabled='true'] {
   background: transparent;
   border-color: transparent;
   color: var(--text-disabled);
   cursor: default;
 }
-/* Its line keeps its height when empty, so hovering a command never moves the table. */
+/* The reasons, pushed right: one line, cut with "…", whole in its tooltip. */
 .inv-why {
-  flex-basis: 100%;
-  min-height: calc(var(--t-sm) * 1.45 + var(--s-1));
-  margin: 0;
-  padding: var(--s-1) var(--s-2) 0;
-  font-size: var(--t-sm);
+  margin-left: auto;
+  padding-left: var(--s-3);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font: var(--type-small);
   color: var(--text-muted);
 }
 
@@ -1026,4 +1052,49 @@
 .inv-replace {
   margin: 0;
   color: var(--text);
+}
+
+/* A proposed row (D66 R8, defect 6): a dashed amber bar on its first cell and
+   a soft amber fill behind the check and the name. */
+.inv-scroll tr.proposed td.inv-check {
+  border-left: var(--proposed-edge) dashed var(--proposed);
+  /* The bar takes its width from the padding: the checkbox stays in line. */
+  padding-left: calc(var(--s-4) - var(--proposed-edge));
+}
+.inv-scroll tr.proposed td.inv-check,
+.inv-scroll tr.proposed td.inv-frozen,
+.inv-scroll
+  tbody
+  tr.proposed:not(.selected):not(.inv-spacer):hover
+  td.inv-check,
+.inv-scroll
+  tbody
+  tr.proposed:not(.selected):not(.inv-spacer):hover
+  td.inv-frozen {
+  background: var(--proposed-soft);
+}
+.inv-scroll tr.proposed.selected td.inv-check,
+.inv-scroll tr.proposed.selected td.inv-frozen {
+  background: var(--surface-selected);
+}
+
+/* The Place cell (D66 R8): cut from its start so the rack always shows; the
+   pieces inside stay left to right, isolated. */
+.inv-place {
+  display: block;
+  direction: rtl;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inv-place > span {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+/* "3 empty columns hidden. Show", at the foot's left; the paging stays right. */
+.inv-empty-cols {
+  font: var(--type-dense);
+  color: var(--text-muted);
 }

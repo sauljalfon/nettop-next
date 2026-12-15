@@ -31,23 +31,27 @@ test('D50-07 every unit fits, a free run is one row, and a click shows the unit 
     .locator('.rack-screen')
     .evaluate((el) => el.scrollHeight > el.clientHeight)
   expect(scrolls).toBe(false)
-  // A free run of three or more is one dashed row; the hint is one line.
+  // A free run of three or more is one dashed row; the hint is the list's line (R6).
   const run = page.getByTestId('rack-run-rack-core-01-11-9')
   await expect(run).toContainText('U9–11 · 3U free')
   await expect(slot(page, 'rack-core-01', 10)).toHaveCount(0)
   await expect(cabinet(page)).not.toContainText('Available')
   await expect(page.locator('.unit-label').first()).toHaveText('12')
   await expect(page.getByTestId('rack-hint')).toHaveText(
-    'Double-click a unit to open its page.',
+    'Click a unit to see it here. Double-click a unit to open its page.',
   )
   // D52: nothing is chosen until a unit is clicked (rack only).
   const chosen = page.getByTestId('rack-chosen')
   await expect(chosen).toHaveCount(0)
+  // R6: the rack alone is 400px on the left; choosing a unit never moves its left edge.
+  const alone = (await cabinet(page).boundingBox())!
+  expect(Math.round(alone.width)).toBe(400)
   // A click on AGG-03 shows its face beside the rack (300px, D61 Q1); the level stays the rack.
   await block(page, 'agg-03').click()
   await expect(chosen).toHaveAttribute('data-equipment-id', 'agg-03')
   const box = (await cabinet(page).boundingBox())!
   expect(Math.round(box.width)).toBe(300)
+  expect(Math.abs(box.x - alone.x)).toBeLessThanOrEqual(1)
   await expect(chosen.getByRole('heading', { name: 'AGG-03' })).toBeVisible()
   const face = (await chosen.locator('.face-card').boundingBox())!
   const rack = (await cabinet(page).boundingBox())!
@@ -98,6 +102,73 @@ test('D50-08 a jack chosen beside the rack draws the path card under the rack an
   await chosen.getByRole('button', { name: 'Open page' }).click()
   await page.getByRole('button', { name: 'Back', exact: true }).click()
   await expect(pathCard.getByTestId('path-plate').first()).toBeVisible()
+})
+
+test('R6 the rack alone lists its items beside it; a row chooses its unit, a block shows its port dots', async ({
+  page,
+}) => {
+  await openCore01(page)
+  const list = page.getByTestId('rack-list')
+  await expect(list).toBeVisible()
+  await expect(
+    list.getByRole('heading', { name: 'In this rack' }),
+  ).toBeVisible()
+  const rows = list.getByTestId('rack-list-row')
+  // Top unit first: KVM-CORE-01 U12, AGG-03 U8, HDF-02 U4–6.
+  await expect(rows).toHaveCount(3)
+  const ids = await rows.evaluateAll((els) =>
+    els.map((el) => el.getAttribute('data-unit-id')),
+  )
+  expect(ids).toEqual(['kvm-core-01', 'agg-03', 'hdf-02'])
+  const agg = rows.nth(1)
+  await expect(agg.locator('td')).toHaveText([
+    'U8',
+    'AGG-03',
+    'Switch',
+    /\d+ of 24$/,
+    'Network A',
+  ])
+  // A rack item has no ports and no network.
+  await expect(rows.first().locator('td').nth(3)).toHaveText('—')
+  await expect(rows.last().locator('td').nth(2)).toHaveText('HDF')
+  await expect(page.getByTestId('rack-list-head')).toHaveText(
+    '3 items, top unit first · a row chooses its unit',
+  )
+  // The list sits right of the rack, at the rack's top.
+  const rack = (await cabinet(page).boundingBox())!
+  const panel = (await list.boundingBox())!
+  expect(panel.x).toBeGreaterThanOrEqual(rack.x + rack.width - 1)
+  // A block with ports draws its dots, named by its count.
+  const dots = block(page, 'agg-03').getByTestId('port-dots')
+  await expect(dots).toBeVisible()
+  await expect(dots).toHaveAttribute('title', /^\d+ of 24 ports used$/)
+  // A block without ports has none; a half never has them.
+  await expect(block(page, 'kvm-core-01').getByTestId('port-dots')).toHaveCount(
+    0,
+  )
+  // A row click chooses its unit as a block click does; the list gives way.
+  await agg.click()
+  const chosen = page.getByTestId('rack-chosen')
+  await expect(chosen).toHaveAttribute('data-equipment-id', 'agg-03')
+  await expect(list).toHaveCount(0)
+  await expect(chosen.getByTestId('rack-pick-line')).toHaveText(
+    'Switch · 24 ports · 1U · U8',
+  )
+  // ✕ shows the rack alone again.
+  await chosen
+    .getByRole('button', { name: 'Show the rack alone (Esc)' })
+    .click()
+  await expect(chosen).toHaveCount(0)
+  await expect(list).toBeVisible()
+  // The focus goes to the unit's block, not the page.
+  await expect(block(page, 'agg-03')).toBeFocused()
+  // From the keyboard: Enter on a row chooses its unit and the focus goes to its block; Enter there opens the page.
+  await agg.getByRole('button').focus()
+  await page.keyboard.press('Enter')
+  await expect(chosen).toHaveAttribute('data-equipment-id', 'agg-03')
+  await expect(block(page, 'agg-03')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(level(page)).toHaveAttribute('data-physical-level', 'equipment')
 })
 
 test('D50-09 in a plan the free units are separate drop targets', async ({

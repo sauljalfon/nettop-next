@@ -21,24 +21,29 @@ import type { PlanEdit } from '../planning/editing'
 import { OPENER, useInlineDialog } from '../planning/useInlineDialog'
 import BulkEditPane from './BulkEditPane'
 import {
+  COLUMNS,
   GROUPS,
   PILLS,
+  columnsAt,
+  csvColumns,
   hasNetworkPill,
   visibleColumns,
   type InventoryList,
 } from './columns'
+import { emptyColumns, emptyNote } from './emptyColumns'
 import LabelsPane from './LabelsPane'
 import { DeletePane, DisconnectPane } from './ManyPanes'
 import { csvFileName, toCsv } from './csv'
 import InventoryTable from './InventoryTable'
 import { inventorySession } from './inventorySession'
 import {
-  barCommands,
-  manyCommands,
+  headFacts,
+  listCommands,
   menuCommands,
   metaText,
   networkChange,
-  showsAdd,
+  reasonsLine,
+  rowCommands,
   tableItems,
   type CommandContext,
   type ManyCommandId,
@@ -65,12 +70,12 @@ import {
 } from './selection'
 import { buildWorkList } from './workList'
 import type { TextPiece } from '../../shared/textPieces'
-import { CommandIcon } from './RowMenu'
-import { whyLine } from './disabledReason'
 import RowMenu from './RowMenu'
+import SelectionBar, { CommandButton } from './SelectionBar'
+import Facts from '../../shared/ui/Facts'
 import ValuePicker from './ValuePicker'
 import './inventory.css'
-import Icon, { type IconName } from '../../shared/ui/Icon'
+import Icon from '../../shared/ui/Icon'
 
 /** The lists of the left menu; the Work list is added first in a plan. */
 const MENU_LISTS = [
@@ -143,14 +148,6 @@ interface Props {
   onFixed: (message: readonly TextPiece[]) => Promise<void>
 }
 
-const MANY_ICON: Record<ManyCommandId, IconName> = {
-  edit: 'edit',
-  setModel: 'model',
-  deleteMany: 'delete',
-  disconnectMany: 'disconnect',
-  labels: 'label',
-}
-
 /** A container (Racks, an added site, node or rack) opens its place. */
 const spotOf = (row: InventoryRow) =>
   row.place ?? (row.rackId ? { rackId: row.rackId } : undefined)
@@ -212,11 +209,33 @@ export default function InventoryPage({
   const rowsOf = (l: InventoryList) => (l === 'work' ? workRows : allRows[l])
   const rows = rowsOf(list)
   const colors = useMemo(() => networkColors(snapshot.networks), [snapshot])
-  const columns = visibleColumns(list, hidden)
   const result = useMemo(
     () => applyQuery(rows, list, q),
     [rows, list, q.search, q.filters, q.sort, q.group, q.page], // eslint-disable-line react-hooks/exhaustive-deps
   )
+  // The columns chosen in Edit columns; the empty ones are hidden by default,
+  // never one ticked there (D66 R8). The widths follow the page's width.
+  const chosenColumns = visibleColumns(list, hidden)
+  const ticked = state.ticked[list]
+  const showEmpty = state.showEmpty[list]
+  const empty = useMemo(
+    () =>
+      emptyColumns(result.all, chosenColumns, q).filter((k) => !ticked.has(k)),
+    [result, list, hidden, ticked, q.sort, q.filters, q.group], // eslint-disable-line react-hooks/exhaustive-deps
+  )
+  const pageWidth = usePageWidth()
+  const columns = columnsAt(
+    showEmpty
+      ? chosenColumns
+      : chosenColumns.filter((c) => !empty.includes(c.key)),
+    pageWidth,
+  )
+  const emptyLine = emptyNote(
+    chosenColumns.filter((c) => empty.includes(c.key)).map((c) => c.label),
+    showEmpty,
+  )
+  // The CSV keeps the columns chosen, Place as Site, Node and Rack (D66 R8).
+  const csvCols = csvColumns(list, hidden)
   const items = useMemo(
     () => tableItems(result, q.group, q.collapsed, list),
     [result, q.group, q.collapsed, list],
@@ -272,8 +291,6 @@ export default function InventoryPage({
     viewState(inventorySession.viewOf(activeSaved.name), activeSaved) ===
       'changed'
   const [saveOpen, setSaveOpen] = useState(false)
-  // The batch command hovered or focused: its reason is the line under the bar.
-  const [pointed, setPointed] = useState<ManyCommandId>()
   // The open popover of the filter line: a pill's key, or ADD_MENU for + Filter's menu.
   const [pill, setPill] = useState<string | null>(null)
   const [shown, setShown] = useState(0)
@@ -317,14 +334,9 @@ export default function InventoryPage({
     installed: planName === undefined,
     canEdit,
   }
-  // In a draft, Delete N… and Disconnect N… are for two or more rows; one keeps
-  // its confirm. Elsewhere Delete… stays, off, with its reason.
-  const many = manyCommands(context, chosen, result.total).filter(
-    (c) =>
-      (c.id !== 'deleteMany' && c.id !== 'disconnectMany') ||
-      !canEdit ||
-      selectedCount >= 2,
-  )
+  // Two bars (D66 R8): the toolbar acts on the list, the selection bar on the ticked rows.
+  const commands = rowCommands(context, chosen, result.total)
+  const labels = commands.find((c) => c.id === 'labels')
   // Ticked rows the filters hide (rows gone altogether are not counted).
   const listKeys = useMemo(() => new Set(rows.map((r) => r.key)), [rows])
   const shownKeys = useMemo(
@@ -333,10 +345,30 @@ export default function InventoryPage({
   )
   const hiddenCount = hiddenSelected(q.selected, shownKeys, listKeys)
   const batch = batchText(selectedCount, hiddenCount)
-  // Hover or focus shows any reason; by default only one the selection causes.
-  const why = whyLine(many, pointed)
-  // The line keeps its place while any command could show a reason, so hovering never moves the table.
-  const whyRoom = many.some((c) => c.reason)
+  // Any row ticked, listed or hidden: the selection bar is shown, and Print
+  // labels… leaves the toolbar (never two of it).
+  const ticking = selectedCount > 0 || hiddenCount > 0
+  const tools = listCommands(context, ticking)
+  // The bar goes away (Clear, or a command that empties the selection): focus
+  // would fall to the page, so it goes to the search box in the bar's place.
+  const searchBox = useRef<HTMLInputElement>(null)
+  const wasTicking = useRef(ticking)
+  useEffect(() => {
+    const was = wasTicking.current
+    wasTicking.current = ticking
+    if (!was || ticking) return
+    const lost =
+      !document.activeElement || document.activeElement === document.body
+    if (lost) searchBox.current?.focus()
+  }, [ticking])
+  const runMany = (id: ManyCommandId) => {
+    if (id === 'setModel')
+      setModelSession.open(
+        chosen.map((r) => r.equipmentId),
+        `many:${id}`,
+      )
+    else setPane(id)
+  }
   const clearSelection = () =>
     inventorySession.setSelected([...q.selected], false)
   const [menu, setMenu] = useState<{ row: InventoryRow; anchor: DOMRect }>()
@@ -416,7 +448,7 @@ export default function InventoryPage({
     }
   }
   const download = () => {
-    const blob = new Blob([toCsv(result.all, columns)], {
+    const blob = new Blob([toCsv(result.all, csvCols)], {
       type: 'text/csv;charset=utf-8',
     })
     const url = URL.createObjectURL(blob)
@@ -490,6 +522,7 @@ export default function InventoryPage({
           { pieces: [{ text: 'Inventory' }] },
         ]}
         title="Inventory"
+        facts={<Facts items={headFacts(list, rows, planName !== undefined)} />}
         meta={
           <span className="inv-sub">
             {planName === undefined ? (
@@ -615,7 +648,7 @@ export default function InventoryPage({
         </div>
         <section className="inv-main" aria-label={LIST_TITLES[list]}>
           <div className="inv-cmdbar" role="toolbar" aria-label="Commands">
-            {showsAdd(list) && (
+            {tools.includes('add') && (
               <button
                 className="btn quiet"
                 disabled={!canEdit}
@@ -648,142 +681,82 @@ export default function InventoryPage({
               <Icon name="columns" />
               Edit columns
             </button>
-            <span className="inv-sep" aria-hidden="true" />
-            {barCommands(context, one)
-              // Two or more rows: Delete N… and Disconnect N… take over.
-              .filter(
-                (c) =>
-                  selectedCount < 2 ||
-                  (c.id !== 'delete' && c.id !== 'disconnect'),
-              )
-              .map((c) => (
-                <button
-                  key={c.id}
-                  className={`btn quiet${c.danger ? ' danger-outline' : ''}`}
-                  disabled={c.disabled !== undefined}
-                  title={c.disabled}
-                  onClick={() => one && run(c.id, one)}
-                >
-                  <CommandIcon id={c.id} />
-                  {c.label}
-                </button>
-              ))}
-            {many.length > 0 && <span className="inv-sep" aria-hidden="true" />}
-            <span role="status" className="sr-only">
-              {selectedCount > 0 || hiddenCount > 0 ? batch.count : ''}
-            </span>
-            {(selectedCount > 0 || hiddenCount > 0) && (
-              <span className="inv-batch" data-inventory-batch>
-                <b>{batch.count}</b>
-                <span aria-hidden="true">·</span>
-                <button className="inv-link" onClick={clearSelection}>
-                  Clear
-                </button>
-                {batch.hidden && (
-                  <span className="inv-hidden-count">{batch.hidden}</span>
-                )}
-              </span>
-            )}
-            {many.map((c) => {
-              return (
-                <span
-                  key={c.id}
-                  className="inv-cmd"
-                  onPointerEnter={() => setPointed(c.id)}
-                  onPointerLeave={() => setPointed(undefined)}
-                  onFocus={() => setPointed(c.id)}
-                  onBlur={() => setPointed(undefined)}
-                >
-                  {/* Off but focusable (aria-disabled), so focus shows its reason too. */}
-                  <button
-                    className={`btn quiet${c.danger ? ' danger-outline' : ''}`}
-                    aria-disabled={c.disabled !== undefined || undefined}
-                    title={c.disabled}
-                    aria-describedby={
-                      c.reason ? `inv-reason-${c.id}` : undefined
-                    }
-                    {...{ [OPENER]: `many:${c.id}` }}
-                    onClick={() => {
-                      if (c.disabled !== undefined) return
-                      if (c.id === 'setModel')
-                        setModelSession.open(
-                          chosen.map((r) => r.equipmentId),
-                          `many:${c.id}`,
-                        )
-                      else setPane(c.id)
-                    }}
-                  >
-                    <Icon name={MANY_ICON[c.id]} />
-                    {c.label}
-                  </button>
-                  {c.reason && (
-                    <span id={`inv-reason-${c.id}`} className="sr-only">
-                      <Pieces pieces={c.reason} />
-                    </span>
-                  )}
-                </span>
-              )
-            })}
-            {whyRoom && (
-              <p
-                className="inv-why"
-                data-inventory-why={why?.reason ? why.id : undefined}
-              >
-                {why?.reason && <Pieces pieces={why.reason} />}
-              </p>
+            {tools.includes('labels') && labels && (
+              <CommandButton command={labels} onRun={() => setPane('labels')} />
             )}
           </div>
-          <div className="inv-filters">
-            <label className="inv-search">
-              <Icon name="explore" />
-              <span className="sr-only">Filter for any field</span>
-              <input
-                type="search"
-                aria-label="Filter for any field"
-                placeholder="Filter for any field..."
-                autoComplete="off"
-                value={text}
-                onChange={(e) => {
-                  typedOn.current = list
-                  setText(e.target.value)
-                }}
-              />
-            </label>
-            {PILLS[list]
-              .filter(
-                ([key]) => (q.filters[key]?.length ?? 0) > 0 || pill === key,
-              )
-              .map(([key, label]) => (
-                <Pill
-                  key={`${list}:${key}`}
-                  rows={rows}
-                  list={list}
-                  keyName={key}
-                  label={label}
-                  query={q}
-                  networkId={networkId}
-                  isOpen={pill === key}
-                  colors={colors}
-                  onToggle={() => setPill(pill === key ? null : key)}
-                  onApply={(values) => applyPill(key, values)}
-                  onCancel={() => setPill(null)}
-                />
-              ))}
-            <AddFilter
-              choices={PILLS[list].filter(
-                ([key]) => !(q.filters[key]?.length ?? 0) && pill !== key,
-              )}
-              isOpen={pill === ADD_MENU}
-              onToggle={() => setPill(pill === ADD_MENU ? null : ADD_MENU)}
-              onChoose={(key) => setPill(key)}
-              onCancel={() => setPill((p) => (p === ADD_MENU ? null : p))}
+          <span role="status" className="sr-only">
+            {ticking ? batch.count : ''}
+          </span>
+          {ticking && (
+            // Every ticked row hidden by filters: only the count and Clear,
+            // with the filter row kept under it, so the filters can be seen.
+            <SelectionBar
+              count={batch.count}
+              hidden={batch.hidden}
+              commands={selectedCount > 0 ? commands : []}
+              line={
+                selectedCount > 0 ? reasonsLine(commands, selectedCount) : ''
+              }
+              onClear={clearSelection}
+              onOne={(id) => one && run(id, one)}
+              onMany={runMany}
             />
-            {anyFilter && (
-              <button className="btn quiet" onClick={reset}>
-                Reset filters
-              </button>
-            )}
-          </div>
+          )}
+          {selectedCount === 0 && (
+            <div className="inv-filters">
+              <label className="inv-search">
+                <Icon name="explore" />
+                <span className="sr-only">Filter for any field</span>
+                <input
+                  ref={searchBox}
+                  type="search"
+                  aria-label="Filter for any field"
+                  placeholder="Filter for any field..."
+                  autoComplete="off"
+                  value={text}
+                  onChange={(e) => {
+                    typedOn.current = list
+                    setText(e.target.value)
+                  }}
+                />
+              </label>
+              {PILLS[list]
+                .filter(
+                  ([key]) => (q.filters[key]?.length ?? 0) > 0 || pill === key,
+                )
+                .map(([key, label]) => (
+                  <Pill
+                    key={`${list}:${key}`}
+                    rows={rows}
+                    list={list}
+                    keyName={key}
+                    label={label}
+                    query={q}
+                    networkId={networkId}
+                    isOpen={pill === key}
+                    colors={colors}
+                    onToggle={() => setPill(pill === key ? null : key)}
+                    onApply={(values) => applyPill(key, values)}
+                    onCancel={() => setPill(null)}
+                  />
+                ))}
+              <AddFilter
+                choices={PILLS[list].filter(
+                  ([key]) => !(q.filters[key]?.length ?? 0) && pill !== key,
+                )}
+                isOpen={pill === ADD_MENU}
+                onToggle={() => setPill(pill === ADD_MENU ? null : ADD_MENU)}
+                onChoose={(key) => setPill(key)}
+                onCancel={() => setPill((p) => (p === ADD_MENU ? null : p))}
+              />
+              {anyFilter && (
+                <button className="btn quiet" onClick={reset}>
+                  Reset filters
+                </button>
+              )}
+            </div>
+          )}
           {note && (
             <p className="inv-note" role="status">
               <span>
@@ -893,6 +866,20 @@ export default function InventoryPage({
             onShown={setShown}
           />
           <div className="inv-pager">
+            {emptyLine && (
+              <span className="inv-empty-cols" data-inventory-empty>
+                {emptyLine.text}{' '}
+                <button
+                  className="inv-link"
+                  onClick={() =>
+                    inventorySession.setShowEmpty(list, !showEmpty)
+                  }
+                >
+                  {emptyLine.action}
+                </button>
+              </span>
+            )}
+            <span className="inv-grow" />
             {grouped ? (
               <span>
                 Grouped: every record is listed (the table draws only the rows
@@ -934,7 +921,7 @@ export default function InventoryPage({
       {pane === 'csv' && (
         <CsvPane
           rows={result.all}
-          columns={columns}
+          columns={csvCols}
           fileName={csvFileName(list, planName, new Date())}
           onDownload={download}
           onClose={() => setPane(null)}
@@ -1000,8 +987,14 @@ export default function InventoryPage({
       {pane === 'columns' && (
         <ColumnsPane
           list={list}
-          hidden={hidden}
-          onToggle={(key) => inventorySession.toggleColumn(list, key)}
+          shown={
+            new Set(
+              COLUMNS[list]
+                .filter((c) => c.first || columns.some((v) => v.key === c.key))
+                .map((c) => c.key),
+            )
+          }
+          onSet={(key, on) => inventorySession.setColumn(list, key, on)}
           onClose={() => setPane(null)}
         />
       )}
@@ -1309,4 +1302,17 @@ function SaveViewForm({
       </div>
     </div>
   )
+}
+
+/** The window's width, kept current: the columns take their narrow widths under 1400 px (D66 R8). */
+function usePageWidth(): number {
+  const [width, setWidth] = useState(() =>
+    typeof window === 'undefined' ? 1536 : window.innerWidth,
+  )
+  useEffect(() => {
+    const resize = () => setWidth(window.innerWidth)
+    window.addEventListener('resize', resize)
+    return () => window.removeEventListener('resize', resize)
+  }, [])
+  return width
 }

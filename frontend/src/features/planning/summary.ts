@@ -30,6 +30,10 @@ export interface ChangeLine {
   text: string
   /** The same line with each name its own piece, so the UI can isolate it. */
   pieces: TextPiece[]
+  /** The line as a row (4c, R9): what it is about, said first and bold … */
+  name: TextPiece[]
+  /** … and the rest, quieter; empty when the name says it all. */
+  rest: TextPiece[]
   go?: GoTarget
 }
 
@@ -56,6 +60,20 @@ function parts(...list: Part[]): { text: string; pieces: TextPiece[] } {
   return {
     text: pieces.map((p) => ('name' in p ? p.name : p.text)).join(''),
     pieces,
+  }
+}
+
+const pieceList = (list: Part[]) => parts(...list).pieces
+
+/**
+ * A line's row and its sentence: the name, then the rest; the sentence (the
+ * toast's and the find's text) is "name · rest" unless it is given.
+ */
+function line(name: Part[], rest: Part[], sentence?: Part[]) {
+  return {
+    ...parts(...(sentence ?? (rest.length ? [...name, ' · ', ...rest] : name))),
+    name: pieceList(name),
+    rest: pieceList(rest),
   }
 }
 
@@ -107,6 +125,15 @@ export function planSummary(plan: Plan, installed: Snapshot): ChangeLine[] {
         ]
       : [labels[id] ? nm(labels[id]) : 'An endpoint']
   }
+  // A cable: the first end's equipment, then its port and the far end.
+  const cableLine = (a: string, b: string) => {
+    const [owner, ...port] = endpointParts(a)
+    const far = endpointParts(b)
+    const sentence = [owner, ...port, ' ↔ ', ...far]
+    return port.length
+      ? line([owner], [...port.slice(1), ' ↔ ', ...far], sentence)
+      : line([owner], ['↔ ', ...far], sentence)
+  }
   const siteOf = (nodeId: string) => nodes.get(nodeId)?.siteId
   // A name: the live object's, else the one the plan kept, else a plain word.
   const named = (found: string | undefined, id: string, word: string): Part => {
@@ -124,21 +151,29 @@ export function planSummary(plan: Plan, installed: Snapshot): ChangeLine[] {
     add({
       key: `add_site:${s.id}`,
       group: 'Containers added',
-      ...parts('Site · ', nm(s.name)),
+      ...line([nm(s.name)], ['Site'], ['Site · ', nm(s.name)]),
       go: { kind: 'container', siteId: s.id },
     })
   for (const node of plan.nodes ?? [])
     add({
       key: `add_node:${node.id}`,
       group: 'Containers added',
-      ...parts('Node · ', nm(node.name), ' in ', siteName(node.siteId)),
+      ...line(
+        [nm(node.name)],
+        ['Node in ', siteName(node.siteId)],
+        ['Node · ', nm(node.name), ' in ', siteName(node.siteId)],
+      ),
       go: { kind: 'container', siteId: node.siteId, nodeId: node.id },
     })
   for (const r of plan.racks ?? [])
     add({
       key: `add_rack:${r.id}`,
       group: 'Containers added',
-      ...parts('Rack · ', nm(r.name), ` (${r.units}U) in `, nodeName(r.nodeId)),
+      ...line(
+        [nm(r.name)],
+        [`Rack (${r.units}U) in `, nodeName(r.nodeId)],
+        ['Rack · ', nm(r.name), ` (${r.units}U) in `, nodeName(r.nodeId)],
+      ),
       go: {
         kind: 'container',
         siteId: siteOf(r.nodeId),
@@ -156,33 +191,40 @@ export function planSummary(plan: Plan, installed: Snapshot): ChangeLine[] {
       ` ${unitRange(e.unit, e.height, e.half)}`,
     ]
     // A rack item reads its type first, then its name (decision 6), never its role and kind.
-    const line =
+    const added =
       e.kind === 'rack_item'
-        ? parts(
-            'Added ',
-            ...rackItemPieces(e),
-            ' · ',
-            nm(e.name),
-            ' · ',
-            ...place,
+        ? line(
+            [nm(e.name)],
+            [...rackItemPieces(e), ' · ', ...place],
+            [
+              'Added ',
+              ...rackItemPieces(e),
+              ' · ',
+              nm(e.name),
+              ' · ',
+              ...place,
+            ],
           )
         : typedAs(e)
-          ? parts(
-              nm(e.name),
-              ' · ',
-              typeIsName(e) ? nm(typeLabel(e)) : typeLabel(e),
-              ' · ',
-              ...place,
+          ? line(
+              [nm(e.name)],
+              [
+                typeIsName(e) ? nm(typeLabel(e)) : typeLabel(e),
+                ' · ',
+                ...place,
+              ],
             )
-          : parts(
-              nm(e.name),
-              ` · ${e.kind === 'hdf' ? `HDF, ${plural(rows, 'row')}` : `${e.role} ${e.kind}`} · `,
-              ...place,
+          : line(
+              [nm(e.name)],
+              [
+                `${e.kind === 'hdf' ? `HDF, ${plural(rows, 'row')}` : `${e.role} ${e.kind}`} · `,
+                ...place,
+              ],
             )
     add({
       key: `add_equipment:${e.id}`,
       group: 'Equipment added',
-      ...line,
+      ...added,
       go: { kind: 'equipment', equipmentId: e.id },
     })
   }
@@ -192,7 +234,12 @@ export function planSummary(plan: Plan, installed: Snapshot): ChangeLine[] {
     add({
       key: `rename_equipment:${r.id}`,
       group: 'Equipment added',
-      ...parts('Rename ', was ? nm(was) : 'equipment', ' → ', nm(r.name)),
+      ...line([nm(r.name)], was ? ['Renamed from ', nm(was)] : ['Renamed'], [
+        'Rename ',
+        was ? nm(was) : 'equipment',
+        ' → ',
+        nm(r.name),
+      ]),
       go: added ? { kind: 'equipment', equipmentId: r.id } : undefined,
     })
   }
@@ -216,18 +263,19 @@ export function planSummary(plan: Plan, installed: Snapshot): ChangeLine[] {
     // A recorded plan has already moved it, so there is no "from" to show.
     const text =
       plan.status === 'recorded' && name
-        ? parts(nm(name), ' · moved to ', ...to)
+        ? line([nm(name)], ['moved to ', ...to])
         : was
-          ? parts(
-              nm(was.name),
-              ' · ',
-              rackName(was.rackId),
-              ` ${unitRange(was.unit, was.height, was.half)} → `,
-              ...to,
+          ? line(
+              [nm(was.name)],
+              [
+                rackName(was.rackId),
+                ` ${unitRange(was.unit, was.height, was.half)} → `,
+                ...to,
+              ],
             )
           : name
-            ? parts(nm(name), ' · now ', ...to)
-            : parts('Equipment no longer in Installed · now ', ...to)
+            ? line([nm(name)], ['now ', ...to])
+            : line(['Equipment no longer in Installed'], ['now ', ...to])
     add({
       key: `place_equipment:${pl.equipmentId}`,
       group: 'Moved',
@@ -241,7 +289,7 @@ export function planSummary(plan: Plan, installed: Snapshot): ChangeLine[] {
       .filter(([, v]) => v !== undefined)
       .sort(([a], [b]) => fieldOrder.indexOf(a) - fieldOrder.indexOf(b))
       .flatMap(([k, v], i): Part[] => {
-        const label = `${i ? ', ' : ' '}${(FIELD_LABELS[k] ?? k).toLowerCase()}`
+        const label = `${i ? ', ' : ''}${(FIELD_LABELS[k] ?? k).toLowerCase()}`
         return v === '' ? [`${label} cleared`] : [`${label} set to `, nm(v)]
       })
     const owner = equipment.get(u.id)
@@ -261,7 +309,7 @@ export function planSummary(plan: Plan, installed: Snapshot): ChangeLine[] {
     add({
       key: `update_details:${u.id}`,
       group: 'Details changed',
-      ...parts(...subject, ...fields),
+      ...line(subject, fields, [...subject, ' ', ...fields]),
       go: owner
         ? { kind: 'equipment', equipmentId: u.id }
         : endpoints.has(u.id)
@@ -278,11 +326,26 @@ export function planSummary(plan: Plan, installed: Snapshot): ChangeLine[] {
     add({
       key: `set_networks:${nc.equipmentId}`,
       group: 'Details changed',
-      ...parts(
-        'Changed networks: ',
-        named(e?.name, nc.equipmentId, 'equipment no longer in Installed'),
-        ...nc.networkIds.flatMap((id) => [', ', networkName(id)]),
-      ),
+      ...(() => {
+        const owner = named(
+          e?.name,
+          nc.equipmentId,
+          'equipment no longer in Installed',
+        )
+        const nets = nc.networkIds.flatMap((id, i) => [
+          i ? ', ' : '',
+          networkName(id),
+        ])
+        return line(
+          [owner],
+          nets.length ? ['Networks: ', ...nets] : ['No networks'],
+          [
+            'Changed networks: ',
+            owner,
+            ...nc.networkIds.flatMap((id) => [', ', networkName(id)]),
+          ],
+        )
+      })(),
       go: e ? { kind: 'equipment', equipmentId: nc.equipmentId } : undefined,
     })
   }
@@ -304,14 +367,16 @@ export function planSummary(plan: Plan, installed: Snapshot): ChangeLine[] {
       group: 'Removed',
       // Where it was (Plan-15): "PANEL-DR · Rack D01 · U11", then its cables.
       ...(e
-        ? parts(
-            nm(e.name),
-            ' · ',
-            rackName(e.rackId),
-            ` · ${unitText(e)}, with ${plural(cablesOf(id), 'cable')}`,
+        ? line(
+            [nm(e.name)],
+            [
+              rackName(e.rackId),
+              ` · ${unitText(e)}, with ${plural(cablesOf(id), 'cable')}`,
+            ],
           )
-        : parts(
-            labels[id] ? nm(labels[id]) : 'Equipment no longer in Installed',
+        : line(
+            [labels[id] ? nm(labels[id]) : 'Equipment no longer in Installed'],
+            [],
           )),
     })
   }
@@ -324,18 +389,22 @@ export function planSummary(plan: Plan, installed: Snapshot): ChangeLine[] {
       add({
         key: `${kind}:${id}`,
         group: 'Removed',
-        ...(source.has(id)
-          ? parts(`${label} · `, nm((source.get(id) as { name: string }).name))
-          : labels[id]
-            ? parts(`${label} · `, nm(labels[id]))
-            : parts(`${label} no longer in Installed`)),
+        ...(source.has(id) || labels[id]
+          ? (() => {
+              const name = nm(
+                (source.get(id) as { name: string } | undefined)?.name ??
+                  labels[id],
+              )
+              return line([name], [label], [`${label} · `, name])
+            })()
+          : line([`${label} no longer in Installed`], [])),
       })
   for (const l of plan.links)
     if (l.kind !== 'internal')
       add({
         key: `add_cable:${l.id}`,
         group: 'Cables connected',
-        ...parts(...endpointParts(l.a), ' ↔ ', ...endpointParts(l.b)),
+        ...cableLine(l.a, l.b),
         go: { kind: 'endpoint', endpointId: l.a },
       })
   for (const id of removals?.links ?? []) {
@@ -344,9 +413,10 @@ export function planSummary(plan: Plan, installed: Snapshot): ChangeLine[] {
       key: `remove_cable:${id}`,
       group: 'Cables disconnected',
       ...(link
-        ? parts(...endpointParts(link.a), ' ↔ ', ...endpointParts(link.b))
-        : parts(
-            labels[id] ? nm(labels[id]) : 'A cable no longer in Installed',
+        ? cableLine(link.a, link.b)
+        : line(
+            [labels[id] ? nm(labels[id]) : 'A cable no longer in Installed'],
+            [],
           )),
     })
   }

@@ -57,6 +57,12 @@ export interface InventoryRow {
   gone?: true
 }
 
+/** The Place cell's pieces: the site, node and rack that are set, in that order. */
+export const placeParts = (row: Pick<InventoryRow, 'values'>): string[] =>
+  (['site', 'node', 'rack'] as const)
+    .map((k) => row.values[k] ?? '')
+    .filter((v) => v !== '')
+
 export interface InventoryRows {
   equipment: InventoryRow[]
   ports: InventoryRow[]
@@ -177,6 +183,8 @@ export function buildRows(
         site,
         node,
         rack,
+        // The whole place, for the search and the Place cell's tooltip; the cell draws the pieces.
+        place: [site, node, rack].filter(Boolean).join(' › '),
         // A half device says which half; the number alone sorts (raw).
         unit: unitNumberText(e),
         used: ported ? String(u.used) : '',

@@ -97,12 +97,12 @@ test('RC-05 the review step checks first, needs a note and Recorded by, records,
     'No problems found.',
   )
   await expect(page.getByTestId('review-list')).toContainText(
-    `Site · ${label} Site`,
+    `${label} Site · Site`,
   )
   await expect(review(page)).toContainText(
     'Only record what is physically done.',
   )
-  await expect(recordButton(page)).toHaveText('Record 6 changes')
+  await expect(recordButton(page)).toHaveText('Record 6 changes as installed')
   await expect(recordButton(page)).toBeDisabled()
   await fillReview(page, 'Installed the room and patched the two switches')
   await expect(recordButton(page)).toBeDisabled() // Recorded by is still empty
@@ -498,7 +498,7 @@ test('RB-04 Drop removes a conflicting change, and Update draft then succeeds', 
   await expect(page.getByTestId('draft-summary')).toBeVisible()
   await expect(
     page.getByTestId('draft-summary').getByTestId('change-line'),
-  ).toHaveText(new RegExp(`Site · ${s.label} Extra`))
+  ).toHaveText(new RegExp(`${s.label} Extra · Site`))
   const moved = await getPlan(request, s.mine)
   expect(moved.baseRevision).toBe(await installedRevision(request))
   // The draft is drawn again, on the new Installed.

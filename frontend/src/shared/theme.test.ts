@@ -154,6 +154,13 @@ const TOKENS: Record<string, string> = {
   '--rack-unit-min': '32px',
   '--rack-unit-max': '40px',
   '--rack-plate-dot': '5px',
+  '--rack-plate-dot-sm': '4px',
+  '--rack-w-only': '400px',
+  '--card-w': '220px',
+  '--card-w-max': '320px',
+  '--rack-card-h': '300px',
+  '--rack-place-min': '200px',
+  '--card-name-h': '44px',
   '--row-s': '24px',
   '--row': '32px',
   '--row-l': '40px',
@@ -163,10 +170,14 @@ const TOKENS: Record<string, string> = {
   '--foot-h': '64px',
   '--form-w': '720px',
   '--review-side': '360px',
+  '--chg-rest-min': '60px',
+  '--note-h': '84px',
   '--select-w': '3px',
   '--net-bar': '4px',
   '--tree-card-h': '36px',
   '--tree-key-w': '300px',
+  '--sep-h': '20px',
+  '--proposed-edge': '3px',
 }
 
 function cssFiles(dir: string): string[] {
@@ -1107,8 +1118,13 @@ const SIZE_TOKENS = [
   '--foot-h',
   '--form-w',
   '--review-side',
+  '--chg-rest-min',
+  '--note-h',
   '--select-w',
   '--net-bar',
+  '--ports-max',
+  '--sep-h',
+  '--proposed-edge',
 ]
 
 // Lines inside `/* hardware geometry */ … /* end hardware geometry */`.

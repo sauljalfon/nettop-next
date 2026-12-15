@@ -193,7 +193,8 @@ test('D49-08 Inventory’s Delete… and Disconnect… still confirm', async ({
   await page.goto(`/?plan=${id}`)
   await fitted(page)
   await page.getByRole('button', { name: 'Inventory', exact: true }).click()
-  const bar = page.getByRole('toolbar', { name: 'Commands' })
+  // The selection bar holds the row commands while rows are ticked (D66 R8).
+  const bar = page.getByRole('toolbar', { name: 'Selected rows' })
   await expect(page.locator('[data-inventory-list]')).toBeVisible()
   await page.getByLabel('Select EDGE-17').check()
   await bar.getByRole('button', { name: 'Delete…' }).click()
@@ -245,14 +246,14 @@ test('D49-09 an Explore port hit opens that jack on its page', async ({
   await expect(equipmentBar(page)).toContainText('HDF-01')
 })
 
-test('D49-10 a switch’s page has Edit details at the end of its details line: a box under the bar that closes on Escape', async ({
+test('D49-10 a switch’s page has Edit details in its head (R5): a box under the bar that closes on Escape', async ({
   page,
 }) => {
   await page.goto('/')
   await fitted(page)
   await openEquipmentPage(page, 'EDGE-17')
   const link = page
-    .locator('p[data-testid="equipment-details"]')
+    .getByTestId('equipment-bar')
     .getByRole('button', { name: 'Edit details' })
   await link.click()
   const form = page.getByTestId('details-form')

@@ -44,7 +44,7 @@ test('HI-13 a long Hebrew name from a direct fix, while the drawer is open: isol
       .getByRole('button', { name: 'Open in Physical: EDGE-17' })
       .click()
     await page
-      .getByTestId('equipment-details')
+      .getByTestId('equipment-bar')
       .getByRole('button', { name: 'Edit details' })
       .click()
     const form = page.getByTestId('details-form')

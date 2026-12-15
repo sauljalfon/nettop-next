@@ -298,9 +298,9 @@ test('F10 a switch shows its port bank in rows of 12, with cabled and free ports
   await expect(detail(page).getByTestId('chain')).toHaveCount(0)
   await expect(detail(page).getByTestId('walk-sheet')).toHaveCount(0)
   await port(4).click()
-  // A free port has no cable: the path card is its one line (D50).
+  // A free port has no cable: the path card is its one line (R7).
   await expect(page.getByRole('region', { name: 'Path' })).toContainText(
-    'Select a cabled jack on the face',
+    'Port 4 has no cable, so it has no path.',
   )
 })
 

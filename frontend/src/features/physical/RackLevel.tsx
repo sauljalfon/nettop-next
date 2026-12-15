@@ -1,4 +1,3 @@
-import { unitText } from '../../shared/equipment'
 import { networksOf } from '../../shared/networks'
 import {
   useEffect,
@@ -24,8 +23,9 @@ import {
   detailModel,
   faceMeta,
   pageFace,
+  plateTape,
 } from './equipmentModel'
-import EquipmentWork from './EquipmentWork'
+import EquipmentWork, { faceCellsOf } from './EquipmentWork'
 import { useNumberingOf } from './hdfNumbering'
 import type { RouteMarks } from './inventory'
 import { dockSession } from '../frame/dock'
@@ -36,6 +36,11 @@ import RackElevation from './RackElevation'
 import type { TextPiece } from '../../shared/textPieces'
 import Pieces from '../../shared/ui/Pieces'
 import Chip from '../../shared/ui/Chip'
+import Icon from '../../shared/ui/Icon'
+import { blockFacts } from './blockLines'
+import { opensChosen, type LastPick } from './secondClick'
+import { rackHint, rackList, unitLine } from './rackList'
+import RackListPanel from './RackListPanel'
 import type { RackPreview } from './explorerModel'
 import type { BoxPreview } from './halfZones'
 import RoomStrip from './RoomStrip'
@@ -46,12 +51,13 @@ import { stripMode } from './roomStripModel'
 const WORK_GAP = 14
 
 /**
- * The rack level (D50, D52): the rack alone, centred and wide, until a unit is
- * clicked; then the 300px rack, that unit beside it (its head and
- * `EquipmentWork`: the face and the side column), and the path card across
- * both. A click on the rack's empty space or Esc shows the rack alone again; a
- * double-click or Open page opens the unit's page. The chosen unit and its jack
- * are the session's, per rack.
+ * The rack level (D50, D52, R6): the rack always on the left at the page's
+ * padding, 400px alone with its list beside it ("In this rack", a row chooses
+ * its unit), then 300px with the chosen unit beside it (its head and
+ * `EquipmentWork`: the face and the side column) and the path card across
+ * both; its left edge never moves. A click on the rack's empty space, ✕ or Esc
+ * shows the rack alone again; a double-click or Open page opens the unit's
+ * page. The chosen unit and its jack are the session's, per rack.
  */
 export default function RackLevel({
   snapshot,
@@ -220,38 +226,72 @@ export default function RackLevel({
   const { picked, box } = useAddSession()
   const [preview, setPreview] = useState<BoxPreview>()
   const pick = (id: string) => session.chooseUnit(rackId, id)
-  // The first click of a double-click on a unit of the rack alone moves the rack
-  // aside (the unit appears beside it), so the second click lands off the block.
-  // It still counts when it follows at the same spot: it opens the unit's page.
-  const lastPick = useRef<{ id: string; x: number; y: number; t: number }>(null)
+  // The block to take the focus after the next render: a row chosen (its list
+  // gives way, and Enter on the chosen block opens its page) or ✕ (the head goes).
+  const focusBlock = useRef<string>(null)
+  const chooseRow = (id: string) => {
+    focusBlock.current = id
+    pick(id)
+  }
+  const showAlone = (id: string) => {
+    focusBlock.current = id
+    session.clearUnit(rackId)
+  }
+  useEffect(() => {
+    const id = focusBlock.current
+    if (!id) return
+    focusBlock.current = null
+    document
+      .querySelector<HTMLElement>(
+        `.rack-screen .rack-block[data-equipment-id="${CSS.escape(id)}"]`,
+      )
+      ?.focus()
+  }, [chosenId])
+  const list = useMemo(
+    () => (chosenId ? [] : rackList(index, rackId)),
+    [chosenId, index, rackId],
+  )
+  // The first click of a double-click on a unit of the rack alone chooses it, and the
+  // rack can move (the unit's column appears, the strip of racks becomes names), so the
+  // second click may land off the block or on another one. It still counts when it
+  // follows at the same spot: it opens the chosen unit's page, and the double-click
+  // that follows is spent (no other block under the pointer opens its own page).
+  const lastPick = useRef<LastPick>(null)
+  const openedAt = useRef<number>(null)
   const secondClick = (event: MouseEvent<HTMLElement>) => {
     // A card portalled out of the screen (cable card, connect popover) still bubbles through React's tree.
     if (!event.currentTarget.contains(event.target as Node)) return
-    const hit = event.target as Element
-    const block = hit.closest<HTMLElement>('.rack-block')
     const last = lastPick.current
-    if (block) {
-      lastPick.current = {
-        id: block.dataset.equipmentId ?? '',
-        x: event.clientX,
-        y: event.clientY,
-        t: event.timeStamp,
-      }
-      return
-    }
     lastPick.current = null
-    if (
-      event.detail === 2 &&
-      last &&
-      event.timeStamp - last.t < 700 &&
-      Math.hypot(event.clientX - last.x, event.clientY - last.y) <= 6 &&
-      last.id === chosenId
-    ) {
-      // Whatever now lies under the pointer (the unit's column) was not meant.
+    const at = {
+      detail: event.detail,
+      x: event.clientX,
+      y: event.clientY,
+      t: event.timeStamp,
+    }
+    if (last && opensChosen(last, at, chosenId)) {
       event.preventDefault()
       event.stopPropagation()
+      openedAt.current = event.timeStamp
       onOpenEquipment(last.id)
+      return
     }
+    const hit = event.target as Element
+    // A unit's block, or its row in the list (the list gives way to the unit on the first click).
+    const block = hit.closest<HTMLElement>('.rack-block, .rack-list-row')
+    if (block)
+      lastPick.current = {
+        // A list row names its unit in data-unit-id (not data-equipment-id, which the blocks own).
+        id: block.dataset.equipmentId ?? block.dataset.unitId ?? '',
+        ...at,
+      }
+  }
+  const spentDoubleClick = (event: MouseEvent<HTMLElement>) => {
+    const t = openedAt.current
+    if (t === null || event.timeStamp - t > 700) return
+    openedAt.current = null
+    event.preventDefault()
+    event.stopPropagation()
   }
   // Esc, unless something inside (an open box, a jack's card) already used it.
   useEffect(() => {
@@ -300,6 +340,23 @@ export default function RackLevel({
           networkIds: [],
         })
       : undefined
+  // The unit's line in its head (R6): "Switch · 48 ports · 1U · U39".
+  const line = useMemo(
+    () =>
+      equipment
+        ? unitLine(
+            equipment,
+            blockFacts({
+              endpoints: index.lookup.byEquipment.get(equipment.id) ?? [],
+              subpanels: snapshot.subpanels.filter(
+                (sp) => sp.equipmentId === equipment.id,
+              ),
+            }).get(equipment.id) ?? {},
+          )
+        : undefined,
+    [equipment, index, snapshot.subpanels],
+  )
+  const count = face ? faceCellsOf(face).length : 0
   const headNetworks = networkIds.flatMap((id) => {
     const n = snapshot.networks.find((x) => x.id === id)
     return n ? [n] : []
@@ -310,6 +367,7 @@ export default function RackLevel({
     <div
       className="rack-screen"
       onClickCapture={secondClick}
+      onDoubleClickCapture={spentDoubleClick}
       onClick={(event) => {
         if (!event.currentTarget.contains(event.target as Node)) return
         // Empty space (not a unit, the unit's column, the path card or the box) shows the rack alone.
@@ -317,7 +375,7 @@ export default function RackLevel({
         if (
           chosenId &&
           !hit.closest(
-            '.rack-block, .rack-pick, .path-slot, .add-box, .rack-slot.free[data-drop-target="true"], .rack-hint, button, a, input, select, textarea',
+            '.rack-block, .rack-pick, .path-slot, .add-box, .rack-slot.free[data-drop-target="true"], .rack-list, button, a, input, select, textarea',
           )
         )
           session.clearUnit(rackId)
@@ -338,6 +396,8 @@ export default function RackLevel({
       <div className={`rack-work${chosenId ? '' : ' only'}`}>
         <RackElevation
           compact
+          index={index}
+          wide={!chosenId}
           snapshot={snapshot}
           rackId={rackId}
           rows={marked}
@@ -351,6 +411,15 @@ export default function RackLevel({
           picked={canEdit ? picked : undefined}
           preview={box?.rackId === rackId ? preview : undefined}
         />
+        {!chosenId && (
+          <RackListPanel
+            rows={list}
+            hint={rackHint(canEdit, !rows.some((r) => r.kind !== 'free'))}
+            colors={colors}
+            networkNames={index.networkNames}
+            onChoose={chooseRow}
+          />
+        )}
         {equipment && (
           <div
             className="rack-pick"
@@ -359,12 +428,11 @@ export default function RackLevel({
           >
             <>
               <header className="rack-pick-head">
-                <h2>
+                <h2 className="clamp2" title={equipment.name}>
                   <Name text={equipment.name} />
                 </h2>
-                <span className="meta">
-                  {meta ? <Pieces pieces={meta} /> : 'No ports'} ·{' '}
-                  {unitText(equipment)}
+                <span className="meta" data-testid="rack-pick-line">
+                  {line && <Pieces pieces={line} />}
                 </span>
                 {headNetworks.length > 0 && (
                   <span
@@ -378,13 +446,24 @@ export default function RackLevel({
                     ))}
                   </span>
                 )}
-                <button
-                  type="button"
-                  className="btn primary"
-                  onClick={() => onOpenEquipment(equipment.id)}
-                >
-                  Open page
-                </button>
+                <span className="rack-pick-actions">
+                  <button
+                    type="button"
+                    className="btn quiet icon"
+                    aria-label="Show the rack alone (Esc)"
+                    title="Show the rack alone (Esc)"
+                    onClick={() => showAlone(equipment.id)}
+                  >
+                    <Icon name="close" />
+                  </button>
+                  <button
+                    type="button"
+                    className="btn primary"
+                    onClick={() => onOpenEquipment(equipment.id)}
+                  >
+                    Open page
+                  </button>
+                </span>
               </header>
               {face && meta ? (
                 <EquipmentWork
@@ -395,6 +474,7 @@ export default function RackLevel({
                   face={face}
                   side={side}
                   meta={<Pieces pieces={meta} />}
+                  tape={plateTape(equipment, count)}
                   colors={colors}
                   uplinkIds={uplinkIds}
                   detail={detail}

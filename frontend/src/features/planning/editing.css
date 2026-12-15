@@ -100,26 +100,23 @@
   gap: var(--s-2);
   margin-top: var(--s-2);
 }
-.container-foot .quiet,
-.installed-hint {
+.container-foot .quiet {
   font-size: var(--t-xs);
   color: var(--text-muted);
-}
-.installed-hint {
-  grid-column: 1 / -1;
-  margin: var(--s-4) 0 0;
 }
 .site-item {
   display: grid;
   align-content: start;
   gap: var(--s-2);
 }
-/* The item is the card (so its foot sits inside it); the button is its face. */
+/* The item is the card (so its foot sits inside it); the button is its face. D on the card (Task 13). */
 .site-item {
+  max-width: var(--card-w-max);
   padding-bottom: var(--s-4);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--r-xl);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-1);
 }
 .site-item:hover {
   border-color: var(--border-strong);

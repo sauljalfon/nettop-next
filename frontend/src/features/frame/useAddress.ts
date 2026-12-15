@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import type { Snapshot } from '../../shared/types'
 import {
   fromSearch,
+  isBackStep,
   isStep,
   planGate,
   resolveAddress,
   toSearch,
+  withoutPlan,
   type Address,
 } from './address'
 import { statusLog } from './statusLog'
@@ -89,8 +91,7 @@ export function useAddress(options: AddressOptions) {
     if (gate === 'gone') {
       // Recorded or deleted: Installed, and say so; the entry is replaced, so Back never loops.
       statusLog.push([{ text: 'That plan is not an open draft.' }], 'bad')
-      const installed = { ...pending }
-      delete installed.plan
+      const installed = withoutPlan(pending)
       planAsked.current = false
       o.applyPlan(undefined)
       setPending(installed)
@@ -125,11 +126,11 @@ export function useAddress(options: AddressOptions) {
       url.search = search
       if (isStep(last.current, address)) {
         const n = entry.current
-        const placeOnly =
-          last.current.view === address.view &&
-          last.current.plan === address.plan
-        if (placeOnly && trail.current.get(n - 1) === search) {
-          // Back to the place the previous entry shows: the browser's Back, so both agree.
+        if (
+          isBackStep(last.current, address) &&
+          trail.current.get(n - 1) === search
+        ) {
+          // Back to the place (or, from Review, the view) the previous entry shows: the browser's Back, so both agree.
           ownBack.current = true
           history.back()
         } else {

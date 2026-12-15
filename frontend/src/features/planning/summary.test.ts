@@ -531,3 +531,55 @@ it('Plan-15 a removed line says where it was: "PANEL-DR · Rack DR01 · U11"', (
     { text: ' · U11, with 2 cables' },
   ])
 })
+
+describe('4c R9: a line as its name and the rest', () => {
+  const lines = planSummary(plan, installed)
+  const split = (key: string) => {
+    const l = lineForKey(lines, key)!
+    return [piecesText(l.name), piecesText(l.rest)]
+  }
+
+  it('an added device: its name, then its kind and place', () => {
+    expect(split(`add_equipment:${EQ}`)).toEqual([
+      'EDGE-18',
+      'access switch · Rack A03 U6',
+    ])
+    expect(lineForKey(lines, `add_equipment:${EQ}`)!.name).toEqual([
+      { name: 'EDGE-18' },
+    ])
+  })
+
+  it('a cable: the first end’s equipment, then its port and the far end', () => {
+    expect(split(`add_cable:${CABLE}`)).toEqual([
+      'EDGE-18',
+      'Port 1 ↔ AGG-15 · Port 1',
+    ])
+    expect(split('remove_cable:A03')).toEqual([
+      'HDF-01',
+      '3C/5 front ↔ HDF-02 · 2B/3 front',
+    ])
+  })
+
+  it('a removal: the name, then where it was', () => {
+    expect(split('remove_equipment:PANEL-A')).toEqual([
+      'PANEL-A',
+      'Rack A03 · U1, with 6 cables',
+    ])
+    expect(split('remove_rack:rack-dr01')).toEqual(['Rack DR01', 'Rack'])
+  })
+
+  it('a container names itself first; the sentence (toasts, find) is unchanged', () => {
+    expect(split(`add_site:${SITE}`)).toEqual(['North Annex', 'Site'])
+    expect(split(`add_node:${NODE}`)).toEqual(['Hall', 'Node in North Annex'])
+    expect(lineForKey(lines, `add_site:${SITE}`)!.text).toBe(
+      'Site · North Annex',
+    )
+  })
+
+  it('a details line: the owner, then the fields', () => {
+    expect(split(`update_details:${EQ}`)).toEqual([
+      'EDGE-18',
+      'serial number set to SN-1',
+    ])
+  })
+})

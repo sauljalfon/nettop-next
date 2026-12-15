@@ -13,6 +13,7 @@ import { isPage } from '../features/map/MapControls'
 import { addSession } from '../features/planning/addSession'
 import { changeCount } from '../features/planning/changeCount'
 import ChangesDrawer from '../features/planning/ChangesDrawer'
+import { ReviewHost } from '../features/planning/ReviewPage'
 import StaleCard from '../features/planning/StaleCard'
 import StatusLine from '../features/frame/StatusLine'
 import TabTitle from '../features/frame/TabTitle'
@@ -22,7 +23,7 @@ import { tabTitleView } from './headerState'
 import StudioHeader from './StudioHeader'
 import { useAppAddress } from './useAppAddress'
 import { useHeaderNetworks } from './useHeaderNetworks'
-import { usePages } from './usePages'
+import { usePages, useReview } from './usePages'
 import { usePlanActions } from './usePlanActions'
 import { usePlanData } from './usePlanData'
 import Workspace, { type FindHandlers } from './Workspace'
@@ -48,6 +49,9 @@ export default function App() {
     openTracePage,
     openModelsPage,
     closeTracePage,
+    openReviewPage,
+    closeReviewPage,
+    railTo,
   } = usePages()
   const data = usePlanData()
   const {
@@ -91,6 +95,16 @@ export default function App() {
   useEffect(() => {
     dockSession.setPlanned(context === 'planned')
   }, [context])
+  const reviewing = useReview(
+    view,
+    {
+      context,
+      selectedPlan,
+      plansLoaded: !!plans.data,
+      installedLoaded: !!installed.data,
+    },
+    closeReviewPage,
+  )
   useAppAddress({
     data,
     view,
@@ -153,11 +167,10 @@ export default function App() {
               statusLog.push([{ text: 'Open a plan to add equipment' }], 'bad')
               return
             }
-            // On the Trace page a button leaves the page for that panel.
-            if (isPage(view)) closeTracePage(false)
             if (wasOpen) forget()
             else openedFromRail(button)
-            dockSession.rail(tab)
+            // On a page a button leaves the page for that panel.
+            railTo(tab)
           }}
         />
         {/* Before the page in the DOM, so Tab goes rail, dock, page; the grid keeps it between them. */}
@@ -165,7 +178,7 @@ export default function App() {
         <main
           id="page"
           tabIndex={-1}
-          className="page-area"
+          className={`page-area${reviewing ? ' review-open' : ''}`}
           aria-busy={refreshing}
         >
           {view === 'conceptual' && <h1 className="sr-only">Map</h1>}
@@ -210,7 +223,7 @@ export default function App() {
                 onRefresh={refresh}
                 onOpenAdd={() => dockSession.open('add')}
                 onNetworkChange={setNetworkChoice}
-                view={view}
+                view={view === 'review' ? pageBack : view}
                 pageBack={pageBack}
                 onViewChange={setView}
                 onOpenPage={openTracePage}
@@ -220,6 +233,19 @@ export default function App() {
                 networkId={networkId}
               />
             )
+          )}
+          {reviewing && selectedPlan && (
+            <ReviewHost
+              plan={selectedPlan}
+              installed={installed.data!}
+              drawn={!stale ? topology.data : undefined}
+              stale={stale}
+              onBack={closeReviewPage}
+              onRecorded={recorded}
+              onSaved={saved}
+              onGo={goTo}
+              notify={notify}
+            />
           )}
         </main>
         {installed.data && plans.data && (
@@ -239,7 +265,7 @@ export default function App() {
               onOpenPlan={openPlan}
               onCreated={createdFromInstalled}
               onSaved={saved}
-              onRecorded={recorded}
+              onReview={openReviewPage}
               onDeleted={deleted}
               onGo={goTo}
               notify={notify}

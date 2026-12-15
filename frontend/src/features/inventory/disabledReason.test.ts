@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { piecesText } from '../../shared/textPieces'
-import {
-  disabledReason,
-  DELETE_INSTALLED,
-  reasonOf,
-  whyLine,
-} from './disabledReason'
+import { disabledReason, DELETE_INSTALLED } from './disabledReason'
 import type { CommandContext } from './model'
 
 /** Why a batch command is off, in words (D64 call 6, the demo's Delete sentence). */
@@ -145,54 +140,6 @@ describe('Disconnect', () => {
     expect(
       disabledReason('disconnectMany', sel([cabled('c1'), cabled()]), ports),
     ).toBeNull()
-  })
-})
-
-describe('which reasons the selection itself causes', () => {
-  const by = (...a: Parameters<typeof reasonOf>) => reasonOf(...a)?.bySelection
-  it('the selection: installed rows on Delete or Edit, proposed rows, over 500, no cable', () => {
-    expect(by('deleteMany', sel([row()]), installed)).toBe(true)
-    expect(by('deleteMany', sel([row(true), row()]), plan)).toBe(true)
-    expect(by('deleteMany', sel(many(501)), plan)).toBe(true)
-    expect(by('edit', sel([row(), row(true)]), plan)).toBe(true)
-    expect(by('edit', sel(many(501)), installed)).toBe(true)
-    expect(by('setModel', sel(many(501)), installed)).toBe(true)
-    expect(
-      by('disconnectMany', sel([{ proposed: false }]), {
-        ...plan,
-        list: 'ports',
-      }),
-    ).toBe(true)
-  })
-
-  it('the page: Set model in a plan, a plan that cannot change, nothing selected', () => {
-    expect(by('setModel', sel([row()]), plan)).toBe(false)
-    expect(by('deleteMany', sel([row()]), recorded)).toBe(false)
-    expect(by('edit', sel([row(true)]), recorded)).toBe(false)
-    expect(by('edit', sel([]), installed)).toBe(false)
-    expect(by('labels', sel([], 0), { ...plan, list: 'cables' })).toBe(false)
-  })
-})
-
-describe('the line under the batch bar', () => {
-  const setModel = {
-    id: 'setModel',
-    reason: [{ text: 'Set model is off: …' }],
-  }
-  const del = {
-    id: 'deleteMany',
-    reason: [{ text: 'Delete is off: …' }],
-    bySelection: true,
-  }
-  const edit = { id: 'edit' }
-  it('shows the command hovered or focused, whatever its reason', () => {
-    expect(whyLine([edit, setModel, del], 'setModel')).toBe(setModel)
-  })
-  it('by default only a reason the selection causes, never one the page always has', () => {
-    expect(whyLine([edit, setModel, del], undefined)).toBe(del)
-    expect(whyLine([edit, setModel], undefined)).toBeUndefined()
-    // A pointed command that is on falls back to the default.
-    expect(whyLine([edit, setModel], 'edit')).toBeUndefined()
   })
 })
 

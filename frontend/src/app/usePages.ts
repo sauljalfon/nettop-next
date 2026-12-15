@@ -1,5 +1,10 @@
-import { useCallback, useRef, useState } from 'react'
-import { dockSession, type DockState } from '../features/frame/dock'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { Context, Plan } from '../shared/types'
+import {
+  dockSession,
+  type DockState,
+  type DockTab,
+} from '../features/frame/dock'
 import { fromSearch } from '../features/frame/address'
 import {
   isPage,
@@ -8,7 +13,7 @@ import {
 } from '../features/map/MapControls'
 import { traceSession } from '../features/pathfinding/traceSession'
 
-/** The view shown, and the full pages (Trace, Device models) opened over it and closed with ← Back. */
+/** The view shown, and the full pages (Trace, Device models, Review) opened over it and closed with ← Back. */
 export function usePages() {
   const [view, setView] = useState<MapView>(() => {
     const first = fromSearch(location.search).view
@@ -46,6 +51,13 @@ export function usePages() {
     },
     [view],
   )
+  // Review (4c, R9): a page and a browser step. The dock is not touched (only
+  // not drawn while the page shows), so leaving finds Changes open as it was.
+  const openReviewPage = useCallback(() => {
+    if (!isPage(view)) setPageBack(view)
+    setView('review')
+  }, [view])
+  const closeReviewPage = useCallback(() => setView(pageBack), [pageBack])
   const closeTracePage = useCallback(
     (restoreDock = true) => {
       setView(pageBack)
@@ -55,6 +67,17 @@ export function usePages() {
     },
     [pageBack],
   )
+  // A rail button: on a page it leaves the page and opens that panel (Changes
+  // stays open under Review, so a toggle would close it); elsewhere it toggles.
+  const railTo = useCallback(
+    (tab: DockTab) => {
+      if (!isPage(view)) return dockSession.rail(tab)
+      if (view === 'review') setView(pageBack)
+      else closeTracePage(false)
+      dockSession.open(tab)
+    },
+    [view, pageBack, closeTracePage],
+  )
   return {
     view,
     setView,
@@ -63,5 +86,41 @@ export function usePages() {
     openTracePage,
     openModelsPage,
     closeTracePage,
+    openReviewPage,
+    closeReviewPage,
+    railTo,
   }
+}
+
+/**
+ * Whether Review is shown (4c, R9): the page needs the open draft, stale or not.
+ * Entering it (a click, a reload, a link, Forward) opens Changes under the
+ * page, so every way out (← Back, the crumb, the browser's Back) finds it.
+ * Back in Installed (a record, a switch) or with the draft gone once the plans
+ * are known, the page goes.
+ */
+export function useReview(
+  view: MapView,
+  {
+    context,
+    selectedPlan,
+    plansLoaded,
+    installedLoaded,
+  }: {
+    context: Context
+    selectedPlan: Plan | undefined
+    plansLoaded: boolean
+    installedLoaded: boolean
+  },
+  closeReviewPage: () => void,
+): boolean {
+  const onReview = view === 'review'
+  useEffect(() => {
+    if (onReview) dockSession.open('changes')
+  }, [onReview])
+  const gone = context !== 'planned' || (plansLoaded && !selectedPlan)
+  useEffect(() => {
+    if (onReview && gone) closeReviewPage()
+  }, [onReview, gone, closeReviewPage])
+  return onReview && !gone && !!selectedPlan && installedLoaded
 }

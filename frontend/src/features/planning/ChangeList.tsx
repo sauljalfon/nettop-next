@@ -1,6 +1,9 @@
-import { useMemo, useRef, useState } from 'react'
+import { useId, useMemo, useRef, useState } from 'react'
 import Name from '../../shared/ui/Name'
 import Pieces from '../../shared/ui/Pieces'
+import Icon from '../../shared/ui/Icon'
+import { piecesText } from '../../shared/textPieces'
+import type { ReactNode } from 'react'
 import type { Snapshot } from '../../shared/types'
 import { errorMessage } from './editing'
 import { activeFind, foldAllLabel, groupState, showFind } from './changeGroups'
@@ -26,6 +29,9 @@ const removedId = (key: string) =>
  * is in it), Fold all / Unfold all sits over them, a find box above 30 lines
  * keeps the lines whose names contain its text (Q8); a group's count then
  * says "2 of 5". Key it by plan, so its find and folds never carry over. A line with a conflict
+ * (4c, R9) is one dense row: the name, then the rest (cut, whole in its tooltip), and a 24 px
+ * Undo; group heads stick while their group scrolls (in `.chg-groups`). `head` (the count) sits
+ * at the left of the tools, above the list.
  * is marked "conflict" and always shows. A removed equipment or cable says
  * under it who loses its only way up (Q9, `cuts`).
  */
@@ -36,6 +42,7 @@ export default function ChangeList({
   empty,
   conflicts,
   cuts,
+  head,
 }: {
   lines: readonly ChangeLine[]
   onGo?: (target: GoTarget) => void
@@ -45,8 +52,16 @@ export default function ChangeList({
   /** The keys of the lines a check found a conflict in. */
   conflicts?: readonly string[]
   cuts?: CutsFrom
+  /** Said at the left of Fold all, above the list ("10 changes"). */
+  head?: ReactNode
 }) {
   const [busy, setBusy] = useState<string>()
+  // Each Undo is described by its line's text (its name is the same on every row).
+  const uid = useId()
+  const lineId = useMemo(() => {
+    const ids = new Map(lines.map((l, i) => [l.key, `${uid}-line-${i}`]))
+    return (key: string) => ids.get(key)
+  }, [lines, uid])
   const [error, setError] = useState('')
   const [find, setFind] = useState('')
   const [toggled, setToggled] = useState<ReadonlyMap<ChangeGroup, boolean>>(
@@ -62,12 +77,18 @@ export default function ChangeList({
     [lines, applied, marked, toggled],
   )
   if (lines.length === 0)
-    return empty ? <span className="hint">{empty}</span> : null
+    return (
+      <>
+        {head && <div className="change-tools">{head}</div>}
+        {empty ? <span className="hint">{empty}</span> : null}
+      </>
+    )
   const finding = showFind(lines.length)
   const label = foldAllLabel(groups)
   return (
-    <div data-testid="change-summary">
+    <div className="change-summary" data-testid="change-summary">
       <div className="change-tools">
+        {head}
         {finding && (
           <input
             type="search"
@@ -102,83 +123,111 @@ export default function ChangeList({
           ”.
         </span>
       )}
-      {groups.map(({ group, open, count, found, lines: items }) => (
-        <div
-          key={group}
-          className="change-group"
-          data-testid="change-group"
-          data-group={group}
-          data-open={open}
-        >
-          <h3>
-            <button
-              type="button"
-              className="fold"
-              aria-expanded={open}
-              onClick={() =>
-                setToggled((was) => new Map(was).set(group, !open))
-              }
-            >
-              {group}
-              <span className="count">
-                {' · '}
-                {found < count ? `${found} of ${count}` : count}
-              </span>
-            </button>
-          </h3>
-          {items.map((line) => {
-            const removed = cuts && removedId(line.key)
-            return (
-              <div key={line.key} className="chg-item">
-                <div
-                  className="chg-row"
-                  data-testid="change-line"
-                  data-key={line.key}
-                  data-conflict={marked.has(line.key) || undefined}
-                >
-                  <span className="what">
-                    {line.go && onGo ? (
-                      <button className="link" onClick={() => onGo(line.go!)}>
-                        <Pieces pieces={line.pieces} />
-                      </button>
-                    ) : (
-                      <Pieces pieces={line.pieces} />
-                    )}
-                  </span>
-                  {marked.has(line.key) && (
-                    <span className="mark bad" data-testid="conflict-mark">
-                      conflict
+      <div className="chg-groups">
+        {groups.map(({ group, open, count, found, lines: items }) => (
+          <div
+            key={group}
+            className="change-group"
+            data-testid="change-group"
+            data-group={group}
+            data-open={open}
+          >
+            <h3>
+              <button
+                type="button"
+                className="fold"
+                aria-expanded={open}
+                onClick={() =>
+                  setToggled((was) => new Map(was).set(group, !open))
+                }
+              >
+                <b>{group}</b>
+                <span className="count">
+                  {' · '}
+                  {found < count ? `${found} of ${count}` : count}
+                </span>
+              </button>
+            </h3>
+            {items.map((line) => {
+              const removed = cuts && removedId(line.key)
+              return (
+                <div key={line.key} className="chg-item">
+                  <div
+                    className="chg-row"
+                    data-testid="change-line"
+                    data-key={line.key}
+                    data-conflict={marked.has(line.key) || undefined}
+                  >
+                    <span className="what" id={lineId(line.key)}>
+                      {line.go && onGo ? (
+                        <button className="link" onClick={() => onGo(line.go!)}>
+                          <LineText line={line} />
+                        </button>
+                      ) : (
+                        <LineText line={line} />
+                      )}
                     </span>
-                  )}
-                  {onUndo && (
-                    <button
-                      className="btn quiet"
-                      aria-label={`Undo: ${line.text}`}
-                      disabled={busy !== undefined}
-                      onClick={() => {
-                        setBusy(line.key)
-                        setError('')
-                        onUndo(line)
-                          .catch((e) => setError(errorMessage(e)))
-                          .finally(() => setBusy(undefined))
-                      }}
-                    >
-                      Undo
-                    </button>
-                  )}
+                    {marked.has(line.key) && (
+                      <span className="mark bad" data-testid="conflict-mark">
+                        conflict
+                      </span>
+                    )}
+                    {onUndo && (
+                      <button
+                        type="button"
+                        className="btn quiet icon xs"
+                        aria-label="Undo this change"
+                        aria-describedby={lineId(line.key)}
+                        title="Undo this change"
+                        disabled={busy !== undefined}
+                        onClick={() => {
+                          setBusy(line.key)
+                          setError('')
+                          onUndo(line)
+                            .catch((e) => setError(errorMessage(e)))
+                            .finally(() => setBusy(undefined))
+                        }}
+                      >
+                        <Icon name="undo" />
+                      </button>
+                    )}
+                  </div>
+                  {removed && cuts && <LostWayUp id={removed} cuts={cuts} />}
                 </div>
-                {removed && cuts && <LostWayUp id={removed} cuts={cuts} />}
-              </div>
-            )
-          })}
-        </div>
-      ))}
+              )
+            })}
+          </div>
+        ))}
+      </div>
       {error && (
         <span className="error" role="alert">
           {error}
         </span>
       )}
     </div>
+  )
+}
+
+/**
+ * A line's name (bold, two lines at most) and the rest (muted, cut, whole in its
+ * tooltip). A hidden " · " between them keeps the line one sentence for a
+ * screen reader and for its text.
+ */
+function LineText({ line }: { line: ChangeLine }) {
+  return (
+    <>
+      <b className="nm clamp2">
+        <Pieces pieces={line.name} />
+      </b>
+      {line.rest.length > 0 && (
+        <>
+          <span className="sr-only"> · </span>
+          <span className="rest" title={piecesText(line.rest)}>
+            <Pieces pieces={line.rest} />
+          </span>
+        </>
+      )}
+    </>
   )
 }
 

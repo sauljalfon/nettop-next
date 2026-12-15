@@ -396,6 +396,12 @@ test('D52-01 at 1536×864 with the dock open nothing scrolls sideways and the pa
     'equipment',
   )
   expect(await sidewaysScroll(page)).toEqual([])
+  // R7: with no jack the page has no path card (the ports table is under the face); a cabled jack draws it.
+  await expect(page.getByTestId('path-bar')).toHaveCount(0)
+  await page
+    .locator('[data-testid="face-endpoint"][data-state="cabled"]')
+    .first()
+    .click()
   const card = page.getByTestId('path-bar')
   await expect(card).toBeVisible()
   const b = (await card.boundingBox())!
@@ -682,18 +688,18 @@ test('D52-09 a rack opens as the rack only; a click shows a unit, Esc or empty s
     .getByRole('button', { name: 'Open Rack A03', exact: true })
     .click({ position: { x: 2, y: 2 } })
   await expect(explorer(page)).toHaveAttribute('data-physical-level', 'rack')
-  // Rack only: wider than the slim rack, centred, no unit and no path card.
+  // Rack only (R6): wider than the slim rack, on the left at the page's padding, no unit and no path card.
   await expect(chosenUnit(page)).toHaveCount(0)
   await expect(page.getByTestId('path-bar')).toHaveCount(0)
   const screen = page.locator('.rack-screen')
   const cab = page.locator('.rack-cabinet')
   const only = (await cab.boundingBox())!
-  expect(only.width).toBeGreaterThanOrEqual(300)
-  expect(only.width).toBeLessThanOrEqual(401)
+  expect(Math.round(only.width)).toBe(400)
   const area = (await screen.boundingBox())!
-  expect(
-    Math.abs(only.x + only.width / 2 - (area.x + area.width / 2)),
-  ).toBeLessThanOrEqual(30)
+  const padding = await screen.evaluate((el) =>
+    parseFloat(getComputedStyle(el).paddingLeft),
+  )
+  expect(Math.abs(only.x - (area.x + padding))).toBeLessThanOrEqual(1)
   // Units are 32–40px (D61 Q1) and nothing scrolls.
   const px = Number(await cab.getAttribute('data-unit-px'))
   expect(px).toBeGreaterThanOrEqual(32)
@@ -708,6 +714,8 @@ test('D52-09 a rack opens as the rack only; a click shows a unit, Esc or empty s
   await expect(page.getByTestId('path-bar')).toBeVisible()
   const slim = (await cab.boundingBox())!
   expect(Math.round(slim.width)).toBe(300)
+  // Choosing a unit never moves the rack's left edge.
+  expect(Math.abs(slim.x - only.x)).toBeLessThanOrEqual(1)
   // Esc hides it again.
   await page.keyboard.press('Escape')
   await expect(chosenUnit(page)).toHaveCount(0)
@@ -879,7 +887,9 @@ test('D52-08 a draft can be deleted from the Changes panel and from the chooser;
       name: /Delete draft/,
     }),
   ).toHaveCount(0)
-  await row.getByRole('button', { name: 'Delete draft…' }).click()
+  // 4c (R9): a draft row's Delete draft… is in its ⋯ menu.
+  await row.getByRole('button', { name: 'More actions' }).click()
+  await row.getByRole('menuitem', { name: 'Delete draft…' }).click()
   const ask = row.getByRole('group', { name: 'Delete draft' })
   await expect(ask).toContainText('Its 1 change is lost.')
   await ask.getByRole('button', { name: 'Delete draft', exact: true }).click()
@@ -956,7 +966,8 @@ test('D52-12 Delete draft… on a draft someone else already deleted removes it 
   const row = page.locator(`[data-testid="draft-row"][data-plan-id="${id}"]`)
   await expect(row).toBeVisible()
   expect((await request.delete(`/api/plans/${id}`)).status()).toBe(204)
-  await row.getByRole('button', { name: 'Delete draft…' }).click()
+  await row.getByRole('button', { name: 'More actions' }).click()
+  await row.getByRole('menuitem', { name: 'Delete draft…' }).click()
   await row
     .getByRole('group', { name: 'Delete draft' })
     .getByRole('button', { name: 'Delete draft', exact: true })
@@ -1157,7 +1168,7 @@ test('D52-16 in dark, named text on a rack, an equipment page with a jack and it
   await expectReadable(page, 'equipment page', [
     'h1.page-title',
     '.crumbs button',
-    '.equipment-details',
+    '[data-testid="equipment-facts"] dt',
     '.dock-head h2',
     '[data-testid="path-bar"] p, [data-testid="path-bar"] h3, [data-testid="path-bar"] h2',
   ])

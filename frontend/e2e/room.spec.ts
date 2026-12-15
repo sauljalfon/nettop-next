@@ -94,8 +94,15 @@ test('PS-10 the row is one Tab stop: ← → Home End move, Enter opens', async 
   await expect(button('Rack A03')).toBeFocused()
   await page.keyboard.press('ArrowRight')
   await page.keyboard.press('Enter')
-  await expect(page.getByTestId('rack-fill')).toHaveText(
-    '12U · 0U used · 12U free · largest gap 12U (U1–12)',
+  // R6: the head's facts strip, each value over its label.
+  await expect(page.getByTestId('rack-fill').locator('dd')).toHaveText([
+    '12U',
+    '0U',
+    '12U',
+    '12U',
+  ])
+  await expect(page.getByTestId('rack-fill').locator('dt').last()).toHaveText(
+    'largest gap (U1–12)',
   )
   await expect(button('Rack A04')).toHaveAttribute('aria-current', 'page')
 })
@@ -113,8 +120,15 @@ test('PS-10 a click on the next rack in the row opens it (Phys-14)', async ({
     .click()
   const explorer = page.locator('.physical-explorer')
   await expect(explorer).toHaveAttribute('data-physical-level', 'rack')
-  await expect(page.getByTestId('rack-fill')).toHaveText(
-    '12U · 0U used · 12U free · largest gap 12U (U1–12)',
+  // R6: the head's facts strip, each value over its label.
+  await expect(page.getByTestId('rack-fill').locator('dd')).toHaveText([
+    '12U',
+    '0U',
+    '12U',
+    '12U',
+  ])
+  await expect(page.getByTestId('rack-fill').locator('dt').last()).toHaveText(
+    'largest gap (U1–12)',
   )
   await expect(
     strip(page).getByRole('button', { name: 'Open Rack A04', exact: true }),
@@ -181,8 +195,15 @@ test('PS-10 while a unit is chosen the racks are names on the page heading’s l
   await expect(racks.nth(0)).toHaveAttribute('tabindex', '-1')
   // A click opens that rack.
   await racks.nth(1).click()
-  await expect(page.getByTestId('rack-fill')).toHaveText(
-    '12U · 0U used · 12U free · largest gap 12U (U1–12)',
+  // R6: the head's facts strip, each value over its label.
+  await expect(page.getByTestId('rack-fill').locator('dd')).toHaveText([
+    '12U',
+    '0U',
+    '12U',
+    '12U',
+  ])
+  await expect(page.getByTestId('rack-fill').locator('dt').last()).toHaveText(
+    'largest gap (U1–12)',
   )
   await page.getByRole('button', { name: 'Back', exact: true }).click()
 
@@ -213,7 +234,7 @@ test('PS-11 a mini rack names no 1U block and shows a long free run faintly', as
   await page.goto('/')
   await fitted(page)
   await openRackInPhysical(page, 'Main Campus', 'Building A', 'Rack A03')
-  // Back to the node's cards: the preview of Rack A03 (11px a unit).
+  // Back to the node's cards: the preview of Rack A03 (12U in 180 px: about 14 px a unit).
   await page
     .getByRole('navigation', { name: 'Breadcrumbs' })
     .getByRole('button', { name: 'Building A', exact: true })
