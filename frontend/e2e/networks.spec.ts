@@ -12,6 +12,7 @@ import {
   openEquipmentPage,
   openRackInPhysical,
   selectEquipment,
+  expectNotRefit,
   settledViewport,
   viewport,
 } from './helpers'
@@ -131,7 +132,8 @@ test('NET-04 adding a network shows it in the selector, the drawer and the add b
     'Manage networks…',
   ])
   await expect(select(page)).toHaveValue('net-a')
-  expect(await viewport(page)).toBe(before)
+  // The dock opened beside it: the tree pans sideways only (D66 R11).
+  expectNotRefit(before, await settledViewport(page))
 
   // The add box's Network select offers it.
   const model = await createModel(request, modelInput(unique('NET04')))
@@ -200,9 +202,11 @@ test('NET-05 renaming Network A updates the selector, badges and inspector; its 
     'background-color',
     rgb('#2f6fdb'),
   )
-  // The map did not refit or move.
-  expect(await viewport(page)).toBe(before)
-  expect(await rel()).toEqual(box)
+  // The map did not refit: the dock opened beside it, so it panned sideways
+  // only (D66 R11); the card keeps its height and size.
+  expectNotRefit(before, await settledViewport(page))
+  const now = await rel()
+  expect({ ...now, x: 0 }).toEqual({ ...box, x: 0 })
 
   // Inspector.
   await page.getByRole('button', { name: 'Close Manage networks' }).click()

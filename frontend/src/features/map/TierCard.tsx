@@ -1,6 +1,7 @@
 import { Handle, Position, type NodeProps } from '@xyflow/react'
 import { memo, useContext } from 'react'
 import Chip from '../../shared/ui/Chip'
+import Icon from '../../shared/ui/Icon'
 import Name from '../../shared/ui/Name'
 import { OPENER } from '../planning/useInlineDialog'
 import { HierarchyActions } from './hierarchyActions'
@@ -31,7 +32,8 @@ const ROLE = { backbone: 'BB', aggregation: 'AGG' } as Record<string, string>
 
 /**
  * A top (a BB, or the Top AGG): its name and role on one row, the place as its
- * title. The whole card is one button that opens the drawer.
+ * title. A router or firewall says its type instead of a role chip ("Router ·
+ * +1 network"), after the name, cut before the name is. The whole card is one button that opens the drawer.
  */
 export default memo(function TierCard({ data }: NodeProps<HierarchyTierNode>) {
   const { onEquipment } = useContext(HierarchyActions)
@@ -51,11 +53,24 @@ export default memo(function TierCard({ data }: NodeProps<HierarchyTierNode>) {
         {...{ [OPENER]: data.id }}
         onClick={() => onEquipment(data.id)}
       >
+        <Icon
+          name={
+            data.role === 'backbone'
+              ? 'bb'
+              : data.role === 'aggregation'
+                ? 'agg'
+                : 'switch'
+          }
+          className="hcard-icon"
+        />
         <strong className="hcard-name">
           <Name variant="chip" text={data.name} />
         </strong>
         {data.tag ? (
-          <Chip kind="role">{data.tag}</Chip>
+          // Defect 5: the name first, cut; the type and its networks in the room left.
+          <span className="hcard-tag" title={data.tag}>
+            {data.tag}
+          </span>
         ) : (
           ROLE[data.role] && <Chip kind="role">{ROLE[data.role]}</Chip>
         )}

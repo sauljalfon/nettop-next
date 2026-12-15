@@ -43,6 +43,11 @@ for (const theme of THEMES)
 
       await run('dock-details-empty', async () => {
         await home()
+        // Defect 11: a selection kept from an earlier state would fill Details (AGG-03's
+        // card). Esc on the tree clears it, so the picture shows the empty panel.
+        await page.locator('body').click({ position: { x: 5, y: 5 } })
+        await page.keyboard.press('Escape')
+        await expect(page.locator('[data-selected="true"]')).toHaveCount(0)
         await openPanel(page, 'Details')
         await expect(dockOpen).toBeVisible()
         await snap('dock-details-empty', 'Details open with nothing chosen')

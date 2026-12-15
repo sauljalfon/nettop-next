@@ -12,28 +12,32 @@
   color: var(--text-muted);
   padding: 0 var(--s-4);
 }
+/* The saved message takes the free width and is cut with "…", never mid-word by a hard
+   clip (defect 7); the whole text is its tooltip and in the list a click opens (D57). */
 .status-message {
+  flex: 1;
   display: flex;
   align-items: center;
   min-width: 0;
   padding-inline-end: var(--s-4);
 }
-/* No message yet: no gap and no divider before the first item. */
-.status-message:empty {
-  padding-inline-end: 0;
-}
+/* No message yet: no divider before the first item. */
 .status-message:empty + .status-item {
-  padding-inline-start: 0;
   border-inline-start: 0;
 }
-.status-last {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s-2);
-  max-width: 50ch;
+.status-message > .status-bad {
+  min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+.status-last {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: start;
   background: none;
   border: 0;
   padding: 0;
@@ -43,9 +47,11 @@
 }
 .status-ok::before {
   content: '';
-  flex: none;
+  display: inline-block;
+  vertical-align: middle;
   width: var(--s-3);
   height: var(--s-3);
+  margin-inline-end: var(--s-2);
   border-radius: var(--r-pill);
   background: var(--success);
 }
@@ -53,6 +59,7 @@
   color: var(--danger);
 }
 .status-item {
+  flex: none;
   display: inline-flex;
   align-items: center;
   gap: var(--s-2);
@@ -69,9 +76,6 @@
 }
 .status-mono {
   font-family: var(--mono);
-}
-.status-fill {
-  flex: 1;
 }
 .status-list {
   position: absolute;
@@ -105,4 +109,24 @@
 }
 .studio.in-plan .status-line {
   border-top-color: var(--plan-edge);
+}
+/* Narrow (the review's minor 3): the message keeps a third of the line; the Installed revision
+   gives way and the plan's name is cut with "…" (whole in its tooltip). */
+@media (max-width: 900px) {
+  .status-message {
+    min-width: 33%;
+  }
+  .status-rev {
+    display: none;
+  }
+  .status-plan {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .status-plan .name-plain {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
 }

@@ -1,16 +1,24 @@
 import { expect, test, type Page } from './fixtures'
-import { cardPositions, fitted, viewport } from './helpers'
+import {
+  cardPositions,
+  fitted,
+  viewport,
+  viewportParts as parts,
+} from './helpers'
 import { BUILDING_A_RACK, pickAndOpenBox, boxAdd, addBox } from './add-box'
 import { createModel, modelInput } from './models-api'
 import { unique } from './plan-api'
 
-/** Opens each tool in turn; the dock sits beside the canvas and the map is neither refit nor panned. */
+/**
+ * Opens each tool in turn; the dock sits beside the canvas and the map is not
+ * refit: it pans sideways only (D66 R11), its first column 24 px right of the
+ * dock, and back where it was when the dock closes.
+ */
 async function expectToolsBesideTheMap(page: Page, openers: string[]) {
   await fitted(page) // read the viewport only after the one-time fit has settled
   const bounds = (await page.locator('.flow-surface').boundingBox())!
   const port = await viewport(page)
-  const card = page.locator('[data-card-key]').first()
-  const cardBefore = (await card.boundingBox())!
+  const firstColumn = page.locator('.react-flow__node').first()
   for (const name of openers) {
     await page.getByRole('button', { name, exact: true }).click()
     const dock = page.locator('.dock:not([hidden])')
@@ -31,21 +39,28 @@ async function expectToolsBesideTheMap(page: Page, openers: string[]) {
         ].some((el) => el.scrollWidth > el.clientWidth + 1),
       ),
     ).toBe(false)
-    // The tree is not refit: the viewport and a card's place on the screen stay.
-    expect(await viewport(page)).toBe(port)
-    // (the surface moved right by the dock, so the card is compared to its surface)
-    const cardNow = (await card.boundingBox())!
-    expect({ ...cardNow, x: cardNow.x - surface.x }).toEqual({
-      ...cardBefore,
-      x: cardBefore.x - bounds.x,
-    })
+    // The tree is not refit: it pans, never zooms, and its y stays.
+    await expect.poll(() => viewport(page)).not.toBe(port)
+    const now = parts(await viewport(page))
+    expect(now.zoom).toBe(parts(port).zoom)
+    expect(now.y).toBe(parts(port).y)
+    // Its first column is 24 px right of the dock.
+    const left = Math.min(
+      ...(await page
+        .locator('.react-flow__node')
+        .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().left))),
+    )
+    expect(Math.abs(left - (surface.x + 24))).toBeLessThanOrEqual(1)
+    await expect(firstColumn).toBeVisible()
     await page.getByRole('button', { name, exact: true }).click()
     await expect(dock).toHaveCount(0)
     expect(await page.locator('.flow-surface').boundingBox()).toEqual(bounds)
+    // Closed, it pans back to where it was.
+    await expect.poll(() => viewport(page)).toBe(port)
   }
 }
 
-test('C10 a tool opens the dock beside the canvas and the map is neither refit nor moved', async ({
+test('C10 a tool opens the dock beside the canvas and the map is not refit: it pans beside the dock', async ({
   page,
 }) => {
   await page.goto('/')
@@ -59,11 +74,48 @@ test('C10 a tool opens the dock beside the canvas and the map is neither refit n
   await expect(page.locator('.dock:not([hidden])')).toHaveCount(0)
 })
 
-test('C10b Add, in a plan, opens the dock beside the canvas and the map is neither refit nor moved', async ({
+test('C10b Add, in a plan, opens the dock beside the canvas and the map is not refit: it pans beside the dock', async ({
   page,
 }) => {
   await page.goto('/?plan=expansion')
   await expectToolsBesideTheMap(page, ['Add'])
+})
+
+test('C10c the dock opened on another view: back on the tree, its first column is 24 px right of the dock (D66 R11)', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await fitted(page)
+  const port = parts(await viewport(page))
+  await page.getByRole('button', { name: 'Physical', exact: true }).click()
+  await expect(page.locator('.physical-explorer')).toBeVisible()
+  await page
+    .getByRole('toolbar', { name: 'Panels' })
+    .getByRole('button', { name: 'Explore', exact: true })
+    .click()
+  const dock = page.locator('.dock:not([hidden])')
+  await expect(dock).toBeVisible()
+  await page.getByRole('button', { name: 'Conceptual', exact: true }).click()
+  await fitted(page)
+  const surface = (await page.locator('.flow-surface').boundingBox())!
+  const d = (await dock.boundingBox())!
+  expect(Math.abs(surface.x - (d.x + d.width))).toBeLessThanOrEqual(1)
+  // Panned once the cards are measured: never zoomed, the same height.
+  await expect
+    .poll(async () => {
+      const left = Math.min(
+        ...(await page
+          .locator('.react-flow__node')
+          .evaluateAll((els) =>
+            els.map((e) => e.getBoundingClientRect().left),
+          )),
+      )
+      return Math.abs(left - (surface.x + 24)) <= 1
+    })
+    .toBe(true)
+  const now = parts(await viewport(page))
+  expect(now.zoom).toBe(port.zoom)
+  expect(now.y).toBe(port.y)
 })
 
 test('C12 saving and refetching reconcile by ID without refitting or resetting the tree', async ({

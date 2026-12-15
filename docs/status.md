@@ -369,7 +369,7 @@ D59 ([roadmap 2b](roadmap.md), [plan](plans/2026-12-13-active-devices-part-2.md)
 
 D52 ([plan](history/plans/2026-12-01-look-and-dark.md)). No migration.
 
-- **One spacing scale** (`--s-1`…`--s-7`: 2, 4, 8, 12, 16, 24, 32px) and **one radius scale** (`--r-hw` 2, `--r-sm` 4, `--r-md` 6, `--r-lg` 8, `--r-xl` 12 for drawers and dialogs, `--r-pill`) in every CSS file; each old value went to the nearest step. `theme.test.ts` refuses a raw padding, margin, gap, inset or radius anywhere, except named size tokens (`--rail-w`, `--site-inset`, `--tree-panel-inset`, `--trace-bar-clear` and the control heights) and **hardware geometry** blocks (`/* hardware geometry */ … /* end hardware geometry */`, each with its reason): jack and HDF grids, rack units and rails, plates that scale with the face or the path card, the Trace page's frames.
+- **One spacing scale** (`--s-1`…`--s-7`: 2, 4, 8, 12, 16, 24, 32px) and **one radius scale** (`--r-hw` 2, `--r-sm` 4, `--r-md` 6, `--r-lg` 8, `--r-xl` 12 for drawers and dialogs, `--r-pill`) in every CSS file; each old value went to the nearest step. `theme.test.ts` refuses a raw padding, margin, gap, inset or radius anywhere, except named size tokens (`--rail-w`, `--site-inset`, `--trace-bar-clear` and the control heights) and **hardware geometry** blocks (`/* hardware geometry */ … /* end hardware geometry */`, each with its reason): jack and HDF grids, rack units and rails, plates that scale with the face or the path card, the Trace page's frames.
 - Screens moved by a few pixels at most; the face fit, the rack screens and Inventory's 34px rows are unchanged.
 
 ### One look and a dark theme, A2a (2026-12-02)

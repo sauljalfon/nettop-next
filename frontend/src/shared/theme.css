@@ -253,6 +253,7 @@
   --ls-label: 0.025em;
   --ls-tape: 0.02em;
   --ls-hw: 0.03em;
+  --ls-meta: 0.06em; /* small caps (D66 identity A: the tree's column heads) */
 
   --jack-hdf: 32px; /* an HDF jack, square */
   --jack-w: 28px; /* a switch or panel jack */
@@ -302,7 +303,6 @@
   --h-control-xs: 24px; /* .btn.icon.xs */
   --h-input: 34px;
   --trace-bar-clear: 44px; /* the Trace picture's top padding: clear of the zoom bar */
-  --tree-panel-inset: 100px; /* the tree's network panel starts this far from the left */
 
   /* The second look (D66): one row scale, the bars and strips, the form and Review widths, the selection's edge. */
   --row-s: 24px;
@@ -316,6 +316,8 @@
   --review-side: 360px;
   --select-w: 3px; /* the chosen edge */
   --net-bar: 4px; /* a chosen jack's network bar */
+  --tree-card-h: 36px; /* a tree card's row (equals CARD_H in hierarchyLayout.ts) */
+  --tree-key-w: 300px; /* the tree's Key, open under the strip */
 
   font-synthesis: none;
 }
@@ -767,7 +769,8 @@ input[type='radio'] {
   border-radius: var(--r-lg);
   box-shadow: var(--shadow-1);
 }
-.field-num {
+/* A one-number field (How many, a unit): input.field-num outranks the inputs' full width. */
+input.field-num {
   width: 96px;
 }
 

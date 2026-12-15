@@ -128,6 +128,13 @@ test('AD-04 the tree of Network B shows RTR-01 tagged Router, and Building A say
   await expect(rtr).toContainText('RTR-01')
   await expect(rtr).toContainText('Router · +1 network')
   await expect(rtr).not.toContainText('BB')
+  // Defect 5: the name comes first and keeps a width; the tag gives way, inside the card.
+  const box = (await rtr.boundingBox())!
+  const name = (await rtr.locator('.hcard-name').boundingBox())!
+  const tag = (await rtr.locator('.hcard-tag').boundingBox())!
+  expect(name.width).toBeGreaterThan(20)
+  expect(name.x).toBeLessThan(tag.x)
+  expect(tag.x + tag.width).toBeLessThanOrEqual(box.x + box.width)
   // Choosing it keeps Network B's tree (it is in A's tree too), and its
   // Details read it as the top of Network B.
   await rtr.click()
