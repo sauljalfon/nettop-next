@@ -494,7 +494,8 @@ button:hover:not(:disabled) {
   color: var(--text-muted);
 }
 .tree-equipment.active {
-  background: var(--surface-sunk);
+  background: var(--surface-selected);
+  box-shadow: inset var(--select-w) 0 0 var(--select);
   color: var(--text);
 }
 .dot {

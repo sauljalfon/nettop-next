@@ -39,6 +39,7 @@
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--r-xl);
+  box-shadow: var(--shadow-1); /* a panel (D66 D) */
 }
 .model-list {
   display: grid;
@@ -54,15 +55,19 @@
   border: 0;
   border-bottom: 1px solid var(--border-subtle);
   background: none;
-  padding: var(--s-3) var(--s-4);
+  min-height: var(--row);
+  padding: var(--s-2) var(--s-4);
   min-width: 0;
+}
+.model-item:hover {
+  background: var(--surface-hover);
 }
 .model-item:last-child {
   border-bottom: 0;
 }
 .model-item[aria-current='true'] {
-  background: var(--surface-sunk);
-  box-shadow: inset 3px 0 0 var(--g12);
+  background: var(--surface-selected);
+  box-shadow: inset var(--select-w) 0 0 var(--select);
 }
 .model-item b,
 .model-item span {
@@ -158,13 +163,10 @@
   font-size: var(--t-xs);
   color: var(--text-muted);
 }
+/* The preview: the face's own panel (.face-card) under the heading; no well (D66 D). */
 .model-look {
   display: grid;
   gap: var(--s-3);
-  padding: var(--s-4);
-  background: var(--surface-sunk);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--r-lg);
   min-width: 0;
 }
 .model-preview {

@@ -35,7 +35,7 @@
   color: var(--text-muted);
 }
 .walk-sep {
-  opacity: 0.6;
+  color: var(--text-faint);
 }
 .walk-place b {
   color: var(--w-ink);

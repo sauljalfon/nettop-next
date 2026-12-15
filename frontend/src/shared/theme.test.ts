@@ -548,6 +548,162 @@ describe('selection, focus and route are three things (D66)', () => {
   })
 })
 
+// D66, 4c Task 15: the sweep for leftovers, and the pages without a demo (Trace, Device
+// models, Manage networks, History) take the same pieces.
+describe('the sweep: no old selection or pill is left (D66, 4c Task 15)', () => {
+  const rules = (rel: string) =>
+    [
+      ...stripComments(readFileSync(join(process.cwd(), rel), 'utf8')).matchAll(
+        /([^{};]+)\{([^{}]*)\}/g,
+      ),
+    ].map((m) => ({ sel: m[1].trim().replace(/\s+/g, ' '), body: m[2] }))
+  const featureCss = all.filter((f) => f.rel !== THEME).map((f) => f.rel)
+  const bodyOf = (rel: string, sel: string) =>
+    rules(rel)
+      .filter((r) => r.sel === sel)
+      .map((r) => r.body)
+      .join('\n')
+
+  it('no feature CSS draws with the focus blue outside a :focus rule, or names the well or --select-on-steel', () => {
+    const found = featureCss.flatMap((rel) =>
+      rules(rel)
+        .filter((r) => /var\(--focus-(?:ring|on-steel)\)/.test(r.body))
+        .filter((r) => !/:focus/.test(r.sel))
+        .map((r) => `${rel}: ${r.sel}`),
+    )
+    expect(found).toEqual([])
+    expect(
+      featureCss.filter((rel) =>
+        /--(?:hw-well|select-on-steel)(?![\w-])/.test(
+          readFileSync(join(process.cwd(), rel), 'utf8'),
+        ),
+      ),
+    ).toEqual([])
+  })
+
+  it('an ink fill is the one action: no feature rule fills with --g12 but a tooltip or a badge', () => {
+    // Not a choice and not a pill: a dark tooltip, and the pair count's badge on a jack.
+    // The tree's strip counts are Task 8's (R11 redraws them as chips).
+    const ALLOWED = [
+      'src/features/physical/physical.css: .site-tooltip',
+      'src/features/patching/patching.css: .face-cell .pair-badge',
+      "src/features/map/map.css: .hierarchy-panel .hierarchy-count[aria-pressed='true']",
+    ]
+    const found = featureCss.flatMap((rel) =>
+      rules(rel)
+        // Any background value that paints --g12 or --text, wherever the word sits in it.
+        .filter((r) =>
+          /(?:^|[;\s])background(?:-color)?\s*:[^;]*var\(--(?:g12|text)\)/.test(
+            r.body,
+          ),
+        )
+        .map((r) => `${rel}: ${r.sel}`),
+    )
+    expect(found.filter((x) => !ALLOWED.includes(x))).toEqual([])
+    // Every exception is still a live rule that fills with ink: once its task redraws
+    // it (Task 8 for the strip counts), this fails and the entry must go.
+    expect(ALLOWED.filter((a) => !found.includes(a))).toEqual([])
+  })
+
+  it('a chosen row on Trace, Device models, Find and Explore is the ink mark (A)', () => {
+    const CHOSEN: [string, string][] = [
+      [
+        'src/features/trace/trace.css',
+        ".trace-page .dlist > button[aria-pressed='true']",
+      ],
+      ['src/features/models/models.css', ".model-item[aria-current='true']"],
+      ['src/features/find/find.css', ".find-option[aria-selected='true']"],
+      ['src/app/styles.css', '.tree-equipment.active'],
+    ]
+    for (const [rel, sel] of CHOSEN) {
+      const body = bodyOf(rel, sel)
+      expect(body, `${rel}: ${sel}`).toMatch(
+        /background:\s*var\(--surface-selected\)/,
+      )
+      expect(body, `${rel}: ${sel}`).toMatch(
+        /box-shadow:\s*inset var\(--select-w\) 0 0 var\(--select\)/,
+      )
+      expect(body, `${rel}: ${sel}`).not.toMatch(
+        /var\(--(?:route|route-soft|g12|focus|focus-ring)\)/,
+      )
+      expect(body, `${rel}: ${sel}`).not.toMatch(/inset[^;]*var\(--text\)/)
+    }
+    // The route the page is on (All routes) is chosen too: ink, not green.
+    expect(
+      bodyOf(
+        'src/features/trace/trace.css',
+        ".tp-pic-route[aria-current='true'] .lbl b",
+      ),
+    ).not.toMatch(/var\(--route/)
+  })
+
+  it("Trace's Picture only, when on, is a raised segment (B), not an ink pill", () => {
+    const body = bodyOf(
+      'src/features/trace/trace.css',
+      ".tp-zoom button[aria-pressed='true']",
+    )
+    expect(body).toMatch(/background:\s*var\(--surface\)/)
+    expect(body).toMatch(/color:\s*var\(--text\)/)
+    expect(body).toMatch(/font-weight:\s*600/)
+    expect(body).toMatch(/var\(--shadow-1\)/)
+    expect(body).not.toMatch(/var\(--(?:g12|on-ink)\)/)
+    expect(bodyOf('src/features/trace/trace.css', '.tp-zoom')).toMatch(
+      /background:\s*var\(--surface-sunk\)/,
+    )
+  })
+
+  it("defect 10: under a place frame the rack's name has its own line above the first plate", () => {
+    const rack = bodyOf(
+      'src/features/trace/trace.css',
+      '.trace-line .pcell .rack',
+    )
+    expect(rack).toMatch(/font:\s*var\(--type-small\)/)
+    expect(rack).toMatch(/color:\s*var\(--text-muted\)/)
+    expect(rack).toMatch(/margin:\s*0 0 4px 2px/)
+    expect(rack).toMatch(/white-space:\s*nowrap/)
+    // The row holds the line (16px) and its margin (4px): the plate starts below it.
+    expect(
+      bodyOf('src/features/trace/trace.css', '.trace-line .pcell'),
+    ).toMatch(/grid-template-rows:\s*20px var\(--plate\)/)
+    // Cut at 300 px, whole in the tooltip.
+    expect(
+      bodyOf('src/features/trace/trace.css', '.trace-line .pcell'),
+    ).toMatch(/--rack-cut:\s*300px/)
+    expect(
+      bodyOf(
+        'src/features/trace/trace.css',
+        '.trace-line .pcell .rack .place-path',
+      ),
+    ).toMatch(/max-width:\s*var\(--rack-cut\)/)
+  })
+
+  it('the model preview is a face on a panel, not in a well (D)', () => {
+    const look = bodyOf('src/features/models/models.css', '.model-look')
+    expect(look).not.toMatch(/var\(--surface-sunk\)/)
+  })
+
+  it('rows are --row high: the model list, Manage networks and History', () => {
+    for (const [rel, sel] of [
+      ['src/features/models/models.css', '.model-item'],
+      ['src/features/networks/networks.css', '.network-table td'],
+      ['src/features/details/details.css', '.history-list li'],
+    ] as const)
+      expect(bodyOf(rel, sel), `${rel}: ${sel}`).toMatch(
+        /(?:min-)?height:\s*var\(--row\)/,
+      )
+    // History is a list of rows, not a stack of cards.
+    expect(
+      bodyOf('src/features/details/details.css', '.history-list li'),
+    ).not.toMatch(/border-radius/)
+  })
+
+  it('no opacity dims text on the walk sheet: the separator takes --text-faint', () => {
+    const sep = bodyOf('src/features/paths/paths.css', '.walk-sep')
+    expect(sep).not.toMatch(/opacity/)
+    expect(sep).toMatch(/color:\s*var\(--text-faint\)/)
+  })
+})
+
 // D66's identity (call 7): the accent is chrome in a few named places, never data or a state.
 describe('the accent stays in its places (D66)', () => {
   const ALLOWED = [

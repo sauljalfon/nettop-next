@@ -74,8 +74,8 @@
   cursor: pointer;
 }
 .find-option[aria-selected='true'] {
-  background: var(--surface-sunk);
-  box-shadow: inset 3px 0 0 var(--text);
+  background: var(--surface-selected);
+  box-shadow: inset var(--select-w) 0 0 var(--select);
 }
 .find-main {
   min-width: 0;
