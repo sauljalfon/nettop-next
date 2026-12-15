@@ -42,8 +42,8 @@ interface Props {
   request: TraceRequest
   result?: TraceResult
   routeIndex: number
-  /** In Physical the chip sits under the page's bar, which has controls at the top. */
-  belowBar?: boolean
+  /** Where it sits: under the tree's strip, centred, or under Physical's bar at the right; both have controls at the top. */
+  place: 'tree' | 'physical'
   /** Reopens the Trace page. */
   onOpen: () => void
   /** Clears the trace: the teal marks and the chip go. */
@@ -52,11 +52,11 @@ interface Props {
 
 /** The trace, while its page is closed (D49): click reopens the page, × clears it. */
 export default function RouteChip(props: Props) {
-  const { snapshot, request, result, routeIndex, belowBar, onOpen, onClear } =
+  const { snapshot, request, result, routeIndex, place, onOpen, onClear } =
     props
   return (
     <div
-      className={`route-chip${belowBar ? ' below-bar' : ''}`}
+      className={`route-chip ${place === 'tree' ? 'under-strip' : 'below-bar'}`}
       data-testid="route-chip"
     >
       <button

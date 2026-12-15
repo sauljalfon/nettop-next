@@ -41,7 +41,9 @@ test('HI-09 Network A: the Backbone over three AGGs, Building A under AGG-03 + A
   await toHierarchy(page)
   await expect(root(page)).toHaveAttribute('data-network', 'net-a')
   await expect(panel(page)).toContainText('Network A')
-  await expect(panel(page)).toContainText(
+  // The strip's totals (D66 R11), whole in its tooltip.
+  await expect(panel(page).locator('.hierarchy-meta')).toHaveAttribute(
+    'title',
     'Backbone 1 · Aggregation 3 · Nodes 1 · Switches 1',
   )
   for (const id of ['bb-01', 'agg-03', 'agg-08', 'agg-15'])
@@ -182,7 +184,9 @@ test('HI-09 Network B has no top row: AGG-12 over DR Access; the header redraws 
   await expect(root(page)).toHaveAttribute('data-network', 'net-b')
   await expect(root(page)).toHaveAttribute('data-fitted', 'true')
   await expect(panel(page)).toContainText('Network B')
-  await expect(panel(page)).toContainText(
+  // The strip's totals (D66 R11), whole in its tooltip.
+  await expect(panel(page).locator('.hierarchy-meta')).toHaveAttribute(
+    'title',
     'Aggregation 1 · Nodes 1 · Switches 1',
   )
   await expect(card(page, 'agg-12')).toBeVisible()
@@ -222,7 +226,13 @@ test('HI-09 the drawer of Building A: EDGE-17 reaches AGG-03, AGG-08 and BB-01, 
   await expect(drawer(page).getByRole('heading', { level: 2 })).toHaveText(
     'Building A',
   )
-  await expect(drawer(page)).toContainText('Main Campus · Network A · 1 switch')
+  // D66 R11: the place on its own line (cut, whole in its tooltip), then the network and the count.
+  const place = drawer(page).locator('.hd-where')
+  await expect(place).toHaveText('Main Campus')
+  await expect(place).toHaveAttribute('title', 'Main Campus')
+  await expect(drawer(page).locator('.hd-place:not(.hd-where)')).toHaveText(
+    'Network A · 1 switch',
+  )
   await expect(drawer(page)).toContainText(
     'Uplinks are the first active device each switch reaches over real cables',
   )

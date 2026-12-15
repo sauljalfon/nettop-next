@@ -131,6 +131,7 @@ const TOKENS: Record<string, string> = {
   '--ls-label': '0.025em',
   '--ls-tape': '0.02em',
   '--ls-hw': '0.03em',
+  '--ls-meta': '0.06em',
   '--s-1': '2px',
   '--s-2': '4px',
   '--s-3': '8px',
@@ -162,6 +163,8 @@ const TOKENS: Record<string, string> = {
   '--review-side': '360px',
   '--select-w': '3px',
   '--net-bar': '4px',
+  '--tree-card-h': '36px',
+  '--tree-key-w': '300px',
 }
 
 function cssFiles(dir: string): string[] {
@@ -924,7 +927,6 @@ const SIZE_TOKENS = [
   '--h-control-lg',
   '--h-input',
   '--trace-bar-clear',
-  '--tree-panel-inset',
   '--row-s',
   '--row',
   '--row-l',

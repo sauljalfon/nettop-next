@@ -1,5 +1,6 @@
 import type { NodeProps } from '@xyflow/react'
 import { memo, useContext } from 'react'
+import Icon from '../../shared/ui/Icon'
 import Name from '../../shared/ui/Name'
 import { OPENER } from '../planning/useInlineDialog'
 import { HierarchyActions } from './hierarchyActions'
@@ -48,6 +49,7 @@ export default memo(function FrameCard({
               {...{ [OPENER]: a.id }}
               onClick={() => onEquipment(a.id)}
             >
+              <Icon name="agg" className="hcard-icon" />
               <span className="hframe-name">
                 <Name variant="chip" text={a.name} />
               </span>

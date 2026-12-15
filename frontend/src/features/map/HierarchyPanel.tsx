@@ -1,16 +1,17 @@
-import { Panel } from '@xyflow/react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import Icon from '../../shared/ui/Icon'
 import type { NetworkHierarchy } from './hierarchy'
 import { MARK_TEXT, NO_BB_TEXT } from './hierarchyDetails'
 import type { TreeAs } from './mapSession'
 import NetworkBadge from './NetworkBadge'
 import {
-  PROBLEM_KINDS,
   problemCounts,
   problemLabel,
   type Problem,
   type ProblemFilter,
 } from './problemIndex'
 import { plural } from '../physical/text'
+import { stripWords } from './stripWords'
 
 /** Why a count of 0 is off, on its title. */
 export const NO_PROBLEMS_TITLE = 'No problems in this network'
@@ -50,10 +51,11 @@ function Swatch({ className }: { className: string }) {
 }
 
 /**
- * The top-left panel of the hierarchy: the network and its totals, the
- * problems ("3 problems" keeps every problem, a kind's count keeps only that
- * kind, a second click shows everything again), ‹ › through the problems shown,
- * and what the lines mean. It moves right of an open left drawer (CSS).
+ * The tree's strip (D66 R11; D64's content): across the top of the canvas, one
+ * line: the network, its totals, "N problems" (keeps every problem), a chip per
+ * kind (keeps only that kind; a second click shows everything again), ‹ › through
+ * the problems shown, and at the right the Key and Tree | List. Under 1150 px of
+ * canvas the words shorten (`stripWords`).
  */
 export default function HierarchyPanel({
   network,
@@ -68,9 +70,10 @@ export default function HierarchyPanel({
   onKey,
   treeAs,
   onTreeAs,
+  canvasWidth,
 }: {
   network: { name: string; color: string }
-  counts?: NetworkHierarchy['counts']
+  counts: NetworkHierarchy['counts']
   /** The tree's problems in its order (`problemIndex`). */
   problems: readonly Problem[]
   problemKind: ProblemFilter
@@ -86,9 +89,38 @@ export default function HierarchyPanel({
   /** Tree | List (Q2): the canvas, or the same tree as an indented list. */
   treeAs: TreeAs
   onTreeAs: (as: TreeAs) => void
+  /** The canvas's width in pixels: a change measures again whether the whole words fit. */
+  canvasWidth: number
 }) {
   const byKind = problemCounts(problems)
   const total = new Set(problems.map((p) => p.key)).size
+  // Folded by fit (D66 R11, call 4): the whole words are drawn on one line and
+  // measured before paint; when they overflow, the short form is used instead.
+  const strip = useRef<HTMLDivElement>(null)
+  const [fit, setFit] = useState<'measure' | 'whole' | 'short'>('measure')
+  const content = [
+    network.name,
+    counts.bb,
+    counts.agg,
+    counts.nodes,
+    counts.switches,
+    total,
+    ...Object.values(byKind),
+    problemKind,
+    stepping.at,
+    stepping.total,
+    nothing,
+    keyShown,
+    treeAs,
+    canvasWidth,
+  ].join('|')
+  useLayoutEffect(() => setFit('measure'), [content])
+  useLayoutEffect(() => {
+    const el = strip.current
+    if (fit !== 'measure' || !el) return
+    setFit(el.scrollWidth > el.clientWidth + 1 ? 'short' : 'whole')
+  }, [fit])
+  const words = stripWords(fit === 'short', counts, byKind, problemKind)
   // A count with nothing to show is off but stays focusable (aria-disabled, as
   // the Inventory's commands), so "Another network 0" is read and says why.
   const off = (n: number, kind: Exclude<ProblemFilter, null>) =>
@@ -97,66 +129,57 @@ export default function HierarchyPanel({
     if (off(n, kind)) return
     onProblemKind(problemKind === kind ? null : kind)
   }
+  const previous = stepping.previous
+    ? `Previous problem: ${stepping.previous.name}`
+    : 'Previous problem'
+  const next = stepping.next
+    ? `Next problem: ${stepping.next.name}`
+    : 'Next problem'
   return (
-    <Panel position="top-left" className="hierarchy-panel">
+    <div
+      className="hierarchy-panel hierarchy-strip"
+      ref={strip}
+      data-measuring={fit === 'measure' || undefined}
+      data-short={fit === 'short' || undefined}
+    >
       <h2>
         <NetworkBadge name={network.name} color={network.color} />
       </h2>
-      {counts && <p className="hierarchy-meta">{summaryText(counts)}</p>}
-      <div className="hierarchy-problems">
-        <button
-          type="button"
-          className="btn quiet hierarchy-count all"
-          aria-pressed={problemKind === 'all'}
-          aria-disabled={off(total, 'all') || undefined}
-          title={off(total, 'all') ? NO_PROBLEMS_TITLE : undefined}
-          onClick={() => toggle('all', total)}
-        >
-          {plural(total, 'problem')}
-        </button>
-        <span className="hierarchy-step">
-          <button
-            type="button"
-            className="btn quiet hierarchy-step-btn"
-            aria-label={
-              stepping.previous
-                ? `Previous problem: ${stepping.previous.name}`
-                : 'Previous problem'
-            }
-            disabled={!stepping.previous}
-            onClick={() => stepping.previous && onStep(stepping.previous.key)}
-          >
-            ‹
-          </button>
-          <span className="hierarchy-step-at" aria-live="polite">
-            {stepping.at === undefined ? '–' : stepping.at + 1} of{' '}
-            {stepping.total}
+      <span className="hierarchy-meta" title={summaryText(counts)}>
+        {words.counts.map((c) => (
+          <span key={c.full} className="hierarchy-total">
+            {c.label === c.full ? (
+              c.label
+            ) : (
+              <abbr title={c.full} aria-label={c.full}>
+                {c.label}
+              </abbr>
+            )}{' '}
+            <b>{c.n}</b>
           </span>
-          <button
-            type="button"
-            className="btn quiet hierarchy-step-btn"
-            aria-label={
-              stepping.next
-                ? `Next problem: ${stepping.next.name}`
-                : 'Next problem'
-            }
-            disabled={!stepping.next}
-            onClick={() => stepping.next && onStep(stepping.next.key)}
-          >
-            ›
-          </button>
-        </span>
-      </div>
-      <div
+        ))}
+      </span>
+      <span className="hierarchy-divider" aria-hidden="true" />
+      <button
+        type="button"
+        className="btn quiet hierarchy-count all"
+        aria-pressed={problemKind === 'all'}
+        aria-disabled={off(total, 'all') || undefined}
+        title={off(total, 'all') ? NO_PROBLEMS_TITLE : undefined}
+        onClick={() => toggle('all', total)}
+      >
+        {plural(total, 'problem')}
+      </button>
+      <span
         className="hierarchy-kinds"
         role="group"
         aria-label="Problems by kind"
       >
-        {PROBLEM_KINDS.map((kind) => (
+        {words.kinds.map((kind) => (
           <button
             key={kind}
             type="button"
-            className="btn quiet hierarchy-count"
+            className={`chip ${byKind[kind] > 0 ? 'warn' : 'zero'} hierarchy-count`}
             data-problem-kind={kind}
             aria-pressed={problemKind === kind}
             aria-disabled={off(byKind[kind], kind) || undefined}
@@ -166,9 +189,44 @@ export default function HierarchyPanel({
             {problemLabel(kind)} <span className="n">{byKind[kind]}</span>
           </button>
         ))}
-      </div>
-      {nothing && <p className="hierarchy-meta">No problems here</p>}
-      <div className="hierarchy-tools">
+        {words.folded && (
+          <span
+            className="chip zero hierarchy-folded"
+            title={words.folded.title}
+          >
+            {words.folded.text}
+            <span className="sr-only">: {words.folded.said}</span>
+          </span>
+        )}
+      </span>
+      <span className="hierarchy-step">
+        <button
+          type="button"
+          className="btn quiet hierarchy-step-btn"
+          aria-label={previous}
+          title={previous}
+          disabled={!stepping.previous}
+          onClick={() => stepping.previous && onStep(stepping.previous.key)}
+        >
+          <Icon name="previous" />
+        </button>
+        <span className="hierarchy-step-at" aria-live="polite">
+          {stepping.at === undefined ? '–' : stepping.at + 1} of{' '}
+          {stepping.total}
+        </span>
+        <button
+          type="button"
+          className="btn quiet hierarchy-step-btn"
+          aria-label={next}
+          title={next}
+          disabled={!stepping.next}
+          onClick={() => stepping.next && onStep(stepping.next.key)}
+        >
+          <Icon name="next" />
+        </button>
+      </span>
+      {nothing && <span className="hierarchy-nothing">No problems here</span>}
+      <span className="hierarchy-tools">
         <button
           type="button"
           className="btn quiet hierarchy-key"
@@ -189,7 +247,7 @@ export default function HierarchyPanel({
             </button>
           ))}
         </div>
-      </div>
+      </span>
       {keyShown && (
         <div className="hierarchy-legend">
           <div className="hierarchy-legend-row" data-key-mark="way-up">
@@ -251,6 +309,6 @@ export default function HierarchyPanel({
           </div>
         </div>
       )}
-    </Panel>
+    </div>
   )
 }
