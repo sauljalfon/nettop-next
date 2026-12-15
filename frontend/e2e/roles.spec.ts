@@ -101,7 +101,8 @@ test('ID-20 a Viewer (the demo’s step 3): Add, Edit details and New draft… a
   await fitted(page)
   await choosePlan(page, 'Expansion')
   await expect(railButton(page, 'Add')).toHaveAttribute('aria-disabled', 'true')
-  await page.getByRole('button', { name: /^Changes/ }).click()
+  // Entering a plan opens Changes itself (FR-07c); a click on the rail's
+  // Changes would close it again.
   const changes = page.getByRole('complementary', { name: 'Changes & plans' })
   await expect(changes).toBeVisible()
   await expect(
