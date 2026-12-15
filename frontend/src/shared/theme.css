@@ -323,6 +323,8 @@
   --ports-max: calc(
     var(--row) * 13
   ); /* the ports table's box: its head and 12 rows; the rest scrolls inside it (R7) */
+  --sep-h: 20px; /* a divider between groups of buttons */
+  --proposed-edge: 3px; /* a proposed row's dashed bar */
 
   font-synthesis: none;
 }

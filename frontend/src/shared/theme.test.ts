@@ -174,6 +174,8 @@ const TOKENS: Record<string, string> = {
   '--net-bar': '4px',
   '--tree-card-h': '36px',
   '--tree-key-w': '300px',
+  '--sep-h': '20px',
+  '--proposed-edge': '3px',
 }
 
 function cssFiles(dir: string): string[] {
@@ -1117,6 +1119,8 @@ const SIZE_TOKENS = [
   '--select-w',
   '--net-bar',
   '--ports-max',
+  '--sep-h',
+  '--proposed-edge',
 ]
 
 // Lines inside `/* hardware geometry */ … /* end hardware geometry */`.

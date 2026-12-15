@@ -236,6 +236,13 @@ test('INV-02 the CSV holds the visible columns and every filtered record', async
   expect(name).toMatch(/^inventory-ports-\d{4}-\d{2}-\d{2}\.csv$/)
   expect(text.charCodeAt(0)).toBe(0xfeff)
   const lines = text.slice(1).split('\r\n')
+  // The CSV holds the columns chosen in Edit columns: show the empty ones
+  // the table hides by default (D66 R8) before comparing.
+  // The acceptance ports have no connector or speed: empty columns.
+  await root(page)
+    .locator('[data-inventory-empty]')
+    .getByRole('button', { name: 'Show' })
+    .click()
   const headers = await table(page).getByRole('columnheader').allTextContents()
   // The first header is the checkbox column, the last the ⋯ column: neither is in the CSV.
   const labels = headers
@@ -253,6 +260,11 @@ test('INV-05 Edit columns hides a column in the table and the CSV, and the first
 }) => {
   await openInventory(page)
   await chooseList(page, 'Cables')
+  // The acceptance cables have no label: an empty column, hidden until shown (D66 R8).
+  await root(page)
+    .locator('[data-inventory-empty]')
+    .getByRole('button', { name: 'Show' })
+    .click()
   await expect(
     table(page).getByRole('columnheader', { name: /^Label/ }),
   ).toBeVisible()
@@ -466,7 +478,8 @@ async function inExpansionPlan(page: Page) {
   await expect(root(page)).toBeVisible()
 }
 
-const bar = (page: Page) => page.getByRole('toolbar', { name: 'Commands' })
+/** The selection bar: the row commands, there while rows are ticked (D66 R8). */
+const bar = (page: Page) => page.getByRole('toolbar', { name: 'Selected rows' })
 
 test('INV-03 Open details on a port row opens the inspector card of its equipment', async ({
   page,
@@ -477,10 +490,9 @@ test('INV-03 Open details on a port row opens the inspector card of its equipmen
   await page.getByLabel('Filter for any field').fill('agg-03')
   const row = portRow(page, 'AGG-03', endpoint.label)
   await expect(row).toHaveCount(1)
-  // Nothing is selected: the one-row commands are off, with their reason.
+  // Nothing is selected: no selection bar, so no row command.
   const open = bar(page).getByRole('button', { name: 'Open details' })
-  await expect(open).toBeDisabled()
-  await expect(open).toHaveAttribute('title', 'Select one row')
+  await expect(bar(page)).toHaveCount(0)
   await row.getByRole('checkbox').check()
   await expect(open).toBeEnabled()
   await open.click()
@@ -498,7 +510,11 @@ test('INV-03 two selected rows turn the one-row commands off', async ({
   await expect(open).toBeEnabled()
   await table(page).getByLabel('Select EDGE-17').check()
   await expect(open).toBeDisabled()
-  await expect(open).toHaveAttribute('title', 'Select one row')
+  await expect(open).toHaveAttribute('title', 'Needs one row')
+  await expect(open).toHaveAccessibleDescription('Needs one row')
+  await expect(bar(page).locator('[data-inventory-why]')).toContainText(
+    'Open details, Show on map and Show in Physical need one row.',
+  )
 })
 
 test('INV-03 Show on map selects the equipment on the tree', async ({
@@ -538,7 +554,7 @@ test('INV-03 in a plan, Delete… shows the inspector confirm and Cancel changes
   await inExpansionPlan(page)
   const before = await plansNow(page)
   const del = bar(page).getByRole('button', { name: 'Delete…' })
-  await expect(del).toBeDisabled()
+  await expect(bar(page)).toHaveCount(0)
   await table(page).getByLabel('Select AGG-03').check()
   await expect(del).toBeEnabled()
   await del.click()
@@ -587,7 +603,7 @@ test('INV-03 in a plan, Disconnect… shows the confirm on that port and Cancel 
   await page.getByLabel('Filter for any field').fill('agg-03')
   const before = await plansNow(page)
   const disconnect = bar(page).getByRole('button', { name: 'Disconnect…' })
-  await expect(disconnect).toBeDisabled()
+  await expect(bar(page)).toHaveCount(0)
   await portRow(page, 'AGG-03', endpoint.label).getByRole('checkbox').check()
   await expect(disconnect).toBeEnabled()
   await disconnect.click()
@@ -849,4 +865,62 @@ test('Explore while the Inventory is shown: a site name opens it in Physical', a
     'data-location',
     'site:site-main-campus',
   )
+})
+
+test('INV-35 Equipment shows one Place column cut from its start; Site, Node and Rack stay filters and CSV columns; empty columns are hidden with a line to show them', async ({
+  page,
+}) => {
+  await openInventory(page)
+  const header = (name: RegExp) =>
+    table(page).getByRole('columnheader', { name })
+  await expect(header(/^Place/)).toBeVisible()
+  for (const name of [/^Site/, /^Node/, /^Rack/])
+    await expect(header(name)).toHaveCount(0)
+  // The place is the pieces, each name apart, the whole of it in the tooltip.
+  const place = table(page)
+    .getByRole('row', { name: /AGG-03/ })
+    .locator('.inv-place')
+  await expect(place.locator('bdi.name-plain')).toHaveText([
+    'Main Campus',
+    'Main Distribution',
+    'Rack Core 01',
+  ])
+  await expect(place).toHaveAttribute(
+    'title',
+    'Main Campus › Main Distribution › Rack Core 01',
+  )
+  await expect(place).toHaveCSS('direction', 'rtl')
+  // Place sorts by Site, then Node, then Rack.
+  await table(page)
+    .getByRole('button', { name: /^Place/ })
+    .click()
+  await expect(root(page)).toHaveAttribute('data-inventory-sort', 'place:asc')
+
+  // The acceptance data has no model, serial number or status: hidden, with a line.
+  const note = root(page).locator('[data-inventory-empty]')
+  await expect(note).toContainText('3 empty columns hidden.')
+  await expect(header(/^Model/)).toHaveCount(0)
+  await note.getByRole('button', { name: 'Show' }).click()
+  await expect(header(/^Model/)).toBeVisible()
+  await expect(note).toContainText(
+    'Model, Serial number and Status have no value in this list.',
+  )
+  await note.getByRole('button', { name: 'Hide empty columns' }).click()
+  await expect(header(/^Model/)).toHaveCount(0)
+
+  // The CSV keeps Site, Node and Rack, three columns, and the hidden empty ones.
+  const { text, pane } = await downloadCsv(page)
+  expect(text.slice(1).split('\r\n')[0]).toBe(
+    'Name,Type,Role,Network,Site,Node,Rack,U,Ports used,Ports free,Model,Serial number,Status',
+  )
+  await pane.getByRole('button', { name: 'Close' }).first().click()
+
+  // Ticking Site in Edit columns shows it again, beside Place.
+  await page.getByRole('button', { name: 'Edit columns' }).click()
+  const columns = page.getByRole('dialog', { name: 'Edit columns' })
+  await expect(columns.getByLabel('Site', { exact: true })).not.toBeChecked()
+  await columns.getByLabel('Site', { exact: true }).check()
+  await columns.getByRole('button', { name: 'Done' }).click()
+  await expect(header(/^Site/)).toBeVisible()
+  await expect(header(/^Place/)).toBeVisible()
 })

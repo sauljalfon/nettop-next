@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Snapshot } from '../../shared/types'
 import { acceptanceSnapshot } from '../map/acceptanceFixture'
 import { indexSnapshot } from '../map/snapshotIndex'
-import { buildRows } from './rows'
+import { buildRows, placeParts } from './rows'
 
 const build = (
   s: Snapshot,
@@ -355,5 +355,28 @@ describe('INV-12 the Missing field', () => {
         ipAddress: '10.0.0.1',
       }).lists?.missing,
     ).toEqual(['Manufacturer'])
+  })
+})
+
+describe('the Place cell (D66 R8)', () => {
+  const s = acceptanceSnapshot()
+  const rows = build(s)
+  it('holds the site, node and rack as pieces, and the whole place as its text', () => {
+    const agg = rows.equipment.find((r) => r.key === 'AGG-03')!
+    expect(placeParts(agg)).toEqual([
+      'Main Campus',
+      'Main Distribution',
+      'Rack Core 01',
+    ])
+    expect(agg.values.place).toBe(
+      'Main Campus › Main Distribution › Rack Core 01',
+    )
+  })
+  it('leaves out a missing piece', () => {
+    const r = {
+      ...rows.equipment[0],
+      values: { site: 'A', node: '', rack: 'R' },
+    }
+    expect(placeParts(r)).toEqual(['A', 'R'])
   })
 })

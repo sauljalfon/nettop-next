@@ -12,7 +12,13 @@ import { colorOf } from '../map/networkColors'
 import Cell from './Cell'
 import type { Column, InventoryList } from './columns'
 import type { IconName } from '../../shared/ui/Icon'
-import { ROW_HEIGHT, fitWidths, visibleRange, type TableItem } from './model'
+import {
+  ROW_HEIGHT,
+  fitWidths,
+  proposedChipFits,
+  visibleRange,
+  type TableItem,
+} from './model'
 import type { Sort } from './query'
 import type { InventoryRow } from './rows'
 import Icon from '../../shared/ui/Icon'
@@ -132,6 +138,8 @@ export default function InventoryTable(props: Props) {
   const span = columns.length + 2
   const widths = fitWidths(columns, boxWidth - CHECK_WIDTH - MORE_WIDTH)
   const width = CHECK_WIDTH + MORE_WIDTH + widths.reduce((n, w) => n + w, 0)
+  // The Proposed chip only when the name has room (D66 R8); the row's bar and fill say it otherwise.
+  const chipFits = proposedChipFits(widths[0] ?? 0)
   // The widths or the rows changed: whether rows sit under a sticky column may too.
   useLayoutEffect(edges, [edges, width, boxWidth, items.length])
   const spacer = (count: number, key: string) =>
@@ -152,7 +160,6 @@ export default function InventoryTable(props: Props) {
       data-under-right={under.right || undefined}
       style={
         {
-          '--inv-row-h': `${ROW_HEIGHT}px`,
           '--inv-check-w': `${CHECK_WIDTH}px`,
         } as CSSProperties
       }
@@ -253,6 +260,7 @@ export default function InventoryTable(props: Props) {
                     row={item.row}
                     {...props}
                     selectedRow={props.selected.has(item.row.key)}
+                    chipFits={chipFits}
                   />
                 ),
               )}
@@ -271,13 +279,17 @@ function Row({
   columns,
   colors,
   selectedRow,
+  chipFits,
   onToggleRow,
   onOpen,
   menuKey,
   onMenu,
-}: Props & { row: InventoryRow; selectedRow: boolean }) {
+}: Props & { row: InventoryRow; selectedRow: boolean; chipFits: boolean }) {
+  const classes = [selectedRow && 'selected', row.proposed && 'proposed']
+    .filter(Boolean)
+    .join(' ')
   return (
-    <tr className={selectedRow ? 'selected' : undefined}>
+    <tr className={classes || undefined}>
       <td className="inv-check">
         <input
           type="checkbox"
@@ -293,6 +305,7 @@ function Row({
             column={column}
             icon={iconOf(list, row)}
             colors={colors}
+            chipFits={chipFits}
             onOpen={onOpen}
           />
         </td>

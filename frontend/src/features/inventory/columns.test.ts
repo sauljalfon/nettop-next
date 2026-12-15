@@ -8,6 +8,8 @@ import {
   sortable,
   defaultSort,
   emptyText,
+  columnsAt,
+  csvColumns,
   visibleColumns,
   type InventoryList,
 } from './columns'
@@ -17,16 +19,17 @@ const LISTS = Object.keys(COLUMNS) as InventoryList[]
 describe('columns', () => {
   it('has the demo columns, keys, labels and widths', () => {
     expect(COLUMNS.equipment.map((c) => [c.key, c.label, c.width])).toEqual([
-      ['name', 'Name', 190],
-      ['type', 'Type', 130],
-      ['role', 'Role', 110],
-      ['net', 'Network', 130],
+      ['name', 'Name', 200],
+      ['type', 'Type', 110],
+      ['role', 'Role', 104],
+      ['net', 'Network', 120],
+      ['place', 'Place', 300],
       ['site', 'Site', 140],
       ['node', 'Node', 150],
       ['rack', 'Rack', 70],
-      ['unit', 'U', 56],
-      ['used', 'Ports used', 96],
-      ['free', 'Ports free', 96],
+      ['unit', 'U', 80],
+      ['used', 'Ports used', 88],
+      ['free', 'Ports free', 88],
       ['manufacturer', 'Manufacturer', 120],
       ['model', 'Model', 130],
       ['serial', 'Serial number', 130],
@@ -206,7 +209,7 @@ describe('columns', () => {
 
   it('hides the demo columns by default', () => {
     expect(DEFAULT_HIDDEN).toEqual({
-      equipment: ['manufacturer', 'ip', 'missing'],
+      equipment: ['site', 'node', 'rack', 'manufacturer', 'ip', 'missing'],
       ports: ['site', 'node'],
       cables: [],
       racks: ['fits'],
@@ -245,5 +248,85 @@ describe('columns', () => {
     expect(emptyText('cables', 'label')).toBe('(empty)')
     expect(emptyText('equipment', 'missing')).toBe('Nothing missing')
     expect(emptyText('racks', 'fits')).toBe('Full')
+  })
+})
+
+describe('the Place column (D66 R8)', () => {
+  it('is one column on Equipment, sorted by Site, then Node, then Rack', () => {
+    const place = columnOf('equipment', 'place')!
+    expect(place).toMatchObject({
+      label: 'Place',
+      kind: 'place',
+      sortKeys: ['site', 'node', 'rack'],
+    })
+    expect(sortable('equipment', 'place')).toBe(true)
+    // Site, Node and Rack stay: pills, groups, and in Edit columns.
+    expect(PILLS.equipment.map(([k]) => k)).toEqual(
+      expect.arrayContaining(['site', 'node']),
+    )
+    expect(GROUPS.equipment.map(([k]) => k)).toEqual(
+      expect.arrayContaining(['site', 'node']),
+    )
+    expect(COLUMNS.equipment.map((c) => c.key)).toEqual(
+      expect.arrayContaining(['site', 'node', 'rack']),
+    )
+  })
+
+  it('takes the demo widths at a page of 1400 px or more, the narrow ones under it', () => {
+    const shown = visibleColumns('equipment', new Set(DEFAULT_HIDDEN.equipment))
+    const widths = (page: number) =>
+      Object.fromEntries(columnsAt(shown, page).map((c) => [c.key, c.width]))
+    expect(widths(1536)).toMatchObject({
+      name: 200,
+      type: 110,
+      role: 104,
+      net: 120,
+      place: 300,
+      unit: 80,
+      used: 88,
+      free: 88,
+    })
+    expect(widths(1399)).toMatchObject({
+      name: 200,
+      type: 96,
+      role: 96,
+      net: 104,
+      place: 180,
+      unit: 64,
+      used: 80,
+      free: 80,
+    })
+  })
+
+  it('the CSV keeps Site, Node and Rack as three columns, unchanged', () => {
+    const header = (hidden: Iterable<string>) =>
+      csvColumns('equipment', new Set(hidden)).map((c) => c.label)
+    expect(header(DEFAULT_HIDDEN.equipment)).toEqual([
+      'Name',
+      'Type',
+      'Role',
+      'Network',
+      'Site',
+      'Node',
+      'Rack',
+      'U',
+      'Ports used',
+      'Ports free',
+      'Model',
+      'Serial number',
+      'Status',
+    ])
+    // Site ticked again beside Place: still once.
+    expect(
+      header(DEFAULT_HIDDEN.equipment.filter((k) => k !== 'site')).filter(
+        (l) => l === 'Site',
+      ),
+    ).toHaveLength(1)
+    // Place hidden: no Site, Node, Rack unless ticked.
+    expect(header([...DEFAULT_HIDDEN.equipment, 'place'])).not.toContain('Site')
+    // Another list is as before.
+    expect(csvColumns('ports', new Set(DEFAULT_HIDDEN.ports))).toEqual(
+      visibleColumns('ports', new Set(DEFAULT_HIDDEN.ports)),
+    )
   })
 })

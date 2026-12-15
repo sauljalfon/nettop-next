@@ -475,3 +475,26 @@ describe('INV-13 blank numeric cells sort last both ways', () => {
     expect(keys(down.all)).toEqual(['r5', 'r1', 'r3', 'r2', 'r4'])
   })
 })
+
+describe('the Place column sorts by Site, then Node, then Rack', () => {
+  const made = [
+    row(0, { site: 'B', node: 'N1', rack: 'R1' }),
+    row(1, { site: 'A', node: 'N2', rack: 'R1' }),
+    row(2, { site: 'A', node: 'N1', rack: 'R9' }),
+    row(3, { site: 'A', node: 'N1', rack: 'R10' }),
+  ]
+  it('ascending and descending', () => {
+    const up = applyQuery(
+      made,
+      'equipment',
+      query({ sort: { key: 'place', dir: 1 } }),
+    )
+    expect(keys(up.all)).toEqual(['r2', 'r3', 'r1', 'r0'])
+    const down = applyQuery(
+      made,
+      'equipment',
+      query({ sort: { key: 'place', dir: -1 } }),
+    )
+    expect(keys(down.all)).toEqual(['r0', 'r1', 'r3', 'r2'])
+  })
+})

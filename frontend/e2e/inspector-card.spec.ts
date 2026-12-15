@@ -193,7 +193,8 @@ test('D49-08 Inventory’s Delete… and Disconnect… still confirm', async ({
   await page.goto(`/?plan=${id}`)
   await fitted(page)
   await page.getByRole('button', { name: 'Inventory', exact: true }).click()
-  const bar = page.getByRole('toolbar', { name: 'Commands' })
+  // The selection bar holds the row commands while rows are ticked (D66 R8).
+  const bar = page.getByRole('toolbar', { name: 'Selected rows' })
   await expect(page.locator('[data-inventory-list]')).toBeVisible()
   await page.getByLabel('Select EDGE-17').check()
   await bar.getByRole('button', { name: 'Delete…' }).click()

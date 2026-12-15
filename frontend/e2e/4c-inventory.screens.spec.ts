@@ -27,7 +27,8 @@ for (const theme of THEMES)
         attempt(page, AREA, state, body)
       const root = page.locator('[data-inventory-list]')
       const lists = page.getByRole('navigation', { name: 'Inventory lists' })
-      const bar = page.getByRole('toolbar', { name: 'Commands' })
+      // The selection bar: the row commands while rows are ticked (D66 R8).
+      const bar = page.getByRole('toolbar', { name: 'Selected rows' })
       const openInventory = async (url = '/') => {
         await page.goto(url)
         await fitted(page)
