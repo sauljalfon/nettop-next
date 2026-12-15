@@ -271,9 +271,9 @@ button:hover:not(:disabled) {
   inset: 0;
   background: var(--surface-page);
 }
-/* A full page (Trace, Device models) replaces the view while it is open; the view stays mounted under it, untouched. */
+/* A full page (Trace, Device models, M7's pages) replaces the view while it is open; the view stays mounted under it, untouched. */
 .workspace-canvas.page-open
-  > :not(.trace-page):not(.models-page):not(.error-toast) {
+  > :not(.trace-page):not(.models-page):not(.full-page):not(.error-toast) {
   visibility: hidden;
 }
 /* Review (4c, R9): its page covers the view, which stays mounted under it. */
