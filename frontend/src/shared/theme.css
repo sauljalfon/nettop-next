@@ -265,15 +265,12 @@
   --work-side-wide: 400px; /* the same from 1700px of page width */
   --work-gap: 14px;
   --rack-w: 300px; /* the rack level's rack beside a chosen unit (D61 Q1): a half reads "SRV-01" over "Server" */
-  --rack-w-only: clamp(
-    300px,
-    26vw,
-    400px
-  ); /* the rack alone (D52): wide enough to read names */
+  --rack-w-only: 400px; /* the rack alone (R6): on the left, its list beside it */
   --rack-unit-label: 26px; /* its unit-number column */
   --rack-unit-min: 32px; /* its unit height, never smaller (cabinet.ts COMPACT_MIN_UNIT_PX) */
   --rack-unit-max: 40px; /* and never taller (COMPACT_MAX_UNIT_PX) */
-  --rack-plate-dot: 5px; /* one port dot on a block's plate (the printed sheet) */
+  --rack-plate-dot: 5px; /* one port dot on a block's plate (the printed sheet; the rack alone, R6) */
+  --rack-plate-dot-sm: 4px; /* the same beside a chosen unit (R6, call 4) */
   --work-connects-max: 330px; /* Connects to scrolls inside itself past this */
 
   --s-1: 2px;
@@ -921,8 +918,9 @@ input[type='radio'] {
   height: 28px;
 }
 /* A button that is only an icon: square, named by its aria-label and title. */
-.page-actions .btn.icon {
+.btn.icon {
   width: 28px;
+  height: 28px;
   padding: 0;
   flex: none;
 }

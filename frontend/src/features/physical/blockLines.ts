@@ -21,8 +21,8 @@ type BlockEquipment = Pick<
 const count = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`
 
-/** The type as pieces: an Other device's text is a name, a rack item its type ("UPS", "Other · KVM"). */
-function typePieces(e: BlockEquipment): TextPiece[] {
+/** The type as pieces (also the rack list's Type, R6): an Other device's text is a name, a rack item its type ("UPS", "Other · KVM"). */
+export function typePieces(e: BlockEquipment): TextPiece[] {
   // A standard panel is a patch panel on the rack ("Panel" elsewhere).
   if (e.kind === 'panel' && e.deviceType !== 'lancast')
     return [{ text: 'Patch panel' }]

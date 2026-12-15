@@ -544,8 +544,12 @@ test('AD-09 SRV-09 dragged onto U10’s free right half lands beside SRV-04; SRV
     unit9.locator(`.rack-block[data-equipment-id="${added.srv02}"]`),
   ).toHaveAttribute('data-half', 'left')
   await expect(page.getByTestId('rack-half-rack-a03-9-right')).toBeVisible()
-  await expect(page.getByTestId('rack-fill')).toContainText(
-    '10.5U used · 1.5U free',
+  // R6: the facts strip, used then free.
+  await expect(page.getByTestId('rack-fill').locator('dd').nth(1)).toHaveText(
+    '10.5U',
+  )
+  await expect(page.getByTestId('rack-fill').locator('dd').nth(2)).toHaveText(
+    '1.5U',
   )
 })
 

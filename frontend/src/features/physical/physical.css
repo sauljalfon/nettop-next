@@ -548,9 +548,9 @@ button.mini-block {
   cursor: pointer;
 }
 /* hardware geometry */
-/* A strip rack is the demo's small rack: 78px wide whatever its height in units. */
+/* A strip rack (the node's racks above the rack alone, R6): 120px wide whatever its height in units. */
 .room-rack {
-  width: 78px;
+  width: 120px;
 }
 /* end hardware geometry */
 .room-rack:hover {
@@ -589,6 +589,11 @@ button.mini-block {
   display: flex;
   min-width: 0;
   font: var(--type-label);
+}
+/* Above the rack alone the name takes two lines (R6), the whole name in the tooltip. */
+.room-strip:not(.slim) .room-rack-name {
+  display: -webkit-box;
+  height: 32px;
 }
 .room-rack .mini-rack {
   cursor: inherit;
@@ -2043,10 +2048,9 @@ button.mini-block {
   gap: var(--work-gap) var(--s-5);
   align-items: start;
 }
+/* The rack alone (R6): the same left edge, wider, its list beside it. */
 .rack-work.only {
   --rack-w: var(--rack-w-only);
-  grid-template-columns: var(--rack-w);
-  justify-content: center;
 }
 .rack-work > .path-slot {
   grid-column: 1 / -1;
@@ -2055,11 +2059,133 @@ button.mini-block {
 .rack-column {
   min-width: 0;
 }
-.rack-hint {
-  margin-top: var(--s-2);
-  font-size: var(--t-xs);
+/* The rack's list beside the rack alone (R6): "In this rack", a row chooses its unit. */
+.rack-list {
+  overflow: hidden;
+  container: rack-list / inline-size;
+}
+.rack-list .panel-h {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-width: 0;
+  padding: var(--s-3) var(--s-4);
+}
+.rack-list .panel-h h3 {
+  font: var(--type-section);
+}
+.rack-list .panel-h .rest {
+  min-width: 0;
+  overflow: hidden;
+  font: var(--type-dense);
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The table scrolls inside its box under its sticky head (a full 42U rack); the page does not grow. */
+.rack-list-box {
+  max-height: var(--ports-max);
+  overflow: auto;
+  border-top: 1px solid var(--border);
+  scroll-padding-top: var(--row);
+}
+/* Under border-collapse a border does not stick with its cell: the head's line is a shadow. */
+.rack-list-box .tbl th {
+  border-bottom: 0;
+  box-shadow: inset 0 -1px 0 var(--border);
+}
+.rack-list .col-unit {
+  width: 84px;
+}
+.rack-list .col-type {
+  width: 130px;
+}
+.rack-list .col-used {
+  width: 170px;
+}
+.rack-list .col-network {
+  width: 130px;
+}
+.rack-list tbody tr {
+  cursor: pointer;
+}
+/* The row's button: the unit's name, bold, cut at the cell's end; the row is the target. */
+.rack-list-name {
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  overflow: hidden;
+  font: inherit;
+  font-weight: 600;
+  color: var(--text);
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: none;
+  border: 0;
+}
+.rack-list .meter {
+  margin-right: var(--s-2);
+}
+.rack-list-kind {
+  margin-right: var(--s-2);
+  vertical-align: middle;
   color: var(--text-muted);
 }
+/* A narrow list (the dock open at 1280) keeps its Name readable: Network goes, then the meter and Type. */
+@container rack-list (max-width: 660px) {
+  .rack-list .col-network {
+    display: none;
+  }
+  .rack-list .col-used {
+    width: 90px;
+  }
+  .rack-list .meter {
+    display: none;
+  }
+}
+@container rack-list (max-width: 440px) {
+  .rack-list .col-type {
+    display: none;
+  }
+}
+.rack-list-hint {
+  padding: var(--s-3) var(--s-4) var(--s-4);
+  font: var(--type-dense);
+  color: var(--text-muted);
+}
+/* A block's port dots (R6): two rows (an HDF its rows), a cabled port filled in its network, a free one a ring. */
+/* hardware geometry */
+.port-dots {
+  --pd: var(--rack-plate-dot-sm);
+  --pg: 1px;
+  display: grid;
+  flex: none;
+  grid-template-rows: repeat(var(--dot-rows, 2), var(--pd));
+  grid-auto-columns: var(--pd);
+  grid-auto-flow: column;
+  gap: var(--pg);
+}
+/* An HDF reads row by row, as its face does. */
+.port-dots.by-row {
+  grid-template-columns: repeat(var(--dot-cols), var(--pd));
+  grid-auto-flow: row;
+}
+.rack-work.only .port-dots {
+  --pd: var(--rack-plate-dot);
+  --pg: 2px;
+}
+/* D40: state is never colour alone. A free port is a ring, a cabled one is filled; the same size. */
+.port-dots > i {
+  background: transparent;
+  border-radius: 1px;
+  box-shadow: inset 0 0 0 1px var(--steel-6);
+}
+.port-dots > i.on {
+  background: var(--dot);
+  box-shadow: none;
+}
+/* end hardware geometry */
 /* the compact rack's rails and unit rows */
 /* hardware geometry */
 .rack-cabinet.compact {
@@ -2131,20 +2257,28 @@ button.mini-block {
 }
 .rack-pick-head {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--s-1) var(--s-4);
+  align-items: center;
+  gap: var(--s-4);
+  min-width: 0;
   margin-bottom: var(--s-3);
 }
+/* The unit's name, two lines at most; the rest of the head keeps its line (R6). */
 .rack-pick-head h2 {
-  font-size: var(--t-xl);
-  letter-spacing: -0.01em;
+  flex: 0 1 auto;
+  min-width: 0;
+  font: var(--type-page);
 }
 .rack-pick-head .meta {
-  font-size: var(--t-sm);
+  flex: none;
+  font: var(--type-dense);
   color: var(--text-muted);
+  white-space: nowrap;
 }
-.rack-pick-head .btn {
+.rack-pick-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--s-3);
   margin-left: auto;
 }
 .mini-block:focus-visible,
@@ -2534,4 +2668,30 @@ button.mini-block {
 }
 .ports-faint {
   color: var(--text-faint);
+}
+
+/* The equipment page's head on one line (R5): the actions never wrap; the title
+   (two lines at most) gives way first. Under 1400px of window Edit details and
+   Open in inventory keep only their icon; the label stays their accessible
+   name and their tooltip says it. */
+.page-head[data-testid='equipment-bar'] .page-actions {
+  flex: none;
+  flex-wrap: nowrap;
+}
+.page-head[data-testid='equipment-bar'] .page-title {
+  min-width: 0;
+}
+@media (max-width: 1400px) {
+  .page-head[data-testid='equipment-bar'] .btn.labelled {
+    width: 28px;
+    padding: 0;
+  }
+  .page-head[data-testid='equipment-bar'] .btn-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
 }

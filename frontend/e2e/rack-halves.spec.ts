@@ -107,9 +107,9 @@ test('PS-07 Enter on a free unit opens the box for the whole unit', async ({
   await expect(box).toBeVisible()
   await page.keyboard.press('Escape')
 
-  // The hint: a rack with equipment keeps the double-click line.
+  // The hint, under the rack's list (R6): a rack with equipment keeps the double-click line.
   await expect(page.getByTestId('rack-hint')).toHaveText(
-    'Double-click a unit to open its page.',
+    'Click a unit to see it here. Double-click a unit to open its page.',
   )
 })
 

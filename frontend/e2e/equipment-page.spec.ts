@@ -742,7 +742,9 @@ test('EP-19 Connects to lists the far equipment', async ({ page }) => {
   await expect(connects(page)).toBeVisible()
   await expect(lines(page)).toHaveCount(1)
   await expect(lines(page).first()).toContainText('PANEL-A')
-  await expect(lines(page).first()).toContainText('Rack A03')
+  // R5 (defect 8): the rack left the line for its tooltip, so the count is never clipped.
+  await expect(lines(page).first()).not.toContainText('Rack A03')
+  await expect(lines(page).first()).toHaveAttribute('title', /Rack A03/)
   await expect(lines(page).first().getByTestId('connects-count')).toHaveText(
     '3',
   )
@@ -969,7 +971,7 @@ test('Edit details: Cancel or Escape with a changed field asks first; unchanged 
 // R7: the ports table under the face and its side column.
 const portsTable = (page: Page) => page.getByTestId('ports-table')
 const portRow = (page: Page, id: string) =>
-  portsTable(page).locator(`tr[data-endpoint-id="${id}"]`)
+  portsTable(page).locator(`tr[data-port-row="${id}"]`)
 const faceJack = (page: Page, id: string) =>
   page.locator(`[data-testid="face-endpoint"][data-endpoint-id="${id}"]`)
 
@@ -984,7 +986,7 @@ test('EP-30 (R7) the ports table: cabled first; a row chooses its jack and a jac
   const rows = portsTable(page).getByTestId('ports-row')
   await expect(rows).toHaveCount(24)
   // Cabled first: port 1 leads, its far end and network on the row.
-  await expect(rows.first()).toHaveAttribute('data-endpoint-id', 'edge-17:p1')
+  await expect(rows.first()).toHaveAttribute('data-port-row', 'edge-17:p1')
   await expect(rows.first()).toHaveAttribute('data-state', 'cabled')
   await expect(rows.first()).toContainText('PANEL-A')
   await expect(rows.first()).toContainText('Network A')
@@ -1061,7 +1063,7 @@ test('EP-31 (R7) an HDF lists the positions of the side shown; a rack item has n
   await expect(portsTable(page).getByTestId('ports-row')).not.toHaveCount(0)
   const ids = await portsTable(page)
     .getByTestId('ports-row')
-    .evaluateAll((rows) => rows.map((r) => r.getAttribute('data-endpoint-id')))
+    .evaluateAll((rows) => rows.map((r) => r.getAttribute('data-port-row')))
   expect(ids.every((id) => id?.endsWith(':f'))).toBe(true)
   await page
     .getByRole('group', { name: 'Side' })
@@ -1069,10 +1071,10 @@ test('EP-31 (R7) an HDF lists the positions of the side shown; a rack item has n
     .click()
   await expect(
     portsTable(page).getByTestId('ports-row').first(),
-  ).toHaveAttribute('data-endpoint-id', /:r$/)
+  ).toHaveAttribute('data-port-row', /:r$/)
   // The row of a chosen rear position marks it on the face.
   const first = portsTable(page).getByTestId('ports-row').first()
-  const id = (await first.getAttribute('data-endpoint-id'))!
+  const id = (await first.getAttribute('data-port-row'))!
   await first.click()
   await expect(faceJack(page, id)).toHaveAttribute('data-selected', 'true')
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { piecesText } from '../../shared/textPieces'
-import { fillLine, fillPieces, gapText, rackFill } from './rackFill'
+import { fillLine, fillPieces, gapText, rackFacts, rackFill } from './rackFill'
 
 describe('rackFill', () => {
   it('an empty rack is one free gap from bottom to top', () => {
@@ -102,5 +102,41 @@ describe('fillPieces and gapText', () => {
     )
     expect(gapText(fill)).toBe('Full')
     expect(fillLine(fill)).toBe('2U used · 0U free · largest none')
+  })
+})
+
+describe('rackFacts (R6, the rack head’s facts strip)', () => {
+  it('reads the demo’s 42U rack', () => {
+    // UPS U1–2, HDF U33–35, four 1U devices U39–42: 9U used, the gap U3–32.
+    const fill = rackFill(42, [
+      { unit: 1, height: 2 },
+      { unit: 33, height: 3 },
+      { unit: 39 },
+      { unit: 40 },
+      { unit: 41 },
+      { unit: 42 },
+    ])
+    expect(rackFacts(fill)).toEqual([
+      { value: '42U', label: 'height' },
+      { value: '9U', label: 'used' },
+      { value: '33U', label: 'free' },
+      { value: '30U', label: 'largest gap (U3–32)' },
+    ])
+  })
+
+  it('a one-unit gap is one unit, halves count 0.5, a full rack has none', () => {
+    const half = rackFill(3, [
+      { unit: 1, height: 1, half: 'left' },
+      { unit: 2, height: 1 },
+    ])
+    expect(rackFacts(half).slice(1)).toEqual([
+      { value: '1.5U', label: 'used' },
+      { value: '1.5U', label: 'free' },
+      { value: '1U', label: 'largest gap (U3)' },
+    ])
+    expect(rackFacts(rackFill(2, [{ unit: 1, height: 2 }])).at(-1)).toEqual({
+      value: 'none',
+      label: 'largest gap',
+    })
   })
 })

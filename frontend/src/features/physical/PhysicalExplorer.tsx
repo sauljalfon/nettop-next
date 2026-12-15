@@ -24,7 +24,7 @@ import {
 } from './explorerModel'
 import { breadcrumbs } from './history'
 import { buildInventory, rackEquipment, routeMarks } from './inventory'
-import { fillPieces, rackFill } from './rackFill'
+import { rackFacts, rackFill } from './rackFill'
 import NodeLevel from './NodeLevel'
 import EquipmentPage from './EquipmentPage'
 import RackLevel from './RackLevel'
@@ -39,7 +39,7 @@ import { locationTree } from '../patching/patching'
 import { hasPorts, sideLabel } from '../../shared/equipment'
 import { equipmentFacts, faceMarks, pageFace } from './equipmentModel'
 import { networksOf } from '../../shared/networks'
-import type { Fact } from '../../shared/ui/Facts'
+import Facts, { type Fact } from '../../shared/ui/Facts'
 import PrintSheet from './PrintSheet'
 import { currentStep, routeName, trailSteps } from './trail'
 import { switchSide } from './detail'
@@ -649,31 +649,31 @@ export default function PhysicalExplorer({
               ) : (
                 <Name
                   text={crumbs[crumbs.length - 1].label}
-                  className="name-cut"
+                  // With the facts strip the title takes two lines (PageHead's clamp).
+                  className={location.level === 'rack' ? undefined : 'name-cut'}
                 />
               )
             }
+            // The rack's head is a facts strip (R6); the scope sentence goes there.
+            facts={
+              location.level === 'rack' &&
+              fill && <Facts items={rackFacts(fill)} testId="rack-fill" />
+            }
             meta={
-              <>
-                {location.level === 'node' && (
-                  <>
-                    {plural(previews.length, 'rack')} {' · '}
-                  </>
-                )}
-                {location.level === 'rack' && fill && (
-                  <>
-                    <span data-testid="rack-fill">
-                      <Pieces pieces={fillPieces(fill)} />
-                    </span>
-                    {' · '}
-                  </>
-                )}
-                <span data-testid="scope-note">
-                  <Pieces
-                    pieces={scopeNote(snapshot.networks, selectedNetwork)}
-                  />
-                </span>
-              </>
+              location.level !== 'rack' && (
+                <>
+                  {location.level === 'node' && (
+                    <>
+                      {plural(previews.length, 'rack')} {' · '}
+                    </>
+                  )}
+                  <span data-testid="scope-note">
+                    <Pieces
+                      pieces={scopeNote(snapshot.networks, selectedNetwork)}
+                    />
+                  </span>
+                </>
+              )
             }
             aside={
               headStrip &&

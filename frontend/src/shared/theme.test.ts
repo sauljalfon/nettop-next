@@ -151,6 +151,8 @@ const TOKENS: Record<string, string> = {
   '--rack-unit-min': '32px',
   '--rack-unit-max': '40px',
   '--rack-plate-dot': '5px',
+  '--rack-plate-dot-sm': '4px',
+  '--rack-w-only': '400px',
   '--row-s': '24px',
   '--row': '32px',
   '--row-l': '40px',

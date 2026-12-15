@@ -31,14 +31,14 @@ describe('R7 the ports table', () => {
   it('the head counts the rows; the chosen jack marks its row', () => {
     const h = html('sw:p2')
     expect(h).toContain('3 · 1 cabled · 2 free · a row chooses its jack')
-    expect(h).toMatch(/<tr class="selected" data-endpoint-id="sw:p2"/)
+    expect(h).toMatch(/<tr class="selected" data-port-row="sw:p2"/)
     expect(h.match(/aria-pressed="true"/g)).toHaveLength(1)
   })
 
   it('one tab stop: the chosen row, else the first', () => {
     expect(html('sw:p3').match(/tabindex="0"/g)).toHaveLength(1)
-    expect(html('sw:p3')).toMatch(/data-endpoint-id="sw:p3"[^]*?tabindex="0"/)
-    expect(html()).toMatch(/data-endpoint-id="sw:p1"[^]*?tabindex="0"/)
+    expect(html('sw:p3')).toMatch(/data-port-row="sw:p3"[^]*?tabindex="0"/)
+    expect(html()).toMatch(/data-port-row="sw:p1"[^]*?tabindex="0"/)
   })
 
   it('a free row says — for its cable, far end and network; the ↑ mark on a port that reaches up', () => {

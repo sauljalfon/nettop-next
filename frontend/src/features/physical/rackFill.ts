@@ -61,6 +61,24 @@ export function fillPieces(fill: RackFill): TextPiece[] {
   ]
 }
 
+/**
+ * The rack head's facts strip (R6): "42U" height · "9U" used · "33U" free ·
+ * "30U" largest gap (U3–32); "none" when the rack is full. Units through `unitText`.
+ */
+export function rackFacts(fill: RackFill): { value: string; label: string }[] {
+  return [
+    { value: `${fill.units}U`, label: 'height' },
+    { value: `${fill.used}U`, label: 'used' },
+    { value: `${fill.free}U`, label: 'free' },
+    fill.largest
+      ? {
+          value: `${fill.largest.size}U`,
+          label: `largest gap (${gapUnits(fill.largest)})`,
+        }
+      : { value: 'none', label: 'largest gap' },
+  ]
+}
+
 /** The node card's small line: "9U used · 15U free · largest 8U"; "largest none" when full. */
 export const fillLine = (fill: RackFill) =>
   `${fill.used}U used · ${fill.free}U free · largest ${fill.largest ? `${fill.largest.size}U` : 'none'}`

@@ -134,18 +134,24 @@ export default function EquipmentBar({
           {onEditDetails && (
             <button
               type="button"
-              className="btn"
+              className="btn labelled"
+              title="Edit details"
               data-opener={editOpener}
               onClick={onEditDetails}
             >
               <Icon name="edit" />
-              Edit details
+              <span className="btn-label">Edit details</span>
             </button>
           )}
           {onOpenInventory && (
-            <button type="button" className="btn" onClick={onOpenInventory}>
+            <button
+              type="button"
+              className="btn labelled"
+              title="Open in inventory"
+              onClick={onOpenInventory}
+            >
               <Icon name="inventory" />
-              Open in inventory
+              <span className="btn-label">Open in inventory</span>
             </button>
           )}
           <MoreMenu items={menuItems} openerKey={menuOpenerKey} />
