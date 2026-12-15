@@ -5,7 +5,7 @@ import {
   openRackInPhysical,
   selectEquipment,
 } from './helpers'
-import { addRoom, addSwitch, newPlan, unique } from './plan-api'
+import { addRoom, addSwitch, command, newPlan, unique } from './plan-api'
 
 const explorer = (page: Page) => page.locator('.physical-explorer')
 const view = (page: Page, name: string) =>
@@ -208,4 +208,60 @@ test('AD-08 a link to a deleted plan opens Installed with a message, and one Bac
   await page.waitForTimeout(500)
   await expect(page).not.toHaveURL(/plan=/)
   await expect(status(page)).not.toContainText('not an open draft')
+})
+
+test('AD-10 Review is a page and a browser step: Back returns to Changes, Forward to Review, ← Back too; with no plan it opens the map', async ({
+  page,
+  request,
+}) => {
+  const label = unique('Rv')
+  const id = await newPlan(request, `Review ${label}`)
+  await command(request, id, {
+    type: 'add_site',
+    site: { name: `${label} Site` },
+  })
+  await page.goto(`/?plan=${id}`)
+  const drawer = page.getByRole('complementary', { name: 'Changes & plans' })
+  if (!(await drawer.isVisible()))
+    await page.getByRole('button', { name: /^Changes/ }).click()
+  await drawer.getByRole('button', { name: 'Record as installed…' }).click()
+  const review = page.getByTestId('review-step')
+  await expect(review).toBeVisible()
+  // Focus moves to the page's heading (its opener is in the hidden dock).
+  await expect(review.getByRole('heading', { level: 1 })).toBeFocused()
+  await expect(page).toHaveURL(/view=review/)
+  await expect(page).toHaveURL(new RegExp(`plan=${id}`))
+  // The page has no dock; Record is on screen.
+  await expect(drawer).toBeHidden()
+  await expect(
+    review.getByRole('button', { name: /^Record 1 change as installed/ }),
+  ).toBeInViewport()
+
+  await page.goBack()
+  await expect(review).toHaveCount(0)
+  await expect(drawer).toBeVisible()
+  await expect(page).not.toHaveURL(/view=review/)
+  await page.goForward()
+  await expect(review).toBeVisible()
+  // ← Back is the browser's Back: Forward comes back to Review.
+  await review.getByRole('button', { name: 'Back', exact: true }).click()
+  await expect(drawer).toBeVisible()
+  await expect(page).not.toHaveURL(/view=review/)
+  // Leaving, focus returns to Record as installed….
+  await expect(
+    drawer.getByRole('button', { name: 'Record as installed…' }),
+  ).toBeFocused()
+  await page.goForward()
+  await expect(review).toBeVisible()
+
+  // A reload keeps Review, and Back still finds Changes open under it.
+  await page.reload()
+  await expect(review).toBeVisible()
+  await page.goBack()
+  await expect(review).toHaveCount(0)
+  await expect(drawer).toBeVisible()
+  // Without a plan the address opens the map.
+  await page.goto('/?view=review')
+  await expect(review).toHaveCount(0)
+  await expect(page).not.toHaveURL(/view=review/)
 })

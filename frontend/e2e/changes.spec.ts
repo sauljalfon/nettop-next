@@ -68,14 +68,15 @@ test('RC-04 the Changes drawer groups the draft in names, and every line opens i
     'Cables connected · 1',
     'Cables disconnected · 1',
   ])
+  // 4c (R9): each line is its name, then the rest (a hidden " · " between them).
   const texts = await page
     .getByTestId('change-line')
     .locator('.what')
-    .allInnerTexts()
+    .allTextContents()
   expect(texts).toEqual([
-    `Site · ${d.label} Site`,
-    `Node · ${d.label} Hall in ${d.label} Site`,
-    `Rack · ${d.label} R1 (24U) in ${d.label} Hall`,
+    `${d.label} Site · Site`,
+    `${d.label} Hall · Node in ${d.label} Site`,
+    `${d.label} R1 · Rack (24U) in ${d.label} Hall`,
     `SW-${d.label} · access switch · Rack A03 U6`,
     'AGG-15 · Rack Core 02 U6 → Rack Core 03 U3',
     'PANEL-A · Rack A03 · U11, with 6 cables',
@@ -86,7 +87,9 @@ test('RC-04 the Changes drawer groups the draft in names, and every line opens i
   // Names, never the IDs the server made up.
   for (const id of [d.sw, d.siteId, d.nodeId, d.rackId])
     for (const t of texts) expect(t).not.toContain(id)
-  await expect(page.getByRole('button', { name: /^Undo:/ })).toHaveCount(8)
+  await expect(
+    page.getByRole('button', { name: 'Undo this change' }),
+  ).toHaveCount(8)
 
   // Links: equipment, endpoint and container lines open their object in Physical.
   await line(page, `SW-${d.label} · access switch`)
@@ -97,11 +100,11 @@ test('RC-04 the Changes drawer groups the draft in names, and every line opens i
   await expectMark(page, 'data-selected-equipment', d.sw)
   await line(page, 'AGG-15 · Port 2 ↔').getByRole('button').first().click()
   await expectMark(page, 'data-selected-endpoint', 'agg-15:p2')
-  await line(page, `Rack · ${d.label} R1`).getByRole('button').first().click()
+  await line(page, `${d.label} R1 · Rack`).getByRole('button').first().click()
   await expectMark(page, 'data-physical-level', 'rack')
-  await line(page, `Node · ${d.label} Hall`).getByRole('button').first().click()
+  await line(page, `${d.label} Hall · Node`).getByRole('button').first().click()
   await expectMark(page, 'data-physical-level', 'node')
-  await line(page, `Site · ${d.label} Site`).getByRole('button').first().click()
+  await line(page, `${d.label} Site · Site`).getByRole('button').first().click()
   await expectMark(page, 'data-physical-level', 'site')
   // A removal has nothing left to open: its line is plain text.
   await expect(
@@ -121,10 +124,8 @@ test('ED-15 Undo on a removal brings the object back; Undo on an added switch al
   await openChanges(page)
 
   // The removal: PANEL-A and its 6 cables come back in the plan.
-  await page
-    .getByRole('button', {
-      name: 'Undo: PANEL-A · Rack A03 · U11, with 6 cables',
-    })
+  await line(page, 'PANEL-A · Rack A03 · U11, with 6 cables')
+    .getByRole('button', { name: 'Undo this change' })
     .click()
   await expect(line(page, 'PANEL-A')).toHaveCount(0)
   await expect(page.getByRole('status')).toContainText(
@@ -150,15 +151,15 @@ test('ED-15 Undo on a removal brings the object back; Undo on an added switch al
     expect(links).toContain(id)
 
   // The disconnect comes back the same way.
-  await page.getByRole('button', { name: /^Undo: HDF-02 · 3A\/1 rear/ }).click()
+  await line(page, 'HDF-02 · 3A/1 rear')
+    .getByRole('button', { name: 'Undo this change' })
+    .click()
   await expect(line(page, 'HDF-02')).toHaveCount(0)
   expect((await getPlan(request, d.id)).removals.links ?? []).toEqual([])
 
   // The added switch takes its cable with it, and the toast counts it.
-  await page
-    .getByRole('button', {
-      name: new RegExp(`^Undo: SW-${d.label} · access switch`),
-    })
+  await line(page, `SW-${d.label} · access switch`)
+    .getByRole('button', { name: 'Undo this change' })
     .click()
   await expect(page.getByRole('status')).toContainText(
     '(also undid 1 dependent change)',
@@ -201,7 +202,7 @@ test('Plan-1 a detail edit in a draft is counted and listed as Details changed, 
     'Details changed · 1',
   ])
   await expect(line(page, 'serial number set to SN-PLAN-1')).toHaveText(
-    new RegExp(`SW-${label} serial number set to SN-PLAN-1`),
+    new RegExp(`SW-${label} · serial number set to SN-PLAN-1`),
   )
 
   await page.getByRole('button', { name: 'Delete draft…' }).click()
@@ -210,12 +211,59 @@ test('Plan-1 a detail edit in a draft is counted and listed as Details changed, 
   )
   await page.keyboard.press('Escape')
 
-  await page
-    .getByRole('button', { name: /^Undo: .*serial number set to SN-PLAN-1/ })
+  await line(page, 'serial number set to SN-PLAN-1')
+    .getByRole('button', { name: 'Undo this change' })
     .click()
   await expect(line(page, 'serial number')).toHaveCount(0)
   const plan = await getPlan(request, id)
   expect(plan.details ?? []).toEqual([])
   expect(plan.equipment).toHaveLength(1)
   await expect(page.getByRole('button', { name: 'Changes, 1' })).toBeVisible()
+})
+
+test('4c-R9 at 1280×720 with many changes, the Changes foot and Review’s Record stay on screen', async ({
+  page,
+  request,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  const label = unique('Many')
+  const id = await newPlan(request, `Many ${label}`)
+  for (let n = 1; n <= 40; n++)
+    await command(request, id, {
+      type: 'add_site',
+      site: { name: `${label} Site ${n}` },
+    })
+  await page.goto(`/?plan=${id}`)
+  await fitted(page)
+  await openChanges(page)
+  const drawer = page.getByRole('complementary', { name: 'Changes & plans' })
+  const record = drawer.getByRole('button', { name: 'Record as installed…' })
+  const remove = drawer.getByRole('button', { name: 'Delete draft…' })
+  // The pinned foot: on screen before and after the list scrolls to its end.
+  await expect(record).toBeInViewport()
+  await expect(remove).toBeInViewport()
+  // A group over 20 starts folded: open it.
+  await expect(drawer.getByTestId('fold-all')).toHaveText('Unfold all')
+  await drawer.getByTestId('fold-all').click()
+  await expect(drawer.getByTestId('change-line')).toHaveCount(40)
+  await drawer.getByTestId('change-line').last().scrollIntoViewIfNeeded()
+  await expect(drawer.getByTestId('change-line').last()).toBeInViewport()
+  await expect(record).toBeInViewport()
+  await expect(remove).toBeInViewport()
+
+  // Review: the list scrolls in its panel, Record stays in the right column.
+  await record.click()
+  const review = page.getByTestId('review-step')
+  const go = review.getByRole('button', {
+    name: 'Record 40 changes as installed',
+  })
+  await expect(go).toBeInViewport()
+  await review.getByTestId('fold-all').click()
+  await expect(review.getByTestId('change-line')).toHaveCount(40)
+  await review.getByTestId('change-line').last().scrollIntoViewIfNeeded()
+  await expect(review.getByTestId('change-line').last()).toBeInViewport()
+  await expect(go).toBeInViewport()
+  await expect(
+    review.getByRole('button', { name: 'Back to the draft' }),
+  ).toBeInViewport()
 })

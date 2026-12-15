@@ -4,12 +4,12 @@ import { MANAGE_NETWORKS } from '../networks/model'
 
 /** The header's views, and the full pages while they replace them. */
 export type MapView =
-  'conceptual' | 'physical' | 'inventory' | 'trace' | 'models'
+  'conceptual' | 'physical' | 'inventory' | 'trace' | 'models' | 'review'
 
-/** The full pages that replace the views while open (D46 Trace, D51 Device models): none of the three views is pressed. */
-export type PageView = 'trace' | 'models'
+/** The full pages that replace the views while open (D46 Trace, D51 Device models, 4c R9 Review): none of the three views is pressed. */
+export type PageView = 'trace' | 'models' | 'review'
 export const isPage = (view: MapView): view is PageView =>
-  view === 'trace' || view === 'models'
+  view === 'trace' || view === 'models' || view === 'review'
 
 const VIEW_LABEL: Record<Exclude<MapView, PageView>, string> = {
   conceptual: 'Conceptual',

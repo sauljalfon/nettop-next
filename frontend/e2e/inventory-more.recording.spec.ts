@@ -373,9 +373,11 @@ test('INV-13 Delete 2… and Disconnect N… are one batch each, listed in the W
   const removes = table(page).locator('tbody tr', { hasText: 'Remove' })
   await expect(removes).toHaveCount(2)
   await openChanges(page)
-  const undo = drawer(page).getByRole('button', { name: /^Undo: / })
+  const undo = drawer(page).getByRole('button', { name: 'Undo this change' })
   await expect(undo).toHaveCount(2)
-  await expect(undo.first()).toHaveAccessibleName(/AGG-12|EDGE-22/)
+  await expect(drawer(page).getByTestId('change-line').first()).toContainText(
+    /AGG-12|EDGE-22/,
+  )
   // Undo of each change works.
   await undo.first().click()
   await expect(undo).toHaveCount(1)

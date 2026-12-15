@@ -289,6 +289,10 @@ button:hover:not(:disabled) {
   > :not(.trace-page):not(.models-page):not(.error-toast) {
   visibility: hidden;
 }
+/* Review (4c, R9): its page covers the view, which stays mounted under it. */
+.page-area.review-open > :not(.review-page) {
+  visibility: hidden;
+}
 .eyebrow {
   font-size: var(--t-xs);
   color: var(--text-muted);

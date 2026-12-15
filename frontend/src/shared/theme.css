@@ -298,6 +298,8 @@
   --rail-w: 48px; /* the frame's rail; the narrow dock starts after it */
   --h-control: 32px;
   --h-control-lg: 36px;
+  --h-control-sm: 28px; /* .btn.sm and .btn.icon */
+  --h-control-xs: 24px; /* .btn.icon.xs */
   --h-input: 34px;
   --trace-bar-clear: 44px; /* the Trace picture's top padding: clear of the zoom bar */
   --tree-panel-inset: 100px; /* the tree's network panel starts this far from the left */
@@ -312,6 +314,8 @@
   --foot-h: 64px;
   --form-w: 720px;
   --review-side: 360px;
+  --chg-rest-min: 60px; /* a change line's rest is never cut below this */
+  --note-h: 84px; /* Review's note box, before it is resized */
   --select-w: 3px; /* the chosen edge */
   --net-bar: 4px; /* a chosen jack's network bar */
 

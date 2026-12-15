@@ -85,7 +85,7 @@ test('NETR-01 Networks… on an installed router: Changes lists "Changed network
       `[data-testid="change-line"][data-key="set_networks:${routerId}"]`,
     )
     await expect(line).toHaveText(
-      new RegExp(`^Changed networks: ${name}, Network A, ${netC}`),
+      new RegExp(`^${name} · Networks: Network A, ${netC}`),
     )
     await expect(
       drawer
@@ -107,11 +107,7 @@ test('NETR-01 Networks… on an installed router: Changes lists "Changed network
     // Undo the change: the line goes, and the router is back on A and B.
     if (!(await drawer.count()))
       await page.getByRole('button', { name: /^Changes/ }).click()
-    await drawer
-      .getByRole('button', {
-        name: `Undo: Changed networks: ${name}, Network A, ${netC}`,
-      })
-      .click()
+    await line.getByRole('button', { name: 'Undo this change' }).click()
     await expect(line).toHaveCount(0)
     expect((await getPlan(request, id)).networkChanges ?? []).toEqual([])
     expect(

@@ -879,7 +879,9 @@ test('D52-08 a draft can be deleted from the Changes panel and from the chooser;
       name: /Delete draft/,
     }),
   ).toHaveCount(0)
-  await row.getByRole('button', { name: 'Delete draft…' }).click()
+  // 4c (R9): a draft row's Delete draft… is in its ⋯ menu.
+  await row.getByRole('button', { name: 'More actions' }).click()
+  await row.getByRole('menuitem', { name: 'Delete draft…' }).click()
   const ask = row.getByRole('group', { name: 'Delete draft' })
   await expect(ask).toContainText('Its 1 change is lost.')
   await ask.getByRole('button', { name: 'Delete draft', exact: true }).click()
@@ -956,7 +958,8 @@ test('D52-12 Delete draft… on a draft someone else already deleted removes it 
   const row = page.locator(`[data-testid="draft-row"][data-plan-id="${id}"]`)
   await expect(row).toBeVisible()
   expect((await request.delete(`/api/plans/${id}`)).status()).toBe(204)
-  await row.getByRole('button', { name: 'Delete draft…' }).click()
+  await row.getByRole('button', { name: 'More actions' }).click()
+  await row.getByRole('menuitem', { name: 'Delete draft…' }).click()
   await row
     .getByRole('group', { name: 'Delete draft' })
     .getByRole('button', { name: 'Delete draft', exact: true })

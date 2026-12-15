@@ -183,7 +183,8 @@ export function ConflictBlock({
  * the rebase session, so the conflicts are listed without a click. The draft
  * cannot be edited until Update draft succeeds, so Drop (remove_change, the one
  * command a stale draft accepts) is how a conflicting change goes. Record as
- * installed… opens Review, where Record stays off until the block is clean.
+ * installed… (in the drawer's foot) opens Review, where Record stays off until
+ * the block is clean.
  */
 export default function StaleChanges({
   plan,
@@ -191,18 +192,15 @@ export default function StaleChanges({
   onSaved,
   notify,
   onGo,
-  onReview,
 }: {
   plan: Plan
   installed: Snapshot
   onSaved: (plan: Plan) => Promise<void>
   notify: (message: readonly TextPiece[]) => void
   onGo: (target: GoTarget) => void
-  onReview: () => void
 }) {
-  const conflicts = useSyncExternalStore(rebaseSession.subscribe, () =>
-    rebaseSession.conflicts(plan.id),
-  )
+  const own = () => rebaseSession.conflicts(plan.id)
+  const conflicts = useSyncExternalStore(rebaseSession.subscribe, own, own)
   const lines = useMemo(() => planSummary(plan, installed), [plan, installed])
   // The status line's query (one check per stale draft): it runs on open
   // (refetchOnMount), and again when the draft or Installed changes (its key).
@@ -258,16 +256,6 @@ export default function StaleChanges({
         conflicts={conflictKeys}
         cuts={{ installed }}
       />
-      <div className="record">
-        <button
-          type="button"
-          className="btn primary lg"
-          disabled={lines.length === 0}
-          onClick={onReview}
-        >
-          Record as installed…
-        </button>
-      </div>
     </div>
   )
 }

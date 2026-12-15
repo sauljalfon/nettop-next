@@ -18,7 +18,9 @@ import { useInlineDialog } from './useInlineDialog'
 /**
  * The Changes drawer on Installed: the drafts (current, or "Installed
  * changed"), a New draft form, and the recorded plans, read-only, each with its
- * date, who, why and an expandable list of what it changed.
+ * date, who, why and an expandable list of what it changed. 4c (R9): one 40 px
+ * row a draft (name, count, Installed changed, Open, ⋯ with Delete draft…) and
+ * one a recorded plan (its changes behind a disclosure).
  */
 export default function InstalledChanges({
   plans,
@@ -51,30 +53,28 @@ export default function InstalledChanges({
             data-plan-id={p.id}
             data-stale={stale}
           >
-            <div className="top-line">
-              <b>
+            <div className="row-line">
+              <b className="row-name">
                 <Name text={p.name} />
               </b>
-              {stale ? (
+              <span className="row-count">
+                {plural(changeCount(p), 'change')}
+              </span>
+              {stale && (
                 <Chip kind="state" className="behind">
                   Installed changed
                 </Chip>
-              ) : (
-                <Chip kind="state" className="current">
-                  current
-                </Chip>
               )}
+              <button
+                type="button"
+                className="btn sm"
+                aria-label={`Open ${p.name} in Plan`}
+                onClick={() => onOpenPlan(p.id)}
+              >
+                Open
+              </button>
+              <DeleteDraft plan={p} onDeleted={onDeleted} as="menu" />
             </div>
-            <span className="hint">{plural(changeCount(p), 'change')}</span>
-            <button
-              className="btn"
-              style={{ justifySelf: 'start' }}
-              aria-label={`Open ${p.name} in Plan`}
-              onClick={() => onOpenPlan(p.id)}
-            >
-              Open in Plan
-            </button>
-            <DeleteDraft plan={p} onDeleted={onDeleted} />
           </div>
         )
       })}
@@ -113,30 +113,25 @@ export default function InstalledChanges({
             data-testid="recorded-row"
             data-plan-id={p.id}
           >
-            <div className="top-line">
-              <b>
+            <div className="row-line">
+              <b className="row-name">
                 <Name text={p.name} />
               </b>
-              <Chip kind="state" className="recorded">
-                Recorded
-              </Chip>
-            </div>
-            <span className="hint" data-testid="recorded-line">
-              <Pieces pieces={recordedLine(p)} />
-            </span>
-            <button
-              className="btn quiet"
-              style={{ justifySelf: 'start' }}
-              aria-expanded={open === p.id}
-              onClick={() => setOpen(open === p.id ? undefined : p.id)}
-            >
-              {open === p.id ? 'Hide' : 'Show'} {plural(lines.length, 'change')}
-            </button>
-            {open === p.id && (
-              <ul
-                style={{ margin: 0, paddingLeft: 18 }}
-                data-testid="recorded-changes"
+              <span className="row-count cut" data-testid="recorded-line">
+                <Pieces pieces={recordedLine(p)} />
+              </span>
+              <button
+                type="button"
+                className="btn quiet sm"
+                aria-expanded={open === p.id}
+                onClick={() => setOpen(open === p.id ? undefined : p.id)}
               >
+                {open === p.id ? 'Hide' : 'Show'}{' '}
+                {plural(lines.length, 'change')}
+              </button>
+            </div>
+            {open === p.id && (
+              <ul className="recorded-changes" data-testid="recorded-changes">
                 {lines.map((l, i) => (
                   <li key={i}>
                     <Pieces pieces={l} />

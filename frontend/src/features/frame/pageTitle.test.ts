@@ -11,6 +11,11 @@ describe('pageTitle', () => {
       }),
     ).toBe('EDGE-17 · Physical · Plan “Expansion” — Net-Top')
   })
+  it('names Review and its plan (4c, R9)', () => {
+    expect(pageTitle({ view: 'Review', planName: 'Expansion' })).toBe(
+      'Review · Plan “Expansion” — Net-Top',
+    )
+  })
   it('is the view alone without a place', () => {
     expect(pageTitle({ view: 'Map' })).toBe('Map — Net-Top')
   })
