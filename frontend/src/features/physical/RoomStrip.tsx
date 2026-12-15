@@ -141,6 +141,7 @@ function RoomStrip({
               data-proposed={proposed}
               data-on-route={rack.onRoute}
               aria-label={`Open ${rack.name}`}
+              title={rack.name}
               aria-current={i === current ? 'page' : undefined}
               aria-describedby={
                 marks.length ? `${ids}-${rack.rackId}` : undefined
@@ -151,8 +152,14 @@ function RoomStrip({
                 if (i !== current) onOpen(rack.rackId)
               }}
             >
-              <span className="room-rack-name">
-                <Name text={rack.name} className="name-cut" />
+              {/* Above the rack the name takes two lines (R6); on the heading's line one, cut. */}
+              <span
+                className={`room-rack-name${mode === 'racks' ? ' clamp2' : ''}`}
+              >
+                <Name
+                  text={rack.name}
+                  className={mode === 'racks' ? undefined : 'name-cut'}
+                />
               </span>
               {mode === 'racks' && (
                 <MiniRack

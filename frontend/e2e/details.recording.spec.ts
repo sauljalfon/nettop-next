@@ -18,9 +18,9 @@ import {
 
 const shot = (page: Page, name: string) =>
   page.screenshot({ path: `test-results/fd-${name}.png` })
-/** The equipment page's Edit details link, at the end of its details line. */
+/** The equipment page's Edit details button, in its head (R5). */
 const editLink = (page: Page) =>
-  page.getByTestId('equipment-details').getByRole('button', {
+  page.getByTestId('equipment-bar').getByRole('button', {
     name: 'Edit details',
   })
 const form = (page: Page) => page.getByTestId('details-form')
@@ -164,12 +164,14 @@ test('P2-3 rename equipment the plan adds: the name saves in the plan, shows on 
 
   // The Changes drawer has the line, and Undo brings the name back.
   await page.getByRole('button', { name: /^Changes/ }).click()
-  await expect(changes).toContainText(`Rename REN-1 → ${name}`)
+  await expect(changes).toContainText(`${name} · Renamed from REN-1`)
   await expect(changes).toContainText('REN-1 · access switch')
   await changes
-    .getByRole('button', { name: `Undo: Rename REN-1 → ${name}` })
+    .getByTestId('change-line')
+    .filter({ hasText: 'Renamed from REN-1' })
+    .getByRole('button', { name: 'Undo this change' })
     .click()
-  await expect(changes).not.toContainText('Rename REN-1')
+  await expect(changes).not.toContainText('Renamed from REN-1')
   await expect(title()).toContainText('REN-1')
   expect((await getPlan(request, id)).renames ?? []).toHaveLength(0)
 

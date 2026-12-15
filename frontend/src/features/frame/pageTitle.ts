@@ -6,6 +6,7 @@ export type TitleView =
   | 'Inventory'
   | 'Trace'
   | 'Device models'
+  | 'Review'
   | 'Requested drafts'
   | 'Users'
   | 'Audit'

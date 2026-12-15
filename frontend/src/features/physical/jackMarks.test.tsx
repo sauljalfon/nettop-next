@@ -3,13 +3,19 @@ import { describe, expect, it } from 'vitest'
 import { indexSnapshot } from '../map/snapshotIndex'
 import { physicalSnapshot } from './testFixture'
 import { faceFor, type Face } from './equipmentModel'
-import FaceView from './FaceView'
+import FaceView, { type JackMark } from './FaceView'
 
 const s = physicalSnapshot()
 const index = indexSnapshot(s)
 const edge = s.equipment.find((e) => e.id === 'EDGE-17')!
 
-function draw(change?: (face: Extract<Face, { kind: 'switch' }>) => void) {
+function draw(
+  change?: (face: Extract<Face, { kind: 'switch' }>) => void,
+  extra?: {
+    decorate?: (id: string) => JackMark | undefined
+    plateLabel?: string
+  },
+) {
   const face = faceFor(index, edge, undefined, {}) as Extract<
     Face,
     { kind: 'switch' }
@@ -25,6 +31,7 @@ function draw(change?: (face: Extract<Face, { kind: 'switch' }>) => void) {
       tooltip={() => ''}
       onSelect={() => undefined}
       onSide={() => undefined}
+      {...extra}
     />,
   )
 }
@@ -76,5 +83,33 @@ describe('the jack marks (D55): a link light on a cabled jack, a quiet fault', (
       face.rows.flat()[0].portState = 'faulty'
     })
     expect(html).toContain('data-testid="legend-state"')
+  })
+})
+
+describe('D66 R1 patching: a jack that cannot be chosen, and the label strip', () => {
+  it('a disabled jack with no tone is off: flat, its network only as --jack-net, no link light', () => {
+    const html = draw(undefined, { decorate: () => ({ disabled: true }) })
+    const cabled = cells(html).filter((c) => c.includes('data-state="cabled"'))
+    expect(cabled.length).toBeGreaterThan(0)
+    for (const c of cabled) {
+      expect(c).toMatch(/class="[^"]*\bis-off\b/)
+      expect(c).not.toContain('background-color')
+      expect(c).toContain('--jack-net:#2f6fdd')
+      expect(c).not.toContain('data-link')
+    }
+  })
+
+  it('a jack with a tone is not off', () => {
+    const html = draw(undefined, {
+      decorate: () => ({ tone: 'made', disabled: true }),
+    })
+    for (const c of cells(html)) expect(c).not.toMatch(/\bis-off\b/)
+  })
+
+  it('the label strip can say From or To instead of the name', () => {
+    expect(draw(undefined, { plateLabel: 'From' })).toContain(
+      'data-name="From"',
+    )
+    expect(draw()).toContain('data-name="EDGE-17"')
   })
 })

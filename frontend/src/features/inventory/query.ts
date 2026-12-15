@@ -110,7 +110,16 @@ export function applyQuery(
 
   const { key, dir } = query.sort
   const numeric = !!columnOf(list, key)?.numeric
+  // Place sorts by Site, then Node, then Rack (D66 R8).
+  const by = columnOf(list, key)?.sortKeys
   const all = kept.sort((a, b) => {
+    if (by) {
+      for (const k of by) {
+        const d = collator.compare(a.values[k] ?? '', b.values[k] ?? '')
+        if (d) return d * dir
+      }
+      return a.i - b.i
+    }
     // A numeric column may keep its number apart from its text (a free block).
     const x = numeric
       ? (a.raw[key] ?? a.values[key] ?? '')

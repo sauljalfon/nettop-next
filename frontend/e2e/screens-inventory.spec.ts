@@ -194,7 +194,8 @@ test('SCR-13 numbers sit right in their columns, digits aligned (INV-33)', async
 // M5d part 4b, Task 5: saved views, Select all matching, why a command is off,
 // the frozen column (calls 5 and 6, D64).
 
-const bar = (page: Page) => page.getByRole('toolbar', { name: 'Commands' })
+/** The selection bar: the row commands, in the filter row's place while rows are ticked (D66 R8). */
+const bar = (page: Page) => page.getByRole('toolbar', { name: 'Selected rows' })
 const batch = (page: Page) => page.locator('[data-inventory-batch]')
 const selLine = (page: Page) => page.locator('[data-inventory-selline]')
 const views = (page: Page) =>
@@ -223,6 +224,17 @@ test('SCR-14 tick a page, Select all N matching, the bar counts them; a filter c
   const all = await total(page)
   expect(all).toBeGreaterThan(500)
   const head = page.getByLabel('Select all on this page')
+  // The selection bar takes the filter row's place at its height (D66 R8):
+  // the table's top does not move on the first tick.
+  const tableTop = async () =>
+    (await root(page).locator('.inv-scroll').boundingBox())!.y
+  const before = await tableTop()
+  const firstRow = page.getByLabel(/^Select (?!all)/).first()
+  await firstRow.check()
+  await expect(batch(page)).toBeVisible()
+  expect(await tableTop()).toBeCloseTo(before, 0)
+  await firstRow.uncheck()
+  await expect(batch(page)).toHaveCount(0)
   // 600 match: tick the page; Select all is off and says why.
   await head.check()
   await expect(selLine(page)).toContainText('All 50 on this page are selected.')
@@ -234,6 +246,8 @@ test('SCR-14 tick a page, Select all N matching, the bar counts them; a filter c
   await expect(selLine(page)).not.toContainText('Select all')
   await batch(page).getByRole('button', { name: 'Clear', exact: true }).click()
   await expect(batch(page)).toHaveCount(0)
+  // The bar went away with focus in it: the search box in its place takes it.
+  await expect(search(page)).toBeFocused()
 
   // Narrow with a pill to one node (more than a page, at most a batch).
   await pickOnly(page, 'Node', 'Main Distribution')
@@ -263,7 +277,10 @@ test('SCR-14 tick a page, Select all N matching, the bar counts them; a filter c
   await expect(selLine(page)).toContainText(`All ${n} matching are selected.`)
 
   // A narrower filter: the bar counts the rows shown and says how many it hides.
-  await search(page).fill('AGG-0')
+  // While rows are ticked the filter row is hidden (D66 R8); the header's
+  // network still filters the list (D37).
+  await expect(search(page)).toHaveCount(0)
+  await headerNetwork(page).selectOption({ label: 'Network A' })
   await expect.poll(() => total(page)).toBeLessThan(n)
   const shown = await total(page)
   expect(shown).toBeGreaterThan(0)
@@ -280,7 +297,7 @@ test('SCR-14 tick a page, Select all N matching, the bar counts them; a filter c
   await pane.getByRole('button', { name: 'Cancel' }).click()
 
   // Back to every row: nothing was added, nothing is hidden.
-  await search(page).fill('')
+  await headerNetwork(page).selectOption({ label: 'All networks' })
   await expect.poll(() => total(page)).toBe(n)
   await expect(batch(page).locator('b')).toHaveText(`${n} selected`)
   await expect(batch(page)).not.toContainText('hidden by filters')
@@ -289,9 +306,11 @@ test('SCR-14 tick a page, Select all N matching, the bar counts them; a filter c
   await batch(page).getByRole('button', { name: 'Clear', exact: true }).click()
   await expect(batch(page)).toHaveCount(0)
   await expect(head).not.toBeChecked()
+  // The filter row is back.
+  await expect(search(page)).toBeVisible()
 })
 
-test('SCR-15 in Installed, Delete… is off with its sentence under the batch bar and as its description', async ({
+test('SCR-15 in Installed, Delete… is off with its sentence in the selection bar and as its description', async ({
   page,
 }) => {
   await openInventory(page)
@@ -305,7 +324,13 @@ test('SCR-15 in Installed, Delete… is off with its sentence under the batch ba
   const sentence =
     "Delete is off: the selection holds installed equipment, and Installed is read-only. Open the plan's rows instead."
   await expect(del).toHaveAccessibleDescription(sentence)
-  await expect(page.locator('[data-inventory-why]')).toHaveText(sentence)
+  // One line of reasons, at the bar's end, whole in its tooltip.
+  const why = bar(page).locator('[data-inventory-why]')
+  await expect(why).toContainText(sentence)
+  await expect(why).toContainText(
+    'Open details, Show on map and Show in Physical need one row.',
+  )
+  await expect(why).toHaveAttribute('title', /^Delete is off: /)
   // Edit details… and Set model… are on: no reason for them.
   await expect(
     bar(page).getByRole('button', { name: 'Edit details…' }),
@@ -392,9 +417,15 @@ for (const [width, height] of [
     await lists(page)
       .getByRole('button', { name: /^Equipment/ })
       .click()
-    if (width === 1536) expect(await fits()).toBe(true)
-    else {
-      // 13 columns scroll at 1280: the ⋯ column's edge says rows run under it.
+    // With its empty columns hidden (D66 R8) Equipment fits at both sizes too.
+    expect(await fits()).toBe(true)
+    if (width === 1280) {
+      // Shown, the empty columns make it scroll at 1280: the ⋯ column's edge
+      // says rows run under it.
+      await root(page)
+        .locator('[data-inventory-empty]')
+        .getByRole('button', { name: 'Show' })
+        .click()
       expect(await fits()).toBe(false)
       await expect(box).toHaveAttribute('data-under-right', 'true')
       const first = page.getByRole('columnheader', { name: /^Name/ })

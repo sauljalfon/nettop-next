@@ -1,12 +1,12 @@
-/* The patching page: it covers the window. A 44px bar, two panes that scroll on
-   their own and the pairs column, and one 52px action bar that nothing covers.
-   Paper, the jack language of Physical, tokens only. */
+/* The patching page (D66 R1): it covers the window. A 44px head, the connection
+   bar above the faces, two columns that scroll on their own, and Made here as a
+   table under them. Tokens only. */
 .patching {
   position: fixed;
   inset: 0;
   z-index: 90;
   display: grid;
-  grid-template-rows: 44px minmax(0, 1fr) 52px;
+  grid-template-rows: 44px var(--bar-h) minmax(0, 1fr) auto;
   min-height: 0;
   overflow: hidden;
   background: var(--surface);
@@ -14,275 +14,73 @@
 .patching:focus {
   outline: none;
 }
-.patching-bar {
-  display: flex;
-  align-items: center;
-  gap: var(--s-4);
-  min-width: 0;
-  padding: 0 var(--s-4);
-  border-bottom: 1px solid var(--border);
-}
-.patching-bar h2 {
-  font-size: var(--t-lg);
-  white-space: nowrap;
-}
-.patching-sub {
-  min-width: 0;
-  overflow: hidden;
-  font-size: var(--t-sm);
-  color: var(--text-muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.patching-close {
-  margin-left: auto;
-  padding: 0 var(--s-3);
-  font-size: var(--t-xl);
-  line-height: 1.4;
-  color: var(--text-muted);
-  background: none;
-  border: 0;
-  border-radius: var(--r-md);
-}
-.patching-close:hover {
-  color: var(--text);
-  background: var(--surface-sunk);
-}
 .patching kbd {
-  padding: var(--s-1) var(--s-2);
-  font-family: var(--mono);
-  font-size: var(--t-xs);
-  background: var(--surface);
-  border: 1px solid var(--border);
+  padding: 0 var(--s-1);
+  font: var(--type-code-sm);
+  color: inherit;
+  border: 1px solid currentColor;
   border-radius: var(--r-sm);
 }
 .patching .quiet {
   font-size: var(--t-sm);
   color: var(--text-muted);
 }
-.patching .eyebrow {
-  font-size: var(--t-xs);
-  font-weight: 600;
-  color: var(--text-muted);
-}
-.patching-main {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 270px;
-  min-height: 0;
-}
-.patching-main[data-strip='closed'] {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 36px;
-}
-.patching-pane {
-  position: relative;
-  display: grid;
-  grid-template-rows: 40px minmax(0, 1fr);
-  min-width: 0;
-  min-height: 0;
-  border-right: 1px solid var(--border);
-}
-.patching-col-head {
+
+/* The head: the title, the plan it saves to, Pairs | Pigtails and Close; in a plan, the plan band. */
+.patching-head {
   display: flex;
   align-items: center;
-  gap: var(--s-3);
+  gap: var(--s-4);
   min-width: 0;
   padding: 0 var(--s-4);
-  background: var(--surface-sunk);
+  background: var(--surface);
   border-bottom: 1px solid var(--border);
 }
-.patching-col-head strong {
-  font-size: var(--t-md);
-  font-weight: 600;
-  white-space: nowrap;
+.patching-head.in-plan {
+  background: var(--plan-band);
+  border-bottom: var(--edge-w) solid var(--plan-edge);
 }
-.patching-col-head .where {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.patching-col-head .free {
-  white-space: nowrap;
-}
-.patching-col-head .side-switch {
+.patching-head h2 {
   flex: none;
-  margin-left: auto;
+  font: var(--type-card);
 }
-/* The far end: one button in the head that truncates, never pushing Front/Rear out. */
-.patching-far {
+.patching-sub {
   display: flex;
   flex: 0 1 auto;
-  align-items: center;
-  gap: var(--s-3);
+  gap: var(--s-2);
   min-width: 0;
-  height: 28px;
-  padding: 0 var(--s-3);
-  overflow: hidden;
-  font: inherit;
-  color: inherit;
-  white-space: nowrap;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-}
-.patching-far:hover {
-  background: var(--surface-sunk);
-}
-.patching-far strong {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-/* The name is cut in its own direction, so a Hebrew name keeps its start
-   (on the right) and the ellipsis falls at its end. */
-.patching-far strong bdi {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* The place gives way before the name does. */
-.patching-far .where {
-  flex: 0 1000 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  line-height: 1.2;
-  white-space: nowrap;
-}
-.patching-far .place-path {
-  flex-wrap: nowrap;
-}
-.patching-far .free {
-  flex: none;
-}
-.patching-far::after {
-  flex: none;
-  content: '▾';
+  font: var(--type-dense);
   color: var(--text-muted);
+  white-space: nowrap;
 }
-.patching-far-popover {
-  position: absolute;
-  top: 40px;
-  left: 12px;
-  right: 12px;
-  z-index: 5;
-  padding: var(--s-3) var(--s-4);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  box-shadow: var(--shadow-2);
-}
-/* The one scroll of a pane: a tall HDF scrolls here, never over the action bar. */
-.patching-body {
-  min-width: 0;
-  min-height: 0;
-  padding: var(--s-4);
-  overflow: auto;
-  background: var(--surface-page);
-}
-.patching-body .face-card {
-  max-width: none;
-}
-
-/* The pairs column: Pairs over Made here, collapsible to a 36px strip. */
-.patching-strip {
-  display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr) auto minmax(0, 0.8fr);
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-  background: var(--surface);
-}
-.patching-strip h3,
-.patching-strip h4 {
-  display: flex;
-  align-items: center;
-  gap: var(--s-3);
-  padding: var(--s-3) var(--s-4);
-  font-size: var(--t-sm);
-  font-weight: 600;
-}
-.patching-strip h3 {
-  border-bottom: 1px solid var(--border);
-}
-.patching-strip h4 {
-  border-bottom: 1px solid var(--border-subtle);
-}
-.patching-toggle {
+.patching-head .numbering-switch {
+  flex: none;
   margin-left: auto;
-  padding: 0 var(--s-3);
-  color: var(--text-muted);
-  background: none;
-  border: 0;
-  border-radius: var(--r-md);
 }
-.patching-toggle:hover {
-  color: var(--text);
-  background: var(--surface-sunk);
+.patching-close {
+  flex: none;
 }
-.patching-main[data-strip='closed'] .patching-strip h3 {
-  align-items: center;
-  padding: var(--s-3) var(--s-2);
-  writing-mode: vertical-rl;
-  border: 0;
-}
-.patching-main[data-strip='closed'] .patching-toggle {
-  order: -1;
-  margin: 0 0 var(--s-3);
-}
-.patching-strip .empty {
-  padding: var(--s-3) var(--s-4);
-  font-size: var(--t-xs);
-  color: var(--text-muted);
-}
-.patching-pairs,
-.patching-made-list {
-  min-height: 0;
-  margin: 0;
-  padding: var(--s-2) 0;
-  overflow: auto;
-  font-size: var(--t-xs);
-  font-variant-numeric: tabular-nums;
-  list-style: none;
-}
-.patching-pairs li,
-.patching-made-list li {
-  display: grid;
-  grid-template-columns: 18px minmax(0, 1fr);
-  gap: 0 var(--s-2);
-  padding: var(--s-1) var(--s-4);
-}
-.patching-pairs li.ok > span:first-child,
-.patching-made-list li > span:first-child {
-  font-weight: 600;
-  color: var(--route-text);
-}
-.patching-pairs li.blocked > span:first-child,
-.patching-pairs em {
-  color: var(--danger);
-}
-.patching-pairs em {
-  grid-column: 2;
-  font-style: normal;
-}
-.patching-made {
-  display: contents;
+.patching-head .numbering-switch + .patching-close {
+  margin-left: 0;
 }
 
-/* The action bar: Mode, Count, Skip, the status line, then Undo last, Done and
-   the primary Connect at the right. */
-.patching-actions {
+/* The connection bar: the mode, the pending pair, Connect; Undo last and Done at the right. */
+.patching-bar {
   position: relative;
   z-index: 5;
   display: flex;
   align-items: center;
-  gap: var(--s-3) var(--s-4);
+  gap: var(--s-5);
   min-width: 0;
-  padding: 0 var(--s-4);
+  padding: 0 var(--s-5);
   font-size: var(--t-sm);
   background: var(--surface);
-  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.patching-bar > .btn,
+.patching-bar > .seg,
+.patching-bar > label {
+  flex: none;
 }
 .patching-count {
   display: inline-flex;
@@ -301,25 +99,301 @@
   gap: var(--s-2);
   font-size: var(--t-xs);
 }
-.patching-status {
+.patching-pair {
   display: flex;
-  flex: 1;
+  flex: 0 1 auto;
+  align-items: center;
+  min-width: 0;
+}
+.patching-chip {
+  display: inline-flex;
   align-items: center;
   gap: var(--s-2);
   min-width: 0;
+  height: 32px;
+  padding: 0 var(--s-4);
+  font: var(--type-section);
+  color: var(--text);
   overflow: hidden;
+  white-space: nowrap;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+}
+.patching-chip .name-cut {
+  max-width: 220px;
+}
+/* The name gives way first (cut, whole in the chip's title); the port keeps its words as long as it can. */
+.patching-chip .name-cut {
+  flex: 0 1000 auto;
+}
+.patching-chip .port {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 400;
   color: var(--text-muted);
+  text-overflow: ellipsis;
+}
+.patching-chip.to {
+  color: var(--proposed);
+  background: var(--proposed-soft);
+  border: 1.5px dashed var(--proposed);
+}
+.patching-chip.to .port {
+  color: var(--proposed);
+}
+.patching-chip.none {
+  font-weight: 400;
+  color: var(--text-faint);
+  border-style: dashed;
+}
+/* "No free jack left …" is a state, not a quiet label. */
+.patching-chip.none.state {
+  color: var(--text-muted);
+}
+/* One block, so the words end in an ellipsis (the whole text is the chip's title). */
+.patching-chip .none-text {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.patching-chip.none bdi {
+  font-weight: 400;
+}
+/* The wire between the two chips: amber and dashed, it is proposed. */
+.patching-wire {
+  position: relative;
+  flex: none;
+  width: 56px;
+  border-top: 2px dashed var(--proposed);
+}
+.patching-wire::after {
+  position: absolute;
+  top: -6px;
+  right: -1px;
+  content: '';
+  border: 5px solid transparent;
+  border-left-color: var(--proposed);
+}
+/* A Range's hint or the server's refusal; it is also the spacer before Undo last. */
+.patching-status {
+  flex: 1 1 0;
+  min-width: 0;
+  color: var(--text-muted);
+}
+/* The hint is one block that ends in an ellipsis; its whole text is its title. */
+.patching-status .status-text {
+  display: block;
+  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.patching-status b {
-  font-weight: 600;
-  color: var(--text);
+/* A refusal is never cut: it takes the room first (the chips shrink) and wraps to two lines. */
+.patching-status.error {
+  flex: 1 0 40%;
+}
+.patching-status.error .edit-error {
+  display: -webkit-box;
+  overflow: hidden;
+  line-height: 16px;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 
-/* Jack tones on the faceplates (FaceView's `decorate`): a pair is the chosen key (D66) with its
-   number, one that cannot be made has a red ring, a cable made here a teal ring
-   and the next one a dashed paper outline. */
+/* Two columns, From and To; each scrolls on its own. */
+.patching-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 0;
+}
+.patching-pane {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  padding: 0 var(--s-5) var(--s-5);
+}
+.patching-pane + .patching-pane {
+  border-left: 1px solid var(--border);
+}
+.patching-col-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  min-width: 0;
+  min-height: 56px;
+  padding: var(--s-3) 0;
+}
+.patching-col-head .who {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.patching-col-head .k,
+.patching-col-head .rk {
+  font: var(--type-small);
+  color: var(--text-faint);
+}
+.patching-col-head .rk {
+  min-width: 0;
+}
+.patching-col-head .n {
+  font: var(--type-card);
+}
+.patching-col-head .n.none {
+  color: var(--text-faint);
+}
+.patching-col-head .free {
+  flex: none;
+  font: var(--type-dense);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.patching-col-head .side-switch {
+  flex: none;
+}
+.patching-far {
+  flex: none;
+}
+.patching-far::after {
+  content: '▾';
+  color: var(--text-muted);
+}
+/* The far-end picker, 480px wide under the head. */
+.patching-far-popover {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 5;
+  /* 480px of picker inside the padding: the picker's one-row layout starts at 480 (location-picker.css). */
+  box-sizing: content-box;
+  width: 480px;
+  max-width: calc(100% - 2 * var(--s-4) - 2px);
+  padding: var(--s-3) var(--s-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-2);
+}
+/* The one scroll of a column: a tall HDF scrolls here, never over the bar. */
+.patching-body {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+.patching-body .face-card {
+  max-width: none;
+}
+
+/* Made here: the full width under the faces, scrolling inside. */
+.patching-made {
+  max-height: 190px;
+  overflow: auto;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+}
+.patching-made-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-5) var(--s-2);
+}
+.patching-made-head h3 {
+  flex: none;
+  font: var(--type-section);
+}
+.patching-made-head p {
+  min-width: 0;
+  margin: 0;
+  font: var(--type-dense);
+  color: var(--text-muted);
+}
+.patching-made .pair-n {
+  font-weight: 600;
+}
+.patching-made .col-port {
+  width: 22%;
+}
+.patching-made .col-arrow {
+  width: 40px;
+}
+.patching-made .col-undo {
+  width: 150px;
+}
+.patching-made td.arrow {
+  color: var(--text-faint);
+  text-align: center;
+}
+.patching-made td.mono {
+  font: var(--type-code);
+}
+.patching-made td.empty {
+  color: var(--text-faint);
+}
+.patching-made b {
+  font-weight: 600;
+}
+.patching-made tr.preview td {
+  color: var(--proposed);
+  background: var(--proposed-soft);
+  border-bottom: 1px dashed var(--proposed);
+}
+.patching-made tr.preview td.problem {
+  color: var(--danger);
+}
+/* Pointing at a Made here row lights its two jacks (keyboard focus keeps its own ring). */
+.patching .face-cell[data-lit='true']:not(:focus-visible) {
+  z-index: 1;
+  outline: 3px solid var(--select);
+  outline-offset: 1px;
+}
+
+/* The faces on this page (D66 R1, D): fitted to their column (useFaceFit, sideways),
+   sitting on the column itself; below the readable jack a face scrolls sideways in
+   its column, with a thin scrollbar and a fade at the cut edge (a mask reads only
+   alpha: any opaque token stands for the plan's #000). */
+.patching-body {
+  scrollbar-width: thin;
+}
+.patching-body[data-more] {
+  mask-image: linear-gradient(
+    to right,
+    var(--text) calc(100% - var(--s-6)),
+    transparent
+  );
+}
+.patching .face-card {
+  max-width: none;
+  padding: 0;
+  overflow: visible;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.patching .faceplate[data-fit] {
+  margin: 0;
+}
+
+/* Jack states, this page only (FaceView's `decorate`). A free jack is the socket as
+   everywhere; a chosen From (and each From of a Range) is the ink key. The states
+   are scoped to the plate so they win over a cabled HDF jack's own colour; they set
+   background-color only, so a reserved, disabled or faulty hatch stays (as on the chosen key). */
+.patching .face-cell:disabled {
+  filter: none;
+}
+/* Cannot be chosen (already cabled): pale and flat, no well and no link light, its
+   network a bar along the bottom (FaceView sets --jack-net). */
+.patching .faceplate .face-cell.jack.is-off {
+  color: var(--steel-7);
+  background-color: var(--jack-off);
+  border-color: var(--jack-off);
+  box-shadow: inset 0 -3px 0 var(--jack-net, transparent);
+}
 .face-cell.tone-preview {
   font-weight: 600;
   color: var(--select-ink);
@@ -327,22 +401,27 @@
   border: var(--select-w) solid var(--select);
   box-shadow: var(--shadow-2);
 }
+/* The next To, and each To of a Range: proposed, so amber and dashed. */
+.patching .faceplate .face-cell.jack.tone-next {
+  font-weight: 600;
+  color: var(--proposed);
+  background-color: var(--proposed-steel-bg);
+  border: 2px dashed var(--proposed);
+  box-shadow: none;
+}
+/* Made here, on both faces: the same, solid. */
+.patching .faceplate .face-cell.jack.tone-made {
+  font-weight: 600;
+  color: var(--proposed);
+  background-color: var(--proposed-steel-bg);
+  border: 2px solid var(--proposed);
+  box-shadow: none;
+}
 .face-cell.tone-blocked {
   color: var(--danger);
   background: var(--surface);
   border: 0;
   box-shadow: inset 0 0 0 2px var(--danger);
-}
-.face-cell.tone-made {
-  color: var(--text);
-  background: var(--surface);
-  border: 0;
-  box-shadow: inset 0 0 0 3px var(--route);
-}
-/* The far end to pick next: a dashed steel ring, neither chosen (ink) nor the accent (Task 4 redraws it). */
-.face-cell.tone-next {
-  outline: 2px dashed var(--steel-8);
-  outline-offset: 1px;
 }
 .face-cell .pair-badge {
   position: absolute;
@@ -362,14 +441,6 @@
 }
 .face-cell.tone-blocked .pair-badge {
   background: var(--danger-solid);
-}
-/* A jack that cannot be chosen keeps its fill; it is only toned down (never opacity). */
-.patching .face-cell:disabled {
-  filter: saturate(0.35) brightness(0.8);
-}
-.patching .face-cell.tone-made:disabled,
-.patching .face-cell.tone-blocked:disabled {
-  filter: none;
 }
 
 /* The popover at a free jack in Physical. */
@@ -434,11 +505,11 @@
   color: var(--text-muted);
 }
 
-/* The Done question: above the bar's right end, over the faceplates' edge. */
+/* The Done question: under the bar's right end, over the faces' top. */
 .patching-done-confirm {
   position: absolute;
+  top: calc(100% + 8px);
   right: 14px;
-  bottom: calc(100% + 8px);
   z-index: 6;
   width: min(380px, calc(100vw - 28px));
   box-shadow: var(--shadow-2);
@@ -451,11 +522,4 @@
   flex-wrap: wrap;
   gap: var(--s-3);
   justify-content: flex-end;
-}
-.patching-bar .numbering-switch {
-  flex: none;
-  margin-left: auto;
-}
-.patching-bar .numbering-switch + .patching-close {
-  margin-left: 0;
 }

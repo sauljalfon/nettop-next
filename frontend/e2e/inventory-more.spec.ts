@@ -25,7 +25,9 @@ const lists = (page: Page) =>
   page.getByRole('navigation', { name: 'Inventory lists' })
 const views = (page: Page) =>
   page.getByRole('navigation', { name: 'Saved views' })
-const bar = (page: Page) => page.getByRole('toolbar', { name: 'Commands' })
+/** The toolbar (the list's commands) and, while rows are ticked, the selection bar (D66 R8). */
+const bar = (page: Page) =>
+  page.getByRole('toolbar', { name: /^(Commands|Selected rows)$/ })
 const headerNetwork = (page: Page) =>
   page.getByRole('combobox', { name: 'Show network' })
 const inspectorHeading = (page: Page) => page.locator('.dock-head h2')
@@ -164,9 +166,10 @@ test('INV-08 Racks: used, free, the largest block and Fits, from the snapshot', 
 test('INV-08 Show in Physical opens the rack', async ({ page }) => {
   await openInventory(page)
   await chooseList(page, 'Racks', 'racks')
+  // Nothing ticked: no selection bar, so no row command.
   await expect(
     bar(page).getByRole('button', { name: 'Show in Physical' }),
-  ).toBeDisabled()
+  ).toHaveCount(0)
   await table(page).getByLabel('Select Rack Core 01').check()
   await bar(page).getByRole('button', { name: 'Show in Physical' }).click()
   await expect(physicalRoot(page)).toHaveAttribute(

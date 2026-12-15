@@ -33,7 +33,14 @@ export default function PathBar({
   onOpen,
   onClose,
   onFullPage,
+  emptyLine,
 }: {
+  /**
+   * The equipment page's own empty state (R7): null draws nothing (no jack
+   * chosen: the ports table says it), a text is the one line for a free jack.
+   * Absent: the line asking for a cabled jack (the rack level).
+   */
+  emptyLine?: string | null
   index: SnapshotIndex
   /** The selected jack; absent: the card is one line asking for one. */
   endpointId?: string
@@ -87,6 +94,17 @@ export default function PathBar({
     (s): s is Extract<typeof s, { kind: 'cable' }> =>
       s.kind === 'cable' && !!s.networkId,
   )?.networkId
+  if ((!endpointId || cables === 0) && emptyLine === null) return null
+  if ((!endpointId || cables === 0) && emptyLine !== undefined)
+    return (
+      <section
+        className="pathbar empty"
+        aria-label="Path"
+        data-testid="path-bar"
+      >
+        <span className="sub">{emptyLine}</span>
+      </section>
+    )
   if (!endpointId || cables === 0)
     return (
       <section

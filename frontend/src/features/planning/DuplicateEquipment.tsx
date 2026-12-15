@@ -171,7 +171,7 @@ function DuplicateBox({
       label="Duplicate"
       openerKey={openerKey}
       onClose={onClose}
-      className="connect-box connect-range proposes"
+      className="connect-box connect-range proposes form-page"
     >
       <Field
         label={
@@ -184,7 +184,7 @@ function DuplicateBox({
           <input
             id={id}
             type="text"
-            className="count-input"
+            className="field-num"
             inputMode="numeric"
             aria-label="Count"
             value={countText}

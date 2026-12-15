@@ -117,6 +117,17 @@ describe('Facts', () => {
         '</dl>',
     )
   })
+  it('inside a button (a site card) it is spans, the same classes (Task 13)', () => {
+    const html = renderToStaticMarkup(
+      <Facts inline items={[{ value: 3, label: 'nodes' }]} testId="f" />,
+    )
+    expect(html).toBe(
+      '<span class="facts" data-testid="f">' +
+        '<span class="fact"><span class="fact-label">nodes</span>' +
+        '<span class="fact-value">3</span></span>' +
+        '</span>',
+    )
+  })
   it('renders nothing for no facts', () => {
     expect(renderToStaticMarkup(<Facts items={[]} />)).toBe('')
   })

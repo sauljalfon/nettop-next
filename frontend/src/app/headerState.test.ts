@@ -24,5 +24,6 @@ describe('tabTitleView', () => {
     expect(tabTitleView('requests')).toBe('Requested drafts')
     expect(tabTitleView('users')).toBe('Users')
     expect(tabTitleView('audit')).toBe('Audit')
+    expect(tabTitleView('review')).toBe('Review')
   })
 })

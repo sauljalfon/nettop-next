@@ -1,10 +1,12 @@
+import { Fragment } from 'react'
 import Chip from '../../shared/ui/Chip'
 import Name from '../../shared/ui/Name'
 import Pieces from '../../shared/ui/Pieces'
+import { PlaceSep } from '../../shared/ui/PlacePath'
 import { colorOf } from '../map/networkColors'
 import type { Column } from './columns'
 import Icon, { StatusIcon, type IconName } from '../../shared/ui/Icon'
-import type { EndpointPieces, InventoryRow } from './rows'
+import { placeParts, type EndpointPieces, type InventoryRow } from './rows'
 
 /** The Work list's actions, each with its icon. */
 const ACTION_ICON: Record<string, IconName> = {
@@ -34,11 +36,20 @@ export interface CellProps {
   /** The type icon of the first column. */
   icon: IconName
   colors: ReadonlyMap<string, string>
+  /** The Name column has room for the Proposed chip; without, "Proposed" is said to screen readers only. */
+  chipFits?: boolean
   onOpen: (row: InventoryRow) => void
 }
 
 /** One cell of the table, by the kind of its column. */
-export default function Cell({ row, column, icon, colors, onOpen }: CellProps) {
+export default function Cell({
+  row,
+  column,
+  icon,
+  colors,
+  chipFits = true,
+  onOpen,
+}: CellProps) {
   const text = row.values[column.key] ?? ''
   if (column.first)
     return (
@@ -50,12 +61,38 @@ export default function Cell({ row, column, icon, colors, onOpen }: CellProps) {
         >
           <Name text={text} />
         </button>
-        {row.proposed && <Chip kind="proposed">Proposed</Chip>}
+        {row.proposed &&
+          (chipFits ? (
+            <Chip kind="proposed">Proposed</Chip>
+          ) : (
+            <span className="sr-only">Proposed</span>
+          ))}
       </span>
     )
   if (column.kind === 'endpoint') {
     const pieces = row.pieces[column.key]
     return pieces ? <Endpoint pieces={pieces} /> : <Empty />
+  }
+  if (column.kind === 'place') {
+    // Cut from its start so the rack always shows (D66 R8): the cell clips
+    // right to left, the pieces inside stay left to right, each name apart.
+    const parts = placeParts(row)
+    if (parts.length === 0) return <Empty />
+    return (
+      <span className="inv-place" title={text}>
+        <bdi dir="ltr">
+          {parts.map((part, i) => (
+            // Each name isolated, without its own tooltip: the cell's is the whole place.
+            <Fragment key={i}>
+              {i > 0 && <PlaceSep />}
+              <bdi dir="auto" className="name-plain">
+                {part}
+              </bdi>
+            </Fragment>
+          ))}
+        </bdi>
+      </span>
+    )
   }
   if (text === '') return <Empty />
   switch (column.kind) {

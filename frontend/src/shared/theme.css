@@ -70,7 +70,7 @@
   --danger-solid: #9d2620; /* a filled danger button */
   --danger-hover: #a22b25;
   --danger-soft: #f3dcda;
-  --proposed: #7a4900; /* proposed, always with a dashed border */
+  --proposed: #7a4900; /* proposed: dashed while not saved; solid once in the plan (patching's made here) */
   --proposed-soft: #f9efd8;
   --on-proposed: #ffffff;
   --proposed-on-steel: #7a4900; /* dashed border of a proposed block on steel */
@@ -253,6 +253,7 @@
   --ls-label: 0.025em;
   --ls-tape: 0.02em;
   --ls-hw: 0.03em;
+  --ls-meta: 0.06em; /* small caps (D66 identity A: the tree's column heads) */
 
   --jack-hdf: 32px; /* an HDF jack, square */
   --jack-w: 28px; /* a switch or panel jack */
@@ -265,15 +266,17 @@
   --work-side-wide: 400px; /* the same from 1700px of page width */
   --work-gap: 14px;
   --rack-w: 300px; /* the rack level's rack beside a chosen unit (D61 Q1): a half reads "SRV-01" over "Server" */
-  --rack-w-only: clamp(
-    300px,
-    26vw,
-    400px
-  ); /* the rack alone (D52): wide enough to read names */
+  --rack-w-only: 400px; /* the rack alone (R6): on the left, its list beside it */
   --rack-unit-label: 26px; /* its unit-number column */
   --rack-unit-min: 32px; /* its unit height, never smaller (cabinet.ts COMPACT_MIN_UNIT_PX) */
   --rack-unit-max: 40px; /* and never taller (COMPACT_MAX_UNIT_PX) */
-  --rack-plate-dot: 5px; /* one port dot on a block's plate (the printed sheet) */
+  --rack-plate-dot: 5px; /* one port dot on a block's plate (the printed sheet; the rack alone, R6) */
+  --rack-plate-dot-sm: 4px; /* the same beside a chosen unit (R6, call 4) */
+  --card-w: 220px; /* a node's rack card and a site card, at their least (Task 13); the row fills from here */
+  --card-w-max: 320px; /* and at their most */
+  --rack-place-min: 200px; /* a D68 place at its least (C2's width): five fit at 1280 (portDots.ts MINI_DOTS_W) */
+  --card-name-h: 44px; /* two lines of --type-card: a card's name, kept even when short */
+  --rack-card-h: 300px; /* a rack card's one height: name, bar, mini rack (cabinet.ts MINI_RACK_PX) */
   --work-connects-max: 330px; /* Connects to scrolls inside itself past this */
 
   --s-1: 2px;
@@ -298,9 +301,10 @@
   --rail-w: 48px; /* the frame's rail; the narrow dock starts after it */
   --h-control: 32px;
   --h-control-lg: 36px;
+  --h-control-sm: 28px; /* .btn.sm and .btn.icon */
+  --h-control-xs: 24px; /* .btn.icon.xs */
   --h-input: 34px;
   --trace-bar-clear: 44px; /* the Trace picture's top padding: clear of the zoom bar */
-  --tree-panel-inset: 100px; /* the tree's network panel starts this far from the left */
 
   /* The second look (D66): one row scale, the bars and strips, the form and Review widths, the selection's edge. */
   --row-s: 24px;
@@ -312,8 +316,17 @@
   --foot-h: 64px;
   --form-w: 720px;
   --review-side: 360px;
+  --chg-rest-min: 60px; /* a change line's rest is never cut below this */
+  --note-h: 84px; /* Review's note box, before it is resized */
   --select-w: 3px; /* the chosen edge */
   --net-bar: 4px; /* a chosen jack's network bar */
+  --tree-card-h: 36px; /* a tree card's row (equals CARD_H in hierarchyLayout.ts) */
+  --tree-key-w: 300px; /* the tree's Key, open under the strip */
+  --ports-max: calc(
+    var(--row) * 13
+  ); /* the ports table's box: its head and 12 rows; the rest scrolls inside it (R7) */
+  --sep-h: 20px; /* a divider between groups of buttons */
+  --proposed-edge: 3px; /* a proposed row's dashed bar */
 
   font-synthesis: none;
 }
@@ -435,6 +448,19 @@ input:focus-visible {
   height: var(--h-control-lg);
   padding-inline: var(--s-5);
   font-size: var(--t-md);
+}
+/* A small button, and an icon-only one (it carries aria-label and title, D66 identity). */
+.btn.sm {
+  height: var(--h-control-sm);
+}
+.btn.icon {
+  width: var(--h-control-sm);
+  height: var(--h-control-sm);
+  padding: 0;
+}
+.btn.icon.xs {
+  width: var(--h-control-xs);
+  height: var(--h-control-xs);
 }
 /* Destructive actions: the filled one confirms, the outlined one asks. */
 .btn.danger {
@@ -753,7 +779,8 @@ input[type='radio'] {
   border-radius: var(--r-lg);
   box-shadow: var(--shadow-1);
 }
-.field-num {
+/* A one-number field (How many, a unit): input.field-num outranks the inputs' full width. */
+input.field-num {
   width: 96px;
 }
 
@@ -876,12 +903,24 @@ input[type='radio'] {
   flex-direction: column-reverse;
   min-width: 0;
 }
-.facts dd {
+.facts dd,
+.facts .fact-value {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
   margin: 0;
   font: var(--type-card);
   white-space: nowrap;
 }
-.facts dt {
+/* A network's dot before its name in a fact. */
+.facts .fact-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.facts dt,
+.facts .fact-label {
   font: var(--type-small);
   color: var(--text-faint);
   white-space: nowrap;
@@ -907,4 +946,11 @@ input[type='radio'] {
 }
 .page-actions .btn {
   height: 28px;
+}
+/* A button that is only an icon: square, named by its aria-label and title. */
+.btn.icon {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  flex: none;
 }

@@ -1,10 +1,17 @@
 import { useState } from 'react'
 import type { Network } from '../../shared/types'
 import { MANAGE_NETWORKS } from '../networks/model'
+import Icon, { type IconName } from '../../shared/ui/Icon'
 
 /** The header's views, and the full pages while they replace them. */
 export type MapView =
-  'conceptual' | 'physical' | 'inventory' | 'trace' | 'models' | AccountPage
+  | 'conceptual'
+  | 'physical'
+  | 'inventory'
+  | 'trace'
+  | 'models'
+  | 'review'
+  | AccountPage
 
 /** The pages of accounts and approval (M7), opened from the account and Plan menus; the address names them. */
 export type AccountPage = 'requests' | 'users' | 'audit'
@@ -16,15 +23,24 @@ export const ACCOUNT_PAGES: readonly AccountPage[] = [
 export const isAccountPage = (view: unknown): view is AccountPage =>
   ACCOUNT_PAGES.includes(view as AccountPage)
 
-/** The full pages that replace the views while open (D46 Trace, D51 Device models, M7's pages): none of the three views is pressed. */
-export type PageView = 'trace' | 'models' | AccountPage
+/** The full pages that replace the views while open (D46 Trace, D51 Device models, 4c R9 Review, M7's pages): none of the three views is pressed. */
+export type PageView = 'trace' | 'models' | 'review' | AccountPage
 export const isPage = (view: MapView): view is PageView =>
-  view === 'trace' || view === 'models' || isAccountPage(view)
+  view === 'trace' ||
+  view === 'models' ||
+  view === 'review' ||
+  isAccountPage(view)
 
 const VIEW_LABEL: Record<Exclude<MapView, PageView>, string> = {
   conceptual: 'Conceptual',
   physical: 'Physical',
   inventory: 'Inventory',
+}
+/** Identity A (the demo's .seg.views): each view's icon before its words. */
+const VIEW_ICON: Record<Exclude<MapView, PageView>, IconName> = {
+  conceptual: 'conceptual',
+  physical: 'rack',
+  inventory: 'inventory',
 }
 
 export function ViewSwitch({
@@ -35,7 +51,7 @@ export function ViewSwitch({
   onChange: (view: MapView) => void
 }) {
   return (
-    <div className="view-switch" role="group" aria-label="View">
+    <div className="seg view-switch" role="group" aria-label="View">
       {(['conceptual', 'physical', 'inventory'] as const).map((v) => (
         <button
           key={v}
@@ -43,6 +59,7 @@ export function ViewSwitch({
           className={view === v ? 'active' : ''}
           onClick={() => onChange(v)}
         >
+          <Icon name={VIEW_ICON[v]} />
           {VIEW_LABEL[v]}
         </button>
       ))}

@@ -48,28 +48,38 @@ function jackFor(room: number, at20: number, at40: number): number {
  * would give less), the trials that reach the same jack compete on the plate's
  * height instead, so the page scrolls as little as it can. A dimension whose
  * plate did not grow is unconstrained. No trials: 1 band at max. The jack is
- * floored.
+ * floored. `sideways` (the patching columns, D66 R1): the width does not hold
+ * the jack under `readable` either; the face scrolls sideways instead.
  */
 export function chooseFit(
   trials: FitTrial[],
   room: { w: number; h: number },
   max: number,
   readable = 18,
+  { sideways = false }: { sideways?: boolean } = {},
 ): { bands: number; jack: number } {
   const sized = trials.map((t) => {
     const jw = jackFor(room.w, t.w20, t.w40)
     const jh = jackFor(room.h, t.h20, t.h40)
-    const jack = Math.min(jw, max, Math.max(Math.min(jh, jw), readable))
+    const fitted = Math.min(jw, max, Math.max(Math.min(jh, jw), readable))
+    const jack = sideways ? Math.max(fitted, Math.min(readable, max)) : fitted
     // The plate's height at this jack (it is linear in the jack).
     const height = t.h20 + ((jack - 20) * (t.h40 - t.h20)) / 20
-    return { bands: t.bands, jack, floored: jh < jack, height }
+    return { bands: t.bands, jack, floored: jh < jack, wide: jw < jack, height }
   })
   let best: (typeof sized)[number] | undefined
   for (const s of sized) if (!best || s.jack > best.jack + 0.5) best = s
   if (!best) return { bands: 1, jack: Math.floor(max) }
   if (best.floored) {
+    // Shorter only among the trials as wide as the best: a band count that only
+    // fits by scrolling sideways never wins on height.
     for (const s of sized)
-      if (s.floored && s.jack >= best.jack - 0.5 && s.height < best.height)
+      if (
+        s.floored &&
+        s.jack >= best.jack - 0.5 &&
+        s.height < best.height &&
+        (!s.wide || best.wide)
+      )
         best = s
   }
   return { bands: best.bands, jack: Math.floor(best.jack) }
@@ -109,8 +119,9 @@ const RIM_PX = 2
  * What an HDF or panel jack shows at its size. Pairs: the position. Pigtails
  * (the owner, 2026-12-14): under `PIGTAIL_ONE_LINE_PX` only the first fiber
  * ("9"; the pair stays in the tooltip, the card and the accessible name); from
- * there "9/10" on one line when it fits the jack at its text size, else one
- * fiber per line. A face that is not fitted (no size) keeps two lines.
+ * there "9/10" on one line when it fits the jack at its text size, else the
+ * first fiber again (D61 (c): never a pair cut to "9/1"). A face that is not
+ * fitted (no size) keeps two lines.
  */
 export function jackText(
   position: number,
@@ -123,5 +134,5 @@ export function jackText(
   const pair = lines.join('/')
   return pair.length * MONO_ADVANCE * jackFontPx(jack) <= jack - RIM_PX
     ? [pair]
-    : lines
+    : [lines[0]]
 }

@@ -13,6 +13,8 @@ export interface FaceFit {
   maxJack: number
   /** Kept free under the face (a path card's height); 0 by default. */
   keepBelow?: number
+  /** The face may scroll sideways in its column (patching): never under --jack-readable. */
+  sideways?: boolean
 }
 
 interface Room {
@@ -119,6 +121,7 @@ export function useFaceFit({
   const enabled = !!fit
   const maxJack = fit?.maxJack ?? 0
   const keepBelow = fit?.keepBelow ?? 0
+  const sideways = !!fit?.sideways
   const counts = useMemo(() => (rows > 0 ? trialBands(rows) : [1]), [rows])
   const [room, setRoom] = useState<Room>()
   const [applied, setApplied] = useState({ bands: 1, jack: maxJack })
@@ -162,7 +165,7 @@ export function useFaceFit({
         : null
     busy.current = true
     setRun({ i: 0, trials: [] })
-  }, [enabled, room, counts, resetKey, maxJack, host])
+  }, [enabled, room, counts, resetKey, maxJack, sideways, host])
 
   // The run is over: give the focus back to the jack that had it.
   useLayoutEffect(() => {
@@ -196,14 +199,14 @@ export function useFaceFit({
       return
     }
     const readable = themePx('--jack-readable', 18)
-    const best = chooseFit(trials, room, maxJack, readable)
+    const best = chooseFit(trials, room, maxJack, readable, { sideways })
     setApplied((prev) =>
       prev.bands === best.bands && prev.jack === best.jack ? prev : best,
     )
     busy.current = false
     finished.current = true
     setRun(undefined)
-  }, [run, room, counts, maxJack, host])
+  }, [run, room, counts, maxJack, sideways, host])
 
   // The run's last commit still shows the last trial's bands: settled only once
   // a render without a run (the applied bands) has committed.

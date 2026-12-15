@@ -1,5 +1,10 @@
-import { useCallback, useRef, useState } from 'react'
-import { dockSession, type DockState } from '../features/frame/dock'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { Context, Plan } from '../shared/types'
+import {
+  dockSession,
+  type DockState,
+  type DockTab,
+} from '../features/frame/dock'
 import { fromSearch } from '../features/frame/address'
 import {
   isAccountPage,
@@ -16,17 +21,22 @@ type BaseView = Exclude<MapView, PageView>
 const baseOf = (view: 'map' | BaseView): BaseView =>
   view === 'map' ? 'conceptual' : view
 
-/** The view shown, and the full pages (Trace, Device models, M7's pages) opened over it and closed with ← Back. */
+/** The pages the address itself names: M7's pages and Review (4c, R9). */
+const addressPage = (
+  view: ReturnType<typeof fromSearch>['view'],
+): view is AccountPage | 'review' => isAccountPage(view) || view === 'review'
+
+/** The view shown, and the full pages (Trace, Device models, Review, M7's pages) opened over it and closed with ← Back. */
 export function usePages() {
   const [view, setView] = useState<MapView>(() => {
     const first = fromSearch(location.search).view
-    return isAccountPage(first) ? first : baseOf(first)
+    return addressPage(first) ? first : baseOf(first)
   })
   // The view a full page (Trace, Device models) was opened from: ← Back returns to it, still mounted.
   // A page named by the address opens over the Map.
   const [pageBack, setPageBack] = useState<BaseView>(() => {
     const first = fromSearch(location.search).view
-    return isAccountPage(first) ? 'conceptual' : baseOf(first)
+    return addressPage(first) ? 'conceptual' : baseOf(first)
   })
   // The Device models page starts on a new model (the library's + New model…).
   const [modelsNew, setModelsNew] = useState(false)
@@ -71,6 +81,13 @@ export function usePages() {
     },
     [view],
   )
+  // Review (4c, R9): a page and a browser step. The dock is not touched (only
+  // not drawn while the page shows), so leaving finds Changes open as it was.
+  const openReviewPage = useCallback(() => {
+    if (!isPage(view)) setPageBack(view)
+    setView('review')
+  }, [view])
+  const closeReviewPage = useCallback(() => setView(pageBack), [pageBack])
   const closeTracePage = useCallback(
     (restoreDock = true) => {
       setView(pageBack)
@@ -79,6 +96,17 @@ export function usePages() {
       if (restoreDock && before?.open) dockSession.open(before.tab)
     },
     [pageBack],
+  )
+  // A rail button: on a page it leaves the page and opens that panel (Changes
+  // stays open under Review, so a toggle would close it); elsewhere it toggles.
+  const railTo = useCallback(
+    (tab: DockTab) => {
+      if (!isPage(view)) return dockSession.rail(tab)
+      if (view === 'review') setView(pageBack)
+      else closeTracePage(false)
+      dockSession.open(tab)
+    },
+    [view, pageBack, closeTracePage],
   )
   return {
     view,
@@ -89,5 +117,41 @@ export function usePages() {
     openModelsPage,
     openPage,
     closeTracePage,
+    openReviewPage,
+    closeReviewPage,
+    railTo,
   }
+}
+
+/**
+ * Whether Review is shown (4c, R9): the page needs the open draft, stale or not.
+ * Entering it (a click, a reload, a link, Forward) opens Changes under the
+ * page, so every way out (← Back, the crumb, the browser's Back) finds it.
+ * Back in Installed (a record, a switch) or with the draft gone once the plans
+ * are known, the page goes.
+ */
+export function useReview(
+  view: MapView,
+  {
+    context,
+    selectedPlan,
+    plansLoaded,
+    installedLoaded,
+  }: {
+    context: Context
+    selectedPlan: Plan | undefined
+    plansLoaded: boolean
+    installedLoaded: boolean
+  },
+  closeReviewPage: () => void,
+): boolean {
+  const onReview = view === 'review'
+  useEffect(() => {
+    if (onReview) dockSession.open('changes')
+  }, [onReview])
+  const gone = context !== 'planned' || (plansLoaded && !selectedPlan)
+  useEffect(() => {
+    if (onReview && gone) closeReviewPage()
+  }, [onReview, gone, closeReviewPage])
+  return onReview && !gone && !!selectedPlan && installedLoaded
 }

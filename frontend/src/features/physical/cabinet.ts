@@ -35,9 +35,13 @@ export function blockDetail(blockPx: number): 'full' | 'name' | 'none' {
   return 'none'
 }
 
-/** Node previews are a fixed small drawing: 11 px units, shrinking so a tall rack is about 260 px. */
+/** A node card's mini rack is this high whatever its U (Task 13), its steel 4px above and below the units. */
+export const MINI_RACK_PX = 180
+export const MINI_RACK_PAD = 4
+
+/** The unit height of a node card's mini rack: its units scaled into the 180 px. */
 export const previewUnitPx = (units: number): number =>
-  Math.min(11, 260 / Math.max(units, 1))
+  (MINI_RACK_PX - 2 * MINI_RACK_PAD) / Math.max(units, 1)
 
 /** The theme's `--rack-unit-min` and `--rack-unit-max` (Q1, D61): every block has room for two lines. */
 export const COMPACT_MIN_UNIT_PX = 32

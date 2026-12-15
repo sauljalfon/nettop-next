@@ -64,3 +64,19 @@ describe('buildAddress with an account page', () => {
       ).toEqual({ view: page, plan: 'p' })
   })
 })
+
+describe('buildAddress: Review (4c, R9)', () => {
+  it('writes view=review with the plan, over the view it came from', () => {
+    expect(buildAddress({ ...base, review: true, plan: 'p1' })).toEqual({
+      view: 'review',
+      plan: 'p1',
+      net: 'm',
+    })
+  })
+  it('with no plan it writes the view under it', () => {
+    expect(buildAddress({ ...base, review: true })).toEqual({
+      view: 'map',
+      net: 'm',
+    })
+  })
+})

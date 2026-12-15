@@ -5,7 +5,6 @@ import {
   childCounts,
   containerIds,
   hdfPositions,
-  installedHint,
   isProposed,
   parseHdfForm,
 } from './containers'
@@ -27,12 +26,6 @@ it('a container is PROPOSED only in a plan and only when not installed', () => {
   expect(isProposed(plan, installed, 'site-main')).toBe(false)
   expect(isProposed({ context: 'installed' }, installed, 'site-new')).toBe(
     false,
-  )
-})
-
-it('the Installed hint names what a plan would allow', () => {
-  expect(installedHint('add a site, node or rack')).toBe(
-    'Installed is read-only. Open a plan to add a site, node or rack.',
   )
 })
 

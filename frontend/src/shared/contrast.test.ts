@@ -130,6 +130,9 @@ const SECOND_LOOK: Record<
     ['Number on a free socket', '--socket-ink', '--socket', 7],
     ['Text on steel', '--steel-7', '--steel-1', 7],
     ['A socket on the plate', '--socket', '--steel-1', 3],
+    // R6, D40: a free port dot is a ring (its state not told by colour alone), on a block and a muted block.
+    ['A free port dot’s ring on a block', '--steel-6', '--steel-3', 3],
+    ['A free port dot’s ring on a muted block', '--steel-6', '--steel-2', 3],
     ['The chosen edge beside Network A', '--select', NET_A, 3],
     ['The chosen key beside a socket', '--select-fill', '--socket', 3],
     ['The chosen key beside Network A', '--select-fill', NET_A, 3],
@@ -139,6 +142,18 @@ const SECOND_LOOK: Record<
       '--jack-off',
       '--socket',
       3,
+    ], // Patching's jack states (D66 R1, Task 4).
+    [
+      'The next To and made-here number',
+      '--proposed',
+      '--proposed-steel-bg',
+      4.5,
+    ],
+    [
+      'The number on a jack that cannot be chosen',
+      '--steel-7',
+      '--jack-off',
+      4.5,
     ],
   ],
   dark: [
@@ -149,8 +164,22 @@ const SECOND_LOOK: Record<
     ['Number on a free socket', '--socket-ink', '--socket', 7],
     ['The chosen edge beside Network A', '--select', NET_A, 3],
     ['The number on the chosen key', '--select-ink', '--select-fill', 7],
+    ['A free port dot’s ring on a block', '--steel-6', '--steel-3', 3],
+    ['A free port dot’s ring on a muted block', '--steel-6', '--steel-2', 3],
     // The report's choice: dark faint text is 5.60, for labels only.
-    ['Faint text on a card (labels only)', '--text-faint', '--surface', 5.5],
+    ['Faint text on a card (labels only)', '--text-faint', '--surface', 5.5], // Patching's jack states (D66 R1, Task 4).
+    [
+      'The next To and made-here number',
+      '--proposed',
+      '--proposed-steel-bg',
+      4.5,
+    ],
+    [
+      'The number on a jack that cannot be chosen',
+      '--steel-7',
+      '--jack-off',
+      4.5,
+    ],
   ],
 }
 

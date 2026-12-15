@@ -13,8 +13,12 @@ export const fromHalf = (page: Page) =>
   patching(page).getByRole('region', { name: 'From' })
 export const toHalf = (page: Page) =>
   patching(page).getByRole('region', { name: 'To' })
+/** The Range pairs: the dashed preview rows at the top of Made here (D66 R1). */
 export const pairs = (page: Page) =>
-  patching(page).getByTestId('range-pairs').locator('li')
+  patching(page).getByTestId('range-pairs').locator('tr')
+/** The far end's name in the To column's head (the far-end button says only "N free"). */
+export const farName = (page: Page) =>
+  toHalf(page).locator('.patching-col-head .n')
 export const farJack = (page: Page, endpointId: string) =>
   toHalf(page).locator(`[data-endpoint-id="${endpointId}"]`)
 export const nearJack = (page: Page, endpointId: string) =>
@@ -56,9 +60,7 @@ export async function chooseFar(
   await choose(picker.getByLabel('Node'), where.node)
   await choose(picker.getByLabel('Rack'), where.rack)
   await choose(picker.getByLabel('Equipment'), `${where.equipment} ·`)
-  await expect(
-    toHalf(page).getByRole('button', { name: 'Change far end' }),
-  ).toContainText(where.equipment)
+  await expect(farName(page)).toContainText(where.equipment)
   if (side)
     await toHalf(page)
       .getByRole('group', { name: 'Side' })

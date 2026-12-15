@@ -28,8 +28,11 @@ import Name from '../../shared/ui/Name'
 import { nameDir } from '../../shared/ui/nameDir'
 import PlacePath from '../../shared/ui/PlacePath'
 import Chip from '../../shared/ui/Chip'
+import type { TextPiece } from '../../shared/textPieces'
 
 const PER_ROW = 12
+/** A face with at most this many jacks keeps its label strip whole (defect 4). */
+const FEW_PORTS = 8
 
 /** The port states drawn on a face, in a fixed order, for the legend. */
 function faceStates(face: Props['face']) {
@@ -150,10 +153,17 @@ interface Props {
    * printed sheet): the fixed sizes.
    */
   fit?: FaceFit
+  /** The label strip's words instead of the name (patching: "From", "To"; the column head says the name). */
+  plateLabel?: string
   /** Move the focus to this jack once the face is drawn and fitted (Go to peer). */
   focusRequest?: FocusRequest
   /** Called once the requested jack has the focus: the owner drops the request. */
   onFocused?: () => void
+  /**
+   * The label strip's text on the equipment's own page (R5): the model and the
+   * count; the strip's right then says the side. Absent: the name and the count.
+   */
+  tape?: TextPiece[]
 }
 
 /** A request to focus one jack (Go to peer); a new object asks again. */
@@ -194,8 +204,10 @@ export default function FaceView({
   bare,
   headless,
   fit,
+  plateLabel,
   focusRequest,
   onFocused,
+  tape,
 }: Props) {
   const numbering = useNumberingFor(equipment.id)
   const networkName = (id?: string) => networks.find((n) => n.id === id)?.name
@@ -211,7 +223,12 @@ export default function FaceView({
     resetKey: `${equipment.id}|${side ?? ''}|${numbering}|${face.kind}|${hdfRows}|${cells.length}|${columns}`,
   })
   const fitProps = fit
-    ? { 'data-fit': fitted.bands, style: fitted.style }
+    ? {
+        'data-fit': fitted.bands,
+        style: fitted.style,
+        // Few ports (a server, a half-unit device): the label strip keeps its text (defect 4).
+        'data-few': face.kind !== 'hdf' && cells.length <= FEW_PORTS,
+      }
     : undefined
   const [focusId, setFocusId] = useState<string>()
   // Go to peer: focus the far jack once it is drawn and the fit has settled
@@ -278,11 +295,13 @@ export default function FaceView({
     const mark = cell.endpointId ? decorate?.(cell.endpointId) : undefined
     const uplink = !!cell.endpointId && !!uplinkIds?.has(cell.endpointId)
     const fill = colorOf(colors, cell.networkId ?? '')
-    const link = hasLink(cell) && !mark?.tone
+    // Patching (D66 R1): a jack that cannot be chosen is flat and pale, its network only a bar.
+    const off = !!mark?.disabled && !mark.tone
+    const link = hasLink(cell) && !mark?.tone && !off
     // A chosen jack is the ink key (D66): its network is only the bar along its bottom.
     const style =
       hasFill(cell) && !mark?.tone
-        ? look.selected
+        ? look.selected || off
           ? ({ '--jack-net': fill } as CSSProperties)
           : ({
               backgroundColor: fill,
@@ -294,7 +313,7 @@ export default function FaceView({
       <button
         key={cell.endpointId ?? `${lines.join()}-${JSON.stringify(extra)}`}
         type="button"
-        className={`face-cell ${kind} fill-${look.fill === 'cabled' && !hasFill(cell) ? 'free' : look.fill} ${look.selected ? 'is-selected' : ''} ${mark?.tone ? `tone-${mark.tone}` : ''} ${cell.portState ? `port-state-${cell.portState}` : ''}`}
+        className={`face-cell ${kind} fill-${look.fill === 'cabled' && !hasFill(cell) ? 'free' : look.fill} ${look.selected ? 'is-selected' : ''} ${mark?.tone ? `tone-${mark.tone}` : ''}${off ? ' is-off' : ''} ${cell.portState ? `port-state-${cell.portState}` : ''}`}
         style={style}
         disabled={!cell.endpointId || !!mark?.disabled}
         tabIndex={cell.endpointId === activeId ? 0 : -1}
@@ -478,8 +497,13 @@ export default function FaceView({
             {...fitProps}
           >
             <PlateHead
-              name={equipment.name}
-              meta={`${face.rows.reduce((n, r) => n + r.length, 0)} ports`}
+              name={plateLabel ?? equipment.name}
+              tape={tape}
+              meta={
+                tape
+                  ? 'front'
+                  : `${face.rows.reduce((n, r) => n + r.length, 0)} ports`
+              }
             />
             {layoutPlate(face.banks, columns).map((row, r) => (
               <div key={r} className="plate-bank-row" data-testid="bank-row">
@@ -490,7 +514,8 @@ export default function FaceView({
                     data-testid="port-bank"
                     data-group={unit.group}
                   >
-                    {unit.caption ? (
+                    {/* One group: no title on the face (R5); its ports say it. */}
+                    {unit.caption && face.banks.length > 1 ? (
                       <p className="bank-caption" data-testid="bank-caption">
                         {unit.caption}
                       </p>
@@ -527,11 +552,14 @@ export default function FaceView({
         {face.kind === 'panel' && (
           <div className="faceplate" data-kind="panel" {...fitProps}>
             <PlateHead
-              name={equipment.name}
+              name={plateLabel ?? equipment.name}
+              tape={tape}
               meta={
-                equipment.deviceType === 'lancast'
-                  ? `${sideLabel(equipment, face.face.side)} · ${face.face.positions.length} ${face.face.positions.length === 1 ? 'converter' : 'converters'}`
-                  : `${face.face.positions.length} positions`
+                tape
+                  ? sideLabel(equipment, face.face.side)
+                  : equipment.deviceType === 'lancast'
+                    ? `${sideLabel(equipment, face.face.side)} · ${face.face.positions.length} ${face.face.positions.length === 1 ? 'converter' : 'converters'}`
+                    : `${face.face.positions.length} positions`
               }
             />
             <div className="plate-strip">
@@ -562,7 +590,8 @@ export default function FaceView({
         {face.kind === 'hdf' && (
           <div className="faceplate" data-kind="hdf" {...fitProps}>
             <PlateHead
-              name={equipment.name}
+              name={plateLabel ?? equipment.name}
+              tape={tape}
               meta={
                 fit
                   ? hdfHead(side ?? 'front', face.face.rows, fitted.bands)
@@ -651,7 +680,36 @@ export default function FaceView({
  * mono. Drawn from data attributes (CSS content), so the name is not repeated
  * as text next to the title above; the strip isolates it like <bdi>.
  */
-function PlateHead({ name, meta }: { name: string; meta: string }) {
+function PlateHead({
+  name,
+  tape,
+  meta,
+}: {
+  name: string
+  /** The equipment page's strip (R5): pieces, each name in its own isolated run. */
+  tape?: TextPiece[]
+  meta: string
+}) {
+  if (tape)
+    return (
+      <div className="plate-head" aria-hidden="true">
+        <span className="tape plate-name">
+          {tape.map((p, i) =>
+            'name' in p ? (
+              <span
+                key={i}
+                className="plate-piece"
+                data-name={p.name}
+                dir={nameDir(p.name)}
+              />
+            ) : (
+              <span key={i} className="plate-piece" data-name={p.text} />
+            ),
+          )}
+        </span>
+        <span className="plate-meta" data-meta={meta} />
+      </div>
+    )
   return (
     <div className="plate-head" aria-hidden="true">
       <span className="tape plate-name" data-name={name} dir={nameDir(name)} />

@@ -8,6 +8,7 @@ import {
   settledViewport,
   showNodeDetails,
   viewport,
+  viewportParts,
 } from './helpers'
 
 // OV-07 to OV-09. The acceptance fixture; the selection is session-only, so no spec cleans up.
@@ -52,11 +53,8 @@ async function expectInFreeArea(page: Page, selectors: string[]) {
 
 const drawer = (page: Page) => page.getByTestId('hierarchy-drawer')
 
-const shift = (style: string) => {
-  const [, x, y] = /translate\((-?[\d.]+)px, (-?[\d.]+)px\)/.exec(style)!
-  return { x: Number(x), y: Number(y) }
-}
-const scale = (style: string) => /scale\(([\d.]+)\)/.exec(style)![1]
+const shift = (style: string) => viewportParts(style)
+const scale = (style: string) => viewportParts(style).zoom
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
@@ -94,7 +92,11 @@ test('OV-07 Show on map EDGE-17 from the Inspector selects it on the tree, and E
   await expect(page.locator('[data-lit]')).toHaveCount(0)
   await expect(page.locator('[data-dim]')).toHaveCount(0)
   await expect(page.locator('[data-selected]')).toHaveCount(0)
-  expect(await viewport(page)).toBe(after)
+  // Clearing never refits: the zoom and the height stay (a dock that closes with
+  // it only pans the tree sideways, D66 R11).
+  const cleared = await settledViewport(page)
+  expect(scale(cleared)).toBe(scale(after))
+  expect(shift(cleared).y).toBe(shift(after).y)
   // Clearing keeps the open cards.
   await expect(card(page, BUILDING_A)).toHaveAttribute('data-open', 'true')
 })
@@ -125,7 +127,7 @@ test('OV-08 Show on map from the Inventory selects the equipment', async ({
     .click()
   await page.getByRole('table').getByLabel('Select EDGE-17').check()
   await page
-    .getByRole('toolbar', { name: 'Commands' })
+    .getByRole('toolbar', { name: 'Selected rows' })
     .getByRole('button', { name: 'Show on map' })
     .click()
   await fitted(page)
@@ -210,7 +212,7 @@ test('OV-10 (D50) no Focus anywhere: no Focus button in the Inspector, and no Fo
     .click()
   await page.getByRole('table').getByLabel('Select AGG-03').check()
   await page
-    .getByRole('toolbar', { name: 'Commands' })
+    .getByRole('toolbar', { name: 'Selected rows' })
     .getByRole('button', { name: 'Show on map' })
     .click()
   await fitted(page)

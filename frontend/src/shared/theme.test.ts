@@ -131,6 +131,7 @@ const TOKENS: Record<string, string> = {
   '--ls-label': '0.025em',
   '--ls-tape': '0.02em',
   '--ls-hw': '0.03em',
+  '--ls-meta': '0.06em',
   '--s-1': '2px',
   '--s-2': '4px',
   '--s-3': '8px',
@@ -146,11 +147,20 @@ const TOKENS: Record<string, string> = {
   '--r-pill': '999px',
   '--h-control': '32px',
   '--h-control-lg': '36px',
+  '--h-control-sm': '28px',
+  '--h-control-xs': '24px',
   '--h-input': '34px',
   '--rack-w': '300px',
   '--rack-unit-min': '32px',
   '--rack-unit-max': '40px',
   '--rack-plate-dot': '5px',
+  '--rack-plate-dot-sm': '4px',
+  '--rack-w-only': '400px',
+  '--card-w': '220px',
+  '--card-w-max': '320px',
+  '--rack-card-h': '300px',
+  '--rack-place-min': '200px',
+  '--card-name-h': '44px',
   '--row-s': '24px',
   '--row': '32px',
   '--row-l': '40px',
@@ -160,8 +170,14 @@ const TOKENS: Record<string, string> = {
   '--foot-h': '64px',
   '--form-w': '720px',
   '--review-side': '360px',
+  '--chg-rest-min': '60px',
+  '--note-h': '84px',
   '--select-w': '3px',
   '--net-bar': '4px',
+  '--tree-card-h': '36px',
+  '--tree-key-w': '300px',
+  '--sep-h': '20px',
+  '--proposed-edge': '3px',
 }
 
 function cssFiles(dir: string): string[] {
@@ -540,11 +556,176 @@ describe('selection, focus and route are three things (D66)', () => {
     expect(seg.body).toMatch(/color:\s*var\(--text\)/)
     expect(seg.body).toMatch(/var\(--shadow-1\)/)
     expect(seg.body).not.toMatch(/var\(--g12\)/)
-    const header = rules('src/app/styles.css').find(
-      (r) => r.sel === '.context-switch .active, .view-switch .active',
-    )!
-    expect(header.body).not.toMatch(/var\(--g12\)/)
-    expect(header.body).toMatch(/var\(--shadow-1\)/)
+    // The header's switches are .seg (Task 14); the view switch adds only Identity A's accent.
+    const header = rules('src/app/styles.css').filter(
+      (r) =>
+        /(view|context)-switch/.test(r.sel) &&
+        /\.active|aria-pressed/.test(r.sel),
+    )
+    expect(header.map((r) => r.sel)).toEqual([
+      ".view-switch button[aria-pressed='true']",
+      ".view-switch button[aria-pressed='true'] svg",
+    ])
+    // Identity A (the demo's .seg.views): the chosen view is raised and underlined in the accent.
+    expect(header[0].body).toMatch(
+      /var\(--shadow-1\),\s*0 0 0 1px var\(--border\),\s*inset 0 -2px 0 var\(--accent\)/,
+    )
+    expect(header[0].body).not.toMatch(/var\(--g12\)/)
+    expect(header[1].body).toMatch(/color:\s*var\(--accent\)/)
+  })
+})
+
+// D66, 4c Task 15: the sweep for leftovers, and the pages without a demo (Trace, Device
+// models, Manage networks, History) take the same pieces.
+describe('the sweep: no old selection or pill is left (D66, 4c Task 15)', () => {
+  const rules = (rel: string) =>
+    [
+      ...stripComments(readFileSync(join(process.cwd(), rel), 'utf8')).matchAll(
+        /([^{};]+)\{([^{}]*)\}/g,
+      ),
+    ].map((m) => ({ sel: m[1].trim().replace(/\s+/g, ' '), body: m[2] }))
+  const featureCss = all.filter((f) => f.rel !== THEME).map((f) => f.rel)
+  const bodyOf = (rel: string, sel: string) =>
+    rules(rel)
+      .filter((r) => r.sel === sel)
+      .map((r) => r.body)
+      .join('\n')
+
+  it('no feature CSS draws with the focus blue outside a :focus rule, or names the well or --select-on-steel', () => {
+    const found = featureCss.flatMap((rel) =>
+      rules(rel)
+        .filter((r) => /var\(--focus-(?:ring|on-steel)\)/.test(r.body))
+        .filter((r) => !/:focus/.test(r.sel))
+        .map((r) => `${rel}: ${r.sel}`),
+    )
+    expect(found).toEqual([])
+    expect(
+      featureCss.filter((rel) =>
+        /--(?:hw-well|select-on-steel)(?![\w-])/.test(
+          readFileSync(join(process.cwd(), rel), 'utf8'),
+        ),
+      ),
+    ).toEqual([])
+  })
+
+  it('an ink fill is the one action: no feature rule fills with --g12 but a tooltip or a badge', () => {
+    // Not a choice and not a pill: a dark tooltip, and the pair count's badge on a jack.
+    const ALLOWED = [
+      'src/features/physical/physical.css: .site-tooltip',
+      'src/features/patching/patching.css: .face-cell .pair-badge',
+    ]
+    const found = featureCss.flatMap((rel) =>
+      rules(rel)
+        // Any background value that paints --g12 or --text, wherever the word sits in it.
+        .filter((r) =>
+          /(?:^|[;\s])background(?:-color)?\s*:[^;]*var\(--(?:g12|text)\)/.test(
+            r.body,
+          ),
+        )
+        .map((r) => `${rel}: ${r.sel}`),
+    )
+    expect(found.filter((x) => !ALLOWED.includes(x))).toEqual([])
+    // Every exception is still a live rule that fills with ink: once its task redraws
+    // it (Task 8 for the strip counts), this fails and the entry must go.
+    expect(ALLOWED.filter((a) => !found.includes(a))).toEqual([])
+  })
+
+  it('a chosen row on Trace, Device models, Find and Explore is the ink mark (A)', () => {
+    const CHOSEN: [string, string][] = [
+      [
+        'src/features/trace/trace.css',
+        ".trace-page .dlist > button[aria-pressed='true']",
+      ],
+      ['src/features/models/models.css', ".model-item[aria-current='true']"],
+      ['src/features/find/find.css', ".find-option[aria-selected='true']"],
+      ['src/app/styles.css', '.tree-equipment.active'],
+    ]
+    for (const [rel, sel] of CHOSEN) {
+      const body = bodyOf(rel, sel)
+      expect(body, `${rel}: ${sel}`).toMatch(
+        /background:\s*var\(--surface-selected\)/,
+      )
+      expect(body, `${rel}: ${sel}`).toMatch(
+        /box-shadow:\s*inset var\(--select-w\) 0 0 var\(--select\)/,
+      )
+      expect(body, `${rel}: ${sel}`).not.toMatch(
+        /var\(--(?:route|route-soft|g12|focus|focus-ring)\)/,
+      )
+      expect(body, `${rel}: ${sel}`).not.toMatch(/inset[^;]*var\(--text\)/)
+    }
+    // The route the page is on (All routes) is chosen too: ink, not green.
+    expect(
+      bodyOf(
+        'src/features/trace/trace.css',
+        ".tp-pic-route[aria-current='true'] .lbl b",
+      ),
+    ).not.toMatch(/var\(--route/)
+  })
+
+  it("Trace's Picture only, when on, is a raised segment (B), not an ink pill", () => {
+    const body = bodyOf(
+      'src/features/trace/trace.css',
+      ".tp-zoom button[aria-pressed='true']",
+    )
+    expect(body).toMatch(/background:\s*var\(--surface\)/)
+    expect(body).toMatch(/color:\s*var\(--text\)/)
+    expect(body).toMatch(/font-weight:\s*600/)
+    expect(body).toMatch(/var\(--shadow-1\)/)
+    expect(body).not.toMatch(/var\(--(?:g12|on-ink)\)/)
+    expect(bodyOf('src/features/trace/trace.css', '.tp-zoom')).toMatch(
+      /background:\s*var\(--surface-sunk\)/,
+    )
+  })
+
+  it("defect 10: under a place frame the rack's name has its own line above the first plate", () => {
+    const rack = bodyOf(
+      'src/features/trace/trace.css',
+      '.trace-line .pcell .rack',
+    )
+    expect(rack).toMatch(/font:\s*var\(--type-small\)/)
+    expect(rack).toMatch(/color:\s*var\(--text-muted\)/)
+    expect(rack).toMatch(/margin:\s*0 0 4px 2px/)
+    expect(rack).toMatch(/white-space:\s*nowrap/)
+    // The row holds the line (16px) and its margin (4px): the plate starts below it.
+    expect(
+      bodyOf('src/features/trace/trace.css', '.trace-line .pcell'),
+    ).toMatch(/grid-template-rows:\s*20px var\(--plate\)/)
+    // Cut at 300 px, whole in the tooltip.
+    expect(
+      bodyOf('src/features/trace/trace.css', '.trace-line .pcell'),
+    ).toMatch(/--rack-cut:\s*300px/)
+    expect(
+      bodyOf(
+        'src/features/trace/trace.css',
+        '.trace-line .pcell .rack .place-path',
+      ),
+    ).toMatch(/max-width:\s*var\(--rack-cut\)/)
+  })
+
+  it('the model preview is a face on a panel, not in a well (D)', () => {
+    const look = bodyOf('src/features/models/models.css', '.model-look')
+    expect(look).not.toMatch(/var\(--surface-sunk\)/)
+  })
+
+  it('rows are --row high: the model list, Manage networks and History', () => {
+    for (const [rel, sel] of [
+      ['src/features/models/models.css', '.model-item'],
+      ['src/features/networks/networks.css', '.network-table td'],
+      ['src/features/details/details.css', '.history-list li'],
+    ] as const)
+      expect(bodyOf(rel, sel), `${rel}: ${sel}`).toMatch(
+        /(?:min-)?height:\s*var\(--row\)/,
+      )
+    // History is a list of rows, not a stack of cards.
+    expect(
+      bodyOf('src/features/details/details.css', '.history-list li'),
+    ).not.toMatch(/border-radius/)
+  })
+
+  it('no opacity dims text on the walk sheet: the separator takes --text-faint', () => {
+    const sep = bodyOf('src/features/paths/paths.css', '.walk-sep')
+    expect(sep).not.toMatch(/opacity/)
+    expect(sep).toMatch(/color:\s*var\(--text-faint\)/)
   })
 })
 
@@ -558,6 +739,8 @@ describe('the accent stays in its places (D66)', () => {
     'src/app/styles.css: .brand-mark',
     'src/app/styles.css: .tool-rail .active',
     'src/app/styles.css: .tool-rail .active svg',
+    "src/app/styles.css: .view-switch button[aria-pressed='true']",
+    "src/app/styles.css: .view-switch button[aria-pressed='true'] svg",
     'src/app/styles.css: .text-button',
     'src/app/styles.css: .text-button:hover',
     'src/features/inspector/inspector.css: .meter-bar span',
@@ -922,9 +1105,10 @@ const SIZE_TOKENS = [
   '--site-inset',
   '--h-control',
   '--h-control-lg',
+  '--h-control-sm',
+  '--h-control-xs',
   '--h-input',
   '--trace-bar-clear',
-  '--tree-panel-inset',
   '--row-s',
   '--row',
   '--row-l',
@@ -934,8 +1118,13 @@ const SIZE_TOKENS = [
   '--foot-h',
   '--form-w',
   '--review-side',
+  '--chg-rest-min',
+  '--note-h',
   '--select-w',
   '--net-bar',
+  '--ports-max',
+  '--sep-h',
+  '--proposed-edge',
 ]
 
 // Lines inside `/* hardware geometry */ … /* end hardware geometry */`.

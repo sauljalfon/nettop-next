@@ -18,7 +18,9 @@ const root = (page: Page) => page.locator('[data-inventory-list]')
 const table = (page: Page) => page.getByRole('table')
 const lists = (page: Page) =>
   page.getByRole('navigation', { name: 'Inventory lists' })
-const bar = (page: Page) => page.getByRole('toolbar', { name: 'Commands' })
+/** The toolbar (the list's commands) and, while rows are ticked, the selection bar (D66 R8). */
+const bar = (page: Page) =>
+  page.getByRole('toolbar', { name: /^(Commands|Selected rows)$/ })
 const drawer = (page: Page) =>
   page.getByRole('complementary', { name: 'Changes & plans' })
 const shot = (page: Page, name: string) =>
@@ -106,11 +108,8 @@ test('INV-12 on Installed one request fixes every selected row, and each History
   )
   await openInventory(page)
   const edit = bar(page).getByRole('button', { name: 'Edit details…' })
-  await expect(edit).toBeDisabled()
-  await expect(edit).toHaveAttribute(
-    'title',
-    'Edit details is off: select the rows to edit.',
-  )
+  // Nothing ticked: the row commands wait in the selection bar, not shown yet.
+  await expect(edit).toHaveCount(0)
   for (const name of NAMES)
     await table(page).getByLabel(`Select ${name}`).check()
   await expect(edit).toBeEnabled()
@@ -160,7 +159,12 @@ test('INV-12 on Installed one request fixes every selected row, and each History
         'C9500-TEST',
       )
     }
-    // The page shows the new value (the fix refetched it).
+    // The page shows the new value (the fix refetched it). The filter row
+    // comes back once the selection is cleared.
+    await page
+      .getByRole('toolbar', { name: 'Selected rows' })
+      .getByRole('button', { name: 'Clear' })
+      .click()
     await page.getByLabel('Filter for any field').fill('C9500-TEST')
     await expect.poll(() => total(page)).toBe(3)
     // A second pass with the same value changes no row: Save is off.
@@ -375,9 +379,11 @@ test('INV-13 Delete 2… and Disconnect N… are one batch each, listed in the W
   const removes = table(page).locator('tbody tr', { hasText: 'Remove' })
   await expect(removes).toHaveCount(2)
   await openChanges(page)
-  const undo = drawer(page).getByRole('button', { name: /^Undo: / })
+  const undo = drawer(page).getByRole('button', { name: 'Undo this change' })
   await expect(undo).toHaveCount(2)
-  await expect(undo.first()).toHaveAccessibleName(/AGG-12|EDGE-22/)
+  await expect(drawer(page).getByTestId('change-line').first()).toContainText(
+    /AGG-12|EDGE-22/,
+  )
   // Undo of each change works.
   await undo.first().click()
   await expect(undo).toHaveCount(1)

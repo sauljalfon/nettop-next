@@ -9,6 +9,13 @@ import {
   ROW_HEIGHT,
   barCommands,
   chosenValues,
+  headFacts,
+  listCommands,
+  NAME_MIN,
+  ONE_ROW,
+  proposedChipFits,
+  reasonsLine,
+  rowCommands,
   deleteBatch,
   disconnectBatch,
   fitWidths,
@@ -93,7 +100,7 @@ describe('tableItems', () => {
 
 describe('visibleRange', () => {
   it('shows the rows in view plus a margin', () => {
-    const r = visibleRange(1000, 34 * 100, 340)
+    const r = visibleRange(1000, 32 * 100, 320)
     expect(r.from).toBe(100 - MARGIN_ROWS)
     expect(r.to).toBe(100 + 10 + MARGIN_ROWS)
   })
@@ -105,8 +112,8 @@ describe('visibleRange', () => {
     expect(visibleRange(100, 99999, 340).from).toBeLessThan(100)
   })
 
-  it('uses 34 px rows', () => {
-    expect(ROW_HEIGHT).toBe(34)
+  it('uses 32 px rows (--row)', () => {
+    expect(ROW_HEIGHT).toBe(32)
   })
 })
 
@@ -158,11 +165,11 @@ describe('barCommands', () => {
       ])
   })
 
-  it('disables everything with the title "Select one row" when no row is chosen', () => {
+  it('disables everything with the title "Needs one row" when no row is chosen', () => {
     for (const c of barCommands({ list: 'equipment', ...plan }, undefined))
-      expect(c.disabled).toBe('Select one row')
+      expect(c.disabled).toBe('Needs one row')
     for (const c of barCommands({ list: 'ports', ...plan }, undefined))
-      expect(c.disabled).toBe('Select one row')
+      expect(c.disabled).toBe('Needs one row')
   })
 
   it('enables the views for a chosen row', () => {
@@ -324,7 +331,7 @@ describe('INV-08 INV-09 INV-11 the command bar of the new lists', () => {
       { id: 'phys', label: 'Show in Physical' },
     ])
     expect(barCommands({ list: 'racks', ...plan }, undefined)[0].disabled).toBe(
-      'Select one row',
+      'Needs one row',
     )
   })
 
@@ -524,7 +531,6 @@ describe('INV-12 INV-13 INV-15 the many-row commands', () => {
     expect(dis('ports', [free]).disabled).toBe(
       'Disconnect is off: no selected row has a cable. Select rows with a cable.',
     )
-    expect(dis('ports', [free]).bySelection).toBe(true)
     expect(dis('cables', []).disabled).toBe(
       'Disconnect is off: select the rows with a cable to disconnect.',
     )
@@ -639,7 +645,8 @@ describe('fitWidths: the table fits its panel when it can (no column under a sti
 
   it('keeps the widths when there is room, or when the room is unknown', () => {
     const own = equipment.map((c) => c.width)
-    expect(fitWidths(equipment, 5000)).toEqual(own)
+    // Equipment's Name takes the spare width (below); the others keep theirs.
+    expect(fitWidths(equipment, 5000).slice(1)).toEqual(own.slice(1))
     expect(fitWidths(equipment, 0)).toEqual(own)
   })
 
@@ -678,5 +685,161 @@ describe('fitWidths: the table fits its panel when it can (no column under a sti
       const fits = sum(fitWidths(shown(list), 875)) <= 875
       expect([list, fits]).toEqual([list, list !== 'equipment'])
     }
+  })
+})
+
+describe('two bars (D66 R8): the list commands and the row commands', () => {
+  const installed = { installed: true, canEdit: false }
+  const plan = { installed: false, canEdit: true }
+  const ids = (cs: { id: string }[]) => cs.map((c) => c.id)
+  const inst = { proposed: false }
+  const prop = { proposed: true }
+  const cabled = { proposed: false, cableId: 'L1' }
+
+  it('the toolbar keeps what acts on the list', () => {
+    expect(listCommands({ list: 'equipment', ...plan }, false)).toEqual([
+      'add',
+      'refresh',
+      'csv',
+      'columns',
+    ])
+    expect(listCommands({ list: 'problems', ...plan }, false)).toEqual([
+      'refresh',
+      'csv',
+      'columns',
+    ])
+  })
+
+  it('Print labels… is in the toolbar while nothing is ticked, then in the selection bar; only on Cables and the Work list', () => {
+    expect(listCommands({ list: 'cables', ...installed }, false)).toContain(
+      'labels',
+    )
+    expect(listCommands({ list: 'cables', ...installed }, true)).not.toContain(
+      'labels',
+    )
+    expect(
+      ids(rowCommands({ list: 'cables', ...installed }, [cabled], 3)),
+    ).toContain('labels')
+    for (const list of ['equipment', 'ports', 'racks', 'problems'] as const) {
+      expect(listCommands({ list, ...plan }, false)).not.toContain('labels')
+      expect(ids(rowCommands({ list, ...plan }, [inst], 3))).not.toContain(
+        'labels',
+      )
+    }
+  })
+
+  it('rows ticked but all hidden by filters: Print labels… leaves the toolbar too, never two of it', () => {
+    // `ticking` is any ticked row, listed or hidden; the selection bar then
+    // shows the count and Clear (and its commands only for listed rows).
+    expect(listCommands({ list: 'cables', ...installed }, true)).not.toContain(
+      'labels',
+    )
+    expect(listCommands({ list: 'work', ...plan }, true)).not.toContain(
+      'labels',
+    )
+  })
+
+  it('the row commands on Equipment, one row and two, in a plan', () => {
+    expect(
+      ids(rowCommands({ list: 'equipment', ...plan }, [inst], 16)),
+    ).toEqual(['open', 'focus', 'phys', 'delete', 'edit', 'setModel'])
+    const two = rowCommands({ list: 'equipment', ...plan }, [inst, inst], 16)
+    expect(ids(two)).toEqual([
+      'open',
+      'focus',
+      'phys',
+      'edit',
+      'setModel',
+      'deleteMany',
+    ])
+    expect(two.find((c) => c.id === 'deleteMany')?.label).toBe('Delete 2…')
+    for (const id of ['open', 'focus', 'phys'])
+      expect(two.find((c) => c.id === id)?.disabled).toBe(ONE_ROW)
+  })
+
+  it('the row commands on Installed: Delete… stays, off, with its reason', () => {
+    const cs = rowCommands({ list: 'equipment', ...installed }, [inst], 16)
+    expect(ids(cs)).toEqual([
+      'open',
+      'focus',
+      'phys',
+      'edit',
+      'setModel',
+      'deleteMany',
+    ])
+    expect(cs.find((c) => c.id === 'deleteMany')?.disabled).toBe(
+      DELETE_INSTALLED,
+    )
+  })
+
+  it('the reasons line for one row', () => {
+    const cs = rowCommands({ list: 'equipment', ...plan }, [inst], 16)
+    expect(reasonsLine(cs, 1)).toBe(
+      `Edit details is off: the selection holds installed rows. ${BULK_PLAN_REFUSAL}. Set model is off: a model is set on Installed, as a direct fix. Switch to Installed.`,
+    )
+    // Nothing off: no line.
+    expect(
+      reasonsLine(rowCommands({ list: 'ports', ...installed }, [cabled], 3), 1),
+    ).toBe('')
+  })
+
+  it('the reasons line for two rows says which commands need one row', () => {
+    const cs = rowCommands({ list: 'equipment', ...plan }, [prop, prop], 16)
+    expect(reasonsLine(cs, 2)).toBe(
+      'Set model is off: a model is set on Installed, as a direct fix. Switch to Installed. Delete is off: the selection holds equipment this plan adds. Use Changes to undo a proposed item. Open details, Show on map and Show in Physical need one row.',
+    )
+    const racks = rowCommands({ list: 'racks', ...plan }, [inst, inst], 8)
+    expect(reasonsLine(racks, 2)).toBe('Show in Physical needs one row.')
+  })
+
+  it('a one-row command off for its own reason says so in the line', () => {
+    const cs = rowCommands({ list: 'equipment', ...plan }, [prop], 16)
+    expect(reasonsLine(cs, 1)).toContain(
+      'Delete is off: use Changes to undo a proposed item.',
+    )
+  })
+
+  it('the Proposed chip shows when the Name column is 280 px or wider', () => {
+    expect(proposedChipFits(279)).toBe(false)
+    expect(proposedChipFits(280)).toBe(true)
+  })
+
+  it('the name never shrinks below 120 px', () => {
+    expect(NAME_MIN).toBe(120)
+    const ws = fitWidths(COLUMNS.equipment, 200)
+    expect(ws[0]).toBeGreaterThanOrEqual(120)
+  })
+
+  it('the page head facts: the list count, and in a plan the proposed', () => {
+    const rows = [row(1), { ...row(2), proposed: true }, row(3)]
+    expect(headFacts('equipment', rows, false)).toEqual([
+      { value: '3', label: 'equipment' },
+    ])
+    expect(headFacts('equipment', rows, true)).toEqual([
+      { value: '3', label: 'equipment' },
+      { value: '1', label: 'proposed' },
+    ])
+    expect(headFacts('cables', rows, false)).toEqual([
+      { value: '3', label: 'cables' },
+    ])
+  })
+})
+
+describe('fitWidths: Name takes the spare width (D66 R8)', () => {
+  const equipment = visibleColumns(
+    'equipment',
+    new Set(DEFAULT_HIDDEN.equipment),
+  )
+  const sum = (ws: number[]) => ws.reduce((n, w) => n + w, 0)
+  it('the growing column (Name) takes the room left; the others keep theirs', () => {
+    const own = equipment.map((c) => c.width)
+    const ws = fitWidths(equipment, sum(own) + 150)
+    expect(ws[0]).toBe(own[0] + 150)
+    expect(ws.slice(1)).toEqual(own.slice(1))
+  })
+  it('a list with no growing column keeps its widths', () => {
+    const cables = visibleColumns('cables', new Set())
+    const own = cables.map((c) => c.width)
+    expect(fitWidths(cables, sum(own) + 150)).toEqual(own)
   })
 })

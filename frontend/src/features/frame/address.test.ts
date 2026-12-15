@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   fromSearch,
+  isBackStep,
   isStep,
+  withoutPlan,
   placeAddress,
   planGate,
   resolveAddress,
@@ -190,5 +192,32 @@ describe('M7 the account pages are views in the address', () => {
   it('opening or closing a page is a step', () => {
     expect(isStep({ view: 'map' }, { view: 'audit' })).toBe(true)
     expect(isStep({ view: 'audit' }, { view: 'map' })).toBe(true)
+  })
+})
+
+describe('4c R9 (call 5): Review is a view of the address', () => {
+  it('round-trips view=review with its plan', () => {
+    const a: Address = { view: 'review', plan: 'p1' }
+    expect(toSearch(a)).toBe('?view=review&plan=p1')
+    expect(fromSearch('?view=review&plan=p1')).toEqual(a)
+  })
+  it('opening Review is a browser step; leaving it for where Changes was is Back', () => {
+    const changes: Address = { view: 'physical', plan: 'p1' }
+    const review: Address = { view: 'review', plan: 'p1' }
+    expect(isStep(changes, review)).toBe(true)
+    expect(isStep(review, changes)).toBe(true)
+    expect(isBackStep(review, changes)).toBe(true)
+    // A switch of view elsewhere stays a new step.
+    expect(isBackStep({ view: 'map', plan: 'p1' }, changes)).toBe(false)
+  })
+  it('with no draft it falls back to the plan’s default place (the map)', () => {
+    expect(fromSearch('?view=review')).toEqual({ view: 'map' })
+    expect(withoutPlan({ view: 'review', plan: 'p1' })).toEqual({
+      view: 'map',
+    })
+    expect(withoutPlan({ view: 'physical', plan: 'p1', net: 'A' })).toEqual({
+      view: 'physical',
+      net: 'A',
+    })
   })
 })

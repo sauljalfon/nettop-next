@@ -77,6 +77,7 @@ export function useAppAddress({
     () =>
       buildAddress({
         view: addressView,
+        review: view === 'review',
         plan: shownPlan,
         mapNetworkId,
         networkId,
@@ -89,6 +90,7 @@ export function useAppAddress({
     [
       page,
       addressView,
+      view,
       shownPlan,
       mapNetworkId,
       networkId,

@@ -13,6 +13,8 @@ export type ColumnKind =
   | 'chip'
   /** Text with each name apart (Where, Detail): the row's `parts`. */
   | 'pieces'
+  /** Site › Node › Rack on one line, cut from its start (D66 R8). */
+  | 'place'
 
 export interface Column {
   key: string
@@ -27,6 +29,12 @@ export interface Column {
   suffix?: 'U'
   /** Holds several values (Missing, Fits): not sortable or groupable. */
   list?: true
+  /** Its width at a page under 1400 px (D66 R8); `width` is the one at 1400 or more. */
+  narrow?: number
+  /** Takes the spare width of the table (Name, D66 R8). */
+  grow?: true
+  /** Sorted by these keys in turn, not by its own text (Place: Site, Node, Rack). */
+  sortKeys?: readonly string[]
 }
 
 const col = (
@@ -34,21 +42,34 @@ const col = (
   label: string,
   width: number,
   kind: ColumnKind = 'text',
-  more: Partial<Pick<Column, 'first' | 'numeric' | 'suffix' | 'list'>> = {},
+  more: Partial<
+    Pick<
+      Column,
+      'first' | 'numeric' | 'suffix' | 'list' | 'narrow' | 'grow' | 'sortKeys'
+    >
+  > = {},
 ): Column => ({ key, label, width, kind, ...more })
+
+/** The Place column's pieces, in its sort order. */
+export const PLACE_KEYS = ['site', 'node', 'rack'] as const
 
 export const COLUMNS: Record<InventoryList, readonly Column[]> = {
   equipment: [
-    col('name', 'Name', 190, 'name', { first: true }),
-    col('type', 'Type', 130, 'pieces'),
-    col('role', 'Role', 110),
-    col('net', 'Network', 130, 'network'),
+    // The demo's widths at 1536 and under 1400 (D66 R8); Name takes the rest, at least 200.
+    col('name', 'Name', 200, 'name', { first: true, grow: true }),
+    col('type', 'Type', 110, 'pieces', { narrow: 96 }),
+    col('role', 'Role', 104, 'text', { narrow: 96 }),
+    col('net', 'Network', 120, 'network', { narrow: 104 }),
+    col('place', 'Place', 300, 'place', {
+      narrow: 180,
+      sortKeys: PLACE_KEYS,
+    }),
     col('site', 'Site', 140, 'name'),
     col('node', 'Node', 150, 'name'),
     col('rack', 'Rack', 70, 'name'),
-    col('unit', 'U', 56, 'mono', { numeric: true }),
-    col('used', 'Ports used', 96, 'mono', { numeric: true }),
-    col('free', 'Ports free', 96, 'mono', { numeric: true }),
+    col('unit', 'U', 80, 'mono', { numeric: true, narrow: 64 }),
+    col('used', 'Ports used', 88, 'mono', { numeric: true, narrow: 80 }),
+    col('free', 'Ports free', 88, 'mono', { numeric: true, narrow: 80 }),
     col('manufacturer', 'Manufacturer', 120),
     col('model', 'Model', 130),
     col('serial', 'Serial number', 130, 'mono'),
@@ -186,7 +207,8 @@ export const GROUPS: Choices = {
 }
 
 export const DEFAULT_HIDDEN: Record<InventoryList, readonly string[]> = {
-  equipment: ['manufacturer', 'ip', 'missing'],
+  // Place shows Site, Node and Rack; each can be ticked again in Edit columns.
+  equipment: ['site', 'node', 'rack', 'manufacturer', 'ip', 'missing'],
   ports: ['site', 'node'],
   cables: [],
   racks: ['fits'],
@@ -202,6 +224,41 @@ export const visibleColumns = (
   list: InventoryList,
   hidden: ReadonlySet<string>,
 ) => COLUMNS[list].filter((c) => c.first || !hidden.has(c.key))
+
+/** From this page width the columns take their own widths; under it, their narrow ones. */
+export const WIDE_PAGE = 1400
+
+/** The columns with the widths for a page `pageWidth` px wide. */
+export const columnsAt = (
+  columns: readonly Column[],
+  pageWidth: number,
+): Column[] =>
+  columns.map((c) =>
+    pageWidth < WIDE_PAGE && c.narrow !== undefined
+      ? { ...c, width: c.narrow }
+      : c,
+  )
+
+/**
+ * The CSV's columns: the ones chosen in Edit columns, with Place written as
+ * Site, Node and Rack, three columns as before it (D66 R8), each once.
+ */
+export function csvColumns(
+  list: InventoryList,
+  hidden: ReadonlySet<string>,
+): Column[] {
+  const out: Column[] = []
+  const seen = new Set<string>()
+  const add = (c: Column | undefined) => {
+    if (!c || seen.has(c.key)) return
+    seen.add(c.key)
+    out.push(c)
+  }
+  for (const c of visibleColumns(list, hidden))
+    if (c.sortKeys) for (const k of c.sortKeys) add(columnOf(list, k))
+    else add(c)
+  return out
+}
 
 const SORT_FIRST: Partial<Record<InventoryList, string>> = {
   ports: 'equipment',

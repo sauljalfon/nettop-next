@@ -1,9 +1,11 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { Snapshot } from '../../shared/types'
 import { acceptanceSnapshot } from './acceptanceFixture'
 import { buildHierarchies, type NetworkHierarchy } from './hierarchy'
 import { hierarchyFixture } from './hierarchyFixture'
-import { hierarchyLayout, selectionBoxes } from './hierarchyLayout'
+import { CARD_H, hierarchyLayout, selectionBoxes } from './hierarchyLayout'
 import type { ProblemFilter } from './problemIndex'
 import { indexSnapshot } from './snapshotIndex'
 
@@ -77,11 +79,11 @@ describe('OV-02 the hierarchy layout, left to right', () => {
     expect(a.size).toEqual(b.size)
   })
 
-  it('uses the demo sizes: top 120 × 30, frame 280 × 30, closed card 270 × 22', () => {
+  it('uses the second look’s sizes: every card 36 high (top 120 × 36, frame 280 × 36, closed card 270 × 36)', () => {
     const l = layoutOf(acceptanceSnapshot())
-    expect(l.boxes.get('BB-01')).toMatchObject({ w: 120, h: 30 })
-    expect(l.frames.get('AGG-03+AGG-08')).toMatchObject({ w: 280, h: 30 })
-    expect(l.boxes.get('AGG-03+AGG-08|node-a')).toMatchObject({ w: 270, h: 22 })
+    expect(l.boxes.get('BB-01')).toMatchObject({ w: 120, h: 36 })
+    expect(l.frames.get('AGG-03+AGG-08')).toMatchObject({ w: 280, h: 36 })
+    expect(l.boxes.get('AGG-03+AGG-08|node-a')).toMatchObject({ w: 270, h: 36 })
     // The AGGs live inside their frame: only tops and cards have boxes.
     expect([...l.boxes.keys()].sort()).toEqual([
       'AGG-03+AGG-08|node-a',
@@ -148,7 +150,7 @@ describe('OV-02 the hierarchy layout, left to right', () => {
     expect(l.frames.size).toBe(every.frames.size)
   })
 
-  it('stacks cards 22 high with 4 between them, and frames 12 more apart', () => {
+  it('stacks cards 36 high with 4 between them, and frames 12 more apart', () => {
     const s = wide(3)
     const h = hierarchyOf(s)
     const l = hierarchyLayout(h, { problemKind: null, open: none })
@@ -186,7 +188,7 @@ describe('OV-02 the hierarchy layout, left to right', () => {
     expect(centreY(w.frames.get('AGG1+AGG2')!)).toBe((top + bottom) / 2)
   })
 
-  it('holds an open card’s rows and its quiet line: 42 + 20 per switch, + 30 with the quiet line', () => {
+  it('holds an open card’s rows and its quiet line: 48 + 20 per switch, + 30 with the quiet line', () => {
     const s = crowded(2)
     const h = hierarchyOf(s)
     const card = h.groups.find((g) => g.key === 'AGG1')!.nodes[0]
@@ -196,9 +198,9 @@ describe('OV-02 the hierarchy layout, left to right', () => {
       problemKind: null,
       open: new Set([card.key]),
     })
-    expect(open.boxes.get(card.key)!.h).toBe(42 + 3 * 20 + 30)
+    expect(open.boxes.get(card.key)!.h).toBe(48 + 3 * 20 + 30)
     const closed = hierarchyLayout(h, { problemKind: null, open: none })
-    expect(closed.boxes.get(card.key)!.h).toBe(22)
+    expect(closed.boxes.get(card.key)!.h).toBe(36)
     // With nothing elsewhere, no quiet line.
     const t = h.groups.find((g) => g.key === 'AGG2')!.nodes[0]
     expect(t.elsewhere).toEqual([])
@@ -206,7 +208,7 @@ describe('OV-02 the hierarchy layout, left to right', () => {
       problemKind: null,
       open: new Set([t.key]),
     })
-    expect(openT.boxes.get(t.key)!.h).toBe(42 + 1 * 20)
+    expect(openT.boxes.get(t.key)!.h).toBe(48 + 1 * 20)
   })
 
   it('moves the cards below an opened card down, and nothing sideways', () => {
@@ -219,7 +221,7 @@ describe('OV-02 the hierarchy layout, left to right', () => {
       open: new Set([keys[1]]),
     })
     const grow = open.boxes.get(keys[1])!.h - closed.boxes.get(keys[1])!.h
-    expect(grow).toBe(42 + 20 - 22)
+    expect(grow).toBe(48 + 20 - 36)
     expect(open.boxes.get(keys[0])).toEqual(closed.boxes.get(keys[0]))
     for (const k of keys.slice(2)) {
       const a = closed.boxes.get(k)!
@@ -348,6 +350,21 @@ describe('OV-02 the hierarchy layout, left to right', () => {
     expect([...noBB.frames.keys()]).toEqual(['AGG2'])
     const chained = hierarchyLayout(h, { problemKind: 'chained', open: none })
     expect([...chained.frames.keys()]).toEqual(['AGG1'])
+  })
+
+  it('lays out with the same card height the CSS draws (--tree-card-h)', () => {
+    const css = readFileSync(
+      join(process.cwd(), 'src/shared/theme.css'),
+      'utf8',
+    )
+    expect(/--tree-card-h:\s*(\d+)px/.exec(css)?.[1]).toBe(String(CARD_H))
+  })
+
+  it('gives a frame with no card shown a card’s row: two such frames are 12 or more apart', () => {
+    const l = layoutOf(acceptanceSnapshot(), 'A', 'no-bb')
+    const [a, b] = [...l.frames.values()]
+    expect(a.h).toBe(36)
+    expect(b.y - (a.y + a.h)).toBeGreaterThanOrEqual(12)
   })
 
   it('with a problem filter keeps a frame whose AGG has no BB, and drops a clean frame', () => {

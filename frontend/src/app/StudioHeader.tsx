@@ -80,7 +80,7 @@ export default function StudioHeader({
         <span>Find equipment, a port, a cable label</span>
         <kbd>{findKeyLabel()}</kbd>
       </button>
-      <div className="context-switch">
+      <div className="seg context-switch">
         <button
           className={context === 'installed' ? 'active' : ''}
           aria-pressed={context === 'installed'}

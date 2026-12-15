@@ -1,8 +1,5 @@
-import { networksOf } from '../../shared/networks'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Snapshot } from '../../shared/types'
-import Pieces from '../../shared/ui/Pieces'
-import PlacePath from '../../shared/ui/PlacePath'
 import { editMode } from '../details/model'
 import EquipmentDetails from '../details/EquipmentDetails'
 import type { SnapshotIndex } from '../map/snapshotIndex'
@@ -10,17 +7,16 @@ import type { PlanEdit } from '../planning/editing'
 import PathBar from '../paths/PathBar'
 import { useUplinks } from '../paths/useUplinks'
 import {
-  cellLook,
   connectionChain,
   detailModel,
-  equipmentSubtitle,
-  faceMeta,
-  freeText,
+  plateTape,
   type Face,
 } from './equipmentModel'
 import EquipmentWork, { faceCellsOf } from './EquipmentWork'
 import type { FocusRequest } from './FaceView'
 import { useNumberingOf } from './hdfNumbering'
+import PortsPanel from './PortsPanel'
+import { noPathLine, portsTable } from './portsTable'
 import type { PhysicalLocation } from './location'
 import { physicalSession } from './physicalSession'
 import type { RouteMarks } from './inventory'
@@ -30,9 +26,11 @@ import type { TextPiece } from '../../shared/textPieces'
 const MAIN_GAP = 12
 
 /**
- * The equipment page: the details line, then the work area (`EquipmentWork`: the
- * face and, beside it, Connects to and the selected jack's card), and the path
- * card under both (one line while no jack is selected).
+ * The equipment page under its head (the facts strip and Edit details are the
+ * head's, R5): the details editor when asked, then the work area (`EquipmentWork`: the
+ * face and, beside it, Connects to and the selected jack's card), then under
+ * both the path card of a cabled jack (one line for a free one, nothing with
+ * no jack) and the ports table (R7).
  */
 export default function EquipmentPage({
   snapshot,
@@ -56,7 +54,10 @@ export default function EquipmentPage({
   planId,
   focusRequest,
   onFocused,
+  editAsk = 0,
 }: {
+  /** The head's Edit details: a new number opens the editor. */
+  editAsk?: number
   /** The requested jack has the focus. */
   onFocused?: () => void
   /** Go to peer: the jack to focus once the page is drawn. */
@@ -117,6 +118,14 @@ export default function EquipmentPage({
     [snapshot.context, installedIds, installedLinkIds],
   )
   const numberingOf = useNumberingOf()
+  // The ports table (R7): the face's own endpoints, cabled first.
+  const tableSide =
+    face && face.kind !== 'switch' ? (location.side ?? 'front') : undefined
+  const portRows = useMemo(
+    () =>
+      equipment ? portsTable(index, equipment.id, tableSide, uplinkIds) : [],
+    [index, equipment, tableSide, uplinkIds],
+  )
   // The path card's height : the room the face keeps free under itself.
   const slot = useRef<HTMLDivElement>(null)
   const [pathH, setPathH] = useState(0)
@@ -139,6 +148,13 @@ export default function EquipmentPage({
     const spent = setTimeout(() => physicalSession.takeEdit(id), 0)
     return () => clearTimeout(spent)
   }, [equipment?.id])
+  // The head's Edit details: only a number that changed while this page is up.
+  const seenAsk = useRef(editAsk)
+  useEffect(() => {
+    if (editAsk === seenAsk.current) return
+    seenAsk.current = editAsk
+    setEditing(true)
+  }, [editAsk])
   // Closing the panel puts focus back on the jack that was selected (or the face).
   const returnFocus = useRef<string | undefined>(undefined)
   useEffect(() => {
@@ -168,15 +184,6 @@ export default function EquipmentPage({
       <div className="equipment-page">
         <div className="equipment-layout no-strip no-detail">
           <div className="equipment-main">
-            <p className="equipment-details" data-testid="equipment-details">
-              <Pieces pieces={equipmentSubtitle(equipment)} />
-              {(index.locationParts.get(equipment.id)?.length ?? 0) > 0 && (
-                <>
-                  {' · '}
-                  <PlacePath parts={index.locationParts.get(equipment.id)!} />
-                </>
-              )}
-            </p>
             <p className="muted" data-testid="no-ports">
               No ports
             </p>
@@ -197,48 +204,12 @@ export default function EquipmentPage({
     )
   }
   const side = face.kind === 'switch' ? undefined : (location.side ?? 'front')
-  const meta = faceMeta(equipment, {
-    rows: face.kind === 'hdf' ? face.face.rows : undefined,
-    count:
-      face.kind === 'switch'
-        ? face.rows.reduce((n, r) => n + r.length, 0)
-        : face.kind === 'panel'
-          ? face.face.positions.length
-          : undefined,
-    side,
-    networks: snapshot.networks,
-    networkIds: networksOf(index, equipment),
-  })
-  const faceCells = faceCellsOf(face)
-  // The free jacks of the face shown: a passive names its side (Phys-22).
-  const free = freeText(
-    faceCells.filter((c) => cellLook(c).fill === 'free').length,
-    side,
-  )
+  const count = faceCellsOf(face).length
   return (
     <div className="equipment-area">
       <div className="equipment-page">
         <div className="equipment-layout no-strip no-detail">
           <div className="equipment-main" data-kind={equipment.kind}>
-            <p className="equipment-details" data-testid="equipment-details">
-              <Pieces pieces={meta} />
-              {free && ` · ${free}`}
-              {(index.locationParts.get(equipment.id)?.length ?? 0) > 0 && (
-                <>
-                  {' · '}
-                  <PlacePath parts={index.locationParts.get(equipment.id)!} />
-                </>
-              )}
-              {' · '}
-              <button
-                type="button"
-                className="link-button"
-                data-opener={`details:${equipment.id}`}
-                onClick={() => setEditing(true)}
-              >
-                Edit details
-              </button>
-            </p>
             {editing && (
               <EquipmentDetails
                 key={equipment.id}
@@ -261,7 +232,9 @@ export default function EquipmentPage({
               equipment={equipment}
               face={face}
               side={side}
-              meta={<Pieces pieces={meta} />}
+              meta={null}
+              tape={plateTape(equipment, count)}
+              deviceLine={false}
               colors={colors}
               uplinkIds={uplinkIds}
               detail={detail}
@@ -291,8 +264,23 @@ export default function EquipmentPage({
                 onOpen={onGoToPeer}
                 onClose={closePort}
                 onFullPage={onFullPage}
+                emptyLine={
+                  detail && !index.cabled.has(detail.endpointId)
+                    ? noPathLine(face.kind, detail.label)
+                    : detail
+                      ? undefined
+                      : null
+                }
               />
             </div>
+            <PortsPanel
+              rows={portRows}
+              passive={face.kind !== 'switch'}
+              selected={location.endpointId}
+              onChoose={onSelectEndpoint}
+              colors={colors}
+              networkNames={index.networkNames}
+            />
           </div>
         </div>
       </div>

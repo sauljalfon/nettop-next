@@ -10,6 +10,7 @@ import { createPortal } from 'react-dom'
 import { useDetailsTab } from '../frame/useDetailsTab'
 import { DockDetailsSlot } from '../frame/DockView'
 import Chip from '../../shared/ui/Chip'
+import Icon from '../../shared/ui/Icon'
 import Name from '../../shared/ui/Name'
 import PlacePath from '../../shared/ui/PlacePath'
 import Pieces from '../../shared/ui/Pieces'
@@ -205,28 +206,36 @@ function SwitchRows({
             style={rowIndent(r.depth)}
             onClick={() => onToggle(r.id)}
           >
-            <span className="hd-name">
-              <Name text={index.equipment.get(r.id)?.name ?? r.id} />
-            </span>
-            <span className="hd-to">
-              →{' '}
-              {r.toIds.length > 0 ? (
-                <Names index={index} ids={r.toIds} sep=" + " />
-              ) : r.other ? (
-                r.other.map((o, i) => (
-                  <Fragment key={o.farId}>
-                    {i > 0 && ', '}
-                    <Name
-                      text={index.equipment.get(o.farId)?.name ?? o.farId}
-                    />{' '}
-                    (<Name text={networkName(o.networkId)} />)
-                  </Fragment>
-                ))
-              ) : (
-                'no uplink'
+            <span className="hd-line">
+              <span className="hd-name clamp2">
+                <Name text={index.equipment.get(r.id)?.name ?? r.id} />
+              </span>
+              {r.mark && r.mark !== 'no-uplink' && (
+                <span className="hd-mark">{MARK_TEXT[r.mark]}</span>
               )}
             </span>
-            {r.mark && <span className="hd-mark">{MARK_TEXT[r.mark]}</span>}
+            {r.toIds.length > 0 || r.other ? (
+              <span className="hd-to">
+                →{' '}
+                {r.toIds.length > 0 ? (
+                  <Names index={index} ids={r.toIds} sep=" + " />
+                ) : (
+                  r.other!.map((o, i) => (
+                    <Fragment key={o.farId}>
+                      {i > 0 && ', '}
+                      <Name
+                        text={index.equipment.get(o.farId)?.name ?? o.farId}
+                      />{' '}
+                      (<Name text={networkName(o.networkId)} />)
+                    </Fragment>
+                  ))
+                )}
+              </span>
+            ) : (
+              <span className="hd-to hd-no-uplink">
+                ⚠ {MARK_TEXT['no-uplink']}
+              </span>
+            )}
           </button>
           <EndDevices
             index={index}
@@ -243,12 +252,18 @@ function SwitchRows({
   )
 }
 
+/**
+ * The head (D66 R11): the title wraps to two lines; the place under it is one
+ * line, cut, whole in its tooltip; then what it is to its network.
+ */
 function Head({
   dot,
   title,
   chip,
   chipIsName,
   proposed,
+  place,
+  placeTitle,
   children,
 }: {
   dot: string
@@ -258,17 +273,28 @@ function Head({
   chipIsName?: boolean
   /** The plan adds it. */
   proposed?: boolean
-  children: ReactNode
+  /** Where it is, one line. */
+  place?: ReactNode
+  /** The whole place, for the tooltip of a cut line. */
+  placeTitle?: string
+  children?: ReactNode
 }) {
   return (
     <header className="hd-head">
       <div className="hd-top">
         <i className="dot" style={{ background: dot }} aria-hidden="true" />
-        <h2 tabIndex={-1}>{title}</h2>
+        <h2 tabIndex={-1} className="clamp2">
+          {title}
+        </h2>
         <Chip kind="role">{chipIsName ? <Name text={chip} /> : chip}</Chip>
         {proposed && <Chip kind="proposed">Proposed</Chip>}
       </div>
-      <p className="hd-place">{children}</p>
+      {place && (
+        <p className="hd-place hd-where" title={placeTitle}>
+          {place}
+        </p>
+      )}
+      {children && <p className="hd-place">{children}</p>}
     </header>
   )
 }
@@ -303,13 +329,9 @@ function NodeBody({
         dot={color}
         title={nodeName ? <Name text={nodeName} /> : NOT_IN_NODE_TEXT}
         chip="Node"
+        place={siteName ? <Name text={siteName} /> : undefined}
+        placeTitle={siteName || undefined}
       >
-        {siteName && (
-          <>
-            <Name text={siteName} />
-            {' · '}
-          </>
-        )}
         <Name text={networkName(h.networkId)} />
         {' · '}
         {plural(card.switchIds.length, 'switch', 'switches')}
@@ -339,6 +361,7 @@ function NodeBody({
             className="btn primary"
             onClick={() => actions.onShowNode(card.nodeId!)}
           >
+            <Icon name="rack" />
             Show in Physical
           </button>
         )}
@@ -550,6 +573,11 @@ function EquipmentBody({
   const wires = useMemo(() => cables(index, id), [index, id])
   const cut = deps.filter((d) => d.cutOff).length
   const rack = index.racks.get(index.equipment.get(id)?.rackId ?? '')
+  const placeParts = [
+    index.sites.get(place?.siteId ?? '')?.name ?? '',
+    index.nodes.get(place?.nodeId ?? '')?.name ?? '',
+    rack?.name ?? '',
+  ]
   const isAccess = !!h?.switches.has(id)
   const active = !!h
   return (
@@ -560,15 +588,9 @@ function EquipmentBody({
         chip={e ? drawerChip(e) : 'Equipment'}
         chipIsName={!!e && drawerChipIsName(e)}
         proposed={isProposed(id)}
-      >
-        <PlacePath
-          parts={[
-            index.sites.get(place?.siteId ?? '')?.name ?? '',
-            index.nodes.get(place?.nodeId ?? '')?.name ?? '',
-            rack?.name ?? '',
-          ]}
-        />
-      </Head>
+        place={<PlacePath parts={placeParts} />}
+        placeTitle={placeParts.filter(Boolean).join(' › ') || undefined}
+      />
       <div className="hd-body">
         <p className="hd-say" data-testid="hd-say">
           <Sentence
@@ -676,9 +698,10 @@ function EquipmentBody({
         )}
         <button
           type="button"
-          className="btn"
+          className="btn primary"
           onClick={() => actions.onShowEquipment(id)}
         >
+          <Icon name="rack" />
           Show in Physical
         </button>
       </div>

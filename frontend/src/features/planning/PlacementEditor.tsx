@@ -52,7 +52,7 @@ export default function PlacementEditor({
   const canMove = !pending && !!rackId && (!halved || !!to)
   return (
     <form
-      className="placement-editor move-equipment"
+      className="placement-editor move-equipment form-page"
       data-testid="move-equipment"
       onSubmit={(event) => {
         event.preventDefault()
@@ -104,42 +104,47 @@ export default function PlacementEditor({
               : 'Full width: only free units are listed.'}
         </span>
       </div>
-      {halved ? (
-        <Field
-          label="To"
-          error={halves.length === 0 ? 'No free half in this rack' : undefined}
-        >
-          {(id) => (
-            <select
-              id={id}
-              value={to ? keyOf(to) : ''}
-              disabled={pending || halves.length === 0}
-              onChange={(e) => setPicked(e.target.value)}
-            >
-              {halves.map((h) => (
-                <option key={keyOf(h)} value={keyOf(h)}>
-                  {halfOptionText(h)}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-      ) : (
-        <Field label="Unit">
-          {(id) => (
-            <input
-              id={id}
-              type="number"
-              min={1}
-              max={racks.find((r) => r.id === rackId)?.units ?? 100}
-              required
-              value={unit}
-              disabled={pending}
-              onChange={(e) => setTyped(Number(e.target.value))}
-            />
-          )}
-        </Field>
-      )}
+      <div className="field-grid">
+        {halved ? (
+          <Field
+            label="To"
+            error={
+              halves.length === 0 ? 'No free half in this rack' : undefined
+            }
+          >
+            {(id) => (
+              <select
+                id={id}
+                value={to ? keyOf(to) : ''}
+                disabled={pending || halves.length === 0}
+                onChange={(e) => setPicked(e.target.value)}
+              >
+                {halves.map((h) => (
+                  <option key={keyOf(h)} value={keyOf(h)}>
+                    {halfOptionText(h)}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+        ) : (
+          <Field label="Unit">
+            {(id) => (
+              <input
+                id={id}
+                className="field-num"
+                type="number"
+                min={1}
+                max={racks.find((r) => r.id === rackId)?.units ?? 100}
+                required
+                value={unit}
+                disabled={pending}
+                onChange={(e) => setTyped(Number(e.target.value))}
+              />
+            )}
+          </Field>
+        )}
+      </div>
       <div className="placement-actions">
         <button className="btn primary" disabled={!canMove}>
           Move

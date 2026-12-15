@@ -90,14 +90,10 @@ button:hover:not(:disabled) {
   background: var(--plan-band);
   border-bottom: var(--edge-w) solid var(--plan-edge);
 }
-/* The plan is amber and the segment chosen is ink (demo): never the same colour for two meanings. */
+/* The header's switches are .seg (D66 R2, theme.css): raised, never an ink pill. The Plan
+   segment is amber, chosen or not (the chosen one's amber is .seg's .plan rule). */
 .context-switch button.plan {
   color: var(--proposed);
-}
-.context-switch button.plan.active {
-  background: var(--plan-band);
-  color: var(--proposed);
-  box-shadow: 0 0 0 1px var(--plan-edge);
 }
 .brand {
   display: flex;
@@ -119,15 +115,6 @@ button:hover:not(:disabled) {
   background: var(--accent);
   color: var(--on-accent);
   margin-right: var(--s-3);
-}
-.view-switch,
-.context-switch {
-  display: inline-flex;
-  align-items: center;
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  padding: var(--s-1);
-  background: var(--surface-sunk);
 }
 .studio-header > .view-switch,
 .studio-header > .network-select {
@@ -151,28 +138,28 @@ button:hover:not(:disabled) {
   font-size: var(--t-sm);
   color: var(--text);
 }
-.context-switch button,
+/* Identity A (the demo's .seg.views): each view has its icon; the chosen one is raised and
+   underlined in the accent, its icon in the accent (D66 identity, call 7). */
 .view-switch button {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: var(--s-3);
-  border: 0;
-  background: transparent;
-  color: var(--text-muted);
-  padding: var(--s-2) var(--s-4);
-  font-size: var(--t-sm);
-  border-radius: var(--r-sm);
+  gap: calc(3 * var(--s-1));
+  padding: 0 var(--s-3);
 }
-/* Raised segments (D66 R2), as .seg: ink fill is only for the one action of a screen. */
-.context-switch .active,
-.view-switch .active {
-  background: var(--surface);
-  color: var(--text);
-  font-weight: 600;
+.view-switch button[aria-pressed='true'] {
   box-shadow:
     var(--shadow-1),
-    0 0 0 1px var(--border);
+    0 0 0 1px var(--border),
+    inset 0 -2px 0 var(--accent);
+}
+.view-switch button[aria-pressed='true'] svg {
+  color: var(--accent);
+}
+/* The Plan segment holds its icon and the plan's name. */
+.context-switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-3);
 }
 .tool-rail button {
   position: relative;
@@ -287,6 +274,10 @@ button:hover:not(:disabled) {
 /* A full page (Trace, Device models) replaces the view while it is open; the view stays mounted under it, untouched. */
 .workspace-canvas.page-open
   > :not(.trace-page):not(.models-page):not(.error-toast) {
+  visibility: hidden;
+}
+/* Review (4c, R9): its page covers the view, which stays mounted under it. */
+.page-area.review-open > :not(.review-page) {
   visibility: hidden;
 }
 .eyebrow {
@@ -493,8 +484,10 @@ button:hover:not(:disabled) {
   font-size: var(--t-xs);
   color: var(--text-muted);
 }
+/* Explore's chosen equipment is a chosen row (D66 A). */
 .tree-equipment.active {
-  background: var(--surface-sunk);
+  background: var(--surface-selected);
+  box-shadow: inset var(--select-w) 0 0 var(--select);
   color: var(--text);
 }
 .dot {
@@ -739,7 +732,7 @@ button:hover:not(:disabled) {
     padding: 0 var(--s-4);
   }
   .context-switch button {
-    padding: var(--s-2) var(--s-3);
+    padding: 0 var(--s-3);
   }
   .trace-context {
     display: none;
@@ -750,7 +743,7 @@ button:hover:not(:disabled) {
     font-size: var(--t-xs);
   }
   .view-switch button {
-    padding: var(--s-2) var(--s-3);
+    padding: 0 var(--s-3);
   }
   .results-drawer {
     left: 70px;

@@ -29,10 +29,6 @@ export const containerIds = (
     ...s.racks.map((x) => x.id),
   ])
 
-/** Shown on Installed where a plan would offer an edit. */
-export const installedHint = (what: string) =>
-  `Installed is read-only. Open a plan to ${what}.`
-
 /** The hint under a container that still holds something. */
 export const NOT_EMPTY_HINT = 'Delete is available once it is empty'
 

@@ -9,12 +9,6 @@
 .physical-top {
   z-index: 30;
 }
-.neighbour {
-  display: inline-flex;
-  gap: var(--s-2);
-  max-width: 14em;
-  min-width: 0;
-}
 .more-menu {
   position: relative;
 }
@@ -64,17 +58,10 @@
 .bar-boxes:empty {
   display: none;
 }
+/* Move, Duplicate and the other boxes under the bar sit inside the page's own padding (defect 3). */
 .bar-boxes {
   margin-top: var(--s-3);
-}
-/* The details line under the bar: kind, size, role, free count, place. */
-.equipment-details {
-  font-size: var(--t-sm);
-  color: var(--text-muted);
-}
-.equipment-details b {
-  font-weight: 600;
-  color: var(--text);
+  padding: 0 var(--s-6);
 }
 .equipment-layout.no-strip {
   grid-template-columns: fit-content(900px);
@@ -137,9 +124,10 @@
 }
 
 /* Sites */
+/* The cards fill the row (Task 13), each capped at --card-w-max. */
 .site-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, 300px);
+  grid-template-columns: repeat(auto-fill, minmax(var(--card-w), 1fr));
   align-content: start;
   gap: var(--s-5);
   height: 100%;
@@ -168,6 +156,9 @@
   font-size: var(--t-lg);
   font-weight: 600;
 }
+.site-card .facts {
+  margin: var(--s-1) 0;
+}
 
 /* Site canvas */
 .site-screen {
@@ -189,16 +180,38 @@
 .site-flow .react-flow.site-hidden {
   visibility: hidden;
 }
+/* What the map is: a "?" button at the top left, its text in a popover under it (Task 13). */
+.site-flow .site-about {
+  margin: var(--s-4) 0 0 var(--site-inset);
+}
+.site-about-box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-2);
+}
+.site-about-button {
+  font-weight: 600;
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
 .site-flow .site-note {
   max-width: 340px;
-  margin: var(--s-4) 0 0 var(--site-inset);
+  margin: 0;
   padding: var(--s-2) var(--s-3);
-  font-size: var(--t-sm);
-  line-height: 1.4;
-  color: var(--text-muted);
+  font: var(--type-dense);
+  color: var(--text);
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
+  box-shadow: var(--shadow-2);
+}
+.site-flow .site-note.warn {
+  color: var(--warn-text);
+  background: var(--warn-soft);
+  border-color: transparent;
+  box-shadow: var(--shadow-1);
 }
 .node-card {
   display: flex;
@@ -210,11 +223,14 @@
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
+  box-shadow: var(--shadow-1);
   cursor: grab;
 }
 .node-card.on-route {
   border-color: var(--route);
-  box-shadow: inset 0 0 0 1px var(--route);
+  box-shadow:
+    var(--shadow-1),
+    inset 0 0 0 1px var(--route);
 }
 .react-flow__node.dragging .node-card {
   cursor: grabbing;
@@ -341,33 +357,54 @@
   gap: var(--s-5);
   margin-top: var(--s-4);
 }
+/* A rack card (Task 13): one size, --card-w by --rack-card-h, filling its place up to --card-w-max;
+   the name two lines at most, a used/free bar and line, the mini rack 180 px high. D on the card. */
 .rack-preview {
   display: flex;
   flex-direction: column;
   gap: var(--s-3);
-  width: 200px;
+  box-sizing: border-box;
+  width: var(--card-w);
+  min-height: var(--rack-card-h);
   padding: var(--s-4);
-  background: var(--surface-sunk);
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
+  box-shadow: var(--shadow-1);
 }
 .rack-preview.on-route {
   border-color: var(--route);
-  box-shadow: inset 0 0 0 1px var(--route);
+  box-shadow:
+    var(--shadow-1),
+    inset 0 0 0 1px var(--route);
 }
 .rack-preview header {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: var(--s-1);
+  align-items: stretch;
+  gap: var(--s-2);
 }
+.rack-preview header > .chip {
+  align-self: flex-start;
+}
+/* Two lines of --type-card, kept even for a short name, so every card's mini rack starts at one height. */
 .rack-preview header strong {
-  font-size: var(--t-md);
-  font-weight: 600;
+  min-height: var(--card-name-h);
+  font: var(--type-card);
 }
-.rack-preview header small {
-  font-size: var(--t-sm);
-  color: var(--text-muted);
+/* A .meter the card's width (its used part the accent, D66 identity); free is --steel-2. */
+.meter.rack-card-bar {
+  display: block;
+  width: 100%;
+  background: var(--steel-2);
+}
+.rack-preview header .rack-card-fill {
+  font: var(--type-dense);
+  color: var(--text);
+}
+/* The mini rack stands at the card's foot. */
+.rack-preview-body {
+  margin-top: auto;
 }
 .mini-rack {
   position: relative;
@@ -387,7 +424,8 @@
   border: 0;
   cursor: pointer;
 }
-.rack-open:hover .name-cut {
+.rack-open:hover .name-cut,
+.rack-open:hover .clamp2 {
   text-decoration: underline;
 }
 button.mini-block {
@@ -563,9 +601,9 @@ button.mini-block {
   cursor: pointer;
 }
 /* hardware geometry */
-/* A strip rack is the demo's small rack: 78px wide whatever its height in units. */
+/* A strip rack (the node's racks above the rack alone, R6): 120px wide whatever its height in units. */
 .room-rack {
-  width: 78px;
+  width: 120px;
 }
 /* end hardware geometry */
 .room-rack:hover {
@@ -604,6 +642,11 @@ button.mini-block {
   display: flex;
   min-width: 0;
   font: var(--type-label);
+}
+/* Above the rack alone the name takes two lines (R6), the whole name in the tooltip. */
+.room-strip:not(.slim) .room-rack-name {
+  display: -webkit-box;
+  height: 32px;
 }
 .room-rack .mini-rack {
   cursor: inherit;
@@ -735,6 +778,8 @@ button.mini-block {
 }
 .face-legend {
   margin-top: var(--s-4);
+  font: var(--type-small);
+  color: var(--text-muted);
 }
 .face-legend i {
   position: relative;
@@ -1110,9 +1155,15 @@ button.mini-block {
   font-weight: 500;
   line-height: 18px;
 }
-.plate-name::before {
+.plate-name::before,
+.plate-piece::before {
   content: attr(data-name);
   unicode-bidi: isolate;
+}
+/* The equipment page's strip (R5): each piece its own run, a name isolated in its own direction. */
+.plate-piece {
+  unicode-bidi: isolate;
+  white-space: pre;
 }
 .plate-meta {
   margin-left: auto;
@@ -1475,6 +1526,17 @@ button.mini-block {
 .chain-box strong {
   font-weight: 600;
 }
+/* Go to peer (R5): the name on two lines at most, the port under it, then the rack on one cut line. */
+.chain-box .peer-name {
+  overflow-wrap: anywhere;
+}
+.chain-box .peer-port {
+  font-size: var(--t-sm);
+}
+.chain-box .peer-rack {
+  min-width: 0;
+  overflow: hidden;
+}
 /* The move a box makes, as a visible caption above its name (Phys-12). */
 .chain-verb {
   font: var(--type-label);
@@ -1636,7 +1698,6 @@ button.mini-block {
   max-width: 900px;
 }
 /* The face sets the column's width; the lines under and over it only fill it. */
-.equipment-main > .equipment-details,
 .equipment-main .face-legend {
   width: 0;
   min-width: 100%;
@@ -1732,7 +1793,7 @@ button.mini-block {
 .connects-line {
   position: relative;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--s-3);
   width: 100%;
@@ -1768,12 +1829,9 @@ button.mini-block {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.connects-rack {
-  color: var(--text-muted);
-  font-size: var(--t-xs);
-  white-space: nowrap;
-}
 .connects-count {
+  flex: none; /* never clipped (R5, defect 8) */
+  white-space: nowrap;
   min-width: 22px;
   font-family: var(--mono);
   font-weight: 600;
@@ -1848,6 +1906,17 @@ button.mini-block {
    name truncates inside it. */
 .faceplate[data-fit] .plate-head {
   contain: inline-size;
+}
+/* Defect 4 (R5): a face with few ports (a server, a half-unit device) keeps its
+   label strip wide enough for its text, the count on one line. Its jacks never
+   fill the room, so the fit is not held by the width there. */
+.faceplate[data-fit][data-few='true'] .plate-head {
+  contain: none;
+  min-width: max-content;
+}
+.plate-meta {
+  flex: none;
+  white-space: nowrap;
 }
 .faceplate[data-fit] .plate-ports {
   grid-auto-columns: var(--j);
@@ -2032,10 +2101,9 @@ button.mini-block {
   gap: var(--work-gap) var(--s-5);
   align-items: start;
 }
+/* The rack alone (R6): the same left edge, wider, its list beside it. */
 .rack-work.only {
   --rack-w: var(--rack-w-only);
-  grid-template-columns: var(--rack-w);
-  justify-content: center;
 }
 .rack-work > .path-slot {
   grid-column: 1 / -1;
@@ -2044,11 +2112,138 @@ button.mini-block {
 .rack-column {
   min-width: 0;
 }
-.rack-hint {
-  margin-top: var(--s-2);
-  font-size: var(--t-xs);
+/* The rack's list beside the rack alone (R6): "In this rack", a row chooses its unit. */
+.rack-list {
+  overflow: hidden;
+  container: rack-list / inline-size;
+}
+.rack-list .panel-h {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-width: 0;
+  padding: var(--s-3) var(--s-4);
+}
+.rack-list .panel-h h3 {
+  font: var(--type-section);
+}
+.rack-list .panel-h .rest {
+  min-width: 0;
+  overflow: hidden;
+  font: var(--type-dense);
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The table scrolls inside its box under its sticky head (a full 42U rack); the page does not grow. */
+.rack-list-box {
+  max-height: var(--ports-max);
+  overflow: auto;
+  border-top: 1px solid var(--border);
+  scroll-padding-top: var(--row);
+}
+/* Under border-collapse a border does not stick with its cell: the head's line is a shadow. */
+.rack-list-box .tbl th {
+  border-bottom: 0;
+  box-shadow: inset 0 -1px 0 var(--border);
+}
+.rack-list .col-unit {
+  width: 84px;
+}
+.rack-list .col-type {
+  width: 130px;
+}
+.rack-list .col-used {
+  width: 170px;
+}
+.rack-list .col-network {
+  width: 130px;
+}
+.rack-list tbody tr {
+  cursor: pointer;
+}
+/* The row's button: the unit's name, bold, cut at the cell's end; the row is the target. */
+.rack-list-name {
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  overflow: hidden;
+  font: inherit;
+  font-weight: 600;
+  color: var(--text);
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: none;
+  border: 0;
+}
+.rack-list .meter {
+  margin-right: var(--s-2);
+}
+.rack-list-kind {
+  margin-right: var(--s-2);
+  vertical-align: middle;
   color: var(--text-muted);
 }
+/* A narrow list (the dock open at 1280) keeps its Name readable: Network goes, then the meter and Type. */
+@container rack-list (max-width: 660px) {
+  .rack-list .col-network {
+    display: none;
+  }
+  .rack-list .col-used {
+    width: 90px;
+  }
+  .rack-list .meter {
+    display: none;
+  }
+}
+@container rack-list (max-width: 440px) {
+  .rack-list .col-type {
+    display: none;
+  }
+}
+.rack-list-hint {
+  padding: var(--s-3) var(--s-4) var(--s-4);
+  font: var(--type-dense);
+  color: var(--text-muted);
+}
+/* A block's port dots (R6): two rows (an HDF its rows), a cabled port filled in its network, a free one a ring. */
+/* hardware geometry */
+.port-dots {
+  --pd: var(--rack-plate-dot-sm);
+  --pg: 1px;
+  display: grid;
+  flex: none;
+  grid-template-rows: repeat(var(--dot-rows, 2), var(--pd));
+  grid-auto-columns: var(--pd);
+  grid-auto-flow: column;
+  gap: var(--pg);
+}
+/* An HDF reads row by row, as its face does. */
+.port-dots.by-row {
+  grid-template-columns: repeat(var(--dot-cols), var(--pd));
+  grid-auto-flow: row;
+}
+.rack-work.only .port-dots {
+  --pd: var(--rack-plate-dot);
+  --pg: 2px;
+}
+/* D40: state is never colour alone. A free port is a ring, a cabled one is filled; the same size. */
+.port-dots > i {
+  background: transparent;
+  border-radius: 1px;
+  box-shadow: inset 0 0 0 1px var(--steel-6);
+}
+.port-dots > i.on {
+  background: var(--dot);
+  box-shadow: none;
+}
+/* A node card's mini block (Task 13): the dots at its right end, 4 px with a 1 px gap. */
+.port-dots.mini {
+  position: relative;
+  margin-left: auto;
+}
+/* end hardware geometry */
 /* the compact rack's rails and unit rows */
 /* hardware geometry */
 .rack-cabinet.compact {
@@ -2120,20 +2315,28 @@ button.mini-block {
 }
 .rack-pick-head {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--s-1) var(--s-4);
+  align-items: center;
+  gap: var(--s-4);
+  min-width: 0;
   margin-bottom: var(--s-3);
 }
+/* The unit's name, two lines at most; the rest of the head keeps its line (R6). */
 .rack-pick-head h2 {
-  font-size: var(--t-xl);
-  letter-spacing: -0.01em;
+  flex: 0 1 auto;
+  min-width: 0;
+  font: var(--type-page);
 }
 .rack-pick-head .meta {
-  font-size: var(--t-sm);
+  flex: none;
+  font: var(--type-dense);
   color: var(--text-muted);
+  white-space: nowrap;
 }
-.rack-pick-head .btn {
+.rack-pick-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--s-3);
   margin-left: auto;
 }
 .mini-block:focus-visible,
@@ -2146,9 +2349,12 @@ button.mini-block {
    A gap is blank space; while arranging it is a dotted place. Racks stand on the floor. */
 .rack-room {
   display: grid;
-  /* hardware geometry */
-  grid-template-columns: auto repeat(5, 200px);
-  /* end hardware geometry */
+  /* The 5 places of D68 fill the row (Task 13), each up to --card-w-max; under --card-w only
+     when the row is short (from --rack-place-min, so five fit at 1280 with no sideways scroll). */
+  grid-template-columns: auto repeat(
+      5,
+      minmax(var(--rack-place-min), var(--card-w-max))
+    );
   gap: var(--s-5);
   justify-content: start;
   margin-top: var(--s-4);
@@ -2224,7 +2430,7 @@ button.mini-block {
 /* Arranging: the name bar is the handle (grip, grab cursor); a click no longer opens the rack. */
 .node-level[data-arranging='true'] .name-bar {
   width: 100%;
-  height: 28px;
+  min-height: 28px;
   margin: calc(-1 * var(--s-2)) calc(-1 * var(--s-2)) 0;
   padding: 0 var(--s-2);
   cursor: grab;
@@ -2241,7 +2447,8 @@ button.mini-block {
   background: var(--surface-hover);
   border-color: var(--border);
 }
-.node-level[data-arranging='true'] .name-bar:hover .name-cut {
+.node-level[data-arranging='true'] .name-bar:hover .name-cut,
+.node-level[data-arranging='true'] .name-bar:hover .clamp2 {
   text-decoration: none;
 }
 .node-level[data-arranging='true'] .name-bar[data-draft='true'] {
@@ -2429,4 +2636,124 @@ button.mini-block {
 }
 .rack-preview.ghost .grip {
   display: block;
+}
+
+/* ---------- The ports table (R7): under the face and its side column ---------- */
+.ports-table {
+  overflow: hidden;
+}
+.ports-table .panel-h {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-width: 0;
+  padding: var(--s-3) var(--s-4);
+}
+/* The table's own scroll box: its head sticks, the page never moves for a row. */
+.ports-box {
+  max-height: var(--ports-max);
+  overflow: auto;
+  border-top: 1px solid var(--border);
+  scroll-padding-top: var(
+    --row
+  ); /* a focused row never lands under the sticky head */
+}
+/* Under border-collapse a border does not stick with its cell: the head's line is a shadow. */
+.ports-box .tbl th {
+  border-bottom: 0;
+  box-shadow: inset 0 -1px 0 var(--border);
+}
+.ports-table .panel-h h3 {
+  font: var(--type-section);
+}
+.ports-table .panel-h .rest {
+  min-width: 0;
+  overflow: hidden;
+  font: var(--type-dense);
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ports-table .col-port {
+  width: 130px;
+}
+.ports-table .col-state {
+  width: 110px;
+}
+.ports-table .col-cable {
+  width: 160px;
+}
+.ports-table .col-network {
+  width: 150px;
+}
+.ports-table tbody tr {
+  cursor: pointer;
+}
+/* The row's button: the port's name, bold; the row is the target. */
+.ports-port {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--text);
+}
+.ports-up {
+  height: 18px;
+  margin-left: var(--s-2);
+}
+.ports-table .ports-network {
+  font-weight: 400;
+}
+/* State: a round shape, filled when cabled, empty when free (never colour alone). */
+.port-shape {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: var(--s-2);
+  vertical-align: middle;
+  border: 1.5px solid var(--text-muted);
+  border-radius: 50%;
+}
+.port-shape.on {
+  background: var(--text-muted);
+}
+.ports-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  vertical-align: middle;
+  border-radius: 50%;
+}
+.ports-muted {
+  color: var(--text-muted);
+}
+.ports-faint {
+  color: var(--text-faint);
+}
+
+/* The equipment page's head on one line (R5): the actions never wrap; the title
+   (two lines at most) gives way first. Under 1400px of window Edit details and
+   Open in inventory keep only their icon; the label stays their accessible
+   name and their tooltip says it. */
+.page-head[data-testid='equipment-bar'] .page-actions {
+  flex: none;
+  flex-wrap: nowrap;
+}
+.page-head[data-testid='equipment-bar'] .page-title {
+  min-width: 0;
+}
+@media (max-width: 1400px) {
+  .page-head[data-testid='equipment-bar'] .btn.labelled {
+    width: 28px;
+    padding: 0;
+  }
+  .page-head[data-testid='equipment-bar'] .btn-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
 }

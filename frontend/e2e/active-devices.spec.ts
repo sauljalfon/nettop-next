@@ -128,6 +128,13 @@ test('AD-04 the tree of Network B shows RTR-01 tagged Router, and Building A say
   await expect(rtr).toContainText('RTR-01')
   await expect(rtr).toContainText('Router · +1 network')
   await expect(rtr).not.toContainText('BB')
+  // Defect 5: the name comes first and keeps a width; the tag gives way, inside the card.
+  const box = (await rtr.boundingBox())!
+  const name = (await rtr.locator('.hcard-name').boundingBox())!
+  const tag = (await rtr.locator('.hcard-tag').boundingBox())!
+  expect(name.width).toBeGreaterThan(20)
+  expect(name.x).toBeLessThan(tag.x)
+  expect(tag.x + tag.width).toBeLessThanOrEqual(box.x + box.width)
   // Choosing it keeps Network B's tree (it is in A's tree too), and its
   // Details read it as the top of Network B.
   await rtr.click()
@@ -187,9 +194,13 @@ test('AD-05 Rack A03 shows SRV-01 and WLC-01 side by side, RTR-01 with a two-col
   // LC-01 (a Lancast) names its sides by their medium.
   await openEquipmentPage(page, 'LC-01')
   const plate = page.locator('.faceplate[data-kind="panel"]')
+  // R5: on its own page the label strip says the type and count, its right the side.
+  await expect(
+    plate.locator('.plate-name .plate-piece').last(),
+  ).toHaveAttribute('data-name', /· 1 converter$/)
   await expect(plate.locator('.plate-meta')).toHaveAttribute(
     'data-meta',
-    'Front · copper · 1 converter',
+    'Front · copper',
   )
   const sides = page
     .getByTestId('equipment-bar')
@@ -200,7 +211,7 @@ test('AD-05 Rack A03 shows SRV-01 and WLC-01 side by side, RTR-01 with a two-col
   await sides.getByRole('button', { name: 'Rear · fiber' }).click()
   await expect(plate.locator('.plate-meta')).toHaveAttribute(
     'data-meta',
-    'Rear · fiber · 1 converter',
+    'Rear · fiber',
   )
 })
 
@@ -540,8 +551,12 @@ test('AD-09 SRV-09 dragged onto U10’s free right half lands beside SRV-04; SRV
     unit9.locator(`.rack-block[data-equipment-id="${added.srv02}"]`),
   ).toHaveAttribute('data-half', 'left')
   await expect(page.getByTestId('rack-half-rack-a03-9-right')).toBeVisible()
-  await expect(page.getByTestId('rack-fill')).toContainText(
-    '10.5U used · 1.5U free',
+  // R6: the facts strip, used then free.
+  await expect(page.getByTestId('rack-fill').locator('dd').nth(1)).toHaveText(
+    '10.5U',
+  )
+  await expect(page.getByTestId('rack-fill').locator('dd').nth(2)).toHaveText(
+    '1.5U',
   )
 })
 
@@ -614,7 +629,7 @@ test('AD-11 Problems lists SRV-09 not cabled and SRV-04 in another network; dele
   await openEquipmentPage(page, 'WLC-01')
   const form = page.getByTestId('details-form')
   await page
-    .getByTestId('equipment-details')
+    .getByTestId('equipment-bar')
     .getByRole('button', { name: 'Edit details' })
     .click()
   const what = form.getByLabel('What it is')

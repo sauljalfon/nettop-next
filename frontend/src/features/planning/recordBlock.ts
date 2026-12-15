@@ -45,7 +45,7 @@ export function recordBlock(state: RecordBlockState): TextPiece[] | null {
               : state.changes === 0
                 ? 'Record is off: this draft has no changes.'
                 : !note
-                  ? 'Record is off: the note is empty.'
+                  ? 'Record is off: write the note first.'
                   : note.length > MAX_NOTE
                     ? `Record is off: the note is over ${MAX_NOTE} characters.`
                     : !by
@@ -54,4 +54,38 @@ export function recordBlock(state: RecordBlockState): TextPiece[] | null {
                         ? `Record is off: Recorded by is over ${MAX_RECORDED_BY} characters.`
                         : ''
   return text ? [{ text }] : null
+}
+
+/** Under Record when it is on (4c, R9): the two revisions it records between. */
+export const recordOnLine = (base: string, installed: string): TextPiece[] => [
+  { text: `Base revision ${base} · Installed revision ${installed}` },
+]
+
+/** One fact of Review's head; `mono` for a revision. */
+export interface ReviewFact {
+  value: string
+  label: string
+  mono?: boolean
+}
+
+/**
+ * Review's facts strip (4c, R9): the changes, the conflicts, and the revision,
+ * one fact when the draft's base is the installed revision, else two.
+ */
+export function reviewFacts(
+  changes: number,
+  conflicts: number,
+  base: string,
+  installed: string,
+): ReviewFact[] {
+  return [
+    { value: String(changes), label: 'changes' },
+    { value: String(conflicts), label: 'conflicts' },
+    ...(base === installed
+      ? [{ value: base, label: 'base = installed revision', mono: true }]
+      : [
+          { value: base, label: 'base revision', mono: true },
+          { value: installed, label: 'installed revision', mono: true },
+        ]),
+  ]
 }

@@ -11,7 +11,7 @@ import { addSession } from '../features/planning/addSession'
 import { draftGone } from '../features/planning/draftGone'
 import { draftsOf, recordedMessage } from '../features/planning/changes'
 import { locationFor } from '../features/planning/goTo'
-import type { RecordedInfo } from '../features/planning/ReviewStep'
+import type { RecordedInfo } from '../features/planning/ReviewPage'
 import type { GoTarget } from '../features/planning/summary'
 import type { PlanData } from './usePlanData'
 

@@ -22,6 +22,7 @@ import {
   rackPreviews,
   scopeNote,
   showsRackSearch,
+  siteFacts,
   sortedByName,
   siteLineWidth,
   withSavedPosition,
@@ -34,6 +35,19 @@ const inv = buildInventory(s, index)
 const names = new Map(s.networks.map((n) => [n.id, n.name]))
 
 describe('F01 site cards say what they count', () => {
+  it('a site’s facts are numbers over their words (Task 13)', () => {
+    expect(siteFacts(inv.sites.get('site-main')!)).toEqual([
+      { value: 3, label: 'nodes' },
+      { value: 5, label: 'racks' },
+      { value: 8, label: 'equipment' },
+    ])
+    expect(siteFacts({ nodes: 1, racks: 1, equipment: 0 })).toEqual([
+      { value: 1, label: 'node' },
+      { value: 1, label: 'rack' },
+      { value: 0, label: 'equipment' },
+    ])
+  })
+
   it('lists the network mix in network order with names and counts', () => {
     expect(mixOf(inv.sites.get('site-main')!.active, s.networks)).toEqual([
       { networkId: 'A', name: 'Network A', count: 5 },
