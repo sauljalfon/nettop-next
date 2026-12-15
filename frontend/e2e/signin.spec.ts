@@ -1,34 +1,23 @@
 import {
   APP_HEADERS,
   E2E_PASSWORD,
+  guestPage,
+  openSignIn,
   restorePassword,
   expect,
   test,
-  type Browser,
   type Page,
 } from './fixtures'
 import { fitted } from './helpers'
 
 // M7 Task 5: sign in, the account menu, settings per account (ID-01…ID-06).
 // Every other spec runs signed in (fixtures.ts: the worker's admin.e2e
-// session); here a page with no cookie meets the sign-in page. admin.e2e is
-// never signed out (one session per worker): signing out is done as others.
+// session); here a page with no cookie is a guest (Guest Viewer: the test
+// server lets guests read), who reaches the sign-in page from the account
+// circle. admin.e2e is never signed out (one session per worker): signing out
+// is done as others.
 
 test.use({ viewport: { width: 1536, height: 864 } })
-
-/** A browser context with no session, on this worker's lane. */
-async function signedOutPage(
-  browser: Browser,
-  laneURL: string,
-  viewport: { width: number; height: number } | null,
-): Promise<Page> {
-  const context = await browser.newContext({
-    baseURL: laneURL,
-    viewport,
-    storageState: { cookies: [], origins: [] },
-  })
-  return context.newPage()
-}
 
 const signInPage = (page: Page) => page.getByTestId('sign-in')
 const accountButton = (page: Page) => page.getByTestId('account-button')
@@ -50,9 +39,9 @@ test('ID-01 a wrong password shows the server’s sentence, and the page stays',
   laneURL,
   viewport,
 }) => {
-  const page = await signedOutPage(browser, laneURL, viewport)
+  const page = await guestPage(browser, laneURL, viewport)
   await page.goto('/')
-  await expect(signInPage(page)).toBeVisible()
+  await openSignIn(page)
   await expect(
     signInPage(page).getByRole('heading', { name: 'Sign in' }),
   ).toBeVisible()
@@ -79,9 +68,9 @@ test('ID-02 a Planner signs in where the address was: the header names them; the
   laneURL,
   viewport,
 }) => {
-  const page = await signedOutPage(browser, laneURL, viewport)
+  const page = await guestPage(browser, laneURL, viewport)
   await page.goto('/?view=inventory')
-  await expect(signInPage(page)).toBeVisible()
+  await openSignIn(page)
   await signInPage(page).getByLabel('Username').fill('planner.e2e')
   await signInPage(page).getByLabel('Password').fill(E2E_PASSWORD)
   // Enter submits.
@@ -176,7 +165,7 @@ test('ID-03 Settings → Dark is saved to the account: another browser signed in
   }
 })
 
-test('ID-04 Sign out → the sign-in page with "You signed out."', async ({
+test('ID-04 Sign out → a guest again, with "You signed out." in the status line', async ({
   pageAs,
 }) => {
   const page = await pageAs('planner')
@@ -184,14 +173,17 @@ test('ID-04 Sign out → the sign-in page with "You signed out."', async ({
   await fitted(page)
   const menu = await openAccountMenu(page)
   await menu.getByRole('menuitem', { name: 'Sign out' }).click()
-  await expect(signInPage(page)).toBeVisible()
-  await expect(page.getByTestId('sign-in-note')).toHaveText('You signed out.')
-  // The session is gone: a reload stays on the sign-in page.
+  // Guest Viewer: the frame stays, the circle says Guest.
+  await expect(accountButton(page)).toHaveAccessibleName('Guest, not signed in')
+  await expect(signInPage(page)).toHaveCount(0)
+  await expect(page.locator('.status-line')).toContainText('You signed out.')
+  // The session is gone: a reload is still a guest.
   await page.reload()
-  await expect(signInPage(page)).toBeVisible()
+  await fitted(page)
+  await expect(accountButton(page)).toHaveAccessibleName('Guest, not signed in')
 })
 
-test('ID-05 an Admin resets a Viewer’s password: the open page signs out within a minute, and the next sign-in asks for a new password', async ({
+test('ID-05 an Admin resets a Viewer’s password: the open page turns guest within a minute, and the next sign-in asks for a new password', async ({
   pageAs,
   request,
   laneURL,
@@ -215,9 +207,15 @@ test('ID-05 an Admin resets a Viewer’s password: the open page signs out withi
     })
     expect(resetAnswer.status(), await resetAnswer.text()).toBe(204)
     reset = true
-    // The minute's background check finds the session gone.
+    // The minute's background check finds the session gone: a guest, told once.
     await page.clock.fastForward('01:01')
-    await expect(signInPage(page)).toBeVisible()
+    await expect(accountButton(page)).toHaveAccessibleName(
+      'Guest, not signed in',
+    )
+    await expect(page.locator('.status-line')).toContainText(
+      'You were signed out. Sign in again.',
+    )
+    await openSignIn(page)
     await expect(page.getByTestId('sign-in-note')).toHaveText(
       'You were signed out. Sign in again.',
     )

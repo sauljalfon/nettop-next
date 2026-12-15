@@ -5,6 +5,7 @@ import {
   type HdfNumbering,
 } from '../physical/hdfNumbering'
 import { chooseSetting } from '../account/accountSettings'
+import { useSession } from '../account/session'
 import { en as accountWords } from '../account/strings'
 import './settings.css'
 
@@ -75,12 +76,14 @@ function Row<T extends string>({
 
 /**
  * The Settings panel: the account's choices (M7), applied at once and saved to
- * the account; a failed save puts the choice back. The account keeps the
+ * the account; a failed save puts the choice back. A guest's stay in this
+ * browser. The account keeps the
  * language too; its row comes with part 8.
  */
 export default function SettingsPanel() {
   const theme = useThemeChoice()
   const numbering = useDefaultNumbering()
+  const guest = useSession().state === 'guest'
   return (
     <div className="settings">
       <Row
@@ -97,7 +100,9 @@ export default function SettingsPanel() {
         value={numbering}
         onChoose={(v) => void chooseSetting('numbering', v)}
       />
-      <p className="settings-note">{accountWords.settings.note}</p>
+      <p className="settings-note">
+        {guest ? accountWords.guest.settingsNote : accountWords.settings.note}
+      </p>
     </div>
   )
 }

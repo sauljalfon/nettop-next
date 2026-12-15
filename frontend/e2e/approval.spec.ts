@@ -2,6 +2,7 @@ import {
   APP_HEADERS,
   E2E_PASSWORD,
   apiAs,
+  openSignIn,
   expect,
   request as apiRequest,
   test,
@@ -344,7 +345,8 @@ test('ID-33 the Editor reviews a requested draft and sends it back; the Planner 
   })
   const pat = await context.newPage()
   await pat.goto(`/?plan=${id}`)
-  const signIn = pat.getByTestId('sign-in')
+  // A guest first (Guest Viewer): Pat signs in from the account circle.
+  const signIn = await openSignIn(pat)
   await signIn.getByLabel('Username').fill('planner.e2e')
   await signIn.getByLabel('Password').fill(E2E_PASSWORD)
   await signIn.getByRole('button', { name: 'Sign in' }).click()

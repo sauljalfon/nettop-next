@@ -33,6 +33,7 @@ import {
   Trash2,
   Undo2,
   Unlink,
+  User,
   X,
   type LucideIcon,
 } from 'lucide-react'
@@ -82,6 +83,8 @@ const GENERAL = {
   inventory: Table2,
   // M7: an action the role or the draft's state keeps off (the demo's lock).
   lock: Lock,
+  // the account circle of a guest (Guest Viewer)
+  person: User,
 } satisfies Record<string, LucideIcon>
 
 /*

@@ -1,6 +1,6 @@
 // First: the stylesheets in their cascade order (styleOrder).
 import './styleOrder'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import NewPasswordPage from '../features/account/NewPasswordPage'
 import SignInPage from '../features/account/SignInPage'
@@ -49,8 +49,10 @@ import {
 /**
  * The gate (M7): nobody signed in → the sign-in page in place of the frame (the
  * address is kept, so the frame opens where it was); a new password required →
- * the new-password page; else the frame. The session is read at the start and
- * checked in the background every minute.
+ * the new-password page; else the frame. A guest (Guest Viewer: the server
+ * lets guests read) sees the frame as a Viewer, and the sign-in page only when
+ * it asks for it (the circle's Sign in…, Back returns). The session is read at
+ * the start and checked in the background every minute.
  */
 export default function App() {
   const state = useSession()
@@ -98,10 +100,21 @@ export default function App() {
     [],
   )
   // What the last account read is not kept for the next one: on the sign-in
-  // page every query but the server's health goes.
+  // page every query but the server's health goes. Between a guest and an
+  // account (either way) the frame may stay on screen: the queries are reset
+  // and read again, since each plan's `allowed` was the other's.
+  const was = useRef(state.state)
   useEffect(() => {
-    if (state.state === 'signed-out') {
-      client.removeQueries({ predicate: (q) => q.queryKey[0] !== 'health' })
+    const before = was.current
+    was.current = state.state
+    const other = (q: { queryKey: readonly unknown[] }) =>
+      q.queryKey[0] !== 'health'
+    const swapped =
+      (before === 'guest' && state.state === 'signed-in') ||
+      (before === 'signed-in' && state.state === 'guest')
+    if (state.state === 'signed-out') client.removeQueries({ predicate: other })
+    else if (swapped) void client.resetQueries({ predicate: other })
+    if (state.state === 'signed-out' || swapped) {
       draftNotes.reset()
       lastRecorded.set(undefined)
       reviewStart.reset()
@@ -116,6 +129,12 @@ export default function App() {
     )
   if (state.state === 'signed-out')
     return <SignInPage note={state.note} unreachable={state.unreachable} />
+  if (state.state === 'guest')
+    return state.signingIn ? (
+      <SignInPage note={state.note} onBack={() => session.closeSignIn()} />
+    ) : (
+      <Frame />
+    )
   if (state.session.user.mustChangePassword)
     return <NewPasswordPage username={state.session.user.username} />
   return <Frame />

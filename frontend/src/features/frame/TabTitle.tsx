@@ -2,6 +2,7 @@ import { useEffect, useSyncExternalStore } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { getHealth } from '../../shared/api'
 import type { Snapshot } from '../../shared/types'
+import { useSession } from '../account/session'
 import { physicalSession } from '../physical/physicalSession'
 import { pageTitle, placeName, type TitleView } from './pageTitle'
 
@@ -39,8 +40,10 @@ export default function TabTitle({
           ? 'TEST'
           : undefined,
   })
+  // A sign-out to the guest frame keeps the frame on screen: its title is written again.
+  const who = useSession().state
   useEffect(() => {
     document.title = title
-  }, [title])
+  }, [title, who])
   return null
 }

@@ -3,7 +3,9 @@ import {
   expect,
   request as apiRequest,
   type APIRequestContext,
+  type Browser,
   type BrowserContext,
+  type Locator,
   type Page,
 } from '@playwright/test'
 
@@ -92,6 +94,32 @@ export async function restorePassword(
   } finally {
     await context.dispose()
   }
+}
+
+/**
+ * A page in a new browser context with no session: a guest (Guest Viewer;
+ * cmd/testserver runs with guests on), who reads as a Viewer.
+ */
+export async function guestPage(
+  browser: Browser,
+  laneURL: string,
+  viewport: { width: number; height: number } | null,
+): Promise<Page> {
+  const context = await browser.newContext({
+    baseURL: laneURL,
+    viewport,
+    storageState: { cookies: [], origins: [] },
+  })
+  return context.newPage()
+}
+
+/** A guest's account circle → Sign in…: the sign-in page, in the frame's place. */
+export async function openSignIn(page: Page): Promise<Locator> {
+  await page.getByTestId('account-button').click()
+  await page.getByRole('menuitem', { name: 'Sign in…' }).click()
+  const form = page.getByTestId('sign-in')
+  await expect(form).toBeVisible()
+  return form
 }
 
 /** The session cookie of a fresh sign-in as `role`, for a browser context. */

@@ -31,7 +31,7 @@ cd net-top-next/infra/compose
 # 2. Settings: a random database password and APP_ENV=test.
 cp .env.example .env
 sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 24)/" .env
-# check .env: APP_ENV=test, HTTP_PORT=8088
+# check .env: APP_ENV=test, HTTP_PORT=8088, GUEST_VIEW=on
 
 # 3. The login (one line per person; repeat with >> for more users).
 mkdir -p secrets
@@ -50,8 +50,11 @@ or logged; the command replaces the `migrate` service's own):
 docker compose run --rm migrate create-admin -username <u> -name "<Display name>"
 ```
 
-Open `http://<server>:8088`, pass Traefik's password prompt, sign in with that
-Admin, and the header shows **TEST**. Add each person on the Users page (the
+Open `http://<server>:8088` and pass Traefik's password prompt: with
+`GUEST_VIEW=on` (the test server's setting) the app opens at once as a guest,
+who reads everything a Viewer reads and changes nothing. Sign in with that
+Admin from the account circle in the header (**Sign in…**), and the header
+shows **TEST**. Add each person on the Users page (the
 account menu) with a role and a first password, and give it to them yourself
 (Net-Top sends no email; they choose their own at the first sign-in). The
 database starts empty: create the networks (Network ▸ Manage networks…), then
@@ -60,7 +63,8 @@ enter the network through plans as usual.
 ## Keep access closed
 
 The app has its own accounts (M7), and the Traefik password stays in front of
-it. The test server runs on plain HTTP, with no certificate (the owner,
+it. With `GUEST_VIEW=on` that password is all that keeps the network's data in;
+set `GUEST_VIEW=off` (or remove the line) to make everyone sign in. The test server runs on plain HTTP, with no certificate (the owner,
 2026-12-14), so both passwords and the session cookie travel unencrypted; leave
 `TLS_NOTE` unset in `.env`. Also limit who can reach the port, for example with
 ufw on Ubuntu:

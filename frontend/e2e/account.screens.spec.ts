@@ -6,6 +6,7 @@
 import {
   E2E_PASSWORD,
   expect,
+  openSignIn,
   restorePassword,
   test,
   type Page,
@@ -30,7 +31,7 @@ for (const theme of THEMES)
       const snap = (p: Page, state: string, note: string) =>
         shot(p, AREA, state, 'acc', theme, size[0], note)
 
-      // Signed out: the theme comes from this browser only.
+      // A guest (Guest Viewer): the theme comes from this browser only.
       const out = await browser.newContext({
         baseURL: laneURL,
         viewport: { width: size[0], height: size[1] },
@@ -40,10 +41,17 @@ for (const theme of THEMES)
       await guest.addInitScript((t) => {
         localStorage.setItem('nettop-theme', t)
       }, theme)
-      await attempt(guest, AREA, 'sign-in', async () => {
+      await attempt(guest, AREA, 'guest-menu', async () => {
         await guest.goto('/')
-        await expect(guest.getByTestId('sign-in')).toBeVisible()
-        await snap(guest, 'sign-in', 'empty, focus in Username')
+        await fitted(guest)
+        await guest.getByTestId('account-button').click()
+        await expect(guest.getByTestId('account-menu')).toBeVisible()
+        await snap(guest, 'guest-menu', 'the guest’s circle: Sign in…')
+        await guest.keyboard.press('Escape')
+      })
+      await attempt(guest, AREA, 'sign-in', async () => {
+        await openSignIn(guest)
+        await snap(guest, 'sign-in', 'empty, focus in Username, Back')
       })
       await attempt(guest, AREA, 'sign-in-wrong', async () => {
         await guest.getByLabel('Username').fill('viewer.e2e')
@@ -83,8 +91,10 @@ for (const theme of THEMES)
       await attempt(guest, AREA, 'signed-out', async () => {
         await guest.getByTestId('account-button').click()
         await guest.getByRole('menuitem', { name: 'Sign out' }).click()
-        await expect(guest.getByTestId('sign-in-note')).toBeVisible()
-        await snap(guest, 'signed-out', 'You signed out.')
+        await expect(guest.locator('.status-line')).toContainText(
+          'You signed out.',
+        )
+        await snap(guest, 'signed-out', 'a guest again: You signed out.')
       })
       await out.close()
 
