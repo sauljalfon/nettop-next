@@ -52,7 +52,7 @@ describe('R7 the ports table', () => {
     expect(h).toContain(
       '<span aria-hidden="true">↑</span><span class="sr-only">reaches an AGG or BB</span>',
     )
-    expect(h).toContain('<div class="ports-box"><table class="tbl">')
+    expect(h).toContain('<div class="ports-box tbl-box"><table class="tbl">')
     expect(h).toContain('<bdi>c1</bdi>')
   })
 

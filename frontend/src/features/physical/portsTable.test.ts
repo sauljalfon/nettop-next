@@ -7,6 +7,7 @@ import {
   portsHead,
   portsTable,
   revealRow,
+  rovingTo,
   tabStop,
 } from './portsTable'
 
@@ -178,5 +179,18 @@ describe('R7 the chosen row comes into view inside the table box only', () => {
     expect(
       revealRow({ top: 110, bottom: 142 }, { ...box, scrollTop: 300 }),
     ).toBe(278)
+  })
+})
+
+describe('rovingTo: the row ↑ ↓ Home End move to, in the ports table and the rack list', () => {
+  it('steps and stops at the ends; Home and End jump; other keys do nothing', () => {
+    expect(rovingTo('ArrowDown', 1, 4)).toBe(2)
+    expect(rovingTo('ArrowDown', 3, 4)).toBe(3)
+    expect(rovingTo('ArrowUp', 1, 4)).toBe(0)
+    expect(rovingTo('ArrowUp', 0, 4)).toBe(0)
+    expect(rovingTo('Home', 2, 4)).toBe(0)
+    expect(rovingTo('End', 0, 4)).toBe(3)
+    expect(rovingTo('Enter', 1, 4)).toBeUndefined()
+    expect(rovingTo('ArrowDown', 0, 0)).toBeUndefined()
   })
 })

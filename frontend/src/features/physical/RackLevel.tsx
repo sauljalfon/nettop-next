@@ -38,6 +38,7 @@ import Pieces from '../../shared/ui/Pieces'
 import Chip from '../../shared/ui/Chip'
 import Icon from '../../shared/ui/Icon'
 import { blockFacts } from './blockLines'
+import { opensChosen, type LastPick } from './secondClick'
 import { rackHint, rackList, unitLine } from './rackList'
 import RackListPanel from './RackListPanel'
 import type { RackPreview } from './explorerModel'
@@ -250,40 +251,47 @@ export default function RackLevel({
     () => (chosenId ? [] : rackList(index, rackId)),
     [chosenId, index, rackId],
   )
-  // The first click of a double-click on a unit of the rack alone moves the rack
-  // aside (the unit appears beside it), so the second click lands off the block.
-  // It still counts when it follows at the same spot: it opens the unit's page.
-  const lastPick = useRef<{ id: string; x: number; y: number; t: number }>(null)
+  // The first click of a double-click on a unit of the rack alone chooses it, and the
+  // rack can move (the unit's column appears, the strip of racks becomes names), so the
+  // second click may land off the block or on another one. It still counts when it
+  // follows at the same spot: it opens the chosen unit's page, and the double-click
+  // that follows is spent (no other block under the pointer opens its own page).
+  const lastPick = useRef<LastPick>(null)
+  const openedAt = useRef<number>(null)
   const secondClick = (event: MouseEvent<HTMLElement>) => {
     // A card portalled out of the screen (cable card, connect popover) still bubbles through React's tree.
     if (!event.currentTarget.contains(event.target as Node)) return
+    const last = lastPick.current
+    lastPick.current = null
+    const at = {
+      detail: event.detail,
+      x: event.clientX,
+      y: event.clientY,
+      t: event.timeStamp,
+    }
+    if (last && opensChosen(last, at, chosenId)) {
+      event.preventDefault()
+      event.stopPropagation()
+      openedAt.current = event.timeStamp
+      onOpenEquipment(last.id)
+      return
+    }
     const hit = event.target as Element
     // A unit's block, or its row in the list (the list gives way to the unit on the first click).
     const block = hit.closest<HTMLElement>('.rack-block, .rack-list-row')
-    const last = lastPick.current
-    if (block) {
+    if (block)
       lastPick.current = {
         // A list row names its unit in data-unit-id (not data-equipment-id, which the blocks own).
         id: block.dataset.equipmentId ?? block.dataset.unitId ?? '',
-        x: event.clientX,
-        y: event.clientY,
-        t: event.timeStamp,
+        ...at,
       }
-      return
-    }
-    lastPick.current = null
-    if (
-      event.detail === 2 &&
-      last &&
-      event.timeStamp - last.t < 700 &&
-      Math.hypot(event.clientX - last.x, event.clientY - last.y) <= 6 &&
-      last.id === chosenId
-    ) {
-      // Whatever now lies under the pointer (the unit's column) was not meant.
-      event.preventDefault()
-      event.stopPropagation()
-      onOpenEquipment(last.id)
-    }
+  }
+  const spentDoubleClick = (event: MouseEvent<HTMLElement>) => {
+    const t = openedAt.current
+    if (t === null || event.timeStamp - t > 700) return
+    openedAt.current = null
+    event.preventDefault()
+    event.stopPropagation()
   }
   // Esc, unless something inside (an open box, a jack's card) already used it.
   useEffect(() => {
@@ -359,6 +367,7 @@ export default function RackLevel({
     <div
       className="rack-screen"
       onClickCapture={secondClick}
+      onDoubleClickCapture={spentDoubleClick}
       onClick={(event) => {
         if (!event.currentTarget.contains(event.target as Node)) return
         // Empty space (not a unit, the unit's column, the path card or the box) shows the rack alone.

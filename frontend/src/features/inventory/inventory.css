@@ -1088,7 +1088,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.inv-place > bdi {
+.inv-place > span {
   direction: ltr;
   unicode-bidi: isolate;
 }
