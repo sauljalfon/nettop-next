@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { acceptanceSnapshot } from '../map/acceptanceFixture'
 import { indexSnapshot } from '../map/snapshotIndex'
-import { COLUMNS } from './columns'
+import { COLUMNS, DEFAULT_HIDDEN, csvColumns } from './columns'
 import { csvFileName, toCsv } from './csv'
 import { buildRows, type InventoryRow } from './rows'
 
@@ -131,5 +131,17 @@ describe('INV-24 formula cells', () => {
   it('only the first character decides', () => {
     expect(one('Gi1/0/1')).toBe('Gi1/0/1')
     expect(one('a=b')).toBe('a=b')
+  })
+})
+
+describe('the CSV with the Place column (D66 R8)', () => {
+  it('has the same header row as before Place: Site, Node and Rack apart', () => {
+    const out = toCsv(
+      [],
+      csvColumns('equipment', new Set(DEFAULT_HIDDEN.equipment)),
+    )
+    expect(out).toBe(
+      '\uFEFFName,Type,Role,Network,Site,Node,Rack,U,Ports used,Ports free,Model,Serial number,Status',
+    )
   })
 })

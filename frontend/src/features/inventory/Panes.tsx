@@ -114,13 +114,15 @@ export function CsvPane({
 
 export function ColumnsPane({
   list,
-  hidden,
-  onToggle,
+  shown,
+  onSet,
   onClose,
 }: {
   list: InventoryList
-  hidden: ReadonlySet<string>
-  onToggle: (key: string) => void
+  /** The columns the table shows now (an empty column hidden by default is not among them). */
+  shown: ReadonlySet<string>
+  /** Ticks (shows, never hidden as empty) or unticks (hides) a column. */
+  onSet: (key: string, on: boolean) => void
   onClose: () => void
 }) {
   return (
@@ -136,16 +138,18 @@ export function ColumnsPane({
     >
       <p>
         Choose the columns of <b>{LIST_TITLES[list]}</b>. The first column is
-        always shown. The CSV export follows this choice.
+        always shown; a column with no value in the list is hidden until it is
+        ticked here. The CSV export holds every column you have not hidden, the
+        empty ones the table leaves out too, with Place as Site, Node and Rack.
       </p>
       <div className="inv-checks">
         {COLUMNS[list].map((c) => (
           <label key={c.key}>
             <input
               type="checkbox"
-              checked={!!c.first || !hidden.has(c.key)}
+              checked={!!c.first || shown.has(c.key)}
               disabled={!!c.first}
-              onChange={() => onToggle(c.key)}
+              onChange={(e) => onSet(c.key, e.target.checked)}
             />
             {c.label}
           </label>

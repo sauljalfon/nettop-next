@@ -314,6 +314,9 @@
   --review-side: 360px;
   --select-w: 3px; /* the chosen edge */
   --net-bar: 4px; /* a chosen jack's network bar */
+  --h-control-sm: 28px; /* a small button: the Inventory's selection bar */
+  --sep-h: 20px; /* a divider between groups of buttons */
+  --proposed-edge: 3px; /* a proposed row's dashed bar */
 
   font-synthesis: none;
 }

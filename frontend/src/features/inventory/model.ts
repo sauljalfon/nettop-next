@@ -3,12 +3,12 @@ import { BULK_PLAN_REFUSAL } from './bulkEdit'
 import type { TextPiece } from '../../shared/textPieces'
 import { piecesText } from '../../shared/textPieces'
 import type { Column, InventoryList } from './columns'
-import { reasonOf, type Reason } from './disabledReason'
+import { disabledReason } from './disabledReason'
 import { PAGE_SIZE, type QueryResult } from './query'
 import type { InventoryRow } from './rows'
 
-/** One row of the table is 34 px tall: the CSS and the window both read this. */
-export const ROW_HEIGHT = 34
+/** One row of the table is 32 px tall (`--row`): the CSS and the window both read this. */
+export const ROW_HEIGHT = 32
 /** Rows drawn beyond the visible ones, above and below. */
 export const MARGIN_ROWS = 8
 
@@ -183,6 +183,9 @@ function nothingToOpen(row: CommandRow): string | undefined {
 export const showsAdd = (list: InventoryList) =>
   list !== 'problems' && list !== 'work'
 
+/** Why a one-row command is off when zero or several rows are ticked. */
+export const ONE_ROW = 'Needs one row'
+
 export interface BarCommand {
   id: RowCommandId
   label: string
@@ -199,7 +202,7 @@ export function barCommands(
   ctx: CommandContext,
   row: CommandRow | undefined,
 ): BarCommand[] {
-  const none = row ? undefined : 'Select one row'
+  const none = row ? undefined : ONE_ROW
   if (ctx.list === 'racks')
     return [{ id: 'phys', label: 'Show in Physical', disabled: none }]
   if (ctx.list === 'problems' || ctx.list === 'work') {
@@ -315,25 +318,16 @@ export interface ManyCommand {
   danger?: boolean
   /** Why it is off, in words; also the button's title. */
   disabled?: string
-  /** The same reason as pieces, for the line under the batch bar. */
+  /** The same reason as pieces, for the selection bar's line of reasons. */
   reason?: TextPiece[]
-  /** The selection causes the reason (it may be the line by default). */
-  bySelection?: boolean
 }
 
-/** A command with its reason when `reasonOf` gives one. */
+/** A command with its reason when `disabledReason` gives one. */
 const withReason = (
-  command: Omit<ManyCommand, 'disabled' | 'reason' | 'bySelection'>,
-  reason: Reason | null,
+  command: Omit<ManyCommand, 'disabled' | 'reason'>,
+  reason: TextPiece[] | null,
 ): ManyCommand =>
-  reason
-    ? {
-        ...command,
-        disabled: piecesText(reason.pieces),
-        reason: reason.pieces,
-        ...(reason.bySelection ? { bySelection: true } : {}),
-      }
-    : command
+  reason ? { ...command, disabled: piecesText(reason), reason } : command
 
 /**
  * The command bar's commands on the selected rows (all of them, however many).
@@ -353,7 +347,7 @@ export function manyCommands(
     out.push(
       withReason(
         { id: 'edit', label: 'Edit details…' },
-        reasonOf('edit', selection, ctx),
+        disabledReason('edit', selection, ctx),
       ),
     )
   if (ctx.list === 'equipment') {
@@ -361,7 +355,7 @@ export function manyCommands(
     out.push(
       withReason(
         { id: 'setModel', label: 'Set model…' },
-        reasonOf('setModel', selection, ctx),
+        disabledReason('setModel', selection, ctx),
       ),
     )
     out.push(
@@ -371,7 +365,7 @@ export function manyCommands(
           label: n === 0 || !ctx.canEdit ? 'Delete…' : `Delete ${n}…`,
           danger: true,
         },
-        reasonOf('deleteMany', selection, ctx),
+        disabledReason('deleteMany', selection, ctx),
       ),
     )
   }
@@ -385,7 +379,7 @@ export function manyCommands(
             cables.size === 0 ? 'Disconnect…' : `Disconnect ${cables.size}…`,
           danger: true,
         },
-        reasonOf('disconnectMany', selection, ctx),
+        disabledReason('disconnectMany', selection, ctx),
       ),
     )
   }
@@ -393,7 +387,7 @@ export function manyCommands(
     out.push(
       withReason(
         { id: 'labels', label: 'Print labels…' },
-        reasonOf('labels', selection, ctx),
+        disabledReason('labels', selection, ctx),
       ),
     )
   return out
@@ -401,6 +395,14 @@ export function manyCommands(
 
 /** Text columns are not narrowed below this share of their width. */
 const MIN_SHARE = 0.6
+/** The first column (the name) never shrinks below this (D66 R8). */
+export const NAME_MIN = 120
+/** The Proposed chip shows in the name cell only from this width of the column (D66 R8, call 4). */
+export const PROPOSED_CHIP_MIN = 280
+
+/** Whether the Name column has room for the Proposed chip; without it the row's bar and fill say it. */
+export const proposedChipFits = (nameWidth: number) =>
+  nameWidth >= PROPOSED_CHIP_MIN
 /** A header's words need about this much: 6.2 px a letter, plus padding and the sort mark. */
 const headerNeed = (label: string) => Math.ceil(label.length * 6.2) + 34
 
@@ -415,13 +417,24 @@ const headerNeed = (label: string) => Math.ceil(label.length * 6.2) + 34
 export function fitWidths(columns: readonly Column[], room: number): number[] {
   const own = columns.map((c) => c.width)
   const total = own.reduce((n, w) => n + w, 0)
-  if (room <= 0 || total <= room) return own
+  if (room <= 0) return own
+  if (total <= room) {
+    // Name takes the spare width (D66 R8).
+    const grow = columns.findIndex((c) => c.grow)
+    return grow < 0
+      ? own
+      : own.map((w, i) => (i === grow ? w + room - total : w))
+  }
   const min = columns.map((c) =>
     c.numeric
       ? c.width
       : Math.min(
           c.width,
-          Math.max(Math.round(c.width * MIN_SHARE), headerNeed(c.label)),
+          Math.max(
+            Math.round(c.width * MIN_SHARE),
+            headerNeed(c.label),
+            c.first ? NAME_MIN : 0,
+          ),
         ),
   )
   const slack = own.reduce((n, w, i) => n + (w - min[i]), 0)
@@ -458,4 +471,121 @@ export function disconnectBatch(rows: readonly CommandRow[]): EditCommand {
       })),
     },
   }
+}
+
+/** What the toolbar holds: the commands that act on the list (D66 R8). */
+export type ListCommandId = 'add' | 'refresh' | 'csv' | 'columns' | 'labels'
+
+/**
+ * The toolbar's commands: Add in a plan (where a list can add), Refresh,
+ * Export to CSV and Edit columns. Print labels… (Cables and the Work list)
+ * prints the listed cables while nothing is ticked, so it sits here then; once
+ * rows are ticked it moves to the selection bar.
+ */
+export function listCommands(
+  ctx: CommandContext,
+  /** Any row is ticked, listed or hidden by filters: the selection bar is shown. */
+  ticking: boolean,
+): ListCommandId[] {
+  const out: ListCommandId[] = []
+  if (showsAdd(ctx.list)) out.push('add')
+  out.push('refresh', 'csv', 'columns')
+  if (!ticking && (ctx.list === 'cables' || ctx.list === 'work'))
+    out.push('labels')
+  return out
+}
+
+/** A command of the selection bar: a one-row command or one on all the ticked rows. */
+export type RowBarCommand =
+  | (BarCommand & { many?: undefined; reason?: undefined })
+  | (ManyCommand & { many: true })
+
+/**
+ * The selection bar's commands, left to right: the one-row commands (off with
+ * "Needs one row" unless exactly one row is ticked; Delete… and Disconnect…
+ * give way to Delete N… and Disconnect N… from two rows), then the commands on
+ * all the ticked rows. `listed` is how many rows the list shows.
+ */
+export function rowCommands(
+  ctx: CommandContext,
+  rows: readonly CommandRow[],
+  listed: number,
+): RowBarCommand[] {
+  const n = rows.length
+  const one = barCommands(ctx, n === 1 ? rows[0] : undefined).filter(
+    (c) => n < 2 || (c.id !== 'delete' && c.id !== 'disconnect'),
+  )
+  // In a draft, Delete N… and Disconnect N… are for two or more rows; one keeps
+  // its confirm. Elsewhere Delete… stays, off, with its reason.
+  const many = manyCommands(ctx, rows, listed).filter(
+    (c) =>
+      (c.id !== 'deleteMany' && c.id !== 'disconnectMany') ||
+      !ctx.canEdit ||
+      n >= 2,
+  )
+  return [...one, ...many.map((c) => ({ ...c, many: true as const }))]
+}
+
+const bare = (label: string) => label.replace(/…$/, '')
+const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1)
+const sentence = (s: string) => (/[.!?]$/.test(s) ? s : `${s}.`)
+const andList = (words: readonly string[]) =>
+  words.length < 2
+    ? (words[0] ?? '')
+    : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`
+
+/**
+ * The selection bar's one line of reasons, at its end: why each command is
+ * off, in the bar's order, then which commands need one row ("Open details,
+ * Show on map and Show in Physical need one row."). Empty when all are on.
+ * Plain words only; the page cuts it with "…" and keeps it whole in its tooltip.
+ */
+export function reasonsLine(
+  commands: readonly RowBarCommand[],
+  ticked: number,
+): string {
+  const parts: string[] = []
+  const needOne: string[] = []
+  for (const c of commands) {
+    if (c.disabled === undefined) continue
+    if (c.many) {
+      parts.push(sentence(c.reason ? piecesText(c.reason) : c.disabled))
+    } else if (c.disabled === ONE_ROW) {
+      if (ticked !== 1) needOne.push(bare(c.label))
+    } else
+      parts.push(`${bare(c.label)} is off: ${sentence(lowerFirst(c.disabled))}`)
+  }
+  if (needOne.length)
+    parts.push(
+      `${andList(needOne)} ${needOne.length === 1 ? 'needs' : 'need'} one row.`,
+    )
+  return parts.join(' ')
+}
+
+/** What each list counts in the page head's facts strip. */
+const FACT_LABEL: Record<InventoryList, string> = {
+  equipment: 'equipment',
+  ports: 'ports and positions',
+  cables: 'cables',
+  racks: 'racks',
+  problems: 'problems',
+  work: 'lines',
+}
+
+/**
+ * The page head's facts (D66 R8): how many rows the list holds ("16
+ * equipment") and, in a plan, how many of them the plan adds ("2 proposed").
+ */
+export function headFacts(
+  list: InventoryList,
+  rows: readonly Pick<InventoryRow, 'proposed'>[],
+  inPlan: boolean,
+): { value: string; label: string }[] {
+  const facts = [{ value: count(rows.length), label: FACT_LABEL[list] }]
+  if (inPlan)
+    facts.push({
+      value: count(rows.filter((r) => r.proposed).length),
+      label: 'proposed',
+    })
+  return facts
 }

@@ -20,6 +20,10 @@ export interface InventorySnapshot {
   lists: Record<InventoryList, ListState>
   /** Hidden column keys per list: they stay when the list changes. */
   hidden: Record<InventoryList, ReadonlySet<string>>
+  /** Columns ticked in Edit columns per list: never hidden as empty (D66 R8). */
+  ticked: Record<InventoryList, ReadonlySet<string>>
+  /** Per list: the empty columns are shown (Show under the table); hidden by default. */
+  showEmpty: Record<InventoryList, boolean>
 }
 
 /**
@@ -64,6 +68,13 @@ export interface InventorySession {
   resetFilters(): void
   /** The first column cannot be hidden. */
   toggleColumn(list: InventoryList, key: string): void
+  /**
+   * Edit columns: ticks (shows, and never hides as empty) or unticks (hides) a
+   * column. The first column cannot be hidden.
+   */
+  setColumn(list: InventoryList, key: string, on: boolean): void
+  /** Shows or hides the list's empty columns (the line under the table). */
+  setShowEmpty(list: InventoryList, on: boolean): void
   /**
    * Installed or a plan is shown. The Work list is for a plan: when the
    * context becomes Installed a session on it falls back to Equipment.
@@ -122,6 +133,8 @@ export function createInventorySession(): InventorySession {
       LISTS.map((list) => [list, fresh(list)]),
     ) as Record<InventoryList, ListState>,
     hidden: perList((list) => new Set(DEFAULT_HIDDEN[list])),
+    ticked: perList(() => new Set<string>()),
+    showEmpty: perList(() => false),
   }
   let installed = false
   /** The header's network: a list shown afresh starts with it (D37). */
@@ -154,8 +167,34 @@ export function createInventorySession(): InventorySession {
     if (!next.delete(value)) next.add(value)
     return next
   }
+  /** The state with a column hidden or shown; hiding it drops a sort or group on it. */
+  const withColumn = (
+    from: InventorySnapshot,
+    list: InventoryList,
+    key: string,
+    hide: boolean,
+  ): InventorySnapshot => {
+    if (from.hidden[list].has(key) === hide) return from
+    const hidden = toggled(from.hidden[list], key)
+    const q = from.lists[list]
+    return {
+      ...from,
+      hidden: { ...from.hidden, [list]: hidden },
+      lists:
+        hide && (q.sort.key === key || q.group === key)
+          ? {
+              ...from.lists,
+              [list]: {
+                ...q,
+                sort: q.sort.key === key ? defaultSort(list) : q.sort,
+                group: q.group === key ? undefined : q.group,
+              },
+            }
+          : from.lists,
+    }
+  }
 
-  return {
+  const session: InventorySession = {
     getSnapshot: () => state,
     subscribe(listener) {
       listeners.add(listener)
@@ -268,24 +307,28 @@ export function createInventorySession(): InventorySession {
         columnOf(list, key)?.first
       )
         return
-      const hidden = toggled(state.hidden[list], key)
-      const q = state.lists[list]
-      const hiding = hidden.has(key)
-      set({
-        ...state,
-        hidden: { ...state.hidden, [list]: hidden },
-        lists:
-          hiding && (q.sort.key === key || q.group === key)
-            ? {
-                ...state.lists,
-                [list]: {
-                  ...q,
-                  sort: q.sort.key === key ? defaultSort(list) : q.sort,
-                  group: q.group === key ? undefined : q.group,
-                },
-              }
-            : state.lists,
-      })
+      set(withColumn(state, list, key, !state.hidden[list].has(key)))
+    },
+    setColumn(list, key, on) {
+      const column = LISTS.includes(list) ? columnOf(list, key) : undefined
+      if (!column || column.first) return
+      const ticked = new Set(state.ticked[list])
+      if (on) ticked.add(key)
+      else ticked.delete(key)
+      // One next state: the tick, and the column shown or hidden with
+      // toggleColumn's sort and group rules.
+      set(
+        withColumn(
+          { ...state, ticked: { ...state.ticked, [list]: ticked } },
+          list,
+          key,
+          !on,
+        ),
+      )
+    },
+    setShowEmpty(list, on) {
+      if (state.showEmpty[list] === on) return
+      set({ ...state, showEmpty: { ...state.showEmpty, [list]: on } })
     },
     setContext(context) {
       installed = context === 'installed'
@@ -338,6 +381,7 @@ export function createInventorySession(): InventorySession {
       return { ok: true }
     },
   }
+  return session
 }
 
 /** The one session store for the running app. */

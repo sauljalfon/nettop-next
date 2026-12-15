@@ -125,7 +125,7 @@ test('OV-08 Show on map from the Inventory selects the equipment', async ({
     .click()
   await page.getByRole('table').getByLabel('Select EDGE-17').check()
   await page
-    .getByRole('toolbar', { name: 'Commands' })
+    .getByRole('toolbar', { name: 'Selected rows' })
     .getByRole('button', { name: 'Show on map' })
     .click()
   await fitted(page)
@@ -210,7 +210,7 @@ test('OV-10 (D50) no Focus anywhere: no Focus button in the Inspector, and no Fo
     .click()
   await page.getByRole('table').getByLabel('Select AGG-03').check()
   await page
-    .getByRole('toolbar', { name: 'Commands' })
+    .getByRole('toolbar', { name: 'Selected rows' })
     .getByRole('button', { name: 'Show on map' })
     .click()
   await fitted(page)

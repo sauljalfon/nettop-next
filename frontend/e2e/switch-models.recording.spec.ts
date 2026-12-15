@@ -165,7 +165,7 @@ test('D51-03 Set model from the Inventory: two switches selected, the one with a
     .fill('SM-')
   await table.getByLabel(`Select ${a}`, { exact: true }).check()
   await table.getByLabel(`Select ${b}`, { exact: true }).check()
-  const bar = page.getByRole('toolbar', { name: 'Commands' })
+  const bar = page.getByRole('toolbar', { name: 'Selected rows' })
   await bar.getByRole('button', { name: 'Set model…' }).click()
   const box = dialog(page)
   await expect(box).toContainText('Set model of 2 devices')
@@ -201,16 +201,20 @@ test('D51-03 Set model from the Inventory: two switches selected, the one with a
     .getByLabel(`Select ${a}`, { exact: true })
     .check()
   const off = page
-    .getByRole('toolbar', { name: 'Commands' })
+    .getByRole('toolbar', { name: 'Selected rows' })
     .getByRole('button', { name: 'Set model…' })
   await expect(off).toHaveAttribute('aria-disabled', 'true')
   await expect(off).toHaveAttribute(
     'title',
     'Set model is off: a model is set on Installed, as a direct fix. Switch to Installed.',
   )
-  // Reachable by keyboard: focus shows its reason under the batch bar.
+  // Reachable by keyboard, its reason its description; the selection bar's line says it too.
   await off.focus()
-  await expect(page.locator('[data-inventory-why]')).toHaveText(
+  await expect(off).toBeFocused()
+  await expect(off).toHaveAccessibleDescription(
+    'Set model is off: a model is set on Installed, as a direct fix. Switch to Installed.',
+  )
+  await expect(page.locator('[data-inventory-why]')).toContainText(
     'Set model is off: a model is set on Installed, as a direct fix. Switch to Installed.',
   )
 })
