@@ -4,24 +4,26 @@ import { cardHasKind, type ProblemFilter } from './problemIndex'
 /**
  * The demo's columns and sizes (conceptual-demo.html): tops, frames, node cards.
  * The frame is 280 wide, not the demo's 220: a pair with "no BB" on both needs it.
+ * Every card is 36 high (D66 R11, the second look).
  */
 export const COLUMN_X = { top: 0, frame: 160, node: 490 }
-export const TOP_BOX = { w: 120, h: 30 }
-export const FRAME_BOX = { w: 280, h: 30 }
+export const CARD_H = 36
+export const TOP_BOX = { w: 120, h: CARD_H }
+export const FRAME_BOX = { w: 280, h: CARD_H }
 export const NODE_W = 270
 /** A closed card is one row. */
-export const CLOSED_H = 22
+export const CLOSED_H = CARD_H
 const CARD_GAP = 4
 const FRAME_GAP = 12
-/** A frame with no card shown still takes one row. */
-const EMPTY_ROW = 26
+/** A frame with no card shown still takes one row: a closed card and its gap. */
+const EMPTY_ROW = CLOSED_H + CARD_GAP
 /** Where the first row starts; the column heads sit above it. */
 const FIRST_ROW_Y = 44
 const HEAD_Y = 14
 /** The stack of tops is centred on the frames, but never lower than this. */
 const TOP_CAP_Y = 140
-/** An open card: head, 20 per switch, and 30 for the quiet line. */
-const OPEN_HEAD = 42
+/** An open card: head (its 36 row and 12 under it), 20 per switch, and 30 for the quiet line. */
+const OPEN_HEAD = CARD_H + 12
 const OPEN_ROW = 20
 const OPEN_REST = 30
 /** The gap between stacked tops. */

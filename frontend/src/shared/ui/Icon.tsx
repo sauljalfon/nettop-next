@@ -82,7 +82,7 @@ const GENERAL = {
 } satisfies Record<string, LucideIcon>
 
 /*
- * Our drawings. switch, panel, hdf and rack are the identity demo's (a 20 grid),
+ * Our drawings. switch, panel, hdf, rack, bb and agg are the identity demo's (a 20 grid),
  * set on the 24 grid by a scale of 1.2 with the stroke divided back, so they draw
  * at 1.75 like the rest. rack-item, port, cable and work-list are the Inventory's
  * (already on the 24 grid).
@@ -115,6 +115,19 @@ const DRAWN = {
     <>
       <rect x="4.75" y="2.75" width="10.5" height="14.5" rx="1.5" />
       <path d="M7.5 6.25h5M7.5 10h5M7.5 13.75h5" />
+    </>,
+  ),
+  // The tree's tiers (D66 identity A, the demo's drawings): a backbone and an AGG.
+  bb: onGrid20(
+    <>
+      <path d="M10 2.75 16.25 6.4v7.2L10 17.25 3.75 13.6V6.4z" />
+      <circle cx="10" cy="10" r="2.25" />
+    </>,
+  ),
+  agg: onGrid20(
+    <>
+      <circle cx="10" cy="4.75" r="1.75" />
+      <path d="M10 6.5V10M4.75 16.5v-3.25A3.25 3.25 0 0 1 8 10h4a3.25 3.25 0 0 1 3.25 3.25v3.25M10 10v6.5" />
     </>,
   ),
   // C2's arrange mark (the demo's: four places, one dashed), a 16 grid set on the 24 grid.

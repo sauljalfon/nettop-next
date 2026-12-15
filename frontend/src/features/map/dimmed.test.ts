@@ -52,18 +52,18 @@ function declarations(selector: string): Map<string, string> {
 }
 
 describe('Map-6: dimming keeps the text', () => {
-  it('a dimmed card or AGG: text --text-muted, fill --surface-dim, border --border-faint', () => {
+  it('a dimmed card or AGG: text --text-muted, fill --surface-dim, border --border-subtle, no shadow (D66 R11)', () => {
     for (const sel of ['.hcard[data-dim]', '.hframe-agg[data-dim]']) {
       const d = declarations(sel)
       expect(d.get('color'), sel).toBe('var(--text-muted)')
       expect(d.get('background'), sel).toBe('var(--surface-dim)')
     }
-    expect(declarations('.hcard[data-dim]').get('border-color')).toBe(
-      'var(--border-faint)',
-    )
-    expect(declarations('.hframe[data-dim]').get('border-color')).toBe(
-      'var(--border-faint)',
-    )
+    for (const sel of ['.hcard[data-dim]', '.hframe[data-dim]']) {
+      expect(declarations(sel).get('border-color'), sel).toBe(
+        'var(--border-subtle)',
+      )
+      expect(declarations(sel).get('box-shadow'), sel).toBe('none')
+    }
   })
 
   it('a dimmed card’s text is 4.5:1 or more on its fill, in both themes', () => {
@@ -86,7 +86,7 @@ describe('Map-6: dimming keeps the text', () => {
       // Nearer the canvas than a card is.
       expect(contrast(dim, page), theme).toBeLessThan(contrast(card, page))
       expect(
-        contrast(resolve('var(--border-faint)', theme), card),
+        contrast(resolve('var(--border-subtle)', theme), card),
         theme,
       ).toBeLessThan(contrast(resolve('var(--border)', theme), card))
       expect(

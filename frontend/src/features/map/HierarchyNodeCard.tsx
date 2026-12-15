@@ -1,5 +1,6 @@
 import type { NodeProps } from '@xyflow/react'
 import { memo, useContext, type CSSProperties, type ReactNode } from 'react'
+import Icon from '../../shared/ui/Icon'
 import Name from '../../shared/ui/Name'
 import { OPENER } from '../planning/useInlineDialog'
 import { HierarchyActions } from './hierarchyActions'
@@ -11,6 +12,7 @@ import {
 } from './hierarchyFlow'
 import { numberOn } from './networkColors'
 import { alsoOnTitle, switchCount } from './otherNetworks'
+import { CLOSED_H } from './hierarchyLayout'
 import { HierarchyHandle } from './TierCard'
 import { plural } from '../physical/text'
 
@@ -116,7 +118,7 @@ export default memo(function HierarchyNodeCard({
   }
   return (
     <>
-      <HierarchyHandle side="left" top={11} />
+      <HierarchyHandle side="left" top={CLOSED_H / 2} />
       {data.open ? (
         // The head closes the card; a click anywhere else on it opens the drawer.
         <div
@@ -134,6 +136,7 @@ export default memo(function HierarchyNodeCard({
                 onClose(data.key)
               }}
             >
+              <Icon name="node" className="hcard-icon" />
               <span className="hcard-name" title={data.siteName || undefined}>
                 {name}
               </span>{' '}
@@ -182,6 +185,7 @@ export default memo(function HierarchyNodeCard({
           {...{ [OPENER]: data.key }}
           onClick={() => onCard(data.key)}
         >
+          <Icon name="node" className="hcard-icon" />
           <span className="hcard-name">{name}</span>
           <End data={data} />
         </button>

@@ -17,16 +17,18 @@ import {
   memo,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   useSyncExternalStore,
+  type CSSProperties,
 } from 'react'
 import type { Route, Snapshot } from '../../shared/types'
 import Name from '../../shared/ui/Name'
 import { positionMarks } from '../physical/explorerModel'
 import { routeMarks } from '../physical/inventory'
-import { FIT, fitViewport, panToShowFirstFit } from './center'
+import { panToShowFirstFit } from './center'
 import { HierarchyActions } from './hierarchyActions'
 import {
   buildHierarchies,
@@ -37,7 +39,7 @@ import {
 import { cardByKey, NOT_IN_NODE_TEXT } from './hierarchyDetails'
 import { litBy, type Selection } from './hierarchySelection'
 import HierarchyDrawer from './HierarchyDrawer'
-import { hierarchyFit } from './hierarchyFit'
+import { dockPan, treeAnchor, type TreeBounds } from './hierarchyFit'
 import {
   emphasisMarks,
   hotCards,
@@ -51,7 +53,7 @@ import { hierarchyLayout, selectionBoxes } from './hierarchyLayout'
 import FrameCard from './FrameCard'
 import HierarchyNodeCard from './HierarchyNodeCard'
 import HierarchyPanel from './HierarchyPanel'
-import { dockSession } from '../frame/dock'
+import { dockSession, useDock } from '../frame/dock'
 import { returnFocusSoon } from '../frame/dockFocus'
 import { shouldClearOnEscape } from './keys'
 import { mapSession, type MapSession } from './mapSession'
@@ -127,6 +129,15 @@ function settled(): Promise<void> {
 const fittedFor = new WeakMap<MapSession, string>()
 /** The selection each session last panned to: a remount does not pan to it again. */
 const pannedFor = new WeakMap<MapSession, Selection>()
+/**
+ * Per session, since the last anchor (the fit, Fit, a dock pan): whether the
+ * dock was open, and whether the user has panned or zoomed by hand since (D66
+ * R11: then the dock opening or closing does not move the tree).
+ */
+const anchorFor = new WeakMap<
+  MapSession,
+  { dockOpen: boolean; byHand: boolean }
+>()
 
 export interface HierarchyProps {
   snapshot: Snapshot
@@ -148,19 +159,6 @@ export interface HierarchyProps {
   /** The selected route: its cards and lines are lit, nothing moves. */
   route?: Route
   session?: MapSession
-}
-
-/** The panel at the top left also covers the canvas: the automatic fit starts right of it. */
-function besidePanel(
-  where: ReturnType<typeof visibleArea>,
-  surface: HTMLElement | null,
-): ReturnType<typeof visibleArea> {
-  const panel = surface
-    ?.querySelector('.hierarchy-panel')
-    ?.getBoundingClientRect()
-  if (!where || !panel) return where
-  const left = Math.max(where.covers.left, panel.right - where.box.left)
-  return { ...where, covers: { ...where.covers, left } }
 }
 
 /**
@@ -296,6 +294,21 @@ function Canvas({
 
   const marks = useMemo(() => routeMarks(index, route), [index, route])
   const surface = useRef<HTMLDivElement>(null)
+  // The canvas under the strip: what the tree is anchored in and panned over.
+  const area = useRef<HTMLDivElement>(null)
+  const [areaWidth, setAreaWidth] = useState(0)
+  useLayoutEffect(() => {
+    const el = area.current
+    if (!el) return
+    const measure = () => setAreaWidth(el.getBoundingClientRect().width)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+  const dockOpen = useDock().open
+  const dockOpenRef = useRef(dockOpen)
+  dockOpenRef.current = dockOpen
   // The tree stays mounted, hidden, under the Trace page: Esc there is the page's.
   const hidden = () =>
     !!surface.current &&
@@ -383,42 +396,56 @@ function Canvas({
     () => new Set(),
   )
   const frame = useRef(0)
-  // Fits everything into the part of the canvas the panel, the drawers and the
-  // overlays leave free, once the cards have been measured.
+  // The tree's bounds in flow coordinates, once every card has been measured.
+  const treeBounds = useCallback((): TreeBounds | undefined => {
+    const all = (projectedRef.current?.nodes ?? []).map((n) =>
+      flow.getInternalNode(n.id),
+    )
+    if (!all.length || !all.every((c) => c?.measured.width)) return undefined
+    const xs = all.flatMap((c) => [
+      c!.internals.positionAbsolute.x,
+      c!.internals.positionAbsolute.x + c!.measured.width!,
+    ])
+    const ys = all.flatMap((c) => [
+      c!.internals.positionAbsolute.y,
+      c!.internals.positionAbsolute.y + (c!.measured.height ?? 0),
+    ])
+    return {
+      x: Math.min(...xs),
+      y: Math.min(...ys),
+      width: Math.max(...xs) - Math.min(...xs),
+      height: Math.max(...ys) - Math.min(...ys),
+    }
+  }, [flow])
+  // The part of the canvas a cover at its edge (the tool rail) leaves free.
+  const room = () => {
+    const where = visibleArea(area.current)
+    return (
+      where && {
+        left: where.covers.left,
+        width: where.box.width - where.covers.left - where.covers.right,
+      }
+    )
+  }
+  // Anchors the tree (D66 R11: at the top, 24 under the strip, centred or
+  // beside an open dock, zoom 1 unless it is wider), once the cards are measured.
   const fitVisible = useCallback(() => {
     cancelAnimationFrame(frame.current)
     let frames = 0
     const attempt = () => {
-      const where = besidePanel(visibleArea(surface.current), surface.current)
-      const all = (projectedRef.current?.nodes ?? []).map((n) =>
-        flow.getInternalNode(n.id),
-      )
-      if (where && all.length && all.every((c) => c?.measured.width)) {
-        const xs = all.flatMap((c) => [
-          c!.internals.positionAbsolute.x,
-          c!.internals.positionAbsolute.x + c!.measured.width!,
-        ])
-        const ys = all.flatMap((c) => [
-          c!.internals.positionAbsolute.y,
-          c!.internals.positionAbsolute.y + (c!.measured.height ?? 0),
-        ])
-        const bounds = {
-          x: Math.min(...xs),
-          y: Math.min(...ys),
-          width: Math.max(...xs) - Math.min(...xs),
-          height: Math.max(...ys) - Math.min(...ys),
-        }
-        void flow
-          .setViewport(
-            fitViewport(bounds, where.box, where.covers, hierarchyFit()),
-          )
-          .then(() => {
-            session.setHierarchyViewport(flow.getViewport())
-            if (networkId !== undefined) fittedFor.set(session, networkId)
-            setFitted(true)
-          })
+      const free = room()
+      const bounds = treeBounds()
+      if (free && bounds) {
+        const open = dockOpenRef.current
+        void flow.setViewport(treeAnchor(bounds, free, open)).then(() => {
+          session.setHierarchyViewport(flow.getViewport())
+          anchorFor.set(session, { dockOpen: open, byHand: false })
+          if (networkId !== undefined) fittedFor.set(session, networkId)
+          setFitted(true)
+        })
         return
       }
+      const all = projectedRef.current?.nodes ?? []
       if (all.length === 0 || ++frames >= 120) return setFitted(true)
       frame.current = requestAnimationFrame(attempt)
     }
@@ -426,8 +453,52 @@ function Canvas({
     frame.current = requestAnimationFrame(() => {
       frame.current = requestAnimationFrame(attempt)
     })
-  }, [flow, session, networkId])
+  }, [flow, session, networkId, treeBounds]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => cancelAnimationFrame(frame.current), [])
+  // The user moved the view (a drag, the wheel, the + and − buttons): until the
+  // next anchor, a dock opening or closing leaves it where it is.
+  const byHand = () => {
+    const last = anchorFor.get(session)
+    anchorFor.set(session, {
+      dockOpen: last?.dockOpen ?? dockOpenRef.current,
+      byHand: true,
+    })
+  }
+
+  // The dock opened or closed (D66 R11): the tree pans sideways, never zooms or
+  // refits, so its first column is 24 right of the dock, or back to the centre;
+  // not when the user has panned by hand since the last anchor.
+  // After a remount (the viewport restored before the cards are measured) it
+  // waits for the measurements, a frame at a time, as the fit does.
+  useEffect(() => {
+    if (!fitted) return
+    let frame = 0
+    let frames = 0
+    const attempt = () => {
+      const last = anchorFor.get(session)
+      if (last && last.dockOpen === dockOpen) return
+      const free = room()
+      const bounds = treeBounds()
+      if (!free || !bounds) {
+        if (++frames < 120) frame = requestAnimationFrame(attempt)
+        return
+      }
+      anchorFor.set(session, { dockOpen, byHand: last?.byHand ?? false })
+      const view = dockPan(
+        bounds,
+        flow.getViewport(),
+        free,
+        dockOpen,
+        last?.byHand ?? false,
+      )
+      if (view)
+        void flow
+          .setViewport(view)
+          .then(() => session.setHierarchyViewport(flow.getViewport()))
+    }
+    attempt()
+    return () => cancelAnimationFrame(frame)
+  }, [dockOpen, fitted, flow, session, treeBounds]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // After the first fit, a selection pans (never zooms or refits) to show its
   // card with its frame, or the card alone when both do not fit, when that is not
@@ -441,7 +512,7 @@ function Canvas({
     if (boxes.length === 0) return
     let cancelled = false
     void settled().then(() => {
-      const where = visibleArea(surface.current)
+      const where = visibleArea(area.current)
       if (cancelled || !where || pannedFor.get(session) === selection) return
       pannedFor.set(session, selection)
       const view = panToShowFirstFit(
@@ -576,74 +647,95 @@ function Canvas({
       data-card-positions={layout ? positionMarks(layout.boxes) : ''}
       data-open-cards={[...open].sort().join(' ')}
       data-as={treeAs}
+      style={
+        h
+          ? ({ '--tree-net': colorOf(colors, h.networkId) } as CSSProperties)
+          : undefined
+      }
     >
-      {empty ? (
-        <p className="hierarchy-empty">{message}</p>
-      ) : (
-        <HierarchyActions.Provider value={actions}>
-          <ReactFlow<HierarchyFlowNode>
-            nodes={nodes}
-            edges={projected?.edges}
-            nodeTypes={nodeTypes}
-            edgeTypes={edgeTypes}
-            onNodesChange={onNodesChange}
-            onInit={() => {
-              if (
-                !session.hierarchyNeedsFit() &&
-                networkId !== undefined &&
-                fittedFor.get(session) === networkId
-              )
-                setFitted(true) // restored from the session viewport
-              else fitVisible()
-            }}
-            onMoveEnd={(_, viewport) => session.setHierarchyViewport(viewport)}
-            defaultViewport={session.hierarchyViewport()}
-            nodesDraggable={false}
-            nodesConnectable={false}
-            edgesFocusable={false}
-            deleteKeyCode={null}
-            elevateNodesOnSelect={false}
-            minZoom={0.1}
-            maxZoom={1.6}
-            className={fitted ? undefined : 'hierarchy-hidden'}
-          >
-            <Background
-              variant={BackgroundVariant.Dots}
-              color="var(--dots)"
-              gap={20}
-              size={1.2}
-            />
-            <Controls showInteractive={false} onFitView={fitVisible} />
-            <HierarchyPanel
-              network={{
-                name: networkName(h.networkId),
-                color: colorOf(colors, h.networkId),
-              }}
-              counts={h.counts}
-              problems={problems}
-              problemKind={problemKind}
-              onProblemKind={session.setProblemKind}
-              stepping={stepping}
-              onStep={onStep}
-              nothing={problemKind !== null && layout?.frames.size === 0}
-              keyShown={keyShown}
-              onKey={session.setKeyShown}
-              treeAs={treeAs}
-              onTreeAs={session.setTreeAs}
-            />
-          </ReactFlow>
-        </HierarchyActions.Provider>
-      )}
-      {!empty && treeAs === 'list' && (
-        <TreeList
-          label={`${networkName(h.networkId)} as a list`}
-          rows={rows}
-          isOpen={rowOpen}
-          onOpen={onRowOpen}
-          selectedKeys={selectedRowKeys(rows, selection, h.networkId)}
-          onSelect={onRow}
+      {!empty && (
+        <HierarchyPanel
+          network={{
+            name: networkName(h.networkId),
+            color: colorOf(colors, h.networkId),
+          }}
+          counts={h.counts}
+          problems={problems}
+          problemKind={problemKind}
+          onProblemKind={session.setProblemKind}
+          stepping={stepping}
+          onStep={onStep}
+          nothing={problemKind !== null && layout?.frames.size === 0}
+          keyShown={keyShown}
+          onKey={session.setKeyShown}
+          treeAs={treeAs}
+          onTreeAs={session.setTreeAs}
+          canvasWidth={areaWidth}
         />
       )}
+      <div className="hierarchy-area" ref={area}>
+        {empty ? (
+          <p className="hierarchy-empty">{message}</p>
+        ) : (
+          <HierarchyActions.Provider value={actions}>
+            <ReactFlow<HierarchyFlowNode>
+              nodes={nodes}
+              edges={projected?.edges}
+              nodeTypes={nodeTypes}
+              edgeTypes={edgeTypes}
+              onNodesChange={onNodesChange}
+              onInit={() => {
+                if (
+                  !session.hierarchyNeedsFit() &&
+                  networkId !== undefined &&
+                  fittedFor.get(session) === networkId
+                )
+                  setFitted(true) // restored from the session viewport
+                else fitVisible()
+              }}
+              onMoveStart={(event) => {
+                // A pan or zoom by hand (a programmatic one has no event).
+                if (event) byHand()
+              }}
+              onMoveEnd={(_, viewport) =>
+                session.setHierarchyViewport(viewport)
+              }
+              defaultViewport={session.hierarchyViewport()}
+              nodesDraggable={false}
+              nodesConnectable={false}
+              edgesFocusable={false}
+              deleteKeyCode={null}
+              elevateNodesOnSelect={false}
+              minZoom={0.1}
+              maxZoom={1.6}
+              className={fitted ? undefined : 'hierarchy-hidden'}
+            >
+              <Background
+                variant={BackgroundVariant.Dots}
+                color="var(--dots)"
+                gap={20}
+                size={1.2}
+              />
+              <Controls
+                showInteractive={false}
+                onFitView={fitVisible}
+                onZoomIn={byHand}
+                onZoomOut={byHand}
+              />
+            </ReactFlow>
+          </HierarchyActions.Provider>
+        )}
+        {!empty && treeAs === 'list' && (
+          <TreeList
+            label={`${networkName(h.networkId)} as a list`}
+            rows={rows}
+            isOpen={rowOpen}
+            onOpen={onRowOpen}
+            selectedKeys={selectedRowKeys(rows, selection, h.networkId)}
+            onSelect={onRow}
+          />
+        )}
+      </div>
       {selection && !gone && (
         <HierarchyDrawer
           hierarchies={hierarchies}

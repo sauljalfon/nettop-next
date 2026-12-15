@@ -192,6 +192,27 @@ export async function settledViewport(page: Page) {
   return previous
 }
 
+/**
+ * The tree was not refit or zoomed: the same zoom and the same height. A dock
+ * opening or closing pans it sideways only (D66 R11), so x is not compared.
+ */
+export function expectNotRefit(before: string | null, now: string | null) {
+  const read = (style: string | null) => {
+    const { y, zoom } = viewportParts(style)
+    return { y, zoom }
+  }
+  expect(read(now)).toEqual(read(before))
+}
+
+/** The tree's viewport style read as numbers: translate(x, y) scale(zoom). */
+export function viewportParts(style: string | null) {
+  const m = /translate\((-?[\d.]+)px, (-?[\d.]+)px\) scale\(([\d.]+)\)/.exec(
+    style ?? '',
+  )
+  if (!m) throw new Error(`cannot read the viewport ${style}`)
+  return { x: Number(m[1]), y: Number(m[2]), zoom: Number(m[3]) }
+}
+
 /** Every drawn card's transform, keyed by node ID. */
 export const layout = (page: Page) =>
   page.evaluate(() =>

@@ -441,11 +441,10 @@
 }
 
 /* The route chip (D49): the trace while its page is closed, at the top of the tree and of Physical. */
+/* Under the tree's strip, centred (D66 R11); the strip (z-index 60) and an
+   open Key cover it rather than the reverse. */
 .route-chip {
   position: absolute;
-  top: 10px;
-  left: 50%;
-  transform: translateX(-50%);
   z-index: 50;
   display: flex;
   align-items: center;
@@ -456,6 +455,11 @@
   box-shadow: var(--shadow-2);
   font-size: var(--t-sm);
   color: var(--text);
+}
+.route-chip.under-strip {
+  top: calc(var(--strip-h) + var(--s-3));
+  left: 50%;
+  transform: translateX(-50%);
 }
 .route-chip.below-bar {
   top: 56px;

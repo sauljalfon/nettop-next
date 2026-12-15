@@ -28,7 +28,15 @@ test('SCR-01 the head of the tree: the network, its totals, a count per kind, a 
 }) => {
   await toTree(page)
   await expect(panel(page).locator('.network-badge')).toContainText('Network A')
-  await expect(panel(page)).toContainText(
+  // D66 R11: the head is a strip, each total a label then its number.
+  await expect(panel(page).locator('.hierarchy-total')).toHaveText([
+    'Backbone 1',
+    'Aggregation 3',
+    'Nodes 1',
+    'Switches 1',
+  ])
+  await expect(panel(page).locator('.hierarchy-meta')).toHaveAttribute(
+    'title',
     'Backbone 1 · Aggregation 3 · Nodes 1 · Switches 1',
   )
   await expect(count(page, '3 problems')).toHaveAttribute(
@@ -114,6 +122,59 @@ test('SCR-01 No BB keeps only those AGGs; › selects the next one and its drawe
   await noBB.click()
   await expect(noBB).toHaveAttribute('aria-pressed', 'false')
   await expect(card(page, BUILDING_A)).toBeVisible()
+})
+
+test('SCR-06 the strip (D66 R11): one line above the canvas; when the whole words do not fit it says BB and AGG and folds the kinds at 0', async ({
+  page,
+}) => {
+  await toTree(page)
+  const strip = panel(page)
+  const area = page.locator('.hierarchy-area')
+  const s = (await strip.boundingBox())!
+  const a = (await area.boundingBox())!
+  // Across the top, not over the canvas, one line.
+  expect(s.height).toBeGreaterThanOrEqual(44)
+  expect(s.height).toBeLessThanOrEqual(45)
+  expect(Math.abs(a.y - (s.y + s.height))).toBeLessThanOrEqual(1)
+  await expect(strip.locator('.hierarchy-folded')).toHaveCount(0)
+  // The dock opens (a card is chosen): the whole words no longer fit.
+  await card(page, BUILDING_A).click()
+  await expect(drawer(page)).toBeVisible()
+  await expect(strip.locator('.hierarchy-total')).toHaveText([
+    'BB 1',
+    'AGG 3',
+    'Nodes 1',
+    'Switches 1',
+  ])
+  const folded = strip.locator('.hierarchy-folded')
+  await expect(folded).toContainText('3 kinds at 0')
+  // A screen reader hears which kinds.
+  await expect(folded).toContainText(
+    'No uplink 0, Chained only 0, Only another network 0',
+  )
+  await expect(folded).toHaveAttribute(
+    'title',
+    'No uplink 0 · Chained only 0 · Only another network 0',
+  )
+  await expect(count(page, 'No BB 3')).toBeVisible()
+  await expect(count(page, 'No uplink 0')).toHaveCount(0)
+  // Still one line.
+  expect((await strip.boundingBox())!.height).toBeLessThanOrEqual(45)
+})
+
+test('SCR-06 at 1280×720 with the dock closed the strip is still one line (short words when the whole ones do not fit)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await toTree(page)
+  const s = (await panel(page).boundingBox())!
+  expect(s.height).toBeLessThanOrEqual(45)
+  // Every control is on that line, the Tree | List switch included.
+  const as = (await panel(page)
+    .getByRole('group', { name: 'Show as' })
+    .boundingBox())!
+  expect(as.y + as.height).toBeLessThanOrEqual(s.y + s.height)
+  expect(as.x + as.width).toBeLessThanOrEqual(s.x + s.width)
 })
 
 // Task 2: dimming keeps the text (Map-6), the other-network dots (Q3) and the key.

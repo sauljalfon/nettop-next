@@ -368,7 +368,7 @@ export default function Workspace({
               request={traceSession.get()!.request}
               result={traceResult}
               routeIndex={routeIndex}
-              belowBar={view === 'physical'}
+              place={view === 'physical' ? 'physical' : 'tree'}
               onOpen={() => onOpenPage()}
               onClear={clearTrace}
             />

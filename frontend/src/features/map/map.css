@@ -78,12 +78,18 @@
   cursor: default; /* React Flow makes every edge a pointer; no line here is clickable */
 }
 
-/* The hierarchy (D39): tops, AGGs and node cards in frames, drawn from real cables. */
+/* The hierarchy (D39): tops, AGGs and node cards in frames, drawn from real cables.
+   The strip on top, the canvas under it (D66 R11). */
 .hierarchy-surface {
-  --tree-panel-w: 280px;
-  position: relative;
+  display: flex;
+  flex-direction: column;
   height: 100%;
   background: var(--surface-page);
+}
+.hierarchy-area {
+  position: relative;
+  flex: 1;
+  min-height: 0;
 }
 .hierarchy-surface .react-flow__background-pattern {
   fill: var(--dots);
@@ -102,88 +108,149 @@
   pointer-events: none;
 }
 
-/* The panel at the top left: the network, its problems and the legend. */
-.hierarchy-surface .hierarchy-panel {
-  display: grid;
-  gap: var(--s-3);
-  width: var(--tree-panel-w);
-  margin: var(--s-4) 0 0 var(--tree-panel-inset);
-  padding: var(--s-3) var(--s-4);
+/* The strip (D66 R11): across the top of the canvas, not over it, one line; at a
+   width its words do not fit even shortened, it wraps rather than hide a control
+   (the demo's rule). */
+.hierarchy-strip {
+  position: relative;
+  z-index: 60; /* over the route chip (50): an open Key covers it */
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-5);
+  min-height: var(--strip-h);
+  min-width: 0;
+  padding: 0 var(--s-5);
+  font: var(--type-dense);
   color: var(--text);
+  white-space: nowrap;
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--r-xl);
+  border-bottom: 1px solid var(--border);
 }
-.hierarchy-panel h2 {
+/* While the canvas measures whether the whole words fit (folded by fit). */
+.hierarchy-strip[data-measuring] {
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+.hierarchy-strip[data-measuring] > * {
+  flex-shrink: 0;
+}
+.hierarchy-strip h2 {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: var(--tree-key-w); /* as wide as the Key at most */
   margin: 0;
-  font-size: var(--t-md);
+  font: inherit;
+  overflow: hidden;
+}
+/* A long network name is cut with an ellipsis, whole in its tooltip. */
+.hierarchy-strip h2 .network-badge {
+  max-width: 100%;
+}
+.hierarchy-strip h2 .network-badge bdi {
+  display: block;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.hierarchy-meta {
-  margin: 0;
-  font-size: var(--t-xs);
-  color: var(--text-muted);
+.hierarchy-total abbr {
+  text-decoration: none;
 }
-/* "3 problems" and ‹ 1 of 3 ›; under them one count per kind. */
-.hierarchy-problems {
+.hierarchy-meta {
+  flex: none;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s-3);
+  gap: var(--s-4);
+}
+.hierarchy-total b {
+  font: var(--type-section);
+  font-variant-numeric: tabular-nums;
+}
+.hierarchy-divider {
+  flex: none;
+  width: 1px;
+  height: calc(var(--s-5) + var(--s-2));
+  background: var(--border);
+}
+.hierarchy-strip .hierarchy-count.all {
+  flex: none;
+  height: auto;
+  padding: 0 var(--s-2);
+  font: var(--type-section);
+  color: var(--text);
 }
 .hierarchy-kinds {
   display: flex;
-  flex-wrap: wrap;
+  flex: 0 1 auto;
   gap: var(--s-2);
+  align-items: center;
+  min-width: 0;
 }
-.hierarchy-panel .hierarchy-count {
-  height: auto;
-  min-height: 24px;
-  padding: 0 var(--s-3);
-  font-size: var(--t-xs);
-  color: var(--text);
-  border-color: var(--border);
+.hierarchy-kinds .chip {
+  cursor: pointer;
 }
-.hierarchy-panel .hierarchy-count.all {
-  font-size: var(--t-sm);
-  font-weight: 600;
-}
+.hierarchy-kinds .chip.warn .n,
 .hierarchy-count .n {
   font-variant-numeric: tabular-nums;
-  color: var(--warn-text);
 }
-/* A kind with 0 is greyed (colour, never opacity); off but focusable (aria-disabled). */
-.hierarchy-panel .hierarchy-count[aria-disabled='true'],
-.hierarchy-panel .hierarchy-count[aria-disabled='true']:hover,
-.hierarchy-panel .hierarchy-count[aria-disabled='true'] .n {
+.hierarchy-kinds .hierarchy-folded {
+  cursor: default;
+}
+/* A kind at 0 is quiet (.chip.zero); off but focusable (aria-disabled). */
+.hierarchy-strip .hierarchy-count[aria-disabled='true'] {
   cursor: not-allowed;
-  filter: none;
+}
+.hierarchy-strip .btn.quiet.hierarchy-count[aria-disabled='true'],
+.hierarchy-strip .btn.quiet.hierarchy-count[aria-disabled='true']:hover {
+  color: var(--text-faint);
   background: transparent;
-  color: var(--text-disabled);
-  border-color: var(--border-subtle);
 }
-.hierarchy-panel .hierarchy-count[aria-pressed='true'] {
-  color: var(--on-ink);
-  background: var(--g12);
-  border-color: var(--g12);
-}
-.hierarchy-panel .hierarchy-count[aria-pressed='true'] .n {
-  color: var(--on-ink);
+/* A pressed filter is chosen: the one ink mark (D66 R10). */
+.hierarchy-strip .hierarchy-count[aria-pressed='true'] {
+  border-color: var(--select);
+  box-shadow: inset 0 0 0 1px var(--select);
 }
 .hierarchy-step {
+  flex: none;
   display: inline-flex;
   align-items: center;
   gap: var(--s-1);
-  font-size: var(--t-xs);
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
-.hierarchy-panel .hierarchy-step-btn {
-  height: 24px;
-  padding: 0 var(--s-3);
-  font-size: var(--t-md);
+.hierarchy-strip .hierarchy-step-btn {
+  width: var(--s-6);
+  height: var(--s-6);
+  padding: 0;
+}
+.hierarchy-nothing {
+  flex: none;
+  color: var(--text-muted);
+}
+.hierarchy-tools {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  margin-left: auto;
+}
+.hierarchy-strip .hierarchy-key {
+  height: var(--row-s);
+  font-size: var(--t-xs);
+}
+/* The key opens under the strip, at its right. */
+.hierarchy-strip .hierarchy-legend {
+  position: absolute;
+  top: calc(100% + var(--s-3));
+  right: var(--s-5);
+  width: var(--tree-key-w);
+  padding: var(--s-4);
+  white-space: normal;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-2);
 }
 .hierarchy-legend {
   max-height: 60vh;
@@ -241,32 +308,48 @@ path.hline.lit.dim {
   stroke-width: 1.5;
 }
 
-/* The column heads. */
+/* The column heads, in small caps (D66 identity A). D33 keeps text-transform
+   off, so the caps are the font's small caps, synthesized where it has none. */
 .hierarchy-label {
-  font-size: var(--t-xs);
-  font-weight: 500;
-  color: var(--text-muted);
+  font: var(--type-label);
+  font-variant-caps: all-small-caps;
+  font-synthesis: small-caps;
+  letter-spacing: var(--ls-meta);
+  color: var(--text-faint);
   white-space: nowrap;
 }
 
 /* A group's frame (one row): one or two AGGs as buttons, or "Direct to BB" / "No AGG". */
 .hframe {
+  position: relative;
   display: flex;
   align-items: center;
   box-sizing: border-box;
   width: 100%;
   height: 100%;
   overflow: hidden;
-  font-size: var(--t-sm);
-  font-weight: 600;
+  padding-left: var(--net-bar);
+  font: var(--type-section);
   color: var(--text);
   background: var(--surface);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border);
   border-radius: var(--r-md);
+  box-shadow: var(--shadow-1);
   pointer-events: auto;
 }
+/* The network's colour at the start of every card (D66 R11). */
+.hframe::before,
+.hcard::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--net-bar);
+  background: var(--tree-net, var(--border-strong));
+}
 .hframe.plain {
-  padding: 0 var(--s-3);
+  padding: 0 var(--s-3) 0 calc(var(--s-4) + var(--s-1));
   font-weight: 400;
   color: var(--text-muted);
   border-style: dashed;
@@ -319,16 +402,16 @@ path.hline.lit.dim {
 
 /* Cards: paper, a 1px rule, one row. Proposed is dashed, the route teal, the selected card amber. A route never dims; a selection does. */
 .hcard {
+  position: relative;
   display: flex;
   gap: var(--s-2);
   align-items: center;
   box-sizing: border-box;
   width: 100%;
   height: 100%;
-  padding: 0 var(--s-3);
+  padding: 0 var(--s-3) 0 calc(var(--s-4) + var(--s-1));
   overflow: hidden;
-  font: inherit;
-  font-size: var(--t-sm);
+  font: var(--type-section);
   color: var(--text);
   text-align: start;
   background: var(--surface);
@@ -347,7 +430,6 @@ path.hline.lit.dim {
 }
 .hcard.top {
   font-weight: 600;
-  border-color: var(--border-strong);
 }
 .hcard.proposed {
   border: 1.5px dashed var(--proposed);
@@ -368,8 +450,34 @@ path.hline.lit.dim {
   margin-inline-start: auto;
   padding: 0 var(--s-2);
 }
+/* Defect 5: a router's or firewall's type after its name; it gives way first,
+   cut with an ellipsis, so nothing is clipped by the card's edge. */
+.hcard-tier .hcard-name {
+  flex: 0 1 auto;
+}
+.hcard-tag {
+  flex: 0 100 auto;
+  min-width: 0;
+  overflow: hidden;
+  font: var(--type-small);
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .hcard-node {
   justify-content: space-between;
+}
+.hcard-node > .hcard-name {
+  flex: 1 1 auto;
+}
+/* Each card starts with its kind (D66 identity A): BB, AGG, node. */
+.hcard-icon {
+  flex: none;
+  color: var(--text-muted);
+}
+[data-dim] .hcard-icon,
+.hcard-icon[data-dim] {
+  color: var(--text-disabled);
 }
 .hcard-end {
   display: flex;
@@ -378,12 +486,12 @@ path.hline.lit.dim {
   align-items: center;
 }
 .hcard-n {
-  font-size: var(--t-xs);
+  font: var(--type-small);
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
 .hcard-warn {
-  font-size: var(--t-xs);
+  font: var(--type-label);
   font-weight: 600;
   color: var(--warn-text);
   white-space: nowrap;
@@ -425,7 +533,7 @@ path.hline.lit.dim {
   gap: 0;
   align-items: stretch;
   justify-content: flex-start;
-  padding: 0 var(--s-3);
+  padding: 0 var(--s-3) 0 calc(var(--s-4) + var(--s-1));
 }
 .hcard-row {
   display: flex;
@@ -433,7 +541,7 @@ path.hline.lit.dim {
   gap: var(--s-2);
   align-items: center;
   justify-content: space-between;
-  height: 30px;
+  height: var(--tree-card-h);
 }
 .hcard-close {
   display: flex;
@@ -463,8 +571,8 @@ path.hline.lit.dim {
   justify-content: space-between;
   height: 20px;
   padding: 0 var(--s-2);
+  font: var(--type-small);
   font-family: var(--mono);
-  font-size: var(--t-xs);
 }
 .hcard-switch-name {
   min-width: 0;
@@ -493,11 +601,13 @@ path.hline.lit.dim {
 .hcard[data-dim] {
   color: var(--text-muted);
   background: var(--surface-dim);
-  border-color: var(--border-faint);
+  border-color: var(--border-subtle);
+  box-shadow: none;
 }
 .hframe[data-dim] {
   background: var(--surface-dim);
-  border-color: var(--border-faint);
+  border-color: var(--border-subtle);
+  box-shadow: none;
 }
 .hframe-agg[data-dim] {
   color: var(--text-muted);
@@ -512,8 +622,9 @@ path.hline.lit.dim {
 .hcard:not([data-dim]) .hcard-switch[data-dim] {
   color: var(--text-muted);
 }
+/* On the way up (D40): the border in the route's green; the lines 3 px. */
 .hcard[data-lit] {
-  border: 2px solid var(--route);
+  border-color: var(--route);
 }
 .hframe[data-lit] {
   border-color: var(--route);
@@ -531,7 +642,7 @@ path.hline.lit.dim {
 }
 /* A chosen card on the way up drops only the way-up border; a proposed or on-route card keeps its own. */
 .hcard[data-selected][data-lit]:not(.proposed):not(.on-route) {
-  border: 1px solid var(--border);
+  border-color: var(--border);
 }
 /* An AGG inside its frame: the edge is drawn inside, so the frame's neighbours stay clear. */
 .hframe-agg[data-selected] {
@@ -579,13 +690,11 @@ path.hline.lit.dim {
   gap: var(--s-3);
   min-width: 0;
 }
+/* The title wraps to two lines (.clamp2), whole in its accessible name. */
 .hd-top h2 {
   min-width: 0;
   margin: 0;
-  overflow: hidden;
   font-size: var(--t-xl);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .hd-top .chip {
   flex: none;
@@ -594,6 +703,12 @@ path.hline.lit.dim {
   margin: var(--s-1) 0 0;
   font-size: var(--t-sm);
   color: var(--text-muted);
+}
+/* The place: one line, cut, whole in its tooltip. */
+.hd-where {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .hd-body {
   display: grid;
@@ -625,11 +740,17 @@ path.hline.lit.dim {
 .hd-switch.chained > .hd-end-devices {
   padding-inline-start: var(--s-6);
 }
+/* The foot (D66 R11): Show in Physical, the ink button, always in reach. */
 .hd-actions {
+  position: sticky;
+  bottom: 0;
   display: flex;
   flex-wrap: wrap;
   gap: var(--s-3);
-  padding: var(--s-4) var(--s-5);
+  align-items: center;
+  min-height: var(--foot-h);
+  padding: var(--s-3) var(--s-5);
+  background: var(--surface);
   border-top: 1px solid var(--border-subtle);
 }
 .hd-actions:empty {
@@ -638,10 +759,12 @@ path.hline.lit.dim {
 .hd-switch {
   border-bottom: 1px solid var(--border-subtle);
 }
+/* A switch is two lines: its name (two at most), then where it goes up. */
 .hd-switch > button {
   display: flex;
-  align-items: center;
-  gap: var(--s-3);
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--s-1);
   width: 100%;
   padding: var(--s-2) var(--s-2);
   font: inherit;
@@ -662,19 +785,30 @@ path.hline.lit.dim {
   background: var(--surface-selected);
   box-shadow: inset var(--select-w) 0 0 var(--select);
 }
+.hd-line {
+  display: flex;
+  gap: var(--s-3);
+  align-items: flex-start;
+  min-width: 0;
+}
 .hd-name {
+  min-width: 0;
   font-weight: 600;
-  white-space: nowrap;
 }
 .hd-to {
   min-width: 0;
   overflow: hidden;
-  font-size: var(--t-xs);
+  font: var(--type-dense);
   color: var(--text-muted);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.hd-to.hd-no-uplink {
+  font-weight: 600;
+  color: var(--warn-text);
+}
 .hd-mark {
+  flex: none;
   margin-inline-start: auto;
   padding: 0 var(--s-2);
   font-size: var(--t-xs);
@@ -792,28 +926,17 @@ path.hline.lit.dim {
   font-family: var(--mono);
 }
 
-/* Key on the left, Tree | List on the right, one row of the panel. */
-.hierarchy-tools {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s-3);
-}
-
 /* Q2: List hides the canvas (kept mounted, so its view stays) and shows the
    same tree as an indented list, right of the panel. */
 /* React Flow sets an inline visibility on every node: !important hides them too,
    out of the Tab order and the accessibility tree, their measurements kept. */
-.hierarchy-surface[data-as='list'] .react-flow > :not(.hierarchy-panel),
+.hierarchy-surface[data-as='list'] .react-flow > *,
 .hierarchy-surface[data-as='list'] .react-flow__node {
   visibility: hidden !important;
 }
 .tree-list {
   position: absolute;
-  top: var(--s-4);
-  right: var(--s-4);
-  bottom: var(--s-4);
-  left: calc(var(--tree-panel-inset) + var(--tree-panel-w) + var(--s-4));
+  inset: var(--s-4);
   z-index: 5;
   overflow-y: auto;
   padding: var(--s-3) var(--s-2);
@@ -821,12 +944,14 @@ path.hline.lit.dim {
   border: 1px solid var(--border);
   border-radius: var(--r-xl);
 }
+/* 32 px rows with the tree's 4 px network bar at their start (D66 R11). */
 .tree-list-row {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--s-3);
-  min-height: 28px;
-  padding: 0 var(--s-3);
+  min-height: var(--row);
+  padding: 0 var(--s-3) 0 calc(var(--s-4) + var(--s-1));
   font-size: var(--t-sm);
   color: var(--text);
   border-radius: var(--r-md);
@@ -842,12 +967,25 @@ path.hline.lit.dim {
 .tree-list-row[aria-level='4'] {
   padding-left: calc(3 * var(--s-6) + var(--s-3));
 }
+.tree-list-row::before {
+  content: '';
+  position: absolute;
+  top: var(--s-1);
+  bottom: var(--s-1);
+  left: 0;
+  width: var(--net-bar);
+  background: var(--tree-net, var(--border-strong));
+}
 .tree-list-row:hover {
   background: var(--surface-hover);
 }
 .tree-list-row[aria-selected='true'] {
   background: var(--surface-selected);
   box-shadow: inset var(--select-w) 0 0 var(--select);
+}
+/* Chosen: the bar takes the one ink mark (D66 R10). */
+.tree-list-row[aria-selected='true']::before {
+  background: var(--select);
 }
 .tree-list-row:focus-visible {
   outline: 2px solid var(--focus);
