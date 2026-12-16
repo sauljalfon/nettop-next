@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from 'react'
 import type { Plan } from '../../shared/types'
 import { REVIEW_OPENER } from '../planning/reviewFocus'
-import type { Foot } from './model'
+import type { ChangesView, Foot } from './model'
 import RequestForm, { REQUEST_OPENER } from './RequestForm'
 import { en } from './strings'
+import TakeOverConfirm, { TAKE_OVER_OPENER } from './TakeOverConfirm'
 import type { OnSaved } from './useApproval'
 import './approval.css'
 import WhyLine from '../account/WhyLine'
@@ -17,7 +18,8 @@ export function Why({ children }: { children: string }) {
  * The pinned foot of Changes in a draft (4c R9's `.dock-foot`, M7's words):
  * Request approval (again), Record as installed… (one's own, or a draft from
  * before accounts), Review and Send back… (a requested draft, for an Editor),
- * or why none applies. `extra` is Delete draft's icon, kept at the end.
+ * Take over (an Editor, when the server allows it, asked first), or why none
+ * applies. `extra` is Delete draft's icon, kept at the end.
  */
 export default function ApprovalFoot({
   plan,
@@ -25,10 +27,13 @@ export default function ApprovalFoot({
   changes,
   onReview,
   onSaved,
+  takeOver,
   extra,
 }: {
   plan: Plan
   foot: Foot
+  /** Take over's confirm words, when the server allows it (`ChangesView.takeOver`). */
+  takeOver?: ChangesView['takeOver']
   /** The draft's change lines: none, nothing to review. */
   changes: number
   onReview: (sendBack?: boolean) => void
@@ -36,6 +41,9 @@ export default function ApprovalFoot({
   extra?: ReactNode
 }) {
   const [requesting, setRequesting] = useState(false)
+  // The confirm's words, kept while it is open: a refetch after a refusal may
+  // take `takeOver` away, and the dialog stays to show the server's sentence.
+  const [taking, setTaking] = useState<ChangesView['takeOver']>()
   if (requesting && (foot.kind === 'request' || foot.kind === 'request-again'))
     return (
       <div className="dock-foot changes-foot" data-testid="changes-foot">
@@ -98,8 +106,28 @@ export default function ApprovalFoot({
             )}
           </>
         )}
+        {takeOver && (
+          <button
+            type="button"
+            className="btn"
+            data-testid="take-over-open"
+            data-opener={TAKE_OVER_OPENER}
+            onClick={() => setTaking(takeOver)}
+          >
+            {en.takeOver.button}
+          </button>
+        )}
         {extra}
       </div>
+      {taking && (
+        <TakeOverConfirm
+          plan={plan}
+          title={taking.title}
+          body={taking.body}
+          onSaved={onSaved}
+          onClose={() => setTaking(undefined)}
+        />
+      )}
       {(foot.kind === 'request' || foot.kind === 'request-again') &&
         (foot.why ? (
           <Why>{foot.why}</Why>

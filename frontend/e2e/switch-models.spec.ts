@@ -17,6 +17,19 @@ test('D51-01 the Device models page: make a model with two groups, see its facep
   await expect(root).toContainText(
     'Models are shared; they are not part of the plan',
   )
+  // The page has its address: a reload keeps it, with the plan (2026-12-16).
+  await expect(page).toHaveURL(/view=models/)
+  await expect(page).toHaveURL(new RegExp(`plan=${plan}`))
+  await page.reload()
+  await expect(root).toBeVisible()
+  await expect(page).toHaveURL(/view=models/)
+  // Back leaves Device models; Forward comes back to it.
+  await page.goBack()
+  await expect(root).toHaveCount(0)
+  await expect(page).not.toHaveURL(/view=models/)
+  await page.goForward()
+  await expect(root).toBeVisible()
+  await expect(page).toHaveURL(/view=models/)
   await expect(root).toContainText(
     "A device copies its model's ports when it is added. Editing or deleting a model never changes devices already added.",
   )

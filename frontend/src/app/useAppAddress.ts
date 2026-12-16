@@ -7,6 +7,7 @@ import { inventorySession } from '../features/inventory/inventorySession'
 import { mapSession } from '../features/map/mapSession'
 import {
   isAccountPage,
+  isAddressPage,
   isPage,
   type AccountPage,
   type MapView,
@@ -26,6 +27,7 @@ export function useAppAddress({
   pageBack,
   setView,
   openPage,
+  openModelsPage,
   mapNetworkId,
   networkId,
   setNetworkChoice,
@@ -39,6 +41,8 @@ export function useAppAddress({
   setView: (view: MapView) => void
   /** Opens an account page over the view shown. */
   openPage: (page: AccountPage) => void
+  /** Opens the Device models page over the view shown. */
+  openModelsPage: () => void
   mapNetworkId: string | undefined
   networkId: string | undefined
   setNetworkChoice: (id: string | undefined) => void
@@ -66,7 +70,7 @@ export function useAppAddress({
     mapSession.selection,
   )
   const addressView = isPage(view) ? pageBack : view
-  const page = isAccountPage(view) ? view : undefined
+  const page = isAddressPage(view) ? view : undefined
   const shownPlan = context === 'planned' ? selectedPlan?.id : undefined
   const rackOf = useCallback(
     (equipmentId: string) =>
@@ -127,6 +131,10 @@ export function useAppAddress({
       // first); the view under it, its network and place stay as they are.
       if (isAccountPage(a.view)) {
         openPage(a.view)
+        return
+      }
+      if (a.view === 'models') {
+        openModelsPage()
         return
       }
       setView(a.view === 'map' ? 'conceptual' : a.view)

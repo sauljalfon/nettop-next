@@ -5,12 +5,14 @@ import {
   buildBox,
   firstFit,
   halfChoice,
-  libraryCanHalf,
+  halfHint,
+  otherHalfName,
   maxHowMany,
   unitHalves,
   startHeight,
   occupiedUnits,
   startName,
+  unusedName,
   whereText,
   type BoxValues,
 } from './boxModel'
@@ -113,23 +115,6 @@ describe('where the box puts things', () => {
     expect(whereText([7], 1, ['right'])).toBe('U7 right')
     expect(whereText([7, 7], 1, ['left', 'right'])).toBe('U7')
   })
-  it('M5d 4a libraryCanHalf: a 1U entry that is not an HDF', () => {
-    const models = [
-      { id: 'm1', height: 1 },
-      { id: 'm2', height: 2 },
-    ] as never
-    expect(libraryCanHalf({ type: 'panel' }, models)).toBe(true)
-    expect(libraryCanHalf({ type: 'lancast' }, models)).toBe(true)
-    expect(libraryCanHalf({ type: 'hdf' }, models)).toBe(false)
-    expect(libraryCanHalf({ type: 'model', modelId: 'm1' }, models)).toBe(true)
-    expect(libraryCanHalf({ type: 'model', modelId: 'm2' }, models)).toBe(false)
-    expect(libraryCanHalf({ type: 'rack_item', itemType: 'ups' }, models)).toBe(
-      false,
-    )
-    expect(
-      libraryCanHalf({ type: 'rack_item', itemType: 'shelf' }, models),
-    ).toBe(true)
-  })
 })
 
 describe('the name the box starts with', () => {
@@ -148,6 +133,55 @@ describe('the name the box starts with', () => {
         { ...ctx, role: 'aggregation' },
       ),
     ).toBe('AGG-41')
+  })
+  it('adding several, the whole series is free: ×3 starts after a taken name in it', () => {
+    // EDGE-21 would give EDGE-21, EDGE-22, EDGE-23; EDGE-22 is a router's.
+    const equipment = [
+      eq('a', 'EDGE-20', 1),
+      eq('r', 'EDGE-22', 2, { role: 'backbone', deviceType: 'router' }),
+    ]
+    const ctx = { equipment, racks, rackId: 'r1' }
+    expect(startName({ type: 'model', modelId: 'm' }, ctx)).toBe('EDGE-21')
+    expect(
+      startName({ type: 'model', modelId: 'm' }, { ...ctx, count: 3 }),
+    ).toBe('EDGE-23')
+    expect(unusedName('EDGE-21', equipment, 3)).toBe('EDGE-23')
+  })
+  it('never suggests a name already used by any equipment, whatever its role or type', () => {
+    // A router (stored as backbone) took EDGE-21 after the access switch EDGE-20.
+    const equipment = [
+      eq('a', 'EDGE-20', 1),
+      eq('r', 'EDGE-21', 2, { role: 'backbone', deviceType: 'router' }),
+    ]
+    const ctx = { equipment, racks, rackId: 'r1' }
+    // A server (an access device) continues the access names and skips EDGE-21.
+    expect(startName({ type: 'model', modelId: 'm' }, ctx)).toBe('EDGE-22')
+    // A name taken in another node (or any case) is skipped too.
+    const elsewhere = [
+      eq('a', 'EDGE-31', 1),
+      eq('x', 'edge-32', 4, { rackId: 'r3' }),
+      eq('y', 'EDGE-33', 4, { rackId: 'r3', kind: 'panel' }),
+    ]
+    expect(
+      startName(
+        { type: 'model', modelId: 'm' },
+        { equipment: elsewhere, racks, rackId: 'r1' },
+      ),
+    ).toBe('EDGE-34')
+    // A panel too.
+    expect(
+      startName(
+        { type: 'panel' },
+        {
+          equipment: [
+            eq('p', 'PP-01', 1, { kind: 'panel' }),
+            eq('q', 'PP-02', 2, { role: 'backbone' }),
+          ],
+          racks,
+          rackId: 'r1',
+        },
+      ),
+    ).toBe('PP-03')
   })
   it('is empty with nothing to continue from', () => {
     expect(
@@ -363,6 +397,13 @@ describe('halves in the box', () => {
       side: 'right',
       fixed: true,
       canTurnOn: true,
+    })
+  })
+  it('opened from a free half whose other half has since been freed, Half width is no longer fixed', () => {
+    expect(halfChoice(free, 'right')).toMatchObject({
+      on: true,
+      side: 'right',
+      fixed: false,
     })
   })
   it('a unit with one free half takes the free one', () => {
@@ -597,5 +638,44 @@ describe('how many on halves', () => {
     expect(maxHowMany(true, false)).toBe(2)
     expect(maxHowMany(true, true)).toBe(1)
     expect(maxHowMany(false, true)).toBe(12)
+  })
+})
+
+describe('the add box on a free half (D61, amended 2026-12-16)', () => {
+  const list = [
+    eq('a', 'SRV-01', 5, { half: 'left' }),
+    eq('b', 'WLC-01', 6, { half: 'right' }),
+    eq('c', 'EDGE-01', 7),
+  ]
+  it('names what holds the other half', () => {
+    expect(otherHalfName(list, 'r1', 5, 'right')).toBe('SRV-01')
+    expect(otherHalfName(list, 'r1', 6, 'left')).toBe('WLC-01')
+    expect(otherHalfName(list, 'r1', 5, 'left')).toBeUndefined()
+    expect(otherHalfName(list, 'r2', 5, 'right')).toBeUndefined()
+  })
+  it('the hint says why Half width is fixed, the name as its own piece', () => {
+    expect(halfHint({ halved: true, fixed: true, other: 'SRV-01' })).toEqual([
+      { text: 'The other half holds ' },
+      { name: 'SRV-01' },
+      { text: '.' },
+    ])
+    expect(halfHint({ halved: true, fixed: false })).toEqual([
+      {
+        text: 'Half width: 1U, and the other half stays free for one more device.',
+      },
+    ])
+    expect(halfHint({ halved: false, fixed: false })).toEqual([
+      {
+        text: 'Full width. Click Half width to share the unit with one other device.',
+      },
+    ])
+  })
+  it('on a wholly free unit Half width starts off and can be turned on', () => {
+    expect(halfChoice({ whole: false, left: false, right: false })).toEqual({
+      on: false,
+      side: 'left',
+      fixed: false,
+      canTurnOn: true,
+    })
   })
 })

@@ -270,8 +270,8 @@ test('AD-06 add a router in Networks A and B and a server on a free half through
   await page.getByTestId('rack-half-rack-a03-5-right').click()
   await expect(box).toBeVisible()
   await expect(box.getByRole('button', { name: 'Half width' })).toBeDisabled()
-  await expect(box.getByTestId('add-box-half-hint')).toContainText(
-    'This unit has one free half, so the device takes it.',
+  await expect(box.getByTestId('add-box-half-hint')).toHaveText(
+    'The other half holds SRV-10.',
   )
   // The pick was used by the first box, so this one asks what to add.
   await box.getByLabel('What to add').selectOption(`model:${r250.id}`)
@@ -691,4 +691,39 @@ test('AD-10 Duplicate… on SRV-04 ×1 puts SRV-05 on U10’s free right half; C
   await expect(line).toContainText(
     /SRV-05\s*·\s*Server\s*·\s*Rack A03 U10 right/,
   )
+})
+
+test('AD-12 a server’s suggested name skips the name a router took: after router EDGE-18 the box says EDGE-19', async ({
+  page,
+  request,
+}) => {
+  const r250 = await createModel(request, {
+    ...modelInput(unique('R250'), 'Dell'),
+    deviceType: 'server',
+  })
+  const id = await newPlan(request, unique('Names'))
+  // A router (a backbone device) named after Building A's access switches.
+  await command(request, id, {
+    type: 'add_equipment',
+    equipment: {
+      rackId: 'rack-a03',
+      height: 1,
+      name: 'EDGE-18',
+      kind: 'switch',
+      deviceType: 'router',
+      networkIds: ['net-a'],
+      unit: 3,
+      portCount: 4,
+    },
+  })
+  await page.goto(`/?plan=${id}`)
+  await fitted(page)
+  await openRackInPhysical(page, 'Main Campus', 'Building A', 'Rack A03')
+  await openLibrary(page)
+  await libraryEntry(page, r250.name).click()
+  await page.getByTestId('rack-slot-rack-a03-6').click()
+  const box = addBox(page)
+  await expect(box).toBeVisible()
+  // EDGE-17 is the node's last access name; EDGE-18 is the router's.
+  await expect(box.getByLabel('Name')).toHaveValue('EDGE-19')
 })

@@ -224,6 +224,7 @@ function Frame() {
     pageBack,
     setView,
     openPage,
+    openModelsPage: () => openModelsPage(),
     mapNetworkId,
     networkId,
     setNetworkChoice,

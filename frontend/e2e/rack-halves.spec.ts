@@ -8,7 +8,7 @@ import {
 import { addBox } from './add-box'
 import { command, newPlan, unique } from './plan-api'
 
-// M5d part 4a Task 3, free halves on hover, drag and add (D61 Q3; Phys-15).
+// M5d part 4a Task 3, free halves on drag and add (D61, amended 2026-12-16; Phys-15): a wholly free unit is one unit.
 // Rack A03 after addActiveDevices and freeUnits9And10: U3–7 taken, U9 and U10 free.
 
 const slot = (page: Page, unit: number) =>
@@ -31,7 +31,7 @@ async function openDraftRack(page: Page, planId: string) {
   await openRackInPhysical(page, 'Main Campus', 'Building A', 'Rack A03')
 }
 
-test('PS-06 a click on a free unit’s right third opens the box on that half; its middle opens it full width', async ({
+test('PS-06 a click anywhere on a wholly free unit opens the box for the whole unit; Half width is a toggle there', async ({
   page,
   request,
 }) => {
@@ -40,47 +40,79 @@ test('PS-06 a click on a free unit’s right third opens the box on that half; i
   await openDraftRack(page, id)
 
   const u9 = slot(page, 9)
-  await expect(u9).not.toHaveAttribute('data-halves', 'true')
+  // Hovering the right third lights the whole unit, never a half (D61, amended 2026-12-16).
   const right = await at(u9, 0.85)
   await u9.hover({ position: right })
-  await expect(u9).toHaveAttribute('data-halves', 'true')
-  await expect(u9).toHaveAttribute('data-zone', 'right')
-  await expect(half(page, 9, 'right')).toHaveAttribute('data-lit', 'true')
-  await expect(half(page, 9, 'left')).not.toHaveAttribute('data-lit', 'true')
+  await expect(u9).toHaveAttribute('data-hot', 'true')
+  await expect(u9).not.toHaveAttribute('data-halves', 'true')
+  await expect(half(page, 9, 'right')).toHaveCount(0)
 
   await u9.click({ position: right })
   const box = addBox(page)
   await expect(box).toBeVisible()
   const halfWidth = box.getByRole('button', { name: 'Half width' })
+  await expect(halfWidth).toHaveAttribute('aria-pressed', 'false')
+  await expect(halfWidth).toBeEnabled()
+  await expect(box.getByTestId('add-box-half-hint')).toHaveText(
+    'Full width. Click Half width to share the unit with one other device.',
+  )
+  // Half width on: Left | Right, Left first; the box's choice lights its half on the rack.
+  await halfWidth.click()
   await expect(halfWidth).toHaveAttribute('aria-pressed', 'true')
-  await expect(halfWidth).toBeDisabled()
-  await expect(box.getByRole('button', { name: 'Right' })).toHaveAttribute(
+  await expect(box.getByRole('button', { name: 'Left' })).toHaveAttribute(
     'aria-pressed',
     'true',
   )
   await expect(box.getByTestId('add-box-half-hint')).toHaveText(
     'Half width: 1U, and the other half stays free for one more device.',
   )
-  // The box's choice stays lit on the rack, and its header names the half.
+  await box.getByRole('button', { name: 'Right' }).click()
   await expect(half(page, 9, 'right')).toHaveAttribute('data-lit', 'true')
+  await expect(half(page, 9, 'left')).not.toHaveAttribute('data-lit', 'true')
   await expect(box).toContainText('U9 right')
   await page.keyboard.press('Escape')
   await expect(box).toHaveCount(0)
-  // Focus goes back to the unit the box was opened from, its half included.
+  // Focus goes back to the unit the box was opened from.
   await expect(u9).toBeFocused()
 
-  // The middle third lights both halves: the whole unit.
-  const middle = await at(u9, 0.5)
-  await u9.hover({ position: middle })
-  await expect(u9).toHaveAttribute('data-zone', 'whole')
-  await expect(half(page, 9, 'left')).toHaveAttribute('data-lit', 'true')
-  await expect(half(page, 9, 'right')).toHaveAttribute('data-lit', 'true')
-  await u9.click({ position: middle })
+  // The left third is the whole unit too.
+  await u9.click({ position: await at(u9, 0.1) })
   await expect(box).toBeVisible()
   await expect(box.getByRole('button', { name: 'Half width' })).toHaveAttribute(
     'aria-pressed',
     'false',
   )
+})
+
+test('PS-06 a free half beside a half device opens the box on it with Half width fixed, and says why', async ({
+  page,
+  request,
+}) => {
+  const id = await newPlan(request, unique('Halves'))
+  const added = await addActiveDevices(request, id)
+  await freeUnits9And10(request, id, added)
+  // SRV-02 onto U9's left half: U9's right half is the only free part of it.
+  await command(request, id, {
+    type: 'move_equipment',
+    placement: {
+      equipmentId: added.srv02,
+      rackId: 'rack-a03',
+      unit: 9,
+      half: 'left',
+    },
+  })
+  await openDraftRack(page, id)
+
+  await page.getByTestId('rack-half-rack-a03-9-right').click()
+  const box = addBox(page)
+  await expect(box).toBeVisible()
+  const halfWidth = box.getByRole('button', { name: 'Half width' })
+  await expect(halfWidth).toHaveAttribute('aria-pressed', 'true')
+  await expect(halfWidth).toBeDisabled()
+  await expect(box.getByTestId('add-box-half-hint')).toHaveText(
+    'The other half holds SRV-02.',
+  )
+  await expect(box).toContainText('U9 right')
 })
 
 test('PS-07 Enter on a free unit opens the box for the whole unit', async ({
@@ -126,7 +158,7 @@ async function dragOver(
   await page.mouse.move(p.box.x + p.x, p.box.y + p.y, { steps: 10 })
 }
 
-test('PS-08 dragging a 1U device over a free unit lights a half and the drop puts it there', async ({
+test('PS-08 a full-width 1U device dragged over a free unit lights the whole unit and lands full width', async ({
   page,
   request,
 }) => {
@@ -135,16 +167,36 @@ test('PS-08 dragging a 1U device over a free unit lights a half and the drop put
   await freeUnits9And10(request, id, added)
   await openDraftRack(page, id)
 
-  // SRV-02 (1U, full width at U6) over U10's right third: the right half lit, and the drop lands there.
+  // SRV-02 (1U, full width at U6) over U10's right third: the whole unit lit, and the drop lands full width.
   const u10 = slot(page, 10)
   await dragOver(page, block(page, added.srv02), u10, 0.85)
+  await expect(u10).toHaveAttribute('data-hot', 'true')
+  await expect(u10).not.toHaveAttribute('data-halves', 'true')
+  await page.mouse.up()
+  await expect(block(page, added.srv02)).toHaveAttribute('data-unit', '10')
+  await expect(block(page, added.srv02)).not.toHaveAttribute('data-half')
+})
+
+test('PS-08 a half device dragged over a free unit lights a half and lands on the side it is dropped on', async ({
+  page,
+  request,
+}) => {
+  const id = await newPlan(request, unique('Halves'))
+  const added = await addActiveDevices(request, id)
+  await freeUnits9And10(request, id, added)
+  await openDraftRack(page, id)
+
+  // SRV-01 (U5 left) just right of U10's middle: the right half lit, and the
+  // drop lands there, not on its own (left) side.
+  const u10 = slot(page, 10)
+  await dragOver(page, block(page, added.srv01), u10, 0.6)
   await expect(u10).toHaveAttribute('data-halves', 'true')
   await expect(u10).toHaveAttribute('data-zone', 'right')
   await expect(half(page, 10, 'right')).toHaveAttribute('data-lit', 'true')
   await expect(half(page, 10, 'left')).not.toHaveAttribute('data-lit', 'true')
   await page.mouse.up()
-  await expect(block(page, added.srv02)).toHaveAttribute('data-unit', '10')
-  await expect(block(page, added.srv02)).toHaveAttribute('data-half', 'right')
+  await expect(block(page, added.srv01)).toHaveAttribute('data-unit', '10')
+  await expect(block(page, added.srv01)).toHaveAttribute('data-half', 'right')
 })
 
 test('PS-08 dragging a 2U device over a free unit shows no halves', async ({

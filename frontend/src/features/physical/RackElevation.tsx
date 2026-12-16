@@ -22,10 +22,8 @@ import { blockFacts, blockLines, blockName } from './blockLines'
 import { DRAG_TYPE, dropInto, type DropHandlers } from './drops'
 import { unitOpener } from '../planning/AddBox'
 import { addSession, useAddSession } from '../planning/addSession'
-import { canTakeHalf } from '../planning/placement'
 import {
-  halfZone,
-  landing,
+  dropZone,
   litHalves,
   showHalves,
   type BoxPreview,
@@ -134,9 +132,9 @@ export default function RackElevation({
   const [room, setRoom] = useState(600)
   // The cabinet's inner width (no scrollbar): whether a block's port dots leave its name room.
   const [cabinetWidth, setCabinetWidth] = useState<number>()
-  // The free unit under the pointer (or a drag) and the zone of it (D61 Q3); a drawing aid only.
+  // The free unit under the pointer (or a drag) and where a drop there lands (D61, amended); a drawing aid only.
   const [hot, setHot] = useState<{ unit: number; zone: Zone }>()
-  const { dragging, pickedCanHalf, box } = useAddSession()
+  const { dragging, box } = useAddSession()
   const lastBox = useRef<{ unit: number; half?: 'left' | 'right' }>(null)
   // A drag that ends (dropped or let go anywhere) leaves no unit lit; the next pointer move lights it again.
   const wasDragging = useRef(false)
@@ -237,26 +235,23 @@ export default function RackElevation({
   const gap = 2
   const unitPx = compact ? compactUnitPx(room, total) : (fixedUnitPx ?? 26)
   const every = compact ? 1 : labelEvery(unitPx)
-  // Whether the free unit shows its halves, the pointer over it or not.
+  // Whether the free unit shows its halves, the pointer over it or not: a half
+  // device dragged over it, or the add box open on it with Half width on.
   const halvesAt = (unit: number, hover: boolean) => {
     const boxHere = box?.rackId === rackId && box.unit === unit && !!preview
     return showHalves({
       canEdit,
       hover,
       dragging,
-      picked: picked ? { canHalf: pickedCanHalf ?? true } : undefined,
-      box: boxHere ? { canHalf: preview.canHalf } : undefined,
+      boxHalf: boxHere ? preview.half : undefined,
     })
   }
+  // Where a drop lands on a wholly free unit: the whole unit, a half device on the half under it.
   const zoneOf = (event: MouseEvent<HTMLElement>): Zone => {
     const r = event.currentTarget.getBoundingClientRect()
-    return halfZone(event.clientX - r.left, r.width)
+    return dropZone(event.clientX - r.left, r.width, dragging)
   }
-  // The half a click or a drop lands on: what is lit, none for the whole unit.
-  const halfAt = (unit: number, zone: Zone) => {
-    const lands = landing(zone, dragging)
-    return halvesAt(unit, true) && lands !== 'whole' ? lands : undefined
-  }
+  const halfOf = (zone: Zone) => (zone === 'whole' ? undefined : zone)
   // The unit and half the box was last opened at here: focus goes back to that
   // mark after the box (and so `box`) is gone.
   if (box?.rackId === rackId && box.unit !== undefined)
@@ -271,7 +266,7 @@ export default function RackElevation({
           ? h
           : { unit, zone },
     )
-  // A free unit's drop (the zone under the pointer picks the half), or, given `fixed`, the
+  // A free unit's drop (the whole unit; a half device the half under the pointer), or, given `fixed`, the
   // free half of a shared unit (2b Task 5): a move there sends that half, a library item
   // opens the add box on it. A 2U item or an HDF is sent too, and the server refuses it.
   const slotDrop = (unit: number, fixed?: 'left' | 'right') => ({
@@ -293,7 +288,7 @@ export default function RackElevation({
     },
     onDrop: (event: DragEvent<HTMLElement>) => {
       if (!canEdit) return
-      const half = fixed ?? halfAt(unit, zoneOf(event))
+      const half = fixed ?? halfOf(zoneOf(event))
       if (!fixed) hover(unit, undefined)
       addSession.endDrag()
       if (
@@ -309,7 +304,7 @@ export default function RackElevation({
     },
   })
   // A click or Enter on a free unit (a plan): the picked entry goes there at
-  // once, else the add box opens there; a click on a lit half opens it on that half.
+  // once, else the add box opens there; a free half beside a half device opens it on that half.
   const addAt = (unit: number, half?: 'left' | 'right') => {
     if (picked) {
       if (half) onCreateEquipment?.(picked, rackId, unit, half)
@@ -398,10 +393,7 @@ export default function RackElevation({
         onDragStart={(event) => {
           event.dataTransfer.setData(DRAG_TYPE, `equipment:${e.id}`)
           event.dataTransfer.effectAllowed = 'copyMove'
-          addSession.startDrag({
-            canHalf: canTakeHalf(e),
-            ...(e.half ? { half: e.half } : {}),
-          })
+          addSession.startDrag(e.half ? { half: e.half } : {})
         }}
         onDragEnd={() => addSession.endDrag()}
         onClick={() => onPick?.(e.id)}
@@ -562,9 +554,9 @@ export default function RackElevation({
               !halves
                 ? undefined
                 : boxHere && !dragging
-                  ? (preview.half ?? 'whole')
+                  ? preview.half
                   : hovered
-                    ? landing(hot.zone, dragging)
+                    ? hot.zone
                     : undefined,
             )
             return (
@@ -587,6 +579,8 @@ export default function RackElevation({
                   }
                   data-halves={halves ? 'true' : undefined}
                   data-zone={halves && hovered ? hot.zone : undefined}
+                  // The whole unit lit under the pointer or a drag (a wholly free unit is one unit).
+                  data-hot={canEdit && hovered && !halves ? 'true' : undefined}
                   tabIndex={canEdit ? 0 : undefined}
                   {...(canEdit && {
                     role: 'button',
@@ -605,18 +599,12 @@ export default function RackElevation({
                     if (canEdit) hover(row.unit, zoneOf(event))
                   }}
                   onPointerLeave={() => hover(row.unit, undefined)}
-                  onClick={(event) => {
-                    if (!canEdit) return
-                    // A click from the keyboard (detail 0) is the whole unit.
-                    addAt(
-                      row.unit,
-                      event.detail === 0
-                        ? undefined
-                        : halfAt(row.unit, zoneOf(event)),
-                    )
+                  onClick={() => {
+                    // A wholly free unit is the whole unit wherever it is clicked; Half width is chosen in the box.
+                    if (canEdit) addAt(row.unit)
                   }}
                   onKeyDown={(event) => {
-                    // Enter or Space opens the box for the whole unit (Phys-15); Half width is one button there.
+                    // Enter or Space opens the box for the whole unit (Phys-15), as a click does.
                     if (
                       !canEdit ||
                       event.target !== event.currentTarget ||
