@@ -39,7 +39,7 @@ Infrastructure (the cluster in [infrastructure.md](infrastructure.md)) works dif
 
 ## Saving tokens
 
-For the coordinator: give each agent a brief with only what its task needs; for a fix, start a fresh small agent with the problem, its cause and the fix rather than resuming a big one; run at most two agents at once; review a small UI task from its diff alone, and keep the Fable full review for backend, security and the whole branch; use Sonnet for the mechanical push and merge; start a fresh coordinator session for each wave.
+For the coordinator: give each agent a brief with only what its task needs; for a fix, start a fresh small agent with the problem, its cause and the fix rather than resuming a big one; review a small UI task from its diff alone, and keep the Fable full review for backend, security and the whole branch; use Sonnet for the mechanical push and merge; start a fresh coordinator session for each wave.
 
 ## Verifying
 
