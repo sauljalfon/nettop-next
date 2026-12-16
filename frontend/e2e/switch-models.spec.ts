@@ -23,6 +23,13 @@ test('D51-01 the Device models page: make a model with two groups, see its facep
   await page.reload()
   await expect(root).toBeVisible()
   await expect(page).toHaveURL(/view=models/)
+  // Back leaves Device models; Forward comes back to it.
+  await page.goBack()
+  await expect(root).toHaveCount(0)
+  await expect(page).not.toHaveURL(/view=models/)
+  await page.goForward()
+  await expect(root).toBeVisible()
+  await expect(page).toHaveURL(/view=models/)
   await expect(root).toContainText(
     "A device copies its model's ports when it is added. Editing or deleting a model never changes devices already added.",
   )

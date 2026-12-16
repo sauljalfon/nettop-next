@@ -706,3 +706,38 @@ test('AD-10 Duplicate… on SRV-04 ×1 puts SRV-05 on U10’s free right half; C
     /SRV-05\s*·\s*Server\s*·\s*Rack A03 U10 right/,
   )
 })
+
+test('AD-12 a server’s suggested name skips the name a router took: after router EDGE-18 the box says EDGE-19', async ({
+  page,
+  request,
+}) => {
+  const r250 = await createModel(request, {
+    ...modelInput(unique('R250'), 'Dell'),
+    deviceType: 'server',
+  })
+  const id = await newPlan(request, unique('Names'))
+  // A router (a backbone device) named after Building A's access switches.
+  await command(request, id, {
+    type: 'add_equipment',
+    equipment: {
+      rackId: 'rack-a03',
+      height: 1,
+      name: 'EDGE-18',
+      kind: 'switch',
+      deviceType: 'router',
+      networkIds: ['net-a'],
+      unit: 3,
+      portCount: 4,
+    },
+  })
+  await page.goto(`/?plan=${id}`)
+  await fitted(page)
+  await openRackInPhysical(page, 'Main Campus', 'Building A', 'Rack A03')
+  await openLibrary(page)
+  await libraryEntry(page, r250.name).click()
+  await page.getByTestId('rack-slot-rack-a03-6').click()
+  const box = addBox(page)
+  await expect(box).toBeVisible()
+  // EDGE-17 is the node's last access name; EDGE-18 is the router's.
+  await expect(box.getByLabel('Name')).toHaveValue('EDGE-19')
+})

@@ -41,7 +41,9 @@ export default function ApprovalFoot({
   extra?: ReactNode
 }) {
   const [requesting, setRequesting] = useState(false)
-  const [taking, setTaking] = useState(false)
+  // The confirm's words, kept while it is open: a refetch after a refusal may
+  // take `takeOver` away, and the dialog stays to show the server's sentence.
+  const [taking, setTaking] = useState<ChangesView['takeOver']>()
   if (requesting && (foot.kind === 'request' || foot.kind === 'request-again'))
     return (
       <div className="dock-foot changes-foot" data-testid="changes-foot">
@@ -110,20 +112,20 @@ export default function ApprovalFoot({
             className="btn"
             data-testid="take-over-open"
             data-opener={TAKE_OVER_OPENER}
-            onClick={() => setTaking(true)}
+            onClick={() => setTaking(takeOver)}
           >
             {en.takeOver.button}
           </button>
         )}
         {extra}
       </div>
-      {takeOver && taking && (
+      {taking && (
         <TakeOverConfirm
           plan={plan}
-          title={takeOver.title}
-          body={takeOver.body}
+          title={taking.title}
+          body={taking.body}
           onSaved={onSaved}
-          onClose={() => setTaking(false)}
+          onClose={() => setTaking(undefined)}
         />
       )}
       {(foot.kind === 'request' || foot.kind === 'request-again') &&

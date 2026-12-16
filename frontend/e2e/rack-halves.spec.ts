@@ -189,9 +189,10 @@ test('PS-08 a half device dragged over a free unit lights a half and lands on th
   await freeUnits9And10(request, id, added)
   await openDraftRack(page, id)
 
-  // SRV-01 (U5 left) over U10's right third: the right half lit, and the drop lands there.
+  // SRV-01 (U5 left) just right of U10's middle: the right half lit, and the
+  // drop lands there, not on its own (left) side.
   const u10 = slot(page, 10)
-  await dragOver(page, block(page, added.srv01), u10, 0.85)
+  await dragOver(page, block(page, added.srv01), u10, 0.6)
   await expect(u10).toHaveAttribute('data-halves', 'true')
   await expect(u10).toHaveAttribute('data-zone', 'right')
   await expect(half(page, 10, 'right')).toHaveAttribute('data-lit', 'true')

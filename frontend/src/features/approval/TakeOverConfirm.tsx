@@ -13,7 +13,9 @@ export const TAKE_OVER_OPENER = 'approval:take-over'
 /**
  * "Take over {draft}?" (M7's take-over, an Editor's): asked before the draft
  * of an owner who can no longer work on it becomes this user's. A refusal
- * shows the server's sentence in the dialog; a success refetches the plans.
+ * shows the server's sentence in the dialog, turns Take over off (Cancel
+ * stays) and refetches the plans, so the foot stops offering it; a success
+ * refetches the plans too.
  */
 export default function TakeOverConfirm({
   plan,
@@ -31,8 +33,9 @@ export default function TakeOverConfirm({
   const client = useQueryClient()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [refused, setRefused] = useState(false)
   const takeOver = async () => {
-    if (busy) return
+    if (busy || refused) return
     setBusy(true)
     setError('')
     try {
@@ -41,7 +44,9 @@ export default function TakeOverConfirm({
       onClose()
     } catch (e) {
       setError(errorMessage(e))
+      setRefused(true)
       setBusy(false)
+      await client.invalidateQueries({ queryKey: ['plans'] })
     }
   }
   return (
@@ -66,7 +71,7 @@ export default function TakeOverConfirm({
         <button
           type="button"
           className="btn primary"
-          disabled={busy}
+          disabled={busy || refused}
           onClick={() => void takeOver()}
         >
           {busy ? en.takeOver.taking : en.takeOver.button}

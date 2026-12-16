@@ -10,8 +10,7 @@ export type Side = 'left' | 'right'
 
 /**
  * Where a drop lands on a wholly free unit: the whole unit, except for a half
- * device, which lands on the half under the pointer (the outer thirds), over
- * the middle third keeping its own side.
+ * device, which lands on the half under the pointer (split at the middle).
  */
 export function dropZone(
   x: number,
@@ -21,10 +20,7 @@ export function dropZone(
   const own = dragging?.half
   if (!own) return 'whole'
   if (!(width > 0)) return own
-  const at = x / width
-  if (at < 1 / 3) return 'left'
-  if (at > 2 / 3) return 'right'
-  return own
+  return x / width < 0.5 ? 'left' : 'right'
 }
 
 /**

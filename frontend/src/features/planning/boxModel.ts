@@ -114,8 +114,9 @@ export function unitHalves(
 }
 
 /**
- * Half width as the box starts: `on` and `fixed` when it was opened from a
- * free half; else off but `canTurnOn` while a half is free, with the side the
+ * Half width as the box starts: `on` when it was opened from a free half, and
+ * `fixed` while the other half is still taken (a refetch may have freed it);
+ * else off but `canTurnOn` while a half is free, with the side the
  * first free half (Left when both are).
  */
 export function halfChoice(
@@ -126,7 +127,7 @@ export function halfChoice(
   return {
     on: !!opened,
     side,
-    fixed: !!opened,
+    fixed: !!opened && (halves.left || halves.right),
     canTurnOn: !halves.whole && !(halves.left && halves.right),
   }
 }
@@ -257,18 +258,24 @@ export function nodeNames(
 }
 
 /**
- * The name, or the next in its series (`seriesNames`), that no equipment in the
- * snapshot uses yet, in any case; a name with no number is kept as it is.
+ * The name, or the next in its series (`seriesNames`), from which `count`
+ * names in a row are all unused by the equipment in the snapshot, in any case;
+ * a name with no number is kept as it is.
  */
 export function unusedName(
   name: string,
   equipment: readonly Pick<Equipment, 'name'>[],
+  count = 1,
 ): string {
   if (!/\d$/u.test(name.trim())) return name
+  const n = Number.isInteger(count) && count > 1 ? Math.min(count, 100) : 1
   const taken = new Set(equipment.map((e) => e.name.trim().toLowerCase()))
-  // One more than there is equipment always reaches a free one.
-  const series = seriesNames(name, equipment.length + 1)
-  return series.find((n) => !taken.has(n.toLowerCase())) ?? name
+  // As many starts as there is equipment, plus one, always reach a free series.
+  const series = seriesNames(name, equipment.length + n)
+  const free = (s: string) => !taken.has(s.toLowerCase())
+  for (let i = 0; i + n <= series.length; i++)
+    if (series.slice(i, i + n).every(free)) return series[i]
+  return name
 }
 
 /**
@@ -289,12 +296,15 @@ export function startName(
     unit?: number
     itemType?: RackItemType
     itemText?: string
+    /** How many are added: the whole series from the name is free. */
+    count?: number
   },
 ): string {
   const next = (match: (e: Equipment) => boolean) =>
     unusedName(
       suggestName(nodeNames(ctx.equipment, ctx.racks, ctx.rackId, match)),
       ctx.equipment,
+      ctx.count,
     )
   if (item.type === 'model')
     return next((e) => e.kind === 'switch' && e.role === (ctx.role ?? 'access'))

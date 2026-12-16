@@ -10,11 +10,12 @@ describe('dropZone', () => {
     expect(dropZone(10, 300, {})).toBe('whole')
     expect(dropZone(290, 300, {})).toBe('whole')
   })
-  it('a half device lands on the side it is dropped on; over the middle it keeps its own side', () => {
+  it('a half device lands on the half it is dropped on, whatever its own side', () => {
     expect(dropZone(10, 300, { half: 'right' })).toBe('left')
     expect(dropZone(290, 300, { half: 'left' })).toBe('right')
-    expect(dropZone(150, 300, { half: 'right' })).toBe('right')
-    expect(dropZone(150, 300, { half: 'left' })).toBe('left')
+    expect(dropZone(140, 300, { half: 'right' })).toBe('left')
+    expect(dropZone(160, 300, { half: 'left' })).toBe('right')
+    expect(dropZone(150, 300, { half: 'left' })).toBe('right')
   })
   it('keeps the half device’s side when there is no width', () => {
     expect(dropZone(0, 0, { half: 'right' })).toBe('right')

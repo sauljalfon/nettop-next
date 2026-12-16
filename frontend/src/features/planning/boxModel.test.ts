@@ -12,6 +12,7 @@ import {
   startHeight,
   occupiedUnits,
   startName,
+  unusedName,
   whereText,
   type BoxValues,
 } from './boxModel'
@@ -132,6 +133,19 @@ describe('the name the box starts with', () => {
         { ...ctx, role: 'aggregation' },
       ),
     ).toBe('AGG-41')
+  })
+  it('adding several, the whole series is free: ×3 starts after a taken name in it', () => {
+    // EDGE-21 would give EDGE-21, EDGE-22, EDGE-23; EDGE-22 is a router's.
+    const equipment = [
+      eq('a', 'EDGE-20', 1),
+      eq('r', 'EDGE-22', 2, { role: 'backbone', deviceType: 'router' }),
+    ]
+    const ctx = { equipment, racks, rackId: 'r1' }
+    expect(startName({ type: 'model', modelId: 'm' }, ctx)).toBe('EDGE-21')
+    expect(
+      startName({ type: 'model', modelId: 'm' }, { ...ctx, count: 3 }),
+    ).toBe('EDGE-23')
+    expect(unusedName('EDGE-21', equipment, 3)).toBe('EDGE-23')
   })
   it('never suggests a name already used by any equipment, whatever its role or type', () => {
     // A router (stored as backbone) took EDGE-21 after the access switch EDGE-20.
@@ -383,6 +397,13 @@ describe('halves in the box', () => {
       side: 'right',
       fixed: true,
       canTurnOn: true,
+    })
+  })
+  it('opened from a free half whose other half has since been freed, Half width is no longer fixed', () => {
+    expect(halfChoice(free, 'right')).toMatchObject({
+      on: true,
+      side: 'right',
+      fixed: false,
     })
   })
   it('a unit with one free half takes the free one', () => {

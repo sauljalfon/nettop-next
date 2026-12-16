@@ -76,7 +76,12 @@ async function anotherPlanner(
   request: APIRequestContext,
   browser: Browser,
   laneURL: string,
-): Promise<{ page: Page; api: APIRequestContext; done: () => Promise<void> }> {
+): Promise<{
+  page: Page
+  api: APIRequestContext
+  userId: string
+  done: () => Promise<void>
+}> {
   const username = `quinn.${Math.random().toString(36).slice(2, 8)}`
   const first = 'a first password for quinn'
   const made = await request.post('/api/users', {
@@ -119,7 +124,7 @@ async function anotherPlanner(
     storageState: await api.storageState(),
   })
   const page = await context.newPage()
-  return { page, api, done: () => done(page) }
+  return { page, api, userId, done: () => done(page) }
 }
 
 test('ID-30 the Planner requests approval with a note: the banner, the status line, the Plan menu', async ({
@@ -419,4 +424,59 @@ test('ID-36 an Editor takes over the draft of a Planner who was deactivated, ask
   await expect(
     foot.getByRole('button', { name: 'Take over', exact: true }),
   ).toHaveCount(0)
+})
+
+test('ID-37 the owner is reactivated while Take over is asked: the server’s sentence, Take over off, and gone from the foot after Cancel', async ({
+  pageAs,
+  laneURL,
+  request,
+  browser,
+}) => {
+  const quinn = await anotherPlanner(request, browser, laneURL)
+  const name = unique('Take over back')
+  let id = ''
+  try {
+    id = await newPlan(quinn.api, name)
+    await command(quinn.api, id, {
+      type: 'add_site',
+      site: { name: `${name} site` },
+    })
+  } finally {
+    await quinn.done()
+  }
+  const active = async (on: boolean) => {
+    const res = await request.patch(`/api/users/${quinn.userId}`, {
+      headers: APP_HEADERS,
+      data: { active: on },
+    })
+    expect(res.status(), await res.text()).toBe(200)
+  }
+  const editor = await pageAs('editor')
+  await openDraft(editor, id)
+  const foot = editor.getByTestId('changes-foot')
+  await foot.getByRole('button', { name: 'Take over', exact: true }).click()
+  const dialog = editor.getByTestId('take-over')
+  await expect(dialog.getByRole('heading')).toHaveText(`Take over ${name}?`)
+  // The Admin gives Quinn his account back while the question is open.
+  await active(true)
+  try {
+    const take = dialog.getByRole('button', { name: 'Take over', exact: true })
+    await take.click()
+    await expect(dialog.getByRole('alert')).toHaveText(
+      'Quinn Planner can still work on this draft.',
+    )
+    // The dialog stays, its words kept, and Take over is off; Cancel is not.
+    await expect(dialog.getByRole('heading')).toHaveText(`Take over ${name}?`)
+    await expect(take).toBeDisabled()
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    await expect(dialog).toHaveCount(0)
+    await expect(
+      foot.getByRole('button', { name: 'Take over', exact: true }),
+    ).toHaveCount(0)
+    await expect(editor.getByTestId('changes-owner')).toContainText(
+      'Quinn Planner’s draft',
+    )
+  } finally {
+    await active(false)
+  }
 })
