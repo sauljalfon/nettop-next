@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import type { NewItem } from './boxModel'
+import type { Dragged } from '../physical/dropFootprint'
 
 /**
  * The library's session-only state (D51): the entry picked by a click (waiting
@@ -27,10 +28,12 @@ interface State {
   dragging?: Dragging
 }
 
-/** What is dragged: the side of a half device (it lands on the half it is dropped on); anything else lands full width. */
-export interface Dragging {
-  half?: 'left' | 'right'
-}
+/**
+ * What is dragged: the side of a half device (it lands on the half it is
+ * dropped on; anything else lands full width), and, when known, its height
+ * and the rest of `Dragged`, for the footprint the rack outlines (M5d part 5).
+ */
+export type Dragging = Partial<Dragged>
 
 let state: State = {}
 let nextToken = 1

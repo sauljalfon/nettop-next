@@ -9,7 +9,8 @@ import { useSwitchModels } from '../models/useSwitchModels'
 import { DRAG_TYPE, dragPayload } from '../physical/drops'
 import LocationPicker from '../patching/LocationPicker'
 import type { Near, SiteBranch } from '../patching/patching'
-import { defaultRackItemHeight, type NewItem } from './boxModel'
+import { DEFAULT_HDF, defaultRackItemHeight, type NewItem } from './boxModel'
+import { draggedItem } from '../physical/dropFootprint'
 import { addSession, sameItem, useAddSession } from './addSession'
 import './editing.css'
 import './planning.css'
@@ -104,7 +105,16 @@ export default function LibraryItems({
           e.dataTransfer.setData(DRAG_TYPE, dragPayload(item))
           e.dataTransfer.effectAllowed = 'copy'
           // A library item lands full width on a wholly free unit; Half width is chosen in the box.
-          addSession.startDrag({})
+          // Its height, for the footprint the rack outlines (M5d part 5).
+          addSession.startDrag(
+            draggedItem(item, {
+              modelHeight:
+                item.type === 'model'
+                  ? models?.find((m) => m.id === item.modelId)?.height
+                  : undefined,
+              hdfHeight: (addSession.lastHdf() ?? DEFAULT_HDF).height,
+            }),
+          )
         }}
         onDragEnd={() => addSession.endDrag()}
       >

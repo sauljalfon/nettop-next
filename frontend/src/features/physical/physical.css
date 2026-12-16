@@ -982,6 +982,42 @@ button.mini-block {
   box-shadow: inset 0 0 0 1px var(--route);
 }
 /* end hardware geometry */
+/* M5d part 5: the units a drag would cover, outlined over the rack; never a drop target itself */
+.drop-footprint {
+  position: relative;
+  z-index: 4;
+  pointer-events: none;
+  border: 2px solid var(--success);
+  border-radius: var(--r-sm);
+}
+.drop-footprint[data-half='left'] {
+  justify-self: start;
+  width: 50%;
+}
+.drop-footprint[data-half='right'] {
+  justify-self: end;
+  width: 50%;
+}
+.drop-footprint[data-fits='false'] {
+  border-color: var(--danger);
+}
+.drop-footprint-why {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 0;
+  max-width: 100%;
+  padding: var(--s-1) var(--s-2);
+  font: var(--type-small);
+  color: var(--danger);
+  background: var(--danger-soft);
+  border: 1px solid var(--danger);
+  border-radius: var(--r-sm);
+  box-shadow: var(--shadow-1);
+}
+.drop-footprint[data-why-above='true'] .drop-footprint-why {
+  top: auto;
+  bottom: calc(100% + 2px);
+}
 /* a unit row */
 /* hardware geometry */
 .rack-block {
