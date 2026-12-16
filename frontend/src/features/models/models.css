@@ -237,6 +237,9 @@
   gap: var(--s-3);
   align-items: end;
 }
+.set-model-tick {
+  font-size: var(--t-sm);
+}
 .set-model .changes {
   border: 1px solid var(--border);
   border-radius: var(--r-lg);

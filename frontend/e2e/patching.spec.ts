@@ -109,6 +109,108 @@ test('PT-06 one at a time: a click on a far jack makes the cable, then Enter mak
   await expect(patching(page)).toHaveCount(0)
 })
 
+test('PT-13 the Label field: C-101 goes with the cable, C-102 is offered selected, an empty field makes an unlabelled cable', async ({
+  page,
+  request,
+}) => {
+  const id = await newPlan(request, unique('Patch'))
+  await openInRackA03(page, id, 'edge-17')
+  await page.locator('[data-endpoint-id="edge-17:p4"]').click()
+  await popover(page).getByRole('button', { name: 'Choose far end…' }).click()
+  await expect(farName(page)).toHaveText('PANEL-A')
+  const label = patching(page).getByRole('textbox', { name: 'Label' })
+  await expect(label).toHaveValue('')
+
+  await label.fill('C-101')
+  await farJack(page, 'panel-a:4:f').click()
+  await madeCount(page, 1)
+  // The next label is offered, focused and selected: typing would replace it.
+  await expect(label).toHaveValue('C-102')
+  await expect(label).toBeFocused()
+  expect(
+    await label.evaluate((el: HTMLInputElement) => [
+      el.selectionStart,
+      el.selectionEnd,
+    ]),
+  ).toEqual([0, 5])
+  // Enter in the field makes the cable, as Connect does.
+  await page.keyboard.press('Enter')
+  await madeCount(page, 2)
+  await expect(label).toHaveValue('C-103')
+
+  await label.fill('')
+  await page.keyboard.press('Enter')
+  await madeCount(page, 3)
+  await expect(label).toHaveValue('')
+
+  const links = (await getPlan(request, id)).links as {
+    a: string
+    b: string
+    label?: string
+  }[]
+  const labelOf = (n: number) =>
+    links.find((l) => [l.a, l.b].includes(`panel-a:${n}:f`))?.label ?? ''
+  expect([4, 5, 6].map(labelOf)).toEqual(['C-101', 'C-102', ''])
+  await shot(page, 'labels')
+})
+
+test('PT-14 the Label field in a range: C-201 counts up across the cables, a label with no number goes on the first cable only', async ({
+  page,
+  request,
+}) => {
+  const { id } = await openPatching(page, request, {
+    equipment: 'edge-17',
+    endpoint: 'edge-17:p4',
+    mode: 'range',
+  })
+  await useRange(page, 3)
+  await chooseFar(page, {
+    site: 'Main Campus',
+    node: 'Building A',
+    rack: 'Rack A03',
+    equipment: 'PANEL-A',
+  })
+  const label = patching(page).getByRole('textbox', { name: 'Label' })
+  const connect = patching(page).getByRole('button', { name: /^Connect 3$/ })
+
+  // A label that ends in a number: C-201, C-202, C-203; the field offers C-204.
+  await farJack(page, 'panel-a:4:f').click()
+  await expect(pairs(page)).toHaveCount(3)
+  await label.fill('C-201')
+  await connect.click()
+  await madeCount(page, 3)
+  await expect(label).toHaveValue('C-204')
+
+  // A label with no number: on the first cable only; the field empties.
+  await farJack(page, 'panel-a:7:f').click()
+  await expect(pairs(page)).toHaveCount(3)
+  await label.fill('Uplink')
+  await connect.click()
+  await madeCount(page, 6)
+  await expect(label).toHaveValue('')
+
+  const links = (await getPlan(request, id)).links as {
+    a: string
+    b: string
+    label?: string
+  }[]
+  const labelOf = (n: number) =>
+    links.find((l) => [l.a, l.b].includes(`panel-a:${n}:f`))?.label ?? ''
+  expect([4, 5, 6, 7, 8, 9].map(labelOf)).toEqual([
+    'C-201',
+    'C-202',
+    'C-203',
+    'Uplink',
+    '',
+    '',
+  ])
+  // Each cable joins the near and far jacks of its pair.
+  expect(await cablesOf(request, id)).toEqual(
+    [4, 5, 6, 7, 8, 9].map((n) => `edge-17:p${n} ↔ panel-a:${n}:f`).sort(),
+  )
+  await shot(page, 'range-labels')
+})
+
 test('PT-07 rear to rear between two panels: the far side starts on Rear; the popover then offers it as a recent target', async ({
   page,
   request,
@@ -383,6 +485,90 @@ test('PT-04 the far end is one button; the picker opens from it and closes on a 
   await changeFar(page).click()
   await expect(farGroup(page)).toBeVisible()
   await patching(page).getByRole('heading', { name: 'Patching' }).click()
+  await expect(farGroup(page)).toHaveCount(0)
+  await expect(patching(page)).toBeVisible()
+})
+
+test('PT-11 the far-end picker finds equipment as you type: grouped by place, arrows and Enter choose, Escape clears first', async ({
+  page,
+  request,
+}) => {
+  const id = await newPlan(request, unique('Find far'))
+  // Twenty switches in one room: more matches than the list shows without scrolling.
+  const room = await addRoom(request, id, 'Many')
+  for (let n = 1; n <= 20; n++)
+    await addSwitch(request, id, room.rackId, `FIND-${n}`, n)
+  await openInRackA03(page, id, 'edge-17')
+  await page.locator('[data-endpoint-id="edge-17:p4"]').click()
+  await popover(page).getByRole('button', { name: 'Choose far end…' }).click()
+  await expect(farName(page)).toHaveText('PANEL-A')
+
+  // Opened from the button, the picker starts in its find box, the selects under it.
+  await changeFar(page).click()
+  const find = toHalf(page).getByRole('combobox', { name: 'Find equipment' })
+  await expect(find).toBeFocused()
+  await expect(find).toHaveAttribute('placeholder', 'Find equipment…')
+  await expect(farGroup(page)).toBeVisible()
+
+  // Words match name, rack or node, case and spacing ignored; the match sits under its place.
+  await find.fill('CORE 01  hdf')
+  const list = toHalf(page).getByRole('listbox', { name: 'Equipment found' })
+  await expect(list.getByRole('option')).toHaveCount(1)
+  await expect(
+    list.getByRole('group', {
+      name: 'Main Campus › Main Distribution › Rack Core 01',
+    }),
+  ).toContainText('HDF-02')
+  await expect(farGroup(page)).toHaveCount(0)
+
+  // Escape clears the box first: the selects are back and the picker stays open.
+  await page.keyboard.press('Escape')
+  await expect(find).toHaveValue('')
+  await expect(farGroup(page)).toBeVisible()
+
+  // Arrow keys move, Enter chooses: the picker closes and focus returns to the button.
+  await find.fill('hdf')
+  await expect(list.getByRole('option')).toHaveCount(2)
+  await expect(list.getByRole('option').first()).toHaveAttribute(
+    'aria-selected',
+    'true',
+  )
+  await page.keyboard.press('ArrowDown')
+  const second = list.getByRole('option').nth(1)
+  await expect(second).toHaveAttribute('aria-selected', 'true')
+  const chosen = (await second.textContent())!.split(' · ')[0].trim()
+  await page.keyboard.press('Enter')
+  await expect(farName(page)).toHaveText(chosen)
+  await expect(farGroup(page)).toHaveCount(0)
+  await expect(changeFar(page)).toBeFocused()
+  // Enter chose; it did not connect anything.
+  await madeCount(page, 0)
+
+  // The active match stays in sight: ArrowUp wraps to the last of twenty, scrolled into the list's view.
+  await changeFar(page).click()
+  await expect(find).toBeFocused()
+  await find.fill('many')
+  await expect(list.getByRole('option')).toHaveCount(20)
+  await page.keyboard.press('ArrowUp')
+  const last = list.getByRole('option').last()
+  await expect(last).toHaveAttribute('aria-selected', 'true')
+  await expect
+    .poll(() =>
+      last.evaluate((el) => {
+        const box = el.closest('.far-find-results')!
+        const a = el.getBoundingClientRect()
+        const b = box.getBoundingClientRect()
+        return (
+          box.scrollTop > 0 && a.top >= b.top - 1 && a.bottom <= b.bottom + 1
+        )
+      }),
+    )
+    .toBe(true)
+  await page.keyboard.press('Escape')
+  await expect(find).toHaveValue('')
+
+  // With the box empty, Escape closes the picker as before; the screen stays.
+  await page.keyboard.press('Escape')
   await expect(farGroup(page)).toHaveCount(0)
   await expect(patching(page)).toBeVisible()
 })

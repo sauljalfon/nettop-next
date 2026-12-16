@@ -411,7 +411,7 @@ test('Add in a plan is disabled in Installed, with its reason', async ({
   await expect(add).toBeDisabled()
   await expect(add).toHaveAttribute(
     'title',
-    'Switch to a plan to add equipment',
+    'Installed is read-only. Changes are made in a draft.',
   )
 })
 

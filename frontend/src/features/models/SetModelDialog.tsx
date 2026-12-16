@@ -14,6 +14,7 @@ import {
   type Line,
 } from './model'
 import {
+  appliedMessage,
   MAX_FIXES,
   modelNote,
   overview,
@@ -78,6 +79,8 @@ export default function SetModelDialog({
 }: Props) {
   const { models, loading } = useSwitchModels()
   const [modelId, setModelId] = useState('')
+  // Off by default: Set model fills only what is empty (D51, amended 2026-12-16).
+  const [replaceTyped, setReplaceTyped] = useState(false)
   const dialog = useInlineDialog<HTMLDivElement>(onClose, opener)
   const action = useAsyncAction()
   const items = useMemo<SwitchPorts[]>(() => {
@@ -104,8 +107,8 @@ export default function SetModelDialog({
   )
   const model = listed?.find((m) => m.id === modelId)
   const result = useMemo(
-    () => (model ? overview(items, model) : undefined),
-    [items, model],
+    () => (model ? overview(items, model, { replaceTyped }) : undefined),
+    [items, model, replaceTyped],
   )
   const one = items.length === 1
   const switches = items.filter((i) => i.equipment.kind === 'switch')
@@ -127,13 +130,13 @@ export default function SetModelDialog({
     void action
       .run(async () => {
         await fixInstalledMany(result.fixes, `Set model ${model.name}`)
-        await onFixed([
-          { text: 'Set model ' },
-          { name: model.name },
-          {
-            text: ` on ${plural(result.applicable.length, 'device')}.`,
-          },
-        ])
+        await onFixed(
+          appliedMessage(
+            model.name,
+            result.applicable.length,
+            result.replacedCount,
+          ),
+        )
         return true
       })
       .then((done) => done && onClose())
@@ -158,7 +161,9 @@ export default function SetModelDialog({
           )}
         </h2>
         <p className="muted">
-          Fills what is empty from the model.{' '}
+          {replaceTyped
+            ? 'Fills what is empty from the model and replaces what was typed by hand.'
+            : 'Fills what is empty from the model.'}{' '}
           {one
             ? `Only models with the same number of ports (${items[0].ports.length}) can be chosen.`
             : 'A model is applied to the devices it fits; the others are listed and left as they are.'}
@@ -197,6 +202,14 @@ export default function SetModelDialog({
             Manage models…
           </button>
         </div>
+        <label className="set-model-tick">
+          <input
+            type="checkbox"
+            checked={replaceTyped}
+            onChange={(e) => setReplaceTyped(e.target.checked)}
+          />{' '}
+          Also replace values typed by hand
+        </label>
 
         {result && (
           <>
@@ -256,8 +269,24 @@ export default function SetModelDialog({
                     </h4>
                     <Lines lines={result.kept} limit={KEPT_SHOWN} />
                     <div className="ln faint">
-                      Fix it by hand if the model is right.
+                      Fix it by hand if the model is right, or tick Also replace
+                      values typed by hand.
                     </div>
+                  </div>
+                )}
+                {result.replacedCount > 0 && (
+                  <div
+                    className="sec kept"
+                    data-testid="set-model-section"
+                    data-section="replaced"
+                  >
+                    <h4>
+                      Typed values{' '}
+                      <span className="tag warn">
+                        replaces {plural(result.replacedCount, 'typed value')}
+                      </span>
+                    </h4>
+                    <Lines lines={result.replaced} limit={KEPT_SHOWN} />
                   </div>
                 )}
               </div>

@@ -1,6 +1,7 @@
 import type { TextPiece } from '../../shared/textPieces'
 import { BULK_MAX, BULK_PLAN_REFUSAL } from './bulkEdit'
 import type { CommandContext } from './model'
+import { READ_ONLY_HINT } from '../planning/readOnlyHint'
 
 /** The batch commands that say why they are off. */
 export type ReasonCommand =
@@ -56,9 +57,7 @@ export function disabledReason(
   switch (command) {
     case 'deleteMany':
       if (ctx.installed)
-        return n > 0
-          ? [{ text: DELETE_INSTALLED }]
-          : why('Installed is read-only. Open a plan to delete equipment.')
+        return n > 0 ? [{ text: DELETE_INSTALLED }] : why(READ_ONLY_HINT)
       if (frozen) return frozen
       if (n === 0) return why('select the equipment to delete.')
       if (selection.rows.some((r) => r.proposed))

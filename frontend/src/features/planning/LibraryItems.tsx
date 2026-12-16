@@ -12,6 +12,7 @@ import type { Near, SiteBranch } from '../patching/patching'
 import { DEFAULT_HDF, defaultRackItemHeight, type NewItem } from './boxModel'
 import { draggedItem } from '../physical/dropFootprint'
 import { addSession, sameItem, useAddSession } from './addSession'
+import InstalledReadOnly from './InstalledReadOnly'
 import './editing.css'
 import './planning.css'
 import './addbox.css'
@@ -145,8 +146,7 @@ export default function LibraryItems({
       {!canEdit && why && <WhyLine why={why} />}
       {!canEdit && !why && (
         <div className="notice">
-          <strong>Installed view</strong>
-          <p>Switch to a plan in the top bar to add or move equipment.</p>
+          <InstalledReadOnly />
         </div>
       )}
       {canEdit && picked && (

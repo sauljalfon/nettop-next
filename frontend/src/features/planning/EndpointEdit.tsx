@@ -6,10 +6,11 @@ import type { SnapshotIndex } from '../map/snapshotIndex'
 import { patchingSession } from '../patching/patchingSession'
 import { DisconnectConfirm } from './EditConfirms'
 import type { PlanEdit } from './editing'
+import InstalledReadOnly from './InstalledReadOnly'
 
 /**
- * Connect (the patching screen) or disconnect the selected endpoint, in a plan. On Installed it only
- * says where editing happens. Keyed by the endpoint, so a new selection starts
+ * Connect (the patching screen) or disconnect the selected endpoint, in a plan. On Installed it shows
+ * the one read-only hint. Keyed by the endpoint, so a new selection starts
  * with no confirm open.
  */
 export default function EndpointEdit({
@@ -30,23 +31,16 @@ export default function EndpointEdit({
 }) {
   const [open, setOpen] = useState<'disconnect'>()
   // M7 T6: connecting needs a plan, a Planner and a draft this account may
-  // change. On Installed a Viewer reads why (the demo shows no Connect… there);
-  // in a draft the buttons keep their place, off, with the reason.
+  // change. On Installed the one read-only hint (M5d part 7 a; a Viewer's
+  // reads the role's sentence); in a draft the buttons keep their place, off,
+  // with the reason.
   const roleWhy = useWhyNot('plan')
-  const why = snapshot.context === 'installed' ? roleWhy : (editWhy ?? roleWhy)
+  const why = editWhy ?? roleWhy
   const cable = index.cableByEndpoint.get(endpointId)
-  if (why && snapshot.context === 'installed')
-    return (
-      <div className="endpoint-edit" data-testid="endpoint-edit">
-        <WhyLine why={why} />
-      </div>
-    )
   if (snapshot.context === 'installed')
     return (
       <div className="endpoint-edit" data-testid="endpoint-edit">
-        <span className="installed-hint-inline quiet">
-          Open a plan to connect or disconnect.
-        </span>
+        <InstalledReadOnly />
       </div>
     )
   if (!edit && !why) return null

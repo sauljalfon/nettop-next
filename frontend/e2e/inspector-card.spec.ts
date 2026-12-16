@@ -104,7 +104,7 @@ test('D49-06 ⋯ History opens the History tab with the direct fixes and recorde
     'History',
     'Set model…',
     // Installed: no plan open, so moving is off and says why.
-    /^Move to another rack…\s*Open a plan first$/,
+    /^Move to another rack…\s*Installed is read-only\. Changes are made in a draft\.$/,
     'Print sheet',
     'Show on map',
   ])
@@ -121,7 +121,7 @@ test('D49-06 ⋯ History opens the History tab with the direct fixes and recorde
   await expect(panel).toHaveCount(0)
 })
 
-test('D49-07 in a plan ⋯ Move to another rack… moves EDGE-17 to another node’s rack (Installed: disabled, "Open a plan first")', async ({
+test('D49-07 in a plan ⋯ Move to another rack… moves EDGE-17 to another node’s rack (Installed: disabled, "Installed is read-only. Changes are made in a draft.")', async ({
   page,
   request,
 }) => {
@@ -134,7 +134,9 @@ test('D49-07 in a plan ⋯ Move to another rack… moves EDGE-17 to another node
   await moreMenu(page).click()
   const move = page.getByRole('menuitem', { name: /Move to another rack/ })
   await expect(move).toBeDisabled()
-  await expect(move).toContainText('Open a plan first')
+  await expect(move).toContainText(
+    'Installed is read-only. Changes are made in a draft.',
+  )
   await page.keyboard.press('Escape')
 
   const id = await newPlan(request, unique('Move'))

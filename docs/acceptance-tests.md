@@ -217,7 +217,7 @@ D51; [plan](plans/2026-11-25-switch-models.md).
 
 | ID | Scenario | Where it runs |
 | --- | --- | --- |
-| D51-00 | Models as data and pure functions: a model's limits and port-group messages (add_equipment's), CRUD never changes a revision or a draft; a port's group and a port's name as direct fixes in one batch (swap accepted, duplicate refused naming the fix); model rows and labels, stacking down from a unit, the next name, the default network, Set model's plan (Manufacturer and Model always, empty port fields and "Port n" names only, groups only from one group, refused when counts or groups differ, ports without positions keep one group), rename targets | Go `planning`, `persistence`, `httpapi`, `fixes`; Vitest `model`, `previewFace`, `setModelMany`, `boxModel`, `drops` |
+| D51-00 | Models as data and pure functions: a model's limits and port-group messages (add_equipment's), CRUD never changes a revision or a draft; a port's group and a port's name as direct fixes in one batch (swap accepted, duplicate refused naming the fix); model rows and labels, stacking down from a unit, the next name, the default network, Set model's plan (Manufacturer and Model always, empty port fields and "Port n" names only, or with the tick typed values too, groups only from one group, refused when counts or groups differ, ports without positions keep one group), rename targets | Go `planning`, `persistence`, `httpapi`, `fixes`; Vitest `model`, `previewFace`, `setModelMany`, `boxModel`, `drops` |
 | D51-01 | Browser: the page's address is `?view=models` (with the plan) and a reload keeps it, Back leaves the page and Forward returns to it; make a model with two groups, the preview shows 52 jacks and two captions; a name differing only in case is refused in words; delete it; renaming a model two switches carry offers to update them, and in a plan the offer has no button | `switch-models`, `switch-models.recording` |
 | D51-02 | Browser: Set model on a positioned 52-port switch shows What changes and Left as typed, Apply splits the face into two groups, History lists the changes, a hand-typed speed is kept; disabled in a plan | `switch-models.recording` |
 | D51-03 | Browser: Inventory, two switches selected, one with another port count: one is set, the other is listed as skipped | `switch-models.recording` |
@@ -225,6 +225,7 @@ D51; [plan](plans/2026-11-25-switch-models.md).
 | D51-05 | Browser: pick a 12-position panel and an HDF of 12 rows and 4U by clicking, then a unit | `add-box` |
 | D51-06 | Browser: How many beyond the free units is refused in words with Add disabled; a model deleted while the box is open says "This model is gone." | `add-box` |
 | D51-07 | Browser: a long Hebrew model name in the library card is isolated and cut at the end | `add-box` |
+| D51-10 | Browser: Set model with **Also replace values typed by hand** ticked: a hand-typed speed and a renamed port are listed under Typed values ("replaces 2 typed values"), Apply replaces them and the line after says "replaced 2 typed values" | `switch-models.recording` |
 
 ## The frame on the left, A1 (2026-12-01)
 
@@ -422,6 +423,14 @@ D60, D63; [plan](plans/2026-12-14-m7-identity.md). Each spec signs in through `e
 | GV-01 | Browser: Guest Viewer (D69): no session opens the map; the circle says Guest (Sign in… and Settings); Add is off with "Sign in to change this." | `guest` |
 | GV-02 | Browser: circle → Sign in… as a Planner: initials, Add without the lock; Sign out → Guest again, the map still shown | `guest` |
 | GV-03 | Browser: Back on the sign-in page returns to the map | `guest` |
+
+## M5d part 7, patching (2026-12-16)
+
+[Plan](plans/2026-12-16-m5d-7-research-rest.md). The other PT cases are listed with the item in [status.md](status.md).
+
+| ID | Proves | Where |
+| --- | --- | --- |
+| PT-14 | Browser: a range of 3 with the label C-201 saves C-201, C-202, C-203 and the field then offers C-204; a range with the label Uplink saves it on its first cable only and the field empties; checked in the saved plan | `patching` |
 
 ## M5–M7 — Editing, persistence, scale, and governance
 

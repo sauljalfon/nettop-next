@@ -142,7 +142,7 @@ test('EP-03 the ⋯ menu: Installed has History, a disabled Move, Print sheet an
   await expect(menu(page).getByRole('menuitem')).toHaveText([
     'History',
     'Set model…',
-    /^Move to another rack…\s*Open a plan first$/,
+    /^Move to another rack…\s*Installed is read-only\. Changes are made in a draft\.$/,
     'Print sheet',
     'Show on map',
   ])
@@ -372,7 +372,7 @@ test('EP-09 a rack item’s page has the same bar; its facts are its height', as
   await more(page).click()
   await expect(menu(page).getByRole('menuitem')).toHaveText([
     'History',
-    /^Move to another rack…\s*Open a plan first$/,
+    /^Move to another rack…\s*Installed is read-only\. Changes are made in a draft\.$/,
   ])
   await page.keyboard.press('Escape')
   await expect(
