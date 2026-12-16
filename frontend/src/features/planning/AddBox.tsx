@@ -216,7 +216,8 @@ export default function AddBox({
   )
   const halfOffered = canHalf(item, height)
   const halved = values.half && halfOffered
-  const fixedHalf = !!request.half
+  // Fixed only while the other half is still taken now.
+  const fixedHalf = halfChoice(halves, request.half).fixed
   const fit =
     rack && top !== undefined
       ? halved
@@ -235,6 +236,7 @@ export default function AddBox({
     unit: lowestUnit,
     itemType: item.type === 'rack_item' ? item.itemType : undefined,
     itemText: values.itemText,
+    count,
   })
   const name = edited.name ? values.name : suggested
   const deviceText = edited.text ? values.deviceText : (model?.deviceText ?? '')
