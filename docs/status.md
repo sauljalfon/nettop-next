@@ -265,6 +265,12 @@ One frame for every view and a Trace page of its own (D43, D46; [plan](plans/202
 - **Removed:** the floating drawers (`DrawerPanel`, `drawerSides`, `map/drawers.ts`), the map's results overlay and trace error (`MapResults`, `MapTraceError`), and the route view (`paths/RouteDiagram`, `paths/diagram.ts`, `mapSession`'s route view switch, `e2e/route-view.spec.ts`).
 - **Tests.** `dock.test.ts`, `trace/model.test.ts`, `page.test.ts`, `zoom.test.ts`; Playwright `frame.spec.ts` (FR-01–FR-12), `trace-tab.spec.ts` (TT-01–TT-04) and `trace-page.spec.ts` (TP-01–TP-14, the export cases moved there from the route view), and the older specs moved from drawers to the dock.
 
+### M5d.7, the rest of the research
+
+[M5d](roadmap.md#m5d--the-instrument-look-and-the-frontend-fixes) part 7 ([plan](plans/2026-12-16-m5d-7-research-rest.md)).
+
+- **Labels CSV** (T3, INV-20; `inventory/labels.ts` `labelsCsv`, `LabelsPane`): beside Download PDF in Print labels…, the same labels for a label printer, `cable-labels[-plan-<slug>]-YYYY-MM-DD.csv`: header `label,end,equipment,port,far_equipment,far_port`, one row per end in the labels' order (the cable's label, empty when it has none; A or B; this end; the far end), every cell through the formula guard, with the byte order mark. The labels themselves stay one per end (INV-19, M5d.1): the plan's "One per cable | One per end" choice was dropped, as one per end is already today's output. Vitest `labels.test.ts`; Playwright INV-20 (`inventory-more`).
+
 ### M7, identity and governance (2026-12-15, deployed 2026-12-16)
 
 [Roadmap M7](roadmap.md#4-m7--identity-and-governance) (D60, the owner's answers D63, the order D67; [plan](plans/2026-12-14-m7-identity.md)). **Migration 015** (two-version safe: it only adds tables and nullable columns). The words are English, each folder's in its `strings.ts`, for M5d part 8 to translate. It amends the older lines below where they differ: Recorded by is the account (no typed name), Settings are kept per account, Installed | Plan is the Plan menu, and every change needs a role. The rules are in [architecture.md](architecture.md) §5 and [ui-spec.md](ui-spec.md) §2 and §7; the modules in the code maps.

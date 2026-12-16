@@ -10,6 +10,8 @@ import {
   labelsHeader,
   labelsFileName,
   labelsCount,
+  labelsCsv,
+  labelsCsvFileName,
   newCableIds,
   pages,
 } from './labels'
@@ -167,5 +169,58 @@ describe('labelsCount', () => {
   it('says how many labels for how many cables', () => {
     expect(labelsCount(4)).toBe('4 labels for 2 cables, one for each end')
     expect(labelsCount(2)).toBe('2 labels for 1 cable, one for each end')
+  })
+})
+
+describe('the label-printer CSV (INV-20)', () => {
+  const lines = (csv: string) => csv.replace(/^\uFEFF/, '').split('\r\n')
+
+  it('has the header and one row per end, in the order of buildLabels', () => {
+    const labels = buildLabels(['A01', 'A02'], index, (id) => endpoints.get(id))
+    const out = lines(labelsCsv(labels, index))
+    expect(out[0]).toBe('label,end,equipment,port,far_equipment,far_port')
+    expect(out).toHaveLength(1 + 4)
+    expect(out[1]).toBe('מגירה 4,A,EDGE-17,1,PANEL-A,1 front')
+    expect(out[2]).toBe('מגירה 4,B,PANEL-A,1 front,EDGE-17,1')
+  })
+
+  it('leaves the label cell empty for a cable with no label', () => {
+    const labels = buildLabels(['A02'], index, (id) => endpoints.get(id))
+    const out = lines(labelsCsv(labels, index))
+    expect(out[1].startsWith(',A,')).toBe(true)
+    expect(out[2].startsWith(',B,')).toBe(true)
+    expect(out.join('\n')).not.toContain('No label')
+  })
+
+  it('starts with the byte order mark, for Excel and Hebrew', () => {
+    expect(labelsCsv([], index)).toBe(
+      '\uFEFFlabel,end,equipment,port,far_equipment,far_port',
+    )
+  })
+
+  it('guards every cell against formula injection and quotes commas', () => {
+    const t: Snapshot = { ...acceptanceSnapshot() }
+    t.links = t.links.map((l) => (l.id === 'A01' ? { ...l, label: '=1+1' } : l))
+    const tIndex = indexSnapshot(t)
+    const label = {
+      cableId: 'A01',
+      side: 'a' as const,
+      label: '=1+1',
+      a: { equipmentName: '+SW, 1', label: '-2' },
+      b: { equipmentName: '@far', label: '\tport' },
+    }
+    expect(lines(labelsCsv([label], tIndex))[1]).toBe(
+      `'=1+1,A,"'+SW, 1",'-2,'@far,'\tport`,
+    )
+  })
+
+  it('is named like the PDF, with .csv', () => {
+    const day = new Date(2026, 9, 20)
+    expect(labelsCsvFileName(undefined, day)).toBe(
+      'cable-labels-2026-10-20.csv',
+    )
+    expect(labelsCsvFileName('Expansion 2026!', day)).toBe(
+      'cable-labels-plan-expansion-2026-2026-10-20.csv',
+    )
   })
 })
