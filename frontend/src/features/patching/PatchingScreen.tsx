@@ -26,6 +26,7 @@ import {
 import { MAX_RANGE, rangeCommands, rangePairs, runOf } from '../planning/range'
 import { useAsyncAction } from '../planning/useAsyncAction'
 import LocationPicker from './LocationPicker'
+import FarFind from './FarFind'
 import {
   farDefault,
   farSide,
@@ -174,6 +175,12 @@ export default function PatchingScreen({
   const [pickerOpen, setPickerOpen] = useState(!far)
   const farButton = useRef<HTMLButtonElement>(null)
   const farPopover = useRef<HTMLDivElement>(null)
+  const farFind = useRef<HTMLInputElement>(null)
+  // Opened from the button, the picker starts in its find box.
+  useEffect(() => {
+    if (pickerOpen && document.activeElement === farButton.current)
+      farFind.current?.focus()
+  }, [pickerOpen])
   const closePicker = () => {
     setPickerOpen(false)
     queueMicrotask(() => farButton.current?.focus())
@@ -794,14 +801,25 @@ export default function PatchingScreen({
               )}
             {pickerOpen && (
               <div className="patching-far-popover" ref={farPopover}>
-                <LocationPicker
+                <FarFind
                   tree={tree}
-                  equipmentId={far?.equipmentId}
                   exclude={nearEquipmentId}
                   freeOf={(id) => freeCount(index, id)}
-                  onChange={(id) => chooseFar(id)}
-                  onPicked={closePicker}
-                />
+                  inputRef={farFind}
+                  onChoose={(id) => {
+                    chooseFar(id)
+                    closePicker()
+                  }}
+                >
+                  <LocationPicker
+                    tree={tree}
+                    equipmentId={far?.equipmentId}
+                    exclude={nearEquipmentId}
+                    freeOf={(id) => freeCount(index, id)}
+                    onChange={(id) => chooseFar(id)}
+                    onPicked={closePicker}
+                  />
+                </FarFind>
               </div>
             )}
           </div>

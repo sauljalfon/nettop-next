@@ -522,3 +522,49 @@
   gap: var(--s-3);
   justify-content: flex-end;
 }
+/* The far-end picker's find box (M5d.7 c): on top of the selects; while it holds
+   text, the matches grouped by Site › Node › Rack take the selects' place. */
+.far-find {
+  display: grid;
+  gap: var(--s-3);
+  min-width: 0;
+}
+.far-find > input {
+  width: 100%;
+}
+.far-find-results {
+  display: grid;
+  gap: var(--s-2);
+  max-height: 320px;
+  overflow-y: auto;
+}
+.far-find-group + .far-find-group {
+  margin-top: var(--s-2);
+}
+.far-find-place {
+  padding: var(--s-1) var(--s-3);
+  font-size: var(--t-xs);
+  color: var(--text-muted);
+}
+.far-find-option {
+  display: flex;
+  min-width: 0;
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-sm);
+  font-size: var(--t-sm);
+  color: var(--text);
+  cursor: pointer;
+}
+.far-find-option[aria-selected='true'] {
+  background: var(--surface-selected);
+}
+.far-find-option .free {
+  flex: none;
+  color: var(--text-muted);
+  white-space: pre;
+}
+.far-find-none,
+.far-find-more {
+  margin: 0;
+  font-size: var(--t-xs);
+}

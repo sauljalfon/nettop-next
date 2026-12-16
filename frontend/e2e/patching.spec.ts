@@ -387,6 +387,65 @@ test('PT-04 the far end is one button; the picker opens from it and closes on a 
   await expect(patching(page)).toBeVisible()
 })
 
+test('PT-11 the far-end picker finds equipment as you type: grouped by place, arrows and Enter choose, Escape clears first', async ({
+  page,
+  request,
+}) => {
+  const id = await newPlan(request, unique('Find far'))
+  await openInRackA03(page, id, 'edge-17')
+  await page.locator('[data-endpoint-id="edge-17:p4"]').click()
+  await popover(page).getByRole('button', { name: 'Choose far end…' }).click()
+  await expect(farName(page)).toHaveText('PANEL-A')
+
+  // Opened from the button, the picker starts in its find box, the selects under it.
+  await changeFar(page).click()
+  const find = toHalf(page).getByRole('combobox', { name: 'Find equipment' })
+  await expect(find).toBeFocused()
+  await expect(find).toHaveAttribute('placeholder', 'Find equipment…')
+  await expect(farGroup(page)).toBeVisible()
+
+  // Words match name, rack or node, case and spacing ignored; the match sits under its place.
+  await find.fill('CORE 01  hdf')
+  const list = toHalf(page).getByRole('listbox', { name: 'Equipment found' })
+  await expect(list.getByRole('option')).toHaveCount(1)
+  await expect(
+    list.getByRole('group', {
+      name: 'Main Campus › Main Distribution › Rack Core 01',
+    }),
+  ).toContainText('HDF-02')
+  await expect(farGroup(page)).toHaveCount(0)
+
+  // Escape clears the box first: the selects are back and the picker stays open.
+  await page.keyboard.press('Escape')
+  await expect(find).toHaveValue('')
+  await expect(farGroup(page)).toBeVisible()
+
+  // Arrow keys move, Enter chooses: the picker closes and focus returns to the button.
+  await find.fill('hdf')
+  await expect(list.getByRole('option')).toHaveCount(2)
+  await expect(list.getByRole('option').first()).toHaveAttribute(
+    'aria-selected',
+    'true',
+  )
+  await page.keyboard.press('ArrowDown')
+  const second = list.getByRole('option').nth(1)
+  await expect(second).toHaveAttribute('aria-selected', 'true')
+  const chosen = (await second.textContent())!.split(' · ')[0].trim()
+  await page.keyboard.press('Enter')
+  await expect(farName(page)).toHaveText(chosen)
+  await expect(farGroup(page)).toHaveCount(0)
+  await expect(changeFar(page)).toBeFocused()
+  // Enter chose; it did not connect anything.
+  await madeCount(page, 0)
+
+  // With the box empty, Escape closes the picker as before; the screen stays.
+  await changeFar(page).click()
+  await expect(find).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(farGroup(page)).toHaveCount(0)
+  await expect(patching(page)).toBeVisible()
+})
+
 for (const size of [
   { width: 1536, height: 864 },
   { width: 1280, height: 720 },

@@ -265,6 +265,13 @@ One frame for every view and a Trace page of its own (D43, D46; [plan](plans/202
 - **Removed:** the floating drawers (`DrawerPanel`, `drawerSides`, `map/drawers.ts`), the map's results overlay and trace error (`MapResults`, `MapTraceError`), and the route view (`paths/RouteDiagram`, `paths/diagram.ts`, `mapSession`'s route view switch, `e2e/route-view.spec.ts`).
 - **Tests.** `dock.test.ts`, `trace/model.test.ts`, `page.test.ts`, `zoom.test.ts`; Playwright `frame.spec.ts` (FR-01–FR-12), `trace-tab.spec.ts` (TT-01–TT-04) and `trace-page.spec.ts` (TP-01–TP-14, the export cases moved there from the route view), and the older specs moved from drawers to the dock.
 
+### M5d.7, the rest of the research (2026-12-16, on branch)
+
+[M5d](roadmap.md#m5d--the-instrument-look-and-the-frontend-fixes) part 7 ([plan](plans/2026-12-16-m5d-7-research-rest.md)). Frontend only so far.
+
+- **A find box in the far-end picker** (T2 c; `patching/findEquipment.ts`, `FarFind.tsx`): Find equipment… on top of the Site › Node › Rack › Equipment selects; while it holds text the matches (name, rack or node, case and spacing ignored, or each word in one of them; at most 50, the rest counted) take the selects' place, grouped under their Site › Node › Rack (D28 kept). The arrow keys move, Enter chooses (it never connects); Escape clears the box, then closes the picker as before. Opened from the far-end button, the picker starts in the box. Vitest PT-11, Playwright PT-11.
+- **Cable labels that count up** (T2 b): only the pure `patching/nextLabel.ts` (Vitest PT-12: padding kept, 99 → 100, labels used in Installed or the draft skipped, case ignored). Not on screen: the patching screen has no cable label field to fill, so this waits for the owner.
+
 ### M7, identity and governance (2026-12-15, deployed 2026-12-16)
 
 [Roadmap M7](roadmap.md#4-m7--identity-and-governance) (D60, the owner's answers D63, the order D67; [plan](plans/2026-12-14-m7-identity.md)). **Migration 015** (two-version safe: it only adds tables and nullable columns). The words are English, each folder's in its `strings.ts`, for M5d part 8 to translate. It amends the older lines below where they differ: Recorded by is the account (no typed name), Settings are kept per account, Installed | Plan is the Plan menu, and every change needs a role. The rules are in [architecture.md](architecture.md) §5 and [ui-spec.md](ui-spec.md) §2 and §7; the modules in the code maps.
