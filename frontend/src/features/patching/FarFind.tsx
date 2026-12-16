@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useId,
   useMemo,
   useState,
@@ -9,7 +10,7 @@ import {
 import { piecesText } from '../../shared/textPieces'
 import Name from '../../shared/ui/Name'
 import Pieces from '../../shared/ui/Pieces'
-import { findFar, flatFound } from './findEquipment'
+import { findFar, flatFound, revealOption, stepFound } from './findEquipment'
 import type { SiteBranch } from './patching'
 
 /**
@@ -48,6 +49,11 @@ export default function FarFind({
   const optionId = (n: number) => `${id}-o${n}`
   const open = query.trim() !== ''
 
+  // The list scrolls past about eight matches: keep the active one in sight.
+  useEffect(() => {
+    if (open && at >= 0) revealOption(`${id}-o${at}`)
+  }, [open, at, id])
+
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Escape' && query) {
       // Escape clears the box first; the picker stays open.
@@ -59,8 +65,7 @@ export default function FarFind({
     if (!open || shown === 0) return
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault()
-      const step = event.key === 'ArrowDown' ? 1 : -1
-      setActive((Math.max(at, 0) + step + shown) % shown)
+      setActive(stepFound(at, event.key, shown))
     } else if (event.key === 'Enter' && at >= 0) {
       event.preventDefault()
       onChoose(flat[at].id)

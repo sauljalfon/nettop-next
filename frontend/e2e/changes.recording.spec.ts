@@ -448,7 +448,7 @@ test('RB-03 a stale draft shows the card in Plan view, and the drawer banner and
   await expect(planButton(page)).toHaveAttribute('data-context', 'installed')
 })
 
-test('RB-04 Drop removes a conflicting change, and Update draft then succeeds', async ({
+test('RB-04 Undo removes a conflicting change, and Update draft then succeeds', async ({
   page,
   request,
 }) => {

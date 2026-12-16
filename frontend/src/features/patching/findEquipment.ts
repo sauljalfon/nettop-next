@@ -68,3 +68,22 @@ export function findFar(
 /** The listed matches in order, as the arrow keys walk them. */
 export const flatFound = (groups: readonly FoundGroup[]) =>
   groups.flatMap((g) => g.items)
+
+/** The next active match for an arrow key, wrapping at both ends. */
+export const stepFound = (
+  at: number,
+  key: 'ArrowDown' | 'ArrowUp',
+  shown: number,
+) => (Math.max(at, 0) + (key === 'ArrowDown' ? 1 : -1) + shown) % shown
+
+/**
+ * Brings the active match into the list's view (the list scrolls past about
+ * eight), moving it only as far as the nearest edge. Without the element or
+ * scrollIntoView (a test DOM) it does nothing.
+ */
+export function revealOption(
+  id: string,
+  doc: Pick<Document, 'getElementById'> = document,
+) {
+  doc.getElementById(id)?.scrollIntoView?.({ block: 'nearest' })
+}

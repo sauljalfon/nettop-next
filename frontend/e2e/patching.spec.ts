@@ -154,6 +154,63 @@ test('PT-13 the Label field: C-101 goes with the cable, C-102 is offered selecte
   await shot(page, 'labels')
 })
 
+test('PT-14 the Label field in a range: C-201 counts up across the cables, a label with no number goes on the first cable only', async ({
+  page,
+  request,
+}) => {
+  const { id } = await openPatching(page, request, {
+    equipment: 'edge-17',
+    endpoint: 'edge-17:p4',
+    mode: 'range',
+  })
+  await useRange(page, 3)
+  await chooseFar(page, {
+    site: 'Main Campus',
+    node: 'Building A',
+    rack: 'Rack A03',
+    equipment: 'PANEL-A',
+  })
+  const label = patching(page).getByRole('textbox', { name: 'Label' })
+  const connect = patching(page).getByRole('button', { name: /^Connect 3$/ })
+
+  // A label that ends in a number: C-201, C-202, C-203; the field offers C-204.
+  await farJack(page, 'panel-a:4:f').click()
+  await expect(pairs(page)).toHaveCount(3)
+  await label.fill('C-201')
+  await connect.click()
+  await madeCount(page, 3)
+  await expect(label).toHaveValue('C-204')
+
+  // A label with no number: on the first cable only; the field empties.
+  await farJack(page, 'panel-a:7:f').click()
+  await expect(pairs(page)).toHaveCount(3)
+  await label.fill('Uplink')
+  await connect.click()
+  await madeCount(page, 6)
+  await expect(label).toHaveValue('')
+
+  const links = (await getPlan(request, id)).links as {
+    a: string
+    b: string
+    label?: string
+  }[]
+  const labelOf = (n: number) =>
+    links.find((l) => [l.a, l.b].includes(`panel-a:${n}:f`))?.label ?? ''
+  expect([4, 5, 6, 7, 8, 9].map(labelOf)).toEqual([
+    'C-201',
+    'C-202',
+    'C-203',
+    'Uplink',
+    '',
+    '',
+  ])
+  // Each cable joins the near and far jacks of its pair.
+  expect(await cablesOf(request, id)).toEqual(
+    [4, 5, 6, 7, 8, 9].map((n) => `edge-17:p${n} ↔ panel-a:${n}:f`).sort(),
+  )
+  await shot(page, 'range-labels')
+})
+
 test('PT-07 rear to rear between two panels: the far side starts on Rear; the popover then offers it as a recent target', async ({
   page,
   request,
@@ -437,6 +494,10 @@ test('PT-11 the far-end picker finds equipment as you type: grouped by place, ar
   request,
 }) => {
   const id = await newPlan(request, unique('Find far'))
+  // Twenty switches in one room: more matches than the list shows without scrolling.
+  const room = await addRoom(request, id, 'Many')
+  for (let n = 1; n <= 20; n++)
+    await addSwitch(request, id, room.rackId, `FIND-${n}`, n)
   await openInRackA03(page, id, 'edge-17')
   await page.locator('[data-endpoint-id="edge-17:p4"]').click()
   await popover(page).getByRole('button', { name: 'Choose far end…' }).click()
@@ -483,9 +544,30 @@ test('PT-11 the far-end picker finds equipment as you type: grouped by place, ar
   // Enter chose; it did not connect anything.
   await madeCount(page, 0)
 
-  // With the box empty, Escape closes the picker as before; the screen stays.
+  // The active match stays in sight: ArrowUp wraps to the last of twenty, scrolled into the list's view.
   await changeFar(page).click()
   await expect(find).toBeFocused()
+  await find.fill('many')
+  await expect(list.getByRole('option')).toHaveCount(20)
+  await page.keyboard.press('ArrowUp')
+  const last = list.getByRole('option').last()
+  await expect(last).toHaveAttribute('aria-selected', 'true')
+  await expect
+    .poll(() =>
+      last.evaluate((el) => {
+        const box = el.closest('.far-find-results')!
+        const a = el.getBoundingClientRect()
+        const b = box.getBoundingClientRect()
+        return (
+          box.scrollTop > 0 && a.top >= b.top - 1 && a.bottom <= b.bottom + 1
+        )
+      }),
+    )
+    .toBe(true)
+  await page.keyboard.press('Escape')
+  await expect(find).toHaveValue('')
+
+  // With the box empty, Escape closes the picker as before; the screen stays.
   await page.keyboard.press('Escape')
   await expect(farGroup(page)).toHaveCount(0)
   await expect(patching(page)).toBeVisible()

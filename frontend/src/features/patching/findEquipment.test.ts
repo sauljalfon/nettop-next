@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { findFar, flatFound } from './findEquipment'
+import {
+  FIND_LIMIT,
+  findFar,
+  flatFound,
+  revealOption,
+  stepFound,
+} from './findEquipment'
 import type { SiteBranch } from './patching'
 
 const tree: SiteBranch[] = [
@@ -90,5 +96,63 @@ describe('PT-11 the far-end find box: name, rack and node, case and spacing igno
       'hdf-02',
     ])
     expect(found.total).toBe(3)
+  })
+})
+
+describe('walking a long list with the arrow keys', () => {
+  const many: SiteBranch[] = [
+    {
+      id: 's1',
+      name: 'Main Campus',
+      nodes: [
+        {
+          id: 'n1',
+          name: 'Building A',
+          racks: [
+            {
+              id: 'r1',
+              name: 'Rack A01',
+              units: 42,
+              equipment: Array.from({ length: 60 }, (_, i) => ({
+                id: `sw-${i}`,
+                name: `SW-${i}`,
+                kind: 'switch' as const,
+              })),
+            },
+          ],
+        },
+      ],
+    },
+  ]
+  const shown = flatFound(findFar(many, 'sw', rules).groups).length
+
+  it('steps down and up, wrapping at the ends', () => {
+    expect(shown).toBe(FIND_LIMIT)
+    let at = 0
+    for (let i = 0; i < 12; i++) at = stepFound(at, 'ArrowDown', shown)
+    expect(at).toBe(12)
+    expect(stepFound(0, 'ArrowUp', shown)).toBe(shown - 1)
+    expect(stepFound(shown - 1, 'ArrowDown', shown)).toBe(0)
+  })
+  it('scrolls the active option into view, nearest edge only', () => {
+    const calls: { id: string; arg: unknown }[] = []
+    const doc = {
+      getElementById: (id: string) =>
+        ({
+          scrollIntoView: (arg: unknown) => calls.push({ id, arg }),
+        }) as unknown as HTMLElement,
+    }
+    revealOption('far-o12', doc)
+    expect(calls).toEqual([{ id: 'far-o12', arg: { block: 'nearest' } }])
+  })
+  it('does nothing where the option or scrollIntoView is missing', () => {
+    expect(() =>
+      revealOption('x', { getElementById: () => null }),
+    ).not.toThrow()
+    expect(() =>
+      revealOption('x', {
+        getElementById: () => ({}) as unknown as HTMLElement,
+      }),
+    ).not.toThrow()
   })
 })

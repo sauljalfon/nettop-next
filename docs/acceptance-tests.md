@@ -421,6 +421,14 @@ D60, D63; [plan](plans/2026-12-14-m7-identity.md). Each spec signs in through `e
 | GV-02 | Browser: circle → Sign in… as a Planner: initials, Add without the lock; Sign out → Guest again, the map still shown | `guest` |
 | GV-03 | Browser: Back on the sign-in page returns to the map | `guest` |
 
+## M5d part 7, patching (2026-12-16)
+
+[Plan](plans/2026-12-16-m5d-7-research-rest.md). The other PT cases are listed with the item in [status.md](status.md).
+
+| ID | Proves | Where |
+| --- | --- | --- |
+| PT-14 | Browser: a range of 3 with the label C-201 saves C-201, C-202, C-203 and the field then offers C-204; a range with the label Uplink saves it on its first cable only and the field empties; checked in the saved plan | `patching` |
+
 ## M5–M7 — Editing, persistence, scale, and governance
 
 - Valid rack assignment is required to save equipment (the empty-canvas preview was retired with the device map, D35).

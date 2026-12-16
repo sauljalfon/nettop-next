@@ -84,11 +84,11 @@ test('SCR-20 a stale draft lists its conflict as soon as Changes opens, and Undo
   )
   await expect(banner).not.toHaveClass(/problem/)
   await expect(page.getByTestId('changes-head')).toHaveText(/^\d+ changes?\.$/)
-  // The draft is still on its old base: Drop is not Update draft.
+  // The draft is still on its old base: Undo is not Update draft.
   expect((await getPlan(request, s.mine)).baseRevision).toBe(plan.baseRevision)
 })
 
-test('SCR-21 Review of a stale draft keeps Record off with its reason while a conflict stands; Drop and Update draft work there', async ({
+test('SCR-21 Review of a stale draft keeps Record off with its reason while a conflict stands; Undo and Update draft work there', async ({
   page,
   request,
 }) => {

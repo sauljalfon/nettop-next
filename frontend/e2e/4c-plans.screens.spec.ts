@@ -152,7 +152,7 @@ for (const theme of THEMES)
         await expect(page.getByTestId('conflict')).toHaveCount(1)
         await snap(
           'stale-conflicts',
-          'Its banner and the one conflict, with Drop and Update draft',
+          'Its banner and the one conflict, with Undo and Update draft',
         )
       })
 
