@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Endpoint, Plan } from '../../shared/types'
 import Name from '../../shared/ui/Name'
 import Pieces from '../../shared/ui/Pieces'
+import { download } from '../map/exportRoute'
 import type { SnapshotIndex } from '../map/snapshotIndex'
 import { plural } from '../physical/text'
 import { fileDay } from './csv'
@@ -11,6 +12,8 @@ import {
   buildLabels,
   labelIds,
   labelTextLines,
+  labelsCsv,
+  labelsCsvFileName,
   labelsFileName,
   labelsHeader,
   labelsCount,
@@ -61,6 +64,7 @@ function Card({ label }: { label: CableLabel }) {
  * Print labels…: one label for each end of a cable (the ID, its label, both ends), 16 to an
  * A4 page, from the selected rows, the listed rows, or the cables a plan adds.
  * The preview is the first page; Download PDF draws every page as a sheet.
+ * Labels CSV writes the same labels for a label printer, one row per end.
  */
 export default function LabelsPane({
   list,
@@ -154,6 +158,21 @@ export default function LabelsPane({
           >
             <Icon name="download" />
             Download PDF
+          </button>
+          <button
+            className="btn"
+            disabled={count === 0}
+            onClick={() =>
+              download(
+                new Blob([labelsCsv(current.labels, index)], {
+                  type: 'text/csv;charset=utf-8',
+                }),
+                labelsCsvFileName(planName, new Date()),
+              )
+            }
+          >
+            <Icon name="download" />
+            Labels CSV
           </button>
           <button className="btn" onClick={onClose}>
             Close

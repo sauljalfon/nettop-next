@@ -857,6 +857,39 @@ test('INV-15 labels for Selected and Listed cables, with a Hebrew name kept apar
   }
 })
 
+test('INV-20 Labels CSV: the header and two rows per selected cable, one per end', async ({
+  page,
+}) => {
+  await openInventory(page)
+  await chooseList(page, 'Cables', 'cables')
+  await table(page).getByLabel('Select cable-a04').check()
+  await table(page).getByLabel('Select cable-a01').check()
+  await bar(page).getByRole('button', { name: 'Print labels…' }).click()
+  const pane = labelsPane(page)
+  await expect(cards(page)).toHaveCount(4)
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    pane.getByRole('button', { name: 'Labels CSV' }).click(),
+  ])
+  expect(download.suggestedFilename()).toMatch(
+    /^cable-labels-\d{4}-\d{2}-\d{2}\.csv$/,
+  )
+  const lines = readFileSync((await download.path())!, 'utf8')
+    .replace(/^\uFEFF/, '')
+    .split('\r\n')
+  expect(lines[0]).toBe('label,end,equipment,port,far_equipment,far_port')
+  // Two selected cables: one row for each end, A then B, as the labels.
+  expect(lines).toHaveLength(1 + 4)
+  expect(lines.slice(1).map((l) => l.split(',')[1])).toEqual([
+    'A',
+    'B',
+    'A',
+    'B',
+  ])
+  // cable-a04 has no label: its label cell is empty, never "No label".
+  expect(lines.join('\n')).not.toContain('No label')
+})
+
 test('INV-15 in a plan: Listed is two pages, New in this plan is the one cable', async ({
   page,
 }) => {

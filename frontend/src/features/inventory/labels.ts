@@ -3,7 +3,7 @@ import type { SnapshotIndex } from '../map/snapshotIndex'
 import type { ExportHeader } from '../map/exportRoute'
 import { plural } from '../physical/text'
 import { asciiLine } from '../physical/sheets'
-import { fileDay, fileSlug } from './csv'
+import { csvCell, fileDay, fileSlug } from './csv'
 import type { EndpointPieces, InventoryRow } from './rows'
 
 export type LabelSource = 'selected' | 'listed' | 'new'
@@ -83,8 +83,42 @@ export function pages(labels: readonly CableLabel[]): CableLabel[][] {
 export const labelsCount = (labels: number) =>
   `${plural(labels, 'label')} for ${plural(labels / 2, 'cable')}, one for each end`
 
+const labelsFileStem = (planName: string | undefined, date: Date) =>
+  `cable-labels${planName === undefined ? '' : `-plan-${fileSlug(planName)}`}-${fileDay(date)}`
+
 export const labelsFileName = (planName: string | undefined, date: Date) =>
-  `cable-labels${planName === undefined ? '' : `-plan-${fileSlug(planName)}`}-${fileDay(date)}.pdf`
+  `${labelsFileStem(planName, date)}.pdf`
+
+export const labelsCsvFileName = (planName: string | undefined, date: Date) =>
+  `${labelsFileStem(planName, date)}.csv`
+
+/**
+ * The label-printer CSV (INV-20): one row per label, in the order of
+ * `buildLabels`; the cable's own label (empty when it has none), the end (A or
+ * B), this end and the far end, each name in its own cell, every cell through
+ * `csvCell` (the formula guard). The byte order mark keeps Hebrew for Excel.
+ */
+export function labelsCsv(
+  labels: readonly CableLabel[],
+  index: SnapshotIndex,
+): string {
+  const lines = [
+    'label,end,equipment,port,far_equipment,far_port',
+    ...labels.map((l) =>
+      [
+        index.cableById.get(l.cableId)?.label || '',
+        l.side.toUpperCase(),
+        l.a.equipmentName,
+        l.a.label,
+        l.b.equipmentName,
+        l.b.label,
+      ]
+        .map(csvCell)
+        .join(','),
+    ),
+  ]
+  return '\uFEFF' + lines.join('\r\n')
+}
 
 /** The header of the PDF's text layer (plain ASCII: the standard fonts have no Hebrew or arrows). */
 export const labelsHeader = (
