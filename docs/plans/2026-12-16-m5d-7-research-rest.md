@@ -26,10 +26,9 @@ T1 → T2 → T3 → T4 in any order after T1 (two at a time); T5 after Hebrew T
 - **b.** After a cable is given a label that ends in a number (C-101, A3-07), the next cable patched in the same session is offered the next one (C-102, A3-08), keeping zero padding; a label already used in Installed or the draft is skipped. Offered, never forced: the field is filled and selected. Pure `nextLabel(prev, used)` with tests (no number, padding, skip used, 99→100).
 - **c.** The far-end picker gets a find box on top ("Find equipment…"), filtering by name pieces, rack and node, case and spacing ignored; arrow keys and Enter work; the list stays grouped as today. Amends nothing (D28's "never one long list" is kept).
 
-### T3: labels for each end (d)
+### T3: a label-printer CSV (d)
 
-- The labels PDF prints **one label per end** of each cable (the cable's label plus "→ far end name, port"), as an option beside today's one-per-cable ("Labels: One per cable | One per end"), default as today.
-- **Label-printer CSV** beside the PDF: columns `label, end, equipment, port, far_equipment, far_port`; the existing CSV formula-injection guard applies.
+- One label per end already exists (M5d part 1, INV-19: `buildLabels`, two labels per cable, each with this end first). What remains is the **label-printer CSV** beside the PDF ("Labels CSV"): the same selection, one row per end in `buildLabels`' order, columns `label, end, equipment, port, far_equipment, far_port`; the existing formula-injection guard (`csvCell`) on every cell. (Corrected by the coordinator, 2026-12-16: the plan first asked for a "One per cable | One per end" toggle, which the app had already made obsolete.)
 
 ### T4: Set model may overwrite typed values (f)
 
