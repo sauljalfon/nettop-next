@@ -11,6 +11,8 @@ import {
   ownersDraft,
   sentBackTitle,
   status,
+  takeOverBody,
+  takeOverTitle,
   waitingTitle,
 } from './strings'
 
@@ -45,6 +47,8 @@ export interface ChangesView {
   why?: string
   banner?: Banner
   foot: Foot
+  /** Take over (an Editor, when the server allows it): the confirm's title and body. */
+  takeOver?: { title: TextPiece[]; body: TextPiece[] }
 }
 
 const firstName = (name: string) => name.split(' ')[0] || name
@@ -113,6 +117,14 @@ export function changesView(
     ...(editWhy ? { why: editWhy } : {}),
     ...(banner ? { banner } : {}),
     foot,
+    ...(allowed.takeOver
+      ? {
+          takeOver: {
+            title: takeOverTitle(plan.name),
+            body: takeOverBody(plan.createdBy?.displayName ?? ''),
+          },
+        }
+      : {}),
   }
 }
 

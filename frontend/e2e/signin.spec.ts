@@ -51,10 +51,22 @@ test('ID-01 a wrong password shows the server’s sentence, and the page stays',
   )
   // The test lane serves no self-signed certificate: no certificate note.
   await expect(page.getByTestId('certificate-note')).toHaveCount(0)
+  // An empty form is said, never sent.
+  let posts = 0
+  page.on('request', (r) => {
+    if (r.method() === 'POST' && new URL(r.url()).pathname === '/api/session')
+      posts++
+  })
+  await signInPage(page).getByRole('button', { name: 'Sign in' }).click()
+  await expect(signInPage(page).getByRole('alert')).toHaveText(
+    'Type your username and password.',
+  )
+  expect(posts).toBe(0)
   await signIn(page, 'viewer.e2e', 'not the password at all')
   await expect(signInPage(page).getByRole('alert')).toHaveText(
     'The username or the password is wrong.',
   )
+  expect(posts).toBe(1)
   await expect(signInPage(page).getByLabel('Password')).toHaveAttribute(
     'aria-invalid',
     'true',

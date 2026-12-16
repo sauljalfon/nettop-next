@@ -65,6 +65,23 @@ describe('buildAddress with an account page', () => {
   })
 })
 
+describe('buildAddress with the Device models page', () => {
+  it('names the page as the view, keeps the plan, and nothing of the view under it', () => {
+    expect(
+      buildAddress({
+        ...base,
+        view: 'physical',
+        plan: 'p',
+        place: { level: 'rack', rackId: 'r1' },
+        page: 'models',
+      }),
+    ).toEqual({ view: 'models', plan: 'p' })
+    expect(buildAddress({ ...base, page: 'models' })).toEqual({
+      view: 'models',
+    })
+  })
+})
+
 describe('buildAddress: Review (4c, R9)', () => {
   it('writes view=review with the plan, over the view it came from', () => {
     expect(buildAddress({ ...base, review: true, plan: 'p1' })).toEqual({

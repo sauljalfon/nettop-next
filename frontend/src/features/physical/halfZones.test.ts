@@ -1,58 +1,55 @@
 import { describe, expect, it } from 'vitest'
-import { halfZone, landing, litHalves, showHalves } from './halfZones'
+import { dropZone, litHalves, showHalves } from './halfZones'
 
-describe('halfZone', () => {
-  it('the outer thirds are the halves, the middle third the whole unit', () => {
-    expect(halfZone(0, 300)).toBe('left')
-    expect(halfZone(60, 300)).toBe('left')
-    expect(halfZone(150, 300)).toBe('whole')
-    expect(halfZone(240, 300)).toBe('right')
-    expect(halfZone(300, 300)).toBe('right')
+describe('dropZone', () => {
+  it('a wholly free unit is the whole unit wherever the pointer is', () => {
+    for (const x of [0, 60, 150, 240, 300])
+      expect(dropZone(x, 300, undefined)).toBe('whole')
   })
-  it('is the whole unit when there is no width', () => {
-    expect(halfZone(0, 0)).toBe('whole')
+  it('a 1U item that is not a half device lands full width, wherever it is dropped', () => {
+    expect(dropZone(10, 300, {})).toBe('whole')
+    expect(dropZone(290, 300, {})).toBe('whole')
+  })
+  it('a half device lands on the half it is dropped on, whatever its own side', () => {
+    expect(dropZone(10, 300, { half: 'right' })).toBe('left')
+    expect(dropZone(290, 300, { half: 'left' })).toBe('right')
+    expect(dropZone(140, 300, { half: 'right' })).toBe('left')
+    expect(dropZone(160, 300, { half: 'left' })).toBe('right')
+    expect(dropZone(150, 300, { half: 'left' })).toBe('right')
+  })
+  it('keeps the half device’s side when there is no width', () => {
+    expect(dropZone(0, 0, { half: 'right' })).toBe('right')
   })
 })
 
 describe('showHalves', () => {
   it('never in Installed', () => {
-    expect(showHalves({ canEdit: false, hover: true })).toBe(false)
     expect(
-      showHalves({ canEdit: false, hover: true, dragging: { canHalf: true } }),
+      showHalves({ canEdit: false, hover: true, dragging: { half: 'left' } }),
     ).toBe(false)
+    expect(showHalves({ canEdit: false, hover: true, boxHalf: 'left' })).toBe(
+      false,
+    )
   })
-  it('in a plan while the pointer is over the unit', () => {
-    expect(showHalves({ canEdit: true, hover: true })).toBe(true)
-    expect(showHalves({ canEdit: true, hover: false })).toBe(false)
+  it('never on a plain hover: the whole unit lights', () => {
+    expect(showHalves({ canEdit: true, hover: true })).toBe(false)
   })
-  it('not while a 2U switch or an HDF is dragged over it', () => {
+  it('not while a full-width item is dragged over it', () => {
+    expect(showHalves({ canEdit: true, hover: true, dragging: {} })).toBe(false)
+  })
+  it('while a half device is dragged over it', () => {
     expect(
-      showHalves({ canEdit: true, hover: true, dragging: { canHalf: false } }),
-    ).toBe(false)
-  })
-  it('while a 1U server is dragged over it', () => {
-    expect(
-      showHalves({ canEdit: true, hover: true, dragging: { canHalf: true } }),
+      showHalves({ canEdit: true, hover: true, dragging: { half: 'left' } }),
     ).toBe(true)
     expect(
-      showHalves({ canEdit: true, hover: false, dragging: { canHalf: true } }),
+      showHalves({ canEdit: true, hover: false, dragging: { half: 'left' } }),
     ).toBe(false)
   })
-  it('not on hover with a picked entry that cannot be half width', () => {
-    expect(
-      showHalves({ canEdit: true, hover: true, picked: { canHalf: false } }),
-    ).toBe(false)
-    expect(
-      showHalves({ canEdit: true, hover: true, picked: { canHalf: true } }),
-    ).toBe(true)
-  })
-  it('while the box is open on the unit with a half-capable item, never with an HDF', () => {
-    expect(
-      showHalves({ canEdit: true, hover: false, box: { canHalf: true } }),
-    ).toBe(true)
-    expect(
-      showHalves({ canEdit: true, hover: true, box: { canHalf: false } }),
-    ).toBe(false)
+  it('while the add box is open on it with Half width on, not with it off', () => {
+    expect(showHalves({ canEdit: true, hover: false, boxHalf: 'right' })).toBe(
+      true,
+    )
+    expect(showHalves({ canEdit: true, hover: true })).toBe(false)
   })
 })
 
@@ -62,17 +59,5 @@ describe('litHalves', () => {
     expect(litHalves('right')).toEqual({ left: false, right: true })
     expect(litHalves('whole')).toEqual({ left: true, right: true })
     expect(litHalves(undefined)).toEqual({ left: false, right: false })
-  })
-})
-
-describe('landing', () => {
-  it('a full-width item lands on the zone', () => {
-    expect(landing('left', { canHalf: true })).toBe('left')
-    expect(landing('whole', { canHalf: true })).toBe('whole')
-    expect(landing('right', undefined)).toBe('right')
-  })
-  it('a half device dragged over the middle lands on its own side', () => {
-    expect(landing('whole', { canHalf: true, half: 'right' })).toBe('right')
-    expect(landing('left', { canHalf: true, half: 'right' })).toBe('left')
   })
 })

@@ -218,7 +218,7 @@ D51; [plan](plans/2026-11-25-switch-models.md).
 | ID | Scenario | Where it runs |
 | --- | --- | --- |
 | D51-00 | Models as data and pure functions: a model's limits and port-group messages (add_equipment's), CRUD never changes a revision or a draft; a port's group and a port's name as direct fixes in one batch (swap accepted, duplicate refused naming the fix); model rows and labels, stacking down from a unit, the next name, the default network, Set model's plan (Manufacturer and Model always, empty port fields and "Port n" names only, or with the tick typed values too, groups only from one group, refused when counts or groups differ, ports without positions keep one group), rename targets | Go `planning`, `persistence`, `httpapi`, `fixes`; Vitest `model`, `previewFace`, `setModelMany`, `boxModel`, `drops` |
-| D51-01 | Browser: make a model with two groups, the preview shows 52 jacks and two captions; a name differing only in case is refused in words; delete it; renaming a model two switches carry offers to update them, and in a plan the offer has no button | `switch-models`, `switch-models.recording` |
+| D51-01 | Browser: the page's address is `?view=models` (with the plan) and a reload keeps it, Back leaves the page and Forward returns to it; make a model with two groups, the preview shows 52 jacks and two captions; a name differing only in case is refused in words; delete it; renaming a model two switches carry offers to update them, and in a plan the offer has no button | `switch-models`, `switch-models.recording` |
 | D51-02 | Browser: Set model on a positioned 52-port switch shows What changes and Left as typed, Apply splits the face into two groups, History lists the changes, a hand-typed speed is kept; disabled in a plan | `switch-models.recording` |
 | D51-03 | Browser: Inventory, two switches selected, one with another port count: one is set, the other is listed as skipped | `switch-models.recording` |
 | D51-04 | Browser: drag a model onto a free unit in a plan: the box suggests the next name and the rack's network, How many 2 adds two switches with the model's 52 ports and Model detail, Changes lists both | `add-box` |
@@ -360,6 +360,7 @@ D59; [plan](plans/2026-12-13-active-devices-part-2.md). `addActiveDevices` also 
 | AD-09 | Browser: UPS-A03 (2U) dropped on U10's free right half is refused ("UPS-A03: only a 1U device can be on half a unit") and nothing moves; SRV-09 dragged there lands beside SRV-04; SRV-02 ⋯ Move to another rack… → Half width → To "U9 left half" → Move: SRV-02 on U9 left; the heading reads "10.5U used · 1.5U free". | `active-devices` |
 | AD-10 | Browser: Duplicate… on SRV-04 ×1 puts SRV-05 on U10's free right half; Changes reads "SRV-05 · Server · Rack A03 U10 right". | `active-devices` |
 | AD-11 | Browser: Problems lists SRV-09 "Not cabled" and SRV-04 "Cabled into EDGE-22, a Network B switch; SRV-04 is in Network A", SRV-01 none; Delete… of EDGE-17 says "Leaves 1 device with no way up: Server SRV-01."; What it is of WLC-01 refuses a blank, then saves and the Inventory reads it | `active-devices` |
+| AD-12 | Browser: in a draft where a router took EDGE-18, the add box suggests EDGE-19 for a server in Rack A03 | `active-devices` |
 | NETR-01 | Browser: Networks… on an installed router (recorded by the spec): `networkChanges` holds it, Changes lists "Changed networks: …" under Details changed, the tree of Network C has it at the top, and Undo puts it back on Networks A and B | `networks.recording` |
 
 ## M5d.4a, the Physical screens (2026-12-14)
@@ -368,16 +369,16 @@ D61 and the owner's amendments of 2026-12-14; [plan](plans/2026-12-14-m5d-4a-phy
 
 | ID | Proves | Where |
 | --- | --- | --- |
-| PS-00f | `rackFill` and its texts, `unitText`'s one form and `unitColumnText`, `blockLines`/`blockName`/`blockFacts`, `halfZone`/`showHalves`/`landing`, `roomStrip`/`stripMode`/`stripKeyTarget`/`freeRunLabel`, `sideOnDemand`/`cardShown`, `jackText`, `connectsHead`, `freeText`, `neighbourPieces`, `chainVerb`, `addSession`'s drag state, `canTakeHalf` and a drop on a half, the sheet header's revision and fill line | Vitest (`rackFill`, `blockLines`, `halfZones`, `roomStripModel`, `workSide`, `faceFit`, `cabinet`, `connectsTo`, `equipmentModel`, `explorerModel`, `sheets`, `drops`, `addSession`, `placement`, `boxModel`, `unitText` tests) |
+| PS-00f | `rackFill` and its texts, `unitText`'s one form and `unitColumnText`, `blockLines`/`blockName`/`blockFacts`, `dropZone`/`showHalves`, `roomStrip`/`stripMode`/`stripKeyTarget`/`freeRunLabel`, `sideOnDemand`/`cardShown`, `jackText`, `connectsHead`, `freeText`, `neighbourPieces`, `chainVerb`, `addSession`'s drag state, `canTakeHalf` and a drop on a half, the sheet header's revision and fill line | Vitest (`rackFill`, `blockLines`, `halfZones`, `roomStripModel`, `workSide`, `faceFit`, `cabinet`, `connectsTo`, `equipmentModel`, `explorerModel`, `sheets`, `drops`, `addSession`, `placement`, `boxModel`, `unitText` tests) |
 | PS-01 | Browser: Rack A03's heading and its node card read how full it is; in a draft both count the proposed halves | `rack-fill` |
 | PS-02 | Browser: every block of Rack A03 shows two lines, and the shared unit shows each half's name over its type | `rack-drawing` |
 | PS-03 | Browser: at 1280×720 with a unit chosen, the path card is fully visible and the rack scrolls inside its box | `rack-drawing` |
 | PS-03b | Browser: at 1280×720 the side column is on demand: a jack click opens its card over the face, Connects to opens from its button; Esc closes each and returns the focus; the path card stays in the window | `rack-drawing` |
 | PS-04 | Browser: Enter on the chosen block opens its page; Enter on another chooses it | `rack-drawing` |
 | PS-05 | Browser: with Network B chosen, a Network A block has no opacity below 1 | `rack-drawing` |
-| PS-06 | Browser: a click on a free unit's right third opens the add box on that half; its middle opens it full width | `rack-halves` |
+| PS-06 | Browser: a click anywhere on a wholly free unit (its right or left third too) opens the add box for the whole unit, lit whole, Half width off and enabled (on: Left \| Right, Left first, the side lit on the rack); a free half beside a half device opens the box on it, Half width fixed, "The other half holds SRV-02." | `rack-halves` |
 | PS-07 | Browser: Enter on a free unit opens the box for the whole unit; an empty rack in a plan says how to add | `rack-halves` |
-| PS-08 | Browser: dragging a 1U device over a free unit lights a half and the drop puts it there; a 2U device shows no halves; in Installed a free unit never shows halves | `rack-halves` |
+| PS-08 | Browser: a full-width 1U device dragged over a free unit lights the whole unit and lands full width; a half device lights the half under it and lands there; a 2U device shows no halves; in Installed a free unit never shows halves | `rack-halves` |
 | PS-09 | Browser: Rack A03's level shows Building A's racks in a row, in name order, A03 current; a node of one rack has no row | `room` |
 | PS-10 | Browser: the row is one Tab stop (← → Home End, Enter opens); a click on the next rack opens it; while a unit is chosen the racks are names on the heading's line, adding no height, and with the rack alone the mini racks come back | `room` |
 | PS-11 | Browser: a mini rack names no 1U block and shows a long free run faintly; a node with no racks says so, with Add rack in a plan | `room` |
@@ -393,7 +394,7 @@ D60, D63; [plan](plans/2026-12-14-m7-identity.md). Each spec signs in through `e
 
 | ID | Proves | Where |
 | --- | --- | --- |
-| ID-01 | Browser: a guest opens the sign-in page from the account circle; a wrong password shows "The username or the password is wrong." and the page stays | `signin` |
+| ID-01 | Browser: a guest opens the sign-in page from the account circle; an empty form says "Type your username and password." and sends nothing; a wrong password shows "The username or the password is wrong." and the page stays | `signin` |
 | ID-02, ID-02b | Browser: a Planner signs in where the address was, the header names her and her menu has no Users; an Admin's menu has Users, Audit and Device models, and Users opens over the view, in the address | `signin` |
 | ID-03 | Browser: Settings → Dark is saved to the account; another browser signed in as the same user opens in Dark | `signin` |
 | ID-04 | Browser: Sign out returns to the guest (D69) with "You signed out." in the status line; a reload is still a guest | `signin` |
@@ -409,6 +410,8 @@ D60, D63; [plan](plans/2026-12-14-m7-identity.md). Each spec signs in through `e
 | ID-33 | Browser: the Editor sees the count, Requested drafts lists the draft, Send back needs a note and sends it back; the Planner reads "Sent back by Eden Editor: …" at her next sign-in | `approval` |
 | ID-34 | Browser: the Editor records a requested draft: the card and History name both accounts | `approval.recording` |
 | ID-35 | Browser: the Editor records his own draft directly, with no requester line | `approval.recording` |
+| ID-36 | Browser: the Editor takes over a deactivated Planner's draft: Take over asks "Take over {draft}?" (Cancel changes nothing), then the draft is his and Take over is gone | `approval` |
+| ID-37 | Browser: the owner is reactivated while "Take over {draft}?" is open: Take over shows "Quinn Planner can still work on this draft." in the dialog and turns off; after Cancel the foot offers no Take over | `approval` |
 | ID-40 | Browser: Add user refuses an 11-character password and adds with 12; Audit's first line says so | `admin` |
 | ID-41 | Browser: the role select makes her a Planner, with the status line | `admin` |
 | ID-42 | Browser: Deactivate…: her open page turns guest, and the right password says she is deactivated | `admin` |

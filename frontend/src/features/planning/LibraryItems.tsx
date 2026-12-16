@@ -9,7 +9,7 @@ import { useSwitchModels } from '../models/useSwitchModels'
 import { DRAG_TYPE, dragPayload } from '../physical/drops'
 import LocationPicker from '../patching/LocationPicker'
 import type { Near, SiteBranch } from '../patching/patching'
-import { defaultRackItemHeight, libraryCanHalf, type NewItem } from './boxModel'
+import { defaultRackItemHeight, type NewItem } from './boxModel'
 import { addSession, sameItem, useAddSession } from './addSession'
 import InstalledReadOnly from './InstalledReadOnly'
 import './editing.css'
@@ -99,16 +99,13 @@ export default function LibraryItems({
         draggable={canEdit}
         aria-pressed={on}
         aria-disabled={!canEdit}
-        onClick={() =>
-          canEdit &&
-          addSession.pick(on ? undefined : item, libraryCanHalf(item, models))
-        }
+        onClick={() => canEdit && addSession.pick(on ? undefined : item)}
         onDragStart={(e) => {
           if (!canEdit) return e.preventDefault()
           e.dataTransfer.setData(DRAG_TYPE, dragPayload(item))
           e.dataTransfer.effectAllowed = 'copy'
-          // A free unit shows its halves under the drag only for what can take one.
-          addSession.startDrag({ canHalf: libraryCanHalf(item, models) })
+          // A library item lands full width on a wholly free unit; Half width is chosen in the box.
+          addSession.startDrag({})
         }}
         onDragEnd={() => addSession.endDrag()}
       >

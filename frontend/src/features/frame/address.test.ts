@@ -195,6 +195,19 @@ describe('M7 the account pages are views in the address', () => {
   })
 })
 
+describe('the Device models page is a view in the address (2026-12-16)', () => {
+  it('round-trips view=models, with the plan, so a reload and Back keep it', () => {
+    const a: Address = { view: 'models', plan: 'p1' }
+    expect(toSearch(a)).toBe('?view=models&plan=p1')
+    expect(fromSearch(toSearch(a))).toEqual(a)
+    expect(fromSearch('?view=models')).toEqual({ view: 'models' })
+  })
+  it('opening or closing it is a step', () => {
+    expect(isStep({ view: 'map', net: 'n' }, { view: 'models' })).toBe(true)
+    expect(isStep({ view: 'models' }, { view: 'map', net: 'n' })).toBe(true)
+  })
+})
+
 describe('4c R9 (call 5): Review is a view of the address', () => {
   it('round-trips view=review with its plan', () => {
     const a: Address = { view: 'review', plan: 'p1' }

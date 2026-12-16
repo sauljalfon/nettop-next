@@ -12,6 +12,7 @@ import type { Plan, Snapshot } from '../../shared/types'
 import Chip from '../../shared/ui/Chip'
 import Field from '../../shared/ui/Field'
 import Name from '../../shared/ui/Name'
+import Pieces from '../../shared/ui/Pieces'
 import { optionText } from '../../shared/textPieces'
 import {
   defaultNetwork,
@@ -28,6 +29,8 @@ import {
   canHalf,
   halfChoice,
   halfFit,
+  halfHint,
+  otherHalfName,
   LANCAST_MAX_CONVERTERS,
   maxHowMany,
   unitHalves,
@@ -213,7 +216,8 @@ export default function AddBox({
   )
   const halfOffered = canHalf(item, height)
   const halved = values.half && halfOffered
-  const fixedHalf = !!request.half
+  // Fixed only while the other half is still taken now.
+  const fixedHalf = halfChoice(halves, request.half).fixed
   const fit =
     rack && top !== undefined
       ? halved
@@ -232,6 +236,7 @@ export default function AddBox({
     unit: lowestUnit,
     itemType: item.type === 'rack_item' ? item.itemType : undefined,
     itemText: values.itemText,
+    count,
   })
   const name = edited.name ? values.name : suggested
   const deviceText = edited.text ? values.deviceText : (model?.deviceText ?? '')
@@ -258,7 +263,6 @@ export default function AddBox({
       lowest.length
         ? {
             units: new Set(takenUnits(lowest, height)),
-            canHalf: halfOffered,
             ...(previewHalf ? { half: previewHalf } : {}),
           }
         : undefined,
@@ -266,7 +270,7 @@ export default function AddBox({
     return () => onPreview(undefined)
     // The units, not the array identity.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lowest.join(','), height, halfOffered, previewHalf])
+  }, [lowest.join(','), height, previewHalf])
   const turnHalfOn = () => {
     const choice = halfChoice(halves)
     set({
@@ -735,7 +739,7 @@ export default function AddBox({
               </span>
               Half width
             </button>
-            {/* A wholly free unit opened from one of its halves keeps Half width on, and shows the side chosen. */}
+            {/* A wholly free unit: Half width is a toggle, and on it shows the side (Left first). */}
             {halved && !halves.left && !halves.right && (
               <span className="seg" role="group" aria-label="Which half">
                 {(['left', 'right'] as Side[]).map((side) => (
@@ -752,11 +756,21 @@ export default function AddBox({
             )}
           </span>
           <span className="hint" data-testid="add-box-half-hint">
-            {halved && fixedHalf && (halves.left || halves.right)
-              ? 'This unit has one free half, so the device takes it.'
-              : halved
-                ? 'Half width: 1U, and the other half stays free for one more device.'
-                : 'Full width. Click Half width to share the unit with one other device.'}
+            <Pieces
+              pieces={halfHint({
+                halved,
+                fixed: fixedHalf,
+                other:
+                  request.half && top !== undefined
+                    ? otherHalfName(
+                        snapshot.equipment,
+                        rackId,
+                        top,
+                        request.half,
+                      )
+                    : undefined,
+              })}
+            />
           </span>
         </div>
       )}

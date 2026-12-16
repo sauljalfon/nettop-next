@@ -1,14 +1,15 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { APIError, getHealth } from '../../shared/api'
 import Field from '../../shared/ui/Field'
 import AccountShell from './AccountShell'
 import { session, type SignedOutNote } from './session'
+import { checkSignIn } from './signInForm'
 import { en } from './strings'
 
-/** Which field a sign-in refusal marks: a wrong password marks the password; the rest none. */
-const markedBy = (code: string | undefined) =>
-  code === 'bad_credentials' ? 'password' : undefined
+/** Which field a refusal marks: a wrong password the password, an empty field that field; the rest none. */
+const markedBy = (error: { code?: string; field?: string } | undefined) =>
+  error?.field ?? (error?.code === 'bad_credentials' ? 'password' : undefined)
 
 /**
  * The sign-in page (the demo's step 1), in place of the frame while nobody is
@@ -29,7 +30,14 @@ export default function SignInPage({
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [sending, setSending] = useState(false)
-  const [error, setError] = useState<{ message: string; code?: string }>()
+  const [error, setError] = useState<{
+    message: string
+    code?: string
+    /** An empty field, said before anything is sent. */
+    field?: 'username' | 'password'
+  }>()
+  const usernameRef = useRef<HTMLInputElement>(null)
+  const passwordRef = useRef<HTMLInputElement>(null)
   const health = useQuery({
     queryKey: ['health'],
     queryFn: ({ signal }) => getHealth(signal),
@@ -39,6 +47,16 @@ export default function SignInPage({
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (sending) return
+    // An empty username or password is never sent: say so, and focus the first empty field.
+    const missing = checkSignIn(username, password)
+    if (missing) {
+      setError({ message: missing.message, field: missing.field })
+      ;(missing.field === 'username'
+        ? usernameRef
+        : passwordRef
+      ).current?.focus()
+      return
+    }
     setSending(true)
     setError(undefined)
     try {
@@ -57,7 +75,7 @@ export default function SignInPage({
   useEffect(() => {
     if (overGuest) document.title = en.signIn.tabTitle
   }, [overGuest])
-  const marked = markedBy(error?.code)
+  const marked = markedBy(error)
   return (
     <AccountShell title={en.signIn.title} testId="sign-in">
       {note && (
@@ -82,12 +100,14 @@ export default function SignInPage({
           {(id) => (
             <input
               id={id}
+              ref={usernameRef}
               type="text"
               name="username"
               autoComplete="username"
               autoCapitalize="none"
               spellCheck={false}
               autoFocus
+              aria-invalid={marked === 'username' || undefined}
               value={username}
               onChange={(e) => setUsername(e.target.value)}
             />
@@ -97,6 +117,7 @@ export default function SignInPage({
           {(id) => (
             <input
               id={id}
+              ref={passwordRef}
               type="password"
               name="password"
               autoComplete="current-password"
