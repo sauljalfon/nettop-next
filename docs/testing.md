@@ -172,7 +172,7 @@ Recording changes installed data: use a seeded development database, never one y
 3. **Add something.** In the library (**Add**), **Add Access switch…**: a name, Network A, Rack A03, a free unit. Trace in the plan; Installed is unchanged.
 4. **Undo.** In the Changes drawer each line links to its object and has **Undo**; undo the delete and PANEL-A is back with its six cables; undo the new switch and anything that depended on it goes too (the toast says so).
 5. **Record.** **Record as installed…**: the review step runs the check first; Record stays off until there is a note and Recorded by. Record; the workspace switches to Installed with the same location, the change is there, and the drawer lists the plan as recorded (read-only, with who, when and why).
-6. **Make another draft stale.** Make two drafts from the same Installed, record one, then open the other in Plan view: a card says "Installed changed after this draft was made.". **Open Changes** lists at once each change that no longer fits, with its reason; **Drop that change**, then **Update draft**.
+6. **Make another draft stale.** Make two drafts from the same Installed, record one, then open the other in Plan view: a card says "Installed changed after this draft was made.". **Open Changes** lists at once each change that no longer fits, with its reason; **Undo**, then **Update draft**.
 
 Recorded plans stay in the database as the record of the change; reset the development database and reseed to get back to the acceptance fixture.
 

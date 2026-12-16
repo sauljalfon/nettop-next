@@ -461,17 +461,17 @@ test('RB-04 Drop removes a conflicting change, and Update draft then succeeds', 
   // The conflicts open in the drawer by themselves.
   await expect(page.getByTestId('conflict')).toHaveCount(3)
   await page
-    .getByRole('button', { name: /^Drop that change: SW1/ })
+    .getByRole('button', { name: /^Undo that change: SW1/ })
     .first()
     .click()
   await expect(page.getByTestId('conflict')).toHaveCount(2)
   await expect(page.getByRole('status')).toContainText('Undid:')
   await page
-    .getByRole('button', { name: /^Drop that change/ })
+    .getByRole('button', { name: /^Undo that change/ })
     .first()
     .click()
   await expect(page.getByTestId('conflict')).toHaveCount(1)
-  await page.getByRole('button', { name: /^Drop that change/ }).click()
+  await page.getByRole('button', { name: /^Undo that change/ }).click()
   await expect(page.getByText('Cannot load the workspace')).toHaveCount(0)
   await expect(page.getByTestId('conflicts-none')).toContainText(
     'The 1 change still fits.',

@@ -77,6 +77,7 @@ import Facts from '../../shared/ui/Facts'
 import ValuePicker from './ValuePicker'
 import './inventory.css'
 import Icon from '../../shared/ui/Icon'
+import { READ_ONLY_HINT } from '../planning/readOnlyHint'
 
 /** The lists of the left menu; the Work list is added first in a plan. */
 const MENU_LISTS = [
@@ -662,10 +663,7 @@ export default function InventoryPage({
                 className="btn quiet"
                 disabled={!canEdit && !addWhy}
                 aria-disabled={addWhy ? true : undefined}
-                title={
-                  addWhy ??
-                  (canEdit ? undefined : 'Switch to a plan to add equipment')
-                }
+                title={addWhy ?? (canEdit ? undefined : READ_ONLY_HINT)}
                 onClick={() => {
                   if (!addWhy) onOpenAdd()
                 }}

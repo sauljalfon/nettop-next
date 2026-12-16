@@ -40,7 +40,7 @@ describe('Delete', () => {
 
   it('in Installed with nothing selected it says Installed is read-only', () => {
     expect(text(disabledReason('deleteMany', sel([]), installed))).toBe(
-      'Delete is off: Installed is read-only. Open a plan to delete equipment.',
+      'Delete is off: Installed is read-only. Changes are made in a draft.',
     )
   })
 

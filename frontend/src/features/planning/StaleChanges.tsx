@@ -29,7 +29,7 @@ import type { TextPiece } from '../../shared/textPieces'
  * same in the drawer and in Review (Plan-2, Plan-3): "Installed changed after
  * this draft was made." with both revisions and **Update draft**, then either
  * "All N changes still fit." or the demo's sentence and each conflict with
- * **Drop that change** beside it. Without a conflict nothing is red.
+ * **Undo** beside it. Without a conflict nothing is red.
  * `conflicts` undefined means the check has not answered yet.
  */
 export function ConflictBlock({
@@ -53,7 +53,7 @@ export function ConflictBlock({
   onSaved: (plan: Plan) => Promise<void>
   notify: (message: readonly TextPiece[]) => void
   onGo: (target: GoTarget) => void
-  /** The keys a Drop removed (the change and what depended on it). */
+  /** The keys an Undo removed (the change and what depended on it). */
   onDropped: (removed: readonly string[]) => void
   /**
    * The last check could not run: said in place of any answer, even an older
@@ -63,7 +63,7 @@ export function ConflictBlock({
   testId: string
 }) {
   const update = useUpdateDraft({ plan, onSaved, notify })
-  // M7 T6: Update draft follows `allowed.rebase`, Drop that change `allowed.edit`
+  // M7 T6: Update draft follows `allowed.rebase`, Undo `allowed.edit`
   // (both the role first), off in place with the server's sentence.
   const rebaseWhy = useWhyNot('rebase', plan)
   const dropWhy = useWhyNot('plan', plan)
@@ -173,7 +173,7 @@ export function ConflictBlock({
                 <button
                   type="button"
                   className="btn"
-                  aria-label={`Drop that change: ${what}`}
+                  aria-label={`Undo that change: ${what}`}
                   disabled={busy !== undefined || update.pending}
                   aria-disabled={dropWhy ? true : undefined}
                   title={dropWhy}
@@ -181,7 +181,7 @@ export function ConflictBlock({
                     if (!dropWhy) void drop(c.change)
                   }}
                 >
-                  Drop that change
+                  Undo
                 </button>
               </div>
             )
@@ -202,7 +202,7 @@ export function ConflictBlock({
  * A stale draft in the drawer (answer 5, 9; Plan-2): the read-only check runs
  * as soon as it opens and again whenever Installed or the draft changes, into
  * the rebase session, so the conflicts are listed without a click. The draft
- * cannot be edited until Update draft succeeds, so Drop (remove_change, the one
+ * cannot be edited until Update draft succeeds, so Undo (remove_change, the one
  * command a stale draft accepts) is how a conflicting change goes. Record as
  * installed… (in the drawer's foot) opens Review, where Record stays off until
  * the block is clean.
@@ -231,7 +231,7 @@ export default function StaleChanges({
   })
   const checkError = check.error ? errorMessage(check.error) : ''
   useEffect(() => {
-    // An answer to a check started before a Drop may list the dropped change.
+    // An answer to a check started before an Undo may list the dropped change.
     if (check.data && checkHolds(plan.id, check.data))
       rebaseSession.set(plan.id, check.data.result.conflicts)
   }, [plan.id, check.data, check.dataUpdatedAt])

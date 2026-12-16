@@ -38,6 +38,7 @@ import { draftNotes } from '../features/approval/draftNotes'
 import { lastRecorded } from '../features/approval/recorded'
 import { withdrawConfirm } from '../features/approval/withdrawConfirm'
 import { newDraftAsk } from '../features/approval/newDraftAsk'
+import { ReadOnlyActions } from '../features/planning/readOnlyActions'
 import { reviewStart } from '../features/approval/reviewStart'
 import { announceSentBack } from '../features/approval/signInLines'
 import WithdrawEditConfirm from '../features/approval/WithdrawEditConfirm'
@@ -231,251 +232,256 @@ function Frame() {
     openPlan,
     setMode,
   })
+  // The Plan menu's draft and New draft…, also the read-only hint's buttons.
+  const openDraft = (id: string) =>
+    guarded(() => {
+      addSession.clear()
+      if (isPage(view)) closeTracePage(false)
+      openPlan(id)
+    })
+  const newDraft = () =>
+    guarded(() => {
+      if (isPage(view)) closeTracePage(false)
+      dockSession.open('changes')
+      newDraftAsk.ask()
+    })
   return (
     <DockProvider>
-      <div
-        className={`studio ${context === 'planned' ? 'in-plan' : ''}${arranging ? ' arranging' : ''}`}
+      <ReadOnlyActions.Provider
+        value={{ plans: plans.data, openDraft, newDraft }}
       >
-        <a
-          className="skip-link"
-          href="#page"
-          onClick={(e) => {
-            e.preventDefault()
-            document.getElementById('page')?.focus()
-          }}
+        <div
+          className={`studio ${context === 'planned' ? 'in-plan' : ''}${arranging ? ' arranging' : ''}`}
         >
-          Skip to the page
-        </a>
-        <StudioHeader
-          view={view}
-          onView={(next) => guarded(() => setView(next))}
-          networks={networks}
-          networkId={networkId}
-          mapNetworkId={mapNetworkId}
-          pillNetworks={pillNetworks}
-          onNetworkChoice={setNetworkChoice}
-          context={context}
-          onMode={(next) => guarded(() => setMode(next))}
-          selectedPlan={selectedPlan}
-          plans={plans.data}
-          installedRevision={installed.data?.revision}
-          onOpenDraft={(id) =>
-            guarded(() => {
-              addSession.clear()
-              if (isPage(view)) closeTracePage(false)
-              openPlan(id)
-            })
-          }
-          onRequested={() => guarded(() => openPage('requests'))}
-          onNewDraft={() =>
-            guarded(() => {
-              if (isPage(view)) closeTracePage(false)
-              dockSession.open('changes')
-              newDraftAsk.ask()
-            })
-          }
-          inert={arranging}
-          onSettings={() =>
-            guarded(() => {
-              if (isPage(view)) closeTracePage(false)
-              dockSession.open('settings')
-            })
-          }
-          onAccountPage={(page) => guarded(() => openPage(page))}
-          onModels={() => guarded(() => openModelsPage())}
-        />
-        {refreshing && (
-          <div
-            className="refresh-bar"
-            data-testid="refresh-bar"
-            aria-hidden="true"
-          />
-        )}
-        <TabTitle
-          snapshot={topology.data}
-          view={tabTitleView(view)}
-          planName={context === 'planned' ? selectedPlan?.name : undefined}
-        />
-        <Rail
-          inert={arranging}
-          open={!isPage(view) && dock.open ? dock.tab : undefined}
-          planned={context === 'planned'}
-          addWhy={addWhy}
-          changes={changeCount(selectedPlan)}
-          onChoose={(tab, button, wasOpen) => {
-            if (tab === 'add' && (addWhy || context !== 'planned')) {
-              statusLog.push([{ text: addWhy ?? OPEN_A_PLAN }], 'bad')
-              return
+          <a
+            className="skip-link"
+            href="#page"
+            onClick={(e) => {
+              e.preventDefault()
+              document.getElementById('page')?.focus()
+            }}
+          >
+            Skip to the page
+          </a>
+          <StudioHeader
+            view={view}
+            onView={(next) => guarded(() => setView(next))}
+            networks={networks}
+            networkId={networkId}
+            mapNetworkId={mapNetworkId}
+            pillNetworks={pillNetworks}
+            onNetworkChoice={setNetworkChoice}
+            context={context}
+            onMode={(next) => guarded(() => setMode(next))}
+            selectedPlan={selectedPlan}
+            plans={plans.data}
+            installedRevision={installed.data?.revision}
+            onOpenDraft={openDraft}
+            onRequested={() => guarded(() => openPage('requests'))}
+            onNewDraft={newDraft}
+            inert={arranging}
+            onSettings={() =>
+              guarded(() => {
+                if (isPage(view)) closeTracePage(false)
+                dockSession.open('settings')
+              })
             }
-            if (wasOpen) forget()
-            else openedFromRail(button)
-            // On a page a button leaves the page for that panel.
-            railTo(tab)
-          }}
-        />
-        {/* Before the page in the DOM, so Tab goes rail, dock, page; the grid keeps it between them. */}
-        <Dock suppressed={isPage(view)} inert={arranging} />
-        <main
-          id="page"
-          tabIndex={-1}
-          className={`page-area${reviewing ? ' review-open' : ''}`}
-          aria-busy={refreshing}
-        >
-          {view === 'conceptual' && <h1 className="sr-only">Map</h1>}
-          {error && !ready ? (
-            <div className="workspace-message" role="alert">
-              <h2>Cannot load the workspace</h2>
-              <p>{error.message}</p>
-              <button className="btn" onClick={() => void refresh()}>
-                Retry
-              </button>
-            </div>
-          ) : !ready ? (
-            <div className="workspace-message" role="status">
-              Loading infrastructure…
-            </div>
-          ) : context === 'planned' && !selectedPlan ? (
-            <div className="workspace-message">
-              Create or select a plan in Changes to begin.
-            </div>
-          ) : context === 'planned' && selectedPlan && stale ? (
-            <StaleCard
-              plan={selectedPlan}
-              onSaved={saved}
-              notify={notify}
-              onOpenChanges={() => dockSession.open('changes')}
-              onViewInstalled={() => setMode('installed')}
+            onAccountPage={(page) => guarded(() => openPage(page))}
+            onModels={() => guarded(() => openModelsPage())}
+          />
+          {refreshing && (
+            <div
+              className="refresh-bar"
+              data-testid="refresh-bar"
+              aria-hidden="true"
             />
-          ) : (
-            topology.data && (
-              <Workspace
-                onFixed={fixed}
+          )}
+          <TabTitle
+            snapshot={topology.data}
+            view={tabTitleView(view)}
+            planName={context === 'planned' ? selectedPlan?.name : undefined}
+          />
+          <Rail
+            inert={arranging}
+            open={!isPage(view) && dock.open ? dock.tab : undefined}
+            planned={context === 'planned'}
+            addWhy={addWhy}
+            changes={changeCount(selectedPlan)}
+            onChoose={(tab, button, wasOpen) => {
+              if (tab === 'add' && (addWhy || context !== 'planned')) {
+                statusLog.push([{ text: addWhy ?? OPEN_A_PLAN }], 'bad')
+                return
+              }
+              if (wasOpen) forget()
+              else openedFromRail(button)
+              // On a page a button leaves the page for that panel.
+              railTo(tab)
+            }}
+          />
+          {/* Before the page in the DOM, so Tab goes rail, dock, page; the grid keeps it between them. */}
+          <Dock suppressed={isPage(view)} inert={arranging} />
+          <main
+            id="page"
+            tabIndex={-1}
+            className={`page-area${reviewing ? ' review-open' : ''}`}
+            aria-busy={refreshing}
+          >
+            {view === 'conceptual' && <h1 className="sr-only">Map</h1>}
+            {error && !ready ? (
+              <div className="workspace-message" role="alert">
+                <h2>Cannot load the workspace</h2>
+                <p>{error.message}</p>
+                <button className="btn" onClick={() => void refresh()}>
+                  Retry
+                </button>
+              </div>
+            ) : !ready ? (
+              <div className="workspace-message" role="status">
+                Loading infrastructure…
+              </div>
+            ) : context === 'planned' && !selectedPlan ? (
+              <div className="workspace-message">
+                Create or select a plan in Changes to begin.
+              </div>
+            ) : context === 'planned' && selectedPlan && stale ? (
+              <StaleCard
+                plan={selectedPlan}
+                onSaved={saved}
                 notify={notify}
-                onFindHandlers={setFindHandlers}
-                key={`${context}:${selectedID ?? 'installed'}`}
-                snapshot={topology.data}
+                onOpenChanges={() => dockSession.open('changes')}
+                onViewInstalled={() => setMode('installed')}
+              />
+            ) : (
+              topology.data && (
+                <Workspace
+                  onFixed={fixed}
+                  notify={notify}
+                  onFindHandlers={setFindHandlers}
+                  key={`${context}:${selectedID ?? 'installed'}`}
+                  snapshot={topology.data}
+                  installed={installed.data!}
+                  plan={context === 'planned' ? selectedPlan : undefined}
+                  onEquipmentAdded={() => dockSession.close()}
+                  onSelectEquipment={openInspector}
+                  onManageNetworks={() => dockSession.open('networks')}
+                  onPlanSaved={saved}
+                  onRefresh={refresh}
+                  onOpenAdd={() => dockSession.open('add')}
+                  onNetworkChange={setNetworkChoice}
+                  view={view === 'review' ? pageBack : view}
+                  pageBack={pageBack}
+                  onViewChange={setView}
+                  onOpenPage={openTracePage}
+                  onOpenModels={openModelsPage}
+                  modelsNew={modelsNew}
+                  onBack={() => closeTracePage()}
+                  networkId={networkId}
+                  plans={plans.data}
+                  onOpenPlan={(id) => {
+                    const plan = plans.data?.find((p) => p.id === id)
+                    if (!plan) return
+                    closeTracePage(false)
+                    // A recorded plan is read in Installed's Changes; a draft opens in Plan.
+                    if (plan.status === 'recorded') {
+                      setMode('installed')
+                      dockSession.open('changes')
+                    } else openPlan(id)
+                  }}
+                  onOpenRequested={(id) => {
+                    // Requested drafts' Open: the draft in Plan, on its Review page.
+                    addSession.clear()
+                    openPlan(id)
+                    openReviewPage()
+                  }}
+                />
+              )
+            )}
+            {reviewing && selectedPlan && (
+              <ReviewHost
+                key={selectedPlan.id}
+                plan={selectedPlan}
                 installed={installed.data!}
-                plan={context === 'planned' ? selectedPlan : undefined}
-                onEquipmentAdded={() => dockSession.close()}
-                onSelectEquipment={openInspector}
-                onManageNetworks={() => dockSession.open('networks')}
-                onPlanSaved={saved}
-                onRefresh={refresh}
-                onOpenAdd={() => dockSession.open('add')}
-                onNetworkChange={setNetworkChoice}
-                view={view === 'review' ? pageBack : view}
-                pageBack={pageBack}
-                onViewChange={setView}
-                onOpenPage={openTracePage}
-                onOpenModels={openModelsPage}
-                modelsNew={modelsNew}
-                onBack={() => closeTracePage()}
-                networkId={networkId}
-                plans={plans.data}
-                onOpenPlan={(id) => {
-                  const plan = plans.data?.find((p) => p.id === id)
-                  if (!plan) return
-                  closeTracePage(false)
-                  // A recorded plan is read in Installed's Changes; a draft opens in Plan.
-                  if (plan.status === 'recorded') {
-                    setMode('installed')
-                    dockSession.open('changes')
-                  } else openPlan(id)
+                drawn={!stale ? topology.data : undefined}
+                stale={stale}
+                onBack={closeReviewPage}
+                onSentBack={() => {
+                  // Sent back (M7): the Editor goes on with Requested drafts.
+                  setMode('installed')
+                  openPage('requests')
                 }}
-                onOpenRequested={(id) => {
-                  // Requested drafts' Open: the draft in Plan, on its Review page.
+                onRecorded={recorded}
+                onSaved={saved}
+                onGo={goTo}
+                notify={notify}
+              />
+            )}
+          </main>
+          {installed.data && plans.data && (
+            <DockBody tab="changes">
+              <ChangesDrawer
+                context={context}
+                plans={plans.data}
+                installed={installed.data}
+                drawn={
+                  context === 'planned' && !stale ? topology.data : undefined
+                }
+                selected={selectedPlan}
+                onSelectPlan={(id) => {
                   addSession.clear()
-                  openPlan(id)
+                  setPlanID(id)
+                }}
+                onOpenPlan={openPlan}
+                onCreated={createdFromInstalled}
+                onSaved={saved}
+                onReview={(sendBack) => {
+                  if (sendBack && selectedPlan)
+                    reviewStart.sendBack(selectedPlan.id)
                   openReviewPage()
                 }}
+                onDeleted={deleted}
+                onGo={goTo}
+                notify={notify}
               />
-            )
+            </DockBody>
           )}
-          {reviewing && selectedPlan && (
-            <ReviewHost
-              key={selectedPlan.id}
-              plan={selectedPlan}
-              installed={installed.data!}
-              drawn={!stale ? topology.data : undefined}
-              stale={stale}
-              onBack={closeReviewPage}
-              onSentBack={() => {
-                // Sent back (M7): the Editor goes on with Requested drafts.
-                setMode('installed')
-                openPage('requests')
-              }}
-              onRecorded={recorded}
-              onSaved={saved}
-              onGo={goTo}
-              notify={notify}
-            />
+          {topology.data && (
+            <DockBody tab="networks">
+              <NetworksDrawer
+                snapshot={topology.data}
+                onChanged={async (message) => {
+                  await refresh()
+                  notify(message)
+                }}
+              />
+            </DockBody>
           )}
-        </main>
-        {installed.data && plans.data && (
-          <DockBody tab="changes">
-            <ChangesDrawer
-              context={context}
-              plans={plans.data}
-              installed={installed.data}
-              drawn={
-                context === 'planned' && !stale ? topology.data : undefined
-              }
-              selected={selectedPlan}
-              onSelectPlan={(id) => {
-                addSession.clear()
-                setPlanID(id)
-              }}
-              onOpenPlan={openPlan}
-              onCreated={createdFromInstalled}
-              onSaved={saved}
-              onReview={(sendBack) => {
-                if (sendBack && selectedPlan)
-                  reviewStart.sendBack(selectedPlan.id)
-                openReviewPage()
-              }}
-              onDeleted={deleted}
-              onGo={goTo}
-              notify={notify}
-            />
-          </DockBody>
-        )}
-        {topology.data && (
-          <DockBody tab="networks">
-            <NetworksDrawer
-              snapshot={topology.data}
-              onChanged={async (message) => {
-                await refresh()
-                notify(message)
-              }}
-            />
-          </DockBody>
-        )}
-        <ShortcutsSheet disabled={arranging} />
-        <WithdrawEditConfirm />
-        <FindHost
-          disabled={arranging}
-          items={findHandlers?.items}
-          loading={!installed.data || !plans.data}
-          onOpen={
-            findHandlers
-              ? (row) => guarded(() => findHandlers.open(row))
-              : undefined
-          }
-          onShowOnMap={
-            findHandlers
-              ? (id) => guarded(() => findHandlers.showOnMap(id))
-              : undefined
-          }
-        />
-        <StatusLine
-          plan={context === 'planned' ? selectedPlan : undefined}
-          changes={changeCount(selectedPlan)}
-          stale={context === 'planned' && stale}
-          revision={installed.data?.revision}
-          refreshError={!!error && ready}
-          onRetry={() => void refresh()}
-        />
-      </div>
+          <ShortcutsSheet disabled={arranging} />
+          <WithdrawEditConfirm />
+          <FindHost
+            disabled={arranging}
+            items={findHandlers?.items}
+            loading={!installed.data || !plans.data}
+            onOpen={
+              findHandlers
+                ? (row) => guarded(() => findHandlers.open(row))
+                : undefined
+            }
+            onShowOnMap={
+              findHandlers
+                ? (id) => guarded(() => findHandlers.showOnMap(id))
+                : undefined
+            }
+          />
+          <StatusLine
+            plan={context === 'planned' ? selectedPlan : undefined}
+            changes={changeCount(selectedPlan)}
+            stale={context === 'planned' && stale}
+            revision={installed.data?.revision}
+            refreshError={!!error && ready}
+            onRetry={() => void refresh()}
+          />
+        </div>
+      </ReadOnlyActions.Provider>
     </DockProvider>
   )
 }

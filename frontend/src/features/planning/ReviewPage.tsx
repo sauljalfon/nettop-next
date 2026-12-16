@@ -57,7 +57,7 @@ export interface RecordedInfo {
  * Send back's form). The notes typed are kept for the session by draft
  * (`draftNotes`: Review is a browser step, 4c review M5). Record is off while a problem stands or a request runs, and says why
  * under the button (`recordBlock`); when on, it names the two revisions. A
- * problem is shown with the drawer's block (Plan-3): Update draft and Drop
+ * problem is shown with the drawer's block (Plan-3): Update draft and Undo
  * that change work here too. If the server says the plan is already recorded,
  * that is shown as done.
  */
@@ -146,7 +146,7 @@ export default function ReviewPage({
   })
   const checkError = query.error ? errorMessage(query.error) : ''
   useEffect(() => {
-    // An answer to a check started before a Drop may list the dropped change.
+    // An answer to a check started before an Undo may list the dropped change.
     if (query.data && checkHolds(plan.id, query.data))
       setCheck(query.data.result)
   }, [plan.id, query.data, query.dataUpdatedAt])

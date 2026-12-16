@@ -1,4 +1,5 @@
 import type { MenuItem } from './MoreMenu'
+import { READ_ONLY_HINT } from '../planning/readOnlyHint'
 
 export interface EquipmentMenuInput {
   isSwitch: boolean
@@ -61,7 +62,7 @@ export function equipmentMenu(m: EquipmentMenuInput): MenuItem[] {
     {
       label: 'Move to another rack…',
       onSelect: m.on.move,
-      ...off('Open a plan first'),
+      ...off(READ_ONLY_HINT),
     },
     ...(m.face ? [{ label: 'Print sheet', onSelect: m.on.print }] : []),
     ...(planItem && m.face
