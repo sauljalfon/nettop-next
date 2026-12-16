@@ -23,6 +23,15 @@ export const ACCOUNT_PAGES: readonly AccountPage[] = [
 export const isAccountPage = (view: unknown): view is AccountPage =>
   ACCOUNT_PAGES.includes(view as AccountPage)
 
+/** The pages the address names over the view under them (reload and Back keep them): M7's pages and Device models. */
+export type AddressPage = AccountPage | 'models'
+export const ADDRESS_PAGES: readonly AddressPage[] = [
+  ...ACCOUNT_PAGES,
+  'models',
+]
+export const isAddressPage = (view: unknown): view is AddressPage =>
+  ADDRESS_PAGES.includes(view as AddressPage)
+
 /** The full pages that replace the views while open (D46 Trace, D51 Device models, 4c R9 Review, M7's pages): none of the three views is pressed. */
 export type PageView = 'trace' | 'models' | 'review' | AccountPage
 export const isPage = (view: MapView): view is PageView =>

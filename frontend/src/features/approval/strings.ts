@@ -71,6 +71,11 @@ export const en = {
     back: 'Back to review',
     noteRequired: 'Say what needs to change.',
   },
+  takeOver: {
+    button: 'Take over',
+    taking: 'Taking over…',
+    cancel: 'Cancel',
+  },
   menu: {
     plan: 'Plan',
     installed: 'Installed',
@@ -118,6 +123,21 @@ export const confirmTitle = (draft: string): TextPiece[] => [
   { text: 'Edit ' },
   { name: draft },
   { text: '?' },
+]
+
+/** "Take over Building A equipment?" */
+export const takeOverTitle = (draft: string): TextPiece[] => [
+  { text: 'Take over ' },
+  { name: draft },
+  { text: '?' },
+]
+
+/** "Pat Planner can no longer work on this draft. You become its owner; …" */
+export const takeOverBody = (owner: string): TextPiece[] => [
+  { name: owner },
+  {
+    text: ' can no longer work on this draft. You become its owner; a waiting request or a send-back note is dropped.',
+  },
 ]
 
 /** "Send back Building A equipment" */

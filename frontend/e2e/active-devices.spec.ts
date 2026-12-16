@@ -270,8 +270,8 @@ test('AD-06 add a router in Networks A and B and a server on a free half through
   await page.getByTestId('rack-half-rack-a03-5-right').click()
   await expect(box).toBeVisible()
   await expect(box.getByRole('button', { name: 'Half width' })).toBeDisabled()
-  await expect(box.getByTestId('add-box-half-hint')).toContainText(
-    'This unit has one free half, so the device takes it.',
+  await expect(box.getByTestId('add-box-half-hint')).toHaveText(
+    'The other half holds SRV-10.',
   )
   // The pick was used by the first box, so this one asks what to add.
   await box.getByLabel('What to add').selectOption(`model:${r250.id}`)

@@ -1,6 +1,7 @@
 import {
   requestApproval,
   sendBack as sendBackCall,
+  takeOver as takeOverCall,
   withdrawRequest,
 } from '../../shared/api'
 import type { Plan } from '../../shared/types'
@@ -41,6 +42,12 @@ export const approval = {
     await onSaved(saved)
     const to = plan.requestedBy ?? plan.createdBy
     statusLog.push(status.sentBackTo(to?.displayName ?? '', saved.name), 'ok')
+    return saved
+  },
+  /** Take over a draft whose owner can no longer work on it (an Editor). */
+  async takeOver(plan: Plan, onSaved: OnSaved) {
+    const saved = await takeOverCall(plan.id)
+    await onSaved(saved)
     return saved
   },
 }

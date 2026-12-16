@@ -18,6 +18,7 @@ import {
   suggestName,
 } from '../models/model'
 import { HDF_MAX_ROWS, parseHdfForm } from './containers'
+import type { TextPiece } from '../../shared/textPieces'
 
 /** What a library entry adds (D51): a device of a model, a patch panel, a Lancast, an HDF or a rack item. */
 export type NewItem =
@@ -130,6 +131,44 @@ export function halfChoice(
   }
 }
 
+/** The name of the device on the other half of this unit (the box opened on a free half). */
+export function otherHalfName(
+  equipment: readonly Equipment[],
+  rackId: string,
+  unit: number,
+  side: Side,
+): string | undefined {
+  const other: Side = side === 'left' ? 'right' : 'left'
+  return equipment.find(
+    (e) => e.rackId === rackId && e.unit === unit && e.half === other,
+  )?.name
+}
+
+/** The add box's line under Half width, the other half's holder as its own piece. */
+export function halfHint(input: {
+  halved: boolean
+  fixed: boolean
+  other?: string
+}): TextPiece[] {
+  if (input.halved && input.fixed && input.other)
+    return [
+      { text: 'The other half holds ' },
+      { name: input.other },
+      { text: '.' },
+    ]
+  if (input.halved)
+    return [
+      {
+        text: 'Half width: 1U, and the other half stays free for one more device.',
+      },
+    ]
+  return [
+    {
+      text: 'Full width. Click Half width to share the unit with one other device.',
+    },
+  ]
+}
+
 /** The most devices one box adds: 12 on whole units, 2 on the halves of one unit, 1 from a free half. */
 export const maxHowMany = (halved: boolean, fixed: boolean): number =>
   halved ? (fixed ? 1 : 2) : MAX_HOW_MANY
@@ -217,7 +256,26 @@ export function nodeNames(
     .map((e) => e.name)
 }
 
-/** The name the box starts with ('' when there is nothing to continue from). */
+/**
+ * The name, or the next in its series (`seriesNames`), that no equipment in the
+ * snapshot uses yet, in any case; a name with no number is kept as it is.
+ */
+export function unusedName(
+  name: string,
+  equipment: readonly Pick<Equipment, 'name'>[],
+): string {
+  if (!/\d$/u.test(name.trim())) return name
+  const taken = new Set(equipment.map((e) => e.name.trim().toLowerCase()))
+  // One more than there is equipment always reaches a free one.
+  const series = seriesNames(name, equipment.length + 1)
+  return series.find((n) => !taken.has(n.toLowerCase())) ?? name
+}
+
+/**
+ * The name the box starts with ('' when there is nothing to continue from): it
+ * continues the names of its kind (and role) in the node, and is never one any
+ * equipment in the snapshot (Installed or the open draft) already uses.
+ */
 export function startName(
   item: NewItem,
   ctx: {
@@ -233,19 +291,17 @@ export function startName(
     itemText?: string
   },
 ): string {
-  const names = (match: (e: Equipment) => boolean) =>
-    nodeNames(ctx.equipment, ctx.racks, ctx.rackId, match)
+  const next = (match: (e: Equipment) => boolean) =>
+    unusedName(
+      suggestName(nodeNames(ctx.equipment, ctx.racks, ctx.rackId, match)),
+      ctx.equipment,
+    )
   if (item.type === 'model')
-    return suggestName(
-      names((e) => e.kind === 'switch' && e.role === (ctx.role ?? 'access')),
-    )
+    return next((e) => e.kind === 'switch' && e.role === (ctx.role ?? 'access'))
   if (item.type === 'panel')
-    return suggestName(
-      names((e) => e.kind === 'panel' && e.deviceType !== 'lancast'),
-    )
-  if (item.type === 'lancast')
-    return suggestName(names((e) => e.deviceType === 'lancast'))
-  if (item.type === 'hdf') return suggestName(names((e) => e.kind === 'hdf'))
+    return next((e) => e.kind === 'panel' && e.deviceType !== 'lancast')
+  if (item.type === 'lancast') return next((e) => e.deviceType === 'lancast')
+  if (item.type === 'hdf') return next((e) => e.kind === 'hdf')
   const taken = new Set(ctx.equipment.map((e) => e.name.toLowerCase()))
   return suggestedRackItemName(
     {
@@ -303,20 +359,6 @@ export const howMany = (item: NewItem, count: string): number =>
 /** Whether Half width is offered: a 1U item that is not an HDF. */
 export const canHalf = (item: NewItem, height: number): boolean =>
   item.type !== 'hdf' && height === 1
-
-/** Whether a library entry can be half width at the height it starts with (a model's, a rack item's default). */
-export function libraryCanHalf(
-  item: NewItem,
-  models: readonly Pick<SwitchModel, 'id' | 'height'>[] | undefined,
-): boolean {
-  const height =
-    item.type === 'model'
-      ? models?.find((m) => m.id === item.modelId)?.height
-      : item.type === 'rack_item'
-        ? defaultRackItemHeight(item.itemType)
-        : 1
-  return height !== undefined && canHalf(item, height)
-}
 
 export interface BoxBuild {
   commands: BatchCommand[]

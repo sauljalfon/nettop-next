@@ -181,6 +181,40 @@ describe('changesView (the demo’s steps 4–6)', () => {
     expect(v.editable).toBe(false)
   })
 
+  it('an Editor on a draft whose owner can no longer work on it: Take over, asked first', () => {
+    const v = changesView(
+      plan({
+        allowed: allowed({ takeOver: true, record: true }),
+      }),
+      eden,
+      now,
+    )
+    expect(v.takeOver).toBeDefined()
+    expect(v.takeOver!.title).toEqual([
+      { text: 'Take over ' },
+      { name: 'Building A equipment' },
+      { text: '?' },
+    ])
+    expect(v.takeOver!.body).toEqual([
+      { name: 'Pat Planner' },
+      {
+        text: ' can no longer work on this draft. You become its owner; a waiting request or a send-back note is dropped.',
+      },
+    ])
+    expect(piecesText(v.takeOver!.body)).toBe(
+      'Pat Planner can no longer work on this draft. You become its owner; a waiting request or a send-back note is dropped.',
+    )
+  })
+
+  it('no Take over unless the server allows it', () => {
+    const v = changesView(
+      plan({ allowed: allowed({ record: true }) }),
+      eden,
+      now,
+    )
+    expect(v.takeOver).toBeUndefined()
+  })
+
   it('an Editor on his own draft: Review and record', () => {
     const v = changesView(
       plan({

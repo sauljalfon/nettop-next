@@ -370,3 +370,53 @@ test('ID-33 the Editor reviews a requested draft and sends it back; the Planner 
   await expect(pat.getByTestId('status-approval')).toHaveText('Sent back')
   await context.close()
 })
+
+test('ID-36 an Editor takes over the draft of a Planner who was deactivated, asked first', async ({
+  pageAs,
+  laneURL,
+  request,
+  browser,
+}) => {
+  // Quinn makes a draft with one change, then the Admin deactivates Quinn.
+  const quinn = await anotherPlanner(request, browser, laneURL)
+  const name = unique('Take over')
+  let id = ''
+  try {
+    id = await newPlan(quinn.api, name)
+    await command(quinn.api, id, {
+      type: 'add_site',
+      site: { name: `${name} site` },
+    })
+  } finally {
+    await quinn.done()
+  }
+  const editor = await pageAs('editor')
+  await openDraft(editor, id)
+  await expect(editor.getByTestId('changes-owner')).toContainText(
+    'Quinn Planner’s draft',
+  )
+  const foot = editor.getByTestId('changes-foot')
+  const open = foot.getByRole('button', { name: 'Take over', exact: true })
+  await open.click()
+  const dialog = editor.getByTestId('take-over')
+  await expect(dialog.getByRole('heading')).toHaveText(`Take over ${name}?`)
+  await expect(dialog).toContainText(
+    'Quinn Planner can no longer work on this draft. You become its owner; a waiting request or a send-back note is dropped.',
+  )
+  // Cancel changes nothing.
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(editor.getByTestId('changes-owner')).toContainText(
+    'Quinn Planner’s draft',
+  )
+  await open.click()
+  await dialog.getByRole('button', { name: 'Take over', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+  // His now: his name in the head, and no Take over.
+  await expect(editor.getByTestId('changes-owner')).toContainText(
+    'Eden Editor’s draft',
+  )
+  await expect(
+    foot.getByRole('button', { name: 'Take over', exact: true }),
+  ).toHaveCount(0)
+})

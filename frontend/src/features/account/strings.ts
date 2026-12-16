@@ -13,6 +13,7 @@ export const en = {
     password: 'Password',
     submit: 'Sign in',
     sending: 'Signing in…',
+    empty: 'Type your username and password.',
     help: 'No account, or forgot the password? Ask an Admin. Net-Top sends no email.',
     certificate:
       'The test server uses a self-signed certificate. The browser warns once ("connection not private"); accept it and it remembers. A trusted certificate comes with the production servers.',

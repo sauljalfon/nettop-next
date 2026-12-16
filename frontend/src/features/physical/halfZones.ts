@@ -1,41 +1,50 @@
 /**
- * The free unit's halves in a plan (D61 Q3), pure: where the pointer is over a
- * free unit, and when the unit shows its two halves. Drawing aids only: a
- * click or a drop calls today's handlers with the half that is lit.
+ * A free unit's halves in a plan (D61, amended 2026-12-16), pure. A wholly
+ * free unit is one whole unit wherever it is clicked or dropped on; Half width
+ * is chosen in the add box. Its halves are drawn only while a half device is
+ * dragged over it (it lands on the side it is dropped on) and while the add
+ * box is open on it with Half width on. Drawing aids only.
  */
 export type Zone = 'left' | 'whole' | 'right'
+export type Side = 'left' | 'right'
 
-/** The outer thirds are the halves, the middle third the whole unit (the default, D59). */
-export function halfZone(x: number, width: number): Zone {
-  if (!(width > 0)) return 'whole'
+/**
+ * Where a drop lands on a wholly free unit: the whole unit, except for a half
+ * device, which lands on the half under the pointer (the outer thirds), over
+ * the middle third keeping its own side.
+ */
+export function dropZone(
+  x: number,
+  width: number,
+  dragging: { half?: Side } | undefined,
+): Zone {
+  const own = dragging?.half
+  if (!own) return 'whole'
+  if (!(width > 0)) return own
   const at = x / width
   if (at < 1 / 3) return 'left'
   if (at > 2 / 3) return 'right'
-  return 'whole'
+  return own
 }
 
 /**
- * Whether a free unit shows its two halves: only in a plan; while a 1U item
- * that is not an HDF is dragged over it; on hover (unless the picked entry
- * cannot be half width); while the add box is open on it with an item that can
- * be half width. Never for an HDF or a 2U+ item.
+ * Whether a free unit shows its two halves: only in a plan, while a half
+ * device is dragged over it, or while the add box is open on it with Half
+ * width on (`boxHalf`, the side it lights).
  */
 export function showHalves(input: {
   canEdit: boolean
   /** The pointer (or a drag) is over this unit. */
   hover: boolean
   /** Something is being dragged (`addSession.dragging`). */
-  dragging?: { canHalf: boolean; half?: 'left' | 'right' }
-  /** A library entry picked by a click. */
-  picked?: { canHalf: boolean }
-  /** The add box is open on this unit. */
-  box?: { canHalf: boolean }
+  dragging?: { half?: Side }
+  /** The add box is open on this unit with Half width on: its side. */
+  boxHalf?: Side
 }): boolean {
-  const { canEdit, hover, dragging, picked, box } = input
+  const { canEdit, hover, dragging, boxHalf } = input
   if (!canEdit) return false
-  if (dragging) return dragging.canHalf && hover
-  if (box) return box.canHalf
-  return hover && (picked?.canHalf ?? true)
+  if (dragging) return !!dragging.half && hover
+  return !!boxHalf
 }
 
 /** The halves a zone lights: one half, or both together for the whole unit. */
@@ -49,22 +58,8 @@ export function litHalves(zone: Zone | undefined): {
   }
 }
 
-/**
- * Where a drop lands for the zone under the pointer: the zone itself, except
- * that a half device dragged over the middle keeps its own side (a move keeps
- * the device's half unless dropped on the other one), so what is lit is where it lands.
- */
-export function landing(
-  zone: Zone,
-  dragging: { canHalf: boolean; half?: 'left' | 'right' } | undefined,
-): Zone {
-  return zone === 'whole' && dragging?.half ? dragging.half : zone
-}
-
 /** What the open add box shows on the rack: the units it will take, and the half when Half width is on. */
 export interface BoxPreview {
   units: ReadonlySet<number>
-  half?: 'left' | 'right'
-  /** The box's item can be half width (1U, not an HDF). */
-  canHalf: boolean
+  half?: Side
 }

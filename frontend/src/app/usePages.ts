@@ -7,9 +7,10 @@ import {
 } from '../features/frame/dock'
 import { fromSearch } from '../features/frame/address'
 import {
-  isAccountPage,
+  isAddressPage,
   isPage,
   type AccountPage,
+  type AddressPage,
   type MapView,
   type PageView,
 } from '../features/map/MapControls'
@@ -21,10 +22,10 @@ type BaseView = Exclude<MapView, PageView>
 const baseOf = (view: 'map' | BaseView): BaseView =>
   view === 'map' ? 'conceptual' : view
 
-/** The pages the address itself names: M7's pages and Review (4c, R9). */
+/** The pages the address itself names: M7's pages, Device models and Review (4c, R9). */
 const addressPage = (
   view: ReturnType<typeof fromSearch>['view'],
-): view is AccountPage | 'review' => isAccountPage(view) || view === 'review'
+): view is AddressPage | 'review' => isAddressPage(view) || view === 'review'
 
 /** The view shown, and the full pages (Trace, Device models, Review, M7's pages) opened over it and closed with ← Back. */
 export function usePages() {

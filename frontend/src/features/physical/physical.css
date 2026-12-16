@@ -519,7 +519,8 @@ button.mini-block {
   color: var(--text-muted);
 }
 
-.rack-slot.free[data-drop-target='true']:hover {
+.rack-slot.free[data-drop-target='true']:hover,
+.rack-slot.free[data-hot='true'] {
   color: var(--steel-8);
   border-color: var(--route);
   background: var(--steel-2);
@@ -955,7 +956,7 @@ button.mini-block {
   grid-column: 2;
 }
 /* end hardware geometry */
-/* a free unit in a plan shows its two halves (D61 Q3): a thin line down the middle, the zone under the pointer lit */
+/* a wholly free unit in a plan is one unit (D61, amended 2026-12-16): lit whole under the pointer or a drag; its two halves (a thin line down the middle, one half lit) only under a half device's drag or the add box's Half width */
 .rack-slot.free[data-drop-target='true'] {
   cursor: pointer;
 }

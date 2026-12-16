@@ -103,6 +103,7 @@ export default function ChangesDrawer({
       changes={lines.length}
       onReview={onReview}
       onSaved={onSaved}
+      takeOver={view.takeOver}
       extra={<DeleteDraft plan={selected} onDeleted={onDeleted} as="icon" />}
     />
   )
