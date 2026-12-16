@@ -477,19 +477,33 @@ test('AD-09 SRV-09 dragged onto U10’s free right half lands beside SRV-04; SRV
   const block = (equipmentId: string) =>
     page.locator(`.rack-block[data-equipment-id="${equipmentId}"]`)
 
-  // A 2U device on a free half: the drop is sent, the server refuses it in names, nothing moves.
-  await block('ups-a03').dragTo(page.getByTestId('rack-half-rack-a03-10-right'))
+  // A 2U device over a free half (M5d part 5): its full-width footprint U10–11 is red, U10 taken
+  // by SRV-04; let go there, nothing is sent and nothing moves.
+  await block('ups-a03').hover()
+  await page.mouse.down()
+  const freeHalf = (await page
+    .getByTestId('rack-half-rack-a03-10-right')
+    .boundingBox())!
+  await page.mouse.move(
+    freeHalf.x + freeHalf.width / 2,
+    freeHalf.y + freeHalf.height / 2,
+    { steps: 10 },
+  )
+  const footprint = page.getByTestId('drop-footprint')
+  await expect(footprint).toHaveAttribute('data-fits', 'false')
+  await expect(footprint).toHaveAttribute('data-units', '10 11')
+  await expect(page.getByTestId('drop-footprint-why')).toHaveText(
+    'U10 is taken by SRV-04',
+  )
+  await page.mouse.up()
+  await expect(footprint).toHaveCount(0)
   await expect(
     page
       .getByRole('alert')
-      .filter({ hasText: 'UPS-A03: only a 1U device can be on half a unit' })
-      .first(),
-  ).toBeVisible()
+      .filter({ hasText: 'only a 1U device can be on half a unit' }),
+  ).toHaveCount(0)
   expect((await getPlan(request, id)).placements ?? []).toEqual([])
   await expect(block('ups-a03')).toHaveAttribute('data-unit', '1')
-  // The toast (absent while the dock shows the equipment's details) is closed so it covers nothing.
-  const dismiss = page.getByRole('button', { name: 'Dismiss placement error' })
-  if (await dismiss.isVisible()) await dismiss.click()
 
   // The drag: SRV-09 (full width at U9) onto U10's free right half.
   await block(added.srv09).dragTo(

@@ -9,6 +9,7 @@ import {
 } from '../map/networkColors'
 import { DRAG_TYPE } from './drops'
 import { addSession } from '../planning/addSession'
+import { draggedEquipment } from './dropFootprint'
 import type { RackBlock, RackPreview } from './explorerModel'
 import { freeRunLabel, miniShowsName } from './roomStripModel'
 import { MINI_RACK_PAD } from './cabinet'
@@ -139,7 +140,7 @@ export default function MiniRack({
         onDragStart={(event) => {
           event.dataTransfer.setData(DRAG_TYPE, `equipment:${b.equipmentId}`)
           event.dataTransfer.effectAllowed = 'copyMove'
-          addSession.startDrag(b.half ? { half: b.half } : {})
+          addSession.startDrag(draggedEquipment({ ...b, id: b.equipmentId }))
         }}
         onDragEnd={() => addSession.endDrag()}
         onClick={(event: MouseEvent) => {

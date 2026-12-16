@@ -1,4 +1,10 @@
-import { useMemo, useRef, useState, type CSSProperties } from 'react'
+import {
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react'
 import { createPortal } from 'react-dom'
 import { usePageLeft } from '../../shared/pageLeft'
 import type { Snapshot } from '../../shared/types'
@@ -28,7 +34,7 @@ export default function CopyRackLayout({
 }) {
   const [opener, setOpener] = useState<HTMLElement>()
   const floor = usePageLeft()
-  const anchor = opener ? popoverAt(opener, floor) : undefined
+  const anchor = usePopoverAnchor(opener, floor)
   const button = useRef<HTMLButtonElement>(null)
   const key = `copy-layout:${rackId}`
   const name = snapshot.racks.find((r) => r.id === rackId)?.name ?? ''
@@ -61,6 +67,34 @@ export default function CopyRackLayout({
 }
 
 const POPOVER_WIDTH = 360
+
+/**
+ * Where the open box stands, kept beside its button as the page scrolls (any
+ * scroller, so a capturing listener) or the window resizes, as the add box
+ * follows its unit; passive listeners, removed when the box closes.
+ */
+function usePopoverAnchor(
+  opener: HTMLElement | undefined,
+  floor: number,
+): CSSProperties | undefined {
+  const [anchor, setAnchor] = useState<CSSProperties>()
+  useLayoutEffect(() => {
+    if (!opener) {
+      setAnchor(undefined)
+      return
+    }
+    const read = () => setAnchor(popoverAt(opener, floor))
+    read()
+    const options = { capture: true, passive: true }
+    window.addEventListener('resize', read, { passive: true })
+    window.addEventListener('scroll', read, options)
+    return () => {
+      window.removeEventListener('resize', read)
+      window.removeEventListener('scroll', read, options)
+    }
+  }, [opener, floor])
+  return opener ? anchor : undefined
+}
 
 /**
  * Where the box opens: below its button, or above it when there is more room

@@ -158,7 +158,7 @@ async function dragOver(
   await page.mouse.move(p.box.x + p.x, p.box.y + p.y, { steps: 10 })
 }
 
-test('PS-08 a full-width 1U device dragged over a free unit lights the whole unit and lands full width', async ({
+test('PS-08 a full-width 1U device dragged over a free unit outlines the whole unit and lands full width', async ({
   page,
   request,
 }) => {
@@ -167,10 +167,13 @@ test('PS-08 a full-width 1U device dragged over a free unit lights the whole uni
   await freeUnits9And10(request, id, added)
   await openDraftRack(page, id)
 
-  // SRV-02 (1U, full width at U6) over U10's right third: the whole unit lit, and the drop lands full width.
+  // SRV-02 (1U, full width at U6) over U10's right third: the whole unit outlined (M5d part 5), and the drop lands full width.
   const u10 = slot(page, 10)
   await dragOver(page, block(page, added.srv02), u10, 0.85)
-  await expect(u10).toHaveAttribute('data-hot', 'true')
+  const footprint = page.getByTestId('drop-footprint')
+  await expect(footprint).toHaveAttribute('data-units', '10')
+  await expect(footprint).toHaveAttribute('data-fits', 'true')
+  await expect(footprint).not.toHaveAttribute('data-half')
   await expect(u10).not.toHaveAttribute('data-halves', 'true')
   await page.mouse.up()
   await expect(block(page, added.srv02)).toHaveAttribute('data-unit', '10')
@@ -194,6 +197,10 @@ test('PS-08 a half device dragged over a free unit lights a half and lands on th
   await expect(u10).toHaveAttribute('data-zone', 'right')
   await expect(half(page, 10, 'right')).toHaveAttribute('data-lit', 'true')
   await expect(half(page, 10, 'left')).not.toHaveAttribute('data-lit', 'true')
+  // Its footprint is that half (M5d part 5).
+  const footprint = page.getByTestId('drop-footprint')
+  await expect(footprint).toHaveAttribute('data-half', 'right')
+  await expect(footprint).toHaveAttribute('data-fits', 'true')
   await page.mouse.up()
   await expect(block(page, added.srv01)).toHaveAttribute('data-unit', '10')
   await expect(block(page, added.srv01)).toHaveAttribute('data-half', 'right')
@@ -214,6 +221,11 @@ test('PS-08 dragging a 2U device over a free unit shows no halves', async ({
   await expect(u9).not.toHaveAttribute('data-halves', 'true')
   await expect(page.getByTestId('rack-free-half-rack-a03-9-right')).toHaveCount(
     0,
+  )
+  // Its footprint is both units it would take, U9–10, full width (M5d part 5).
+  await expect(page.getByTestId('drop-footprint')).toHaveAttribute(
+    'data-units',
+    '9 10',
   )
   // Let go off every drop target (the page heading): the UPS stays where it is.
   const heading = (await page.locator('h1.page-title').boundingBox())!

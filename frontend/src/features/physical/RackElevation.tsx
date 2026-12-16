@@ -31,6 +31,12 @@ import {
 } from './halfZones'
 import type { NewItem } from '../planning/boxModel'
 import {
+  draggedEquipment,
+  dropFootprint,
+  isDragged,
+  type Footprint,
+} from './dropFootprint'
+import {
   compactRack,
   freeHalfText,
   freeText,
@@ -133,7 +139,12 @@ export default function RackElevation({
   // The cabinet's inner width (no scrollbar): whether a block's port dots leave its name room.
   const [cabinetWidth, setCabinetWidth] = useState<number>()
   // The free unit under the pointer (or a drag) and where a drop there lands (D61, amended); a drawing aid only.
-  const [hot, setHot] = useState<{ unit: number; zone: Zone }>()
+  // `onHalf`: a drag over the free half of a shared unit (its zone is that half).
+  const [hot, setHot] = useState<{
+    unit: number
+    zone: Zone
+    onHalf?: boolean
+  }>()
   const { dragging, box } = useAddSession()
   const lastBox = useRef<{ unit: number; half?: 'left' | 'right' }>(null)
   // A drag that ends (dropped or let go anywhere) leaves no unit lit; the next pointer move lights it again.
@@ -256,53 +267,81 @@ export default function RackElevation({
   // mark after the box (and so `box`) is gone.
   if (box?.rackId === rackId && box.unit !== undefined)
     lastBox.current = { unit: box.unit, half: box.half }
-  const hover = (unit: number, zone: Zone | undefined) =>
+  const hover = (unit: number, zone: Zone | undefined, onHalf = false) =>
     setHot((h) =>
       zone === undefined
         ? h?.unit === unit
           ? undefined
           : h
-        : h?.unit === unit && h.zone === zone
+        : h?.unit === unit && h.zone === zone && !!h.onHalf === onHalf
           ? h
-          : { unit, zone },
+          : { unit, zone, ...(onHalf ? { onHalf } : {}) },
     )
+  // What a drop at the unit would cover and whether it fits (M5d part 5): outlined while dragging, and the drop's guard.
+  const footprintAt = (
+    unit: number,
+    zone: Zone,
+    onHalf: boolean,
+  ): Footprint | undefined =>
+    canEdit && isDragged(dragging)
+      ? dropFootprint({
+          equipment: snapshot.equipment,
+          rackId,
+          rackUnits: rack.units,
+          unit,
+          zone,
+          onHalf,
+          dragged: dragging,
+        })
+      : undefined
+  const footprint =
+    hot && dragging ? footprintAt(hot.unit, hot.zone, !!hot.onHalf) : undefined
   // A free unit's drop (the whole unit; a half device the half under the pointer), or, given `fixed`, the
   // free half of a shared unit (2b Task 5): a move there sends that half, a library item
-  // opens the add box on it. A 2U item or an HDF is sent too, and the server refuses it.
-  const slotDrop = (unit: number, fixed?: 'left' | 'right') => ({
-    onDragEnter: (event: DragEvent<HTMLElement>) => {
-      if (canEdit && !fixed) hover(unit, zoneOf(event))
-    },
-    onDragOver: (event: DragEvent<HTMLElement>) => {
-      if (!canEdit) return
-      event.preventDefault()
-      event.dataTransfer.dropEffect = 'copy'
-      if (!fixed) hover(unit, zoneOf(event))
-    },
-    onDragLeave: (event: DragEvent<HTMLElement>) => {
-      if (
-        !fixed &&
-        !event.currentTarget.contains(event.relatedTarget as Node | null)
-      )
-        hover(unit, undefined)
-    },
-    onDrop: (event: DragEvent<HTMLElement>) => {
-      if (!canEdit) return
-      const half = fixed ?? halfOf(zoneOf(event))
-      if (!fixed) hover(unit, undefined)
-      addSession.endDrag()
-      if (
-        dropInto(
-          event.dataTransfer.getData(DRAG_TYPE),
-          rackId,
-          unit,
-          handlers,
-          half,
-        )
-      )
+  // opens the add box on it. A drop whose footprint does not fit does nothing (M5d part 5).
+  const slotDrop = (unit: number, fixed?: 'left' | 'right') => {
+    const zoneAt = (event: DragEvent<HTMLElement>): Zone =>
+      fixed ?? zoneOf(event)
+    return {
+      onDragEnter: (event: DragEvent<HTMLElement>) => {
+        if (canEdit && (!fixed || dragging)) hover(unit, zoneAt(event), !!fixed)
+      },
+      onDragOver: (event: DragEvent<HTMLElement>) => {
+        if (!canEdit) return
         event.preventDefault()
-    },
-  })
+        const zone = zoneAt(event)
+        event.dataTransfer.dropEffect =
+          footprintAt(unit, zone, !!fixed)?.fits === false ? 'none' : 'copy'
+        if (!fixed || dragging) hover(unit, zone, !!fixed)
+      },
+      onDragLeave: (event: DragEvent<HTMLElement>) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null))
+          hover(unit, undefined)
+      },
+      onDrop: (event: DragEvent<HTMLElement>) => {
+        if (!canEdit) return
+        const zone = zoneAt(event)
+        const fits = footprintAt(unit, zone, !!fixed)?.fits !== false
+        const half = fixed ?? halfOf(zone)
+        hover(unit, undefined)
+        addSession.endDrag()
+        if (!fits) {
+          event.preventDefault()
+          return
+        }
+        if (
+          dropInto(
+            event.dataTransfer.getData(DRAG_TYPE),
+            rackId,
+            unit,
+            handlers,
+            half,
+          )
+        )
+          event.preventDefault()
+      },
+    }
+  }
   // A click or Enter on a free unit (a plan): the picked entry goes there at
   // once, else the add box opens there; a free half beside a half device opens it on that half.
   const addAt = (unit: number, half?: 'left' | 'right') => {
@@ -325,6 +364,16 @@ export default function RackElevation({
     return { row, start }
   })
   const gridRows = compact ? total : rack.units
+  // The grid row of each unit drawn (a folded run has none; a plan folds nothing).
+  const rowOfUnit = new Map<number, number>()
+  for (const { row, start } of cabinetRows) {
+    if (row.kind === 'equipment')
+      for (let i = 0; i < row.height; i++)
+        rowOfUnit.set(row.topUnit - i, start + i)
+    else if (row.kind === 'free' || row.kind === 'shared')
+      rowOfUnit.set(row.unit, start)
+  }
+  const outline = footprint && footprintOutline(footprint, rowOfUnit)
   // One equipment as a faceplate: the whole width, or (a half) one side of a shared unit.
   const block = (cell: EquipmentCell, half?: 'left' | 'right') => {
     const e = equipment.get(cell.equipmentId)!
@@ -393,7 +442,7 @@ export default function RackElevation({
         onDragStart={(event) => {
           event.dataTransfer.setData(DRAG_TYPE, `equipment:${e.id}`)
           event.dataTransfer.effectAllowed = 'copyMove'
-          addSession.startDrag(e.half ? { half: e.half } : {})
+          addSession.startDrag(draggedEquipment(e))
         }}
         onDragEnd={() => addSession.endDrag()}
         onClick={() => onPick?.(e.id)}
@@ -579,8 +628,12 @@ export default function RackElevation({
                   }
                   data-halves={halves ? 'true' : undefined}
                   data-zone={halves && hovered ? hot.zone : undefined}
-                  // The whole unit lit under the pointer or a drag (a wholly free unit is one unit).
-                  data-hot={canEdit && hovered && !halves ? 'true' : undefined}
+                  // The whole unit lit under the pointer (a wholly free unit is one unit); a drag outlines its footprint instead.
+                  data-hot={
+                    canEdit && hovered && !halves && !dragging
+                      ? 'true'
+                      : undefined
+                  }
                   tabIndex={canEdit ? 0 : undefined}
                   {...(canEdit && {
                     role: 'button',
@@ -711,6 +764,28 @@ export default function RackElevation({
             </Fragment>
           )
         })}
+        {outline && footprint && (
+          // The units the drag would cover (M5d part 5): green when it fits, red with the reason when it does not.
+          <div
+            className="drop-footprint"
+            data-testid="drop-footprint"
+            data-fits={footprint.fits ? 'true' : 'false'}
+            data-units={footprint.units.join(' ')}
+            data-half={footprint.half}
+            data-why-above={outline.whyAbove ? 'true' : undefined}
+            aria-hidden
+            style={{ gridColumn: 2, gridRow: outline.gridRow }}
+          >
+            {footprint.why && (
+              <span
+                className="drop-footprint-why"
+                data-testid="drop-footprint-why"
+              >
+                <Pieces pieces={footprint.why} />
+              </span>
+            )}
+          </div>
+        )}
       </div>
     </section>
   )
@@ -726,6 +801,26 @@ export default function RackElevation({
       {figure}
     </div>
   )
+}
+
+/**
+ * Where the footprint's outline is drawn in the cabinet's grid: from its top
+ * unit's row down over its units; the reason goes above it when it reaches
+ * the bottom of the rack. None when a unit of it is not drawn.
+ */
+function footprintOutline(
+  footprint: Footprint,
+  rowOfUnit: ReadonlyMap<number, number>,
+): { gridRow: string; whyAbove: boolean } | undefined {
+  const { units } = footprint
+  if (!units.length) return undefined
+  const top = rowOfUnit.get(units[units.length - 1])
+  const bottom = rowOfUnit.get(units[0])
+  if (top === undefined || bottom === undefined) return undefined
+  return {
+    gridRow: `${top} / span ${bottom - top + 1}`,
+    whyAbove: units[0] === 1,
+  }
 }
 
 /** The face of the equipment: port dots, an HDF grid with its rows, or a row of jacks. */
