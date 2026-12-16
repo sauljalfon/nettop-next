@@ -41,7 +41,7 @@ describe('equipmentMenu (the equipment page’s ⋯)', () => {
     expect(labels({ ...base, installed: true, canEdit: false })).toEqual([
       'History',
       'Set model…',
-      'Move to another rack… (Open a plan first)',
+      'Move to another rack… (Installed is read-only. Changes are made in a draft.)',
       'Print sheet',
       'Show on map',
     ])

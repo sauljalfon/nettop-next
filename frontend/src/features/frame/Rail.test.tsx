@@ -20,7 +20,9 @@ describe('Rail: Add by role (M7 T6)', () => {
   it('a Planner outside a plan: off without the lock', () => {
     const add = addButton(rail(false))
     expect(add).toContain('aria-disabled="true"')
-    expect(add).toContain('title="Open a plan to add equipment"')
+    expect(add).toContain(
+      'title="Installed is read-only. Changes are made in a draft."',
+    )
     expect(add).not.toContain('rail-lock')
   })
   it('a Planner in a plan: on', () => {

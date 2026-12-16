@@ -93,7 +93,7 @@ export default function ChangesDrawer({
   if (!selected) return picker
   const stale = isStale(selected, installed.revision)
   // Review of a stale draft is allowed (the demo's Review): its block offers
-  // Update draft and Drop, and Record stays off until the check is clean.
+  // Update draft and Undo, and Record stays off until the check is clean.
   const view = changesView(selected, me)
   const foot = (
     <ApprovalFoot

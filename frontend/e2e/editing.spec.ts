@@ -288,10 +288,10 @@ test('ED-10 add a site, a node and a rack (dashed, PROPOSED), see the server ref
     '0U used · 24U free',
   )
 
-  // Delete the empty proposed rack: its addition is dropped.
+  // Delete the empty proposed rack: its addition is undone.
   await rack.getByRole('button', { name: 'Delete rack R1' }).click()
   await confirm(page, 'Confirm delete rack')
-    .getByRole('button', { name: 'Drop from plan' })
+    .getByRole('button', { name: 'Undo', exact: true })
     .click()
   await expectRevision(request, id, '5')
   await expect(rack).toHaveCount(0)

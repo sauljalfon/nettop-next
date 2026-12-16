@@ -1,9 +1,10 @@
 import { useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import Icon from '../../shared/ui/Icon'
 import { RAIL, RAIL_FOOT, railCaption, type DockTab } from './dock'
+import { READ_ONLY_HINT } from '../planning/readOnlyHint'
 
-/** Add outside a plan, for an account that may plan. */
-export const OPEN_A_PLAN = 'Open a plan to add equipment'
+/** Add outside a plan, for an account that may plan: the one read-only hint's words. */
+export const OPEN_A_PLAN = READ_ONLY_HINT
 
 type RailTab = 'add' | 'explore' | 'details' | 'changes' | 'settings'
 

@@ -69,7 +69,7 @@ export default function ContainerFoot({
                 <strong>
                   <Name text={name} />
                 </strong>{' '}
-                is only in this plan, so its addition is dropped.
+                is only in this plan, so its addition is undone.
               </>
             ) : (
               <>
@@ -97,7 +97,7 @@ export default function ContainerFoot({
                   .then((saved) => saved && setAsking(false))
               }
             >
-              {proposed ? 'Drop from plan' : 'Remove in plan'}
+              {proposed ? 'Undo' : 'Remove in plan'}
             </button>
             <button className="btn" onClick={() => setAsking(false)}>
               Cancel

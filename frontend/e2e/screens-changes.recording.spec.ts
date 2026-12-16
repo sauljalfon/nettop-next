@@ -50,7 +50,7 @@ async function oneConflict(request: APIRequestContext) {
   return { label, mine }
 }
 
-test('SCR-20 a stale draft lists its conflict as soon as Changes opens, and Drop that change settles it', async ({
+test('SCR-20 a stale draft lists its conflict as soon as Changes opens, and Undo settles it', async ({
   page,
   request,
 }) => {
@@ -77,7 +77,7 @@ test('SCR-20 a stale draft lists its conflict as soon as Changes opens, and Drop
     banner.getByRole('button', { name: 'Update draft' }),
   ).toBeVisible()
 
-  await banner.getByRole('button', { name: /^Drop that change/ }).click()
+  await banner.getByRole('button', { name: /^Undo that change/ }).click()
   await expect(page.getByTestId('conflict')).toHaveCount(0)
   await expect(page.getByTestId('conflicts-none')).toContainText(
     /still fits?\./,
@@ -108,8 +108,8 @@ test('SCR-21 Review of a stale draft keeps Record off with its reason while a co
     'Record is off until the conflict above is settled. The check runs again whenever Installed changes.',
   )
 
-  // Drop that change, from Review.
-  await problems.getByRole('button', { name: /^Drop that change/ }).click()
+  // Undo that change, from Review.
+  await problems.getByRole('button', { name: /^Undo that change/ }).click()
   await expect(page.getByTestId('conflict')).toHaveCount(0)
   await expect(problems).not.toHaveClass(/problem/)
   await expect(page.getByTestId('record-block')).toHaveText(

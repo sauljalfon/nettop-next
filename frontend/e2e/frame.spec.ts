@@ -1442,7 +1442,7 @@ test('FR-18 Add in Installed is focusable and aria-disabled, and a click says wh
   await expect(add).toHaveAttribute('aria-disabled', 'true')
   await add.click({ force: true })
   await expect(page.getByRole('status')).toContainText(
-    'Open a plan to add equipment',
+    'Installed is read-only. Changes are made in a draft.',
   )
   await expect(page.getByRole('complementary')).toHaveCount(0)
 })
