@@ -258,10 +258,11 @@ export const NO_POSITIONS_NOTE =
 /** A fix of POST /installed/fixes (a port's `name` is part of DirectFixItem). */
 export type FixInput = DirectFixItem
 
-export type LineSection = 'details' | 'names' | 'fields' | 'groups' | 'kept'
+export type LineSection =
+  'details' | 'names' | 'fields' | 'groups' | 'kept' | 'replaced'
 
 /**
- * One line of What changes or Left as typed. Names stay their own pieces
+ * One line of What changes, Left as typed or Typed values replaced. Names stay their own pieces
  * (never joined for display); `count` is how many values the line fills.
  */
 export interface Line {
@@ -275,6 +276,8 @@ export type SetModelPlan =
       fixes: FixInput[]
       filled: Line[]
       kept: Line[]
+      /** Typed values the model replaces (only with `replaceTyped`; then `kept` is empty). */
+      replaced: Line[]
       /** The ports have no positions: their face stays one group (NO_POSITIONS_NOTE). */
       noPositions: boolean
     }
@@ -310,12 +313,14 @@ function runs(ports: readonly Endpoint[]): number[] {
  * Model; the ports get only what is empty (blank type, connector, speed; a
  * name equal to "Port n"); a port group only when every port is in one group
  * today and the ports have positions. Anything else that differs is listed
- * in `kept` and left alone.
+ * in `kept` and left alone; with `replaceTyped` (the opt-in tick, D51 as
+ * amended) it is replaced instead and listed in `replaced`.
  */
 export function setModelPlan(
   sw: Equipment,
   ports: readonly Endpoint[],
   m: SwitchModel,
+  { replaceTyped = false }: { replaceTyped?: boolean } = {},
 ): SetModelPlan {
   const total = modelPortCount(m)
   if (ports.length !== total)
@@ -340,6 +345,7 @@ export function setModelPlan(
   const fixes: FixInput[] = []
   const filled: Line[] = []
   const kept: Line[] = []
+  const replaced: Line[] = []
 
   const detailLine = (word: string, old: string | undefined, next: string) => {
     const before = (old ?? '').trim()
@@ -399,6 +405,13 @@ export function setModelPlan(
           count: 1,
           pieces: [{ name: p.label }, { text: ' → ' }, { name: want }],
         })
+      } else if (replaceTyped) {
+        fix.name = want
+        replaced.push({
+          section: 'replaced',
+          count: 1,
+          pieces: [{ name: p.label }, { text: ' → ' }, { name: want }],
+        })
       } else
         kept.push({
           section: 'kept',
@@ -413,12 +426,24 @@ export function setModelPlan(
     }
 
     const fill: Pick<PortDetails, PortField> = {}
+    const overwrite: Pick<PortDetails, PortField> = {}
     for (const { key, word } of FIELDS) {
       const wanted = g.details?.[key]
       if (!wanted) continue
       const have = (p[key] ?? '').trim()
       if (!have) (fill as Record<PortField, string>)[key] = wanted
-      else if (have.toLowerCase() !== wanted.toLowerCase())
+      else if (have.toLowerCase() === wanted.toLowerCase()) continue
+      else if (replaceTyped) {
+        ;(overwrite as Record<PortField, string>)[key] = wanted
+        replaced.push({
+          section: 'replaced',
+          count: 1,
+          pieces: [
+            { name: p.label },
+            { text: ` ${word}: ${have} → ${wanted}` },
+          ],
+        })
+      } else
         kept.push({
           section: 'kept',
           count: 1,
@@ -441,6 +466,8 @@ export function setModelPlan(
         last.n += filledKeys.length
       } else fillRuns.push({ from: n, to: n, sig, text, n: filledKeys.length })
     }
+    if (Object.keys(overwrite).length > 0)
+      fix.details = { ...fix.details, ...overwrite }
 
     if (regroup && (p.portGroup ?? 0) !== group) {
       fix.portGroup = group
@@ -467,5 +494,5 @@ export function setModelPlan(
       count: r.n,
       pieces: [{ text: `${range(r.from, r.to)}: group ${group}` }],
     })
-  return { fixes, filled, kept, noPositions }
+  return { fixes, filled, kept, replaced, noPositions }
 }

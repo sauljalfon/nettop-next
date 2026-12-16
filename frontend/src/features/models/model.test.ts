@@ -435,6 +435,54 @@ describe('setModelPlan', () => {
     expect(s.kept).toEqual([])
   })
 
+  it("with the tick off is exactly today's result", () => {
+    const list = ports([52])
+    list[0] = { ...list[0], speed: '100M' }
+    list[1] = { ...list[1], label: 'Gi0/1' }
+    expect(setModelPlan(edge, list, c9300, { replaceTyped: false })).toEqual(
+      setModelPlan(edge, list, c9300),
+    )
+    const r = setModelPlan(edge, list, c9300)
+    if ('error' in r) throw new Error(r.why)
+    expect(r.replaced).toEqual([])
+  })
+
+  it('with the tick on replaces a hand-typed speed and name, and lists them', () => {
+    const list = ports([52])
+    list[0] = { ...list[0], speed: '100M' }
+    list[1] = { ...list[1], label: 'Gi0/1' }
+    list[2] = { ...list[2], portType: 'fiber', connector: 'LC' }
+    const r = setModelPlan(edge, list, c9300, { replaceTyped: true })
+    if ('error' in r) throw new Error(r.why)
+    expect(r.kept).toEqual([])
+    expect(texts(r.replaced)).toEqual([
+      'Port 1 speed: 100M → 1G',
+      'Gi0/1 → Gi1/0/2',
+      'Port 3 type: fiber → copper',
+      'Port 3 connector: LC → RJ45',
+    ])
+    expect(r.replaced.every((l) => l.section === 'replaced')).toBe(true)
+    expect(r.replaced[1].pieces).toEqual([
+      { name: 'Gi0/1' },
+      { text: ' → ' },
+      { name: 'Gi1/0/2' },
+    ])
+    expect(r.fixes.find((f) => f.id === 'sw-1:p1')?.details).toEqual({
+      portType: 'copper',
+      connector: 'RJ45',
+      speed: '1G',
+    })
+    expect(r.fixes.find((f) => f.id === 'sw-1:p2')?.name).toBe('Gi1/0/2')
+    expect(r.fixes.find((f) => f.id === 'sw-1:p3')?.details).toEqual({
+      portType: 'copper',
+      connector: 'RJ45',
+      speed: '1G',
+    })
+    // The empty fields still fill as before: Port 1's type and connector.
+    const fields = r.filled.filter((l) => l.section === 'fields')
+    expect(texts(fields)[0]).toBe('Port 1: copper · RJ45')
+  })
+
   it('sets a Model detail of 9300 to the model name and shows the change', () => {
     const r = setModelPlan(
       { ...edge, manufacturer: 'Cisco', model: '9300' },

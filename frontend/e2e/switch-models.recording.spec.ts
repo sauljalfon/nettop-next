@@ -219,6 +219,49 @@ test('D51-03 Set model from the Inventory: two switches selected, the one with a
   )
 })
 
+test('D51-10 Set model with Also replace values typed by hand: a typed speed and name are replaced, and the lines say how many', async ({
+  page,
+  request,
+}) => {
+  const name = unique('SM-W')
+  const ids = await recordSwitches(request, 'SW', [{ name, ports: 52 }])
+  const model = await createModel(request, modelInput(unique('C9300-48P')))
+  const ports = await installedPorts(request, ids[name])
+  await fixes(request, [
+    { kind: 'endpoints', id: ports[0].id, details: { speed: '100M' } },
+    { kind: 'endpoints', id: ports[1].id, name: 'Gi0/2' },
+  ])
+
+  await page.goto('/')
+  await fitted(page)
+  await openEquipmentPage(page, name)
+  await chooseMore(page, 'Set model…')
+  const box = dialog(page)
+  await box.getByLabel('Model').selectOption(model.id)
+  const tick = box.getByLabel('Also replace values typed by hand')
+  await expect(tick).not.toBeChecked()
+  const changes = box.getByTestId('set-model-changes')
+  await expect(changes.locator('[data-section="kept"]')).toContainText(
+    'speed is 100M',
+  )
+  await tick.check()
+  await expect(changes.locator('[data-section="kept"]')).toHaveCount(0)
+  const replaced = changes.locator('[data-section="replaced"]')
+  await expect(replaced).toContainText('replaces 2 typed values')
+  await expect(replaced).toContainText('Port 1 speed: 100M → 1G')
+  await expect(replaced).toContainText('Gi0/2 → Gi1/0/2')
+  await box.getByRole('button', { name: 'Apply' }).click()
+  await expect(box).toHaveCount(0)
+  await expect(
+    page.getByRole('status').filter({
+      hasText: `Set model ${model.name} on 1 device; replaced 2 typed values.`,
+    }),
+  ).toBeVisible()
+  const after = await installedPorts(request, ids[name])
+  expect(after[0].speed).toBe('1G') // typed by hand, replaced
+  expect(after[1].label).toBe('Gi1/0/2') // renamed by hand, replaced
+})
+
 test('D51-01 renaming a model offers to update the switches that say its old name; in a plan only the words', async ({
   page,
   request,

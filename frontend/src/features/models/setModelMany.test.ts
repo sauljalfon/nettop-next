@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Endpoint, Equipment, SwitchModel } from '../../shared/types'
 import { piecesText } from '../../shared/textPieces'
-import { modelNote, overview, MAX_FIXES } from './setModelMany'
+import { appliedMessage, modelNote, overview, MAX_FIXES } from './setModelMany'
 
 const c9300: SwitchModel = {
   id: 'model-1',
@@ -139,6 +139,42 @@ describe('overview', () => {
     expect(piecesText(solo.kept[0].pieces)).toMatch(/^Port 1 speed/)
   })
 
+  it("with the tick off is exactly today's overview", () => {
+    const typed = ports('a', 52, true)
+    typed[0] = { ...typed[0], speed: '100M' }
+    const list = [{ equipment: sw('a', 'EDGE-31'), ports: typed }, items[1]]
+    const off = overview(list, c9300, { replaceTyped: false })
+    expect(off).toEqual(overview(list, c9300))
+    expect(off.replaced).toEqual([])
+    expect(off.replacedCount).toBe(0)
+  })
+
+  it('with the tick on replaces typed values on every switch and counts them', () => {
+    const typedA = ports('a', 52, true)
+    typedA[0] = { ...typedA[0], speed: '100M' }
+    typedA[1] = { ...typedA[1], label: 'Gi0/1' }
+    const typedB = ports('b', 52, true)
+    typedB[3] = { ...typedB[3], connector: 'LC' }
+    const list = [
+      { equipment: sw('a', 'EDGE-31'), ports: typedA },
+      { equipment: sw('b', 'EDGE-32'), ports: typedB },
+    ]
+    const o = overview(list, c9300, { replaceTyped: true })
+    expect(o.kept).toEqual([])
+    expect(o.keptCount).toBe(0)
+    expect(o.replacedCount).toBe(3)
+    expect(o.replaced.map((l) => piecesText(l.pieces))).toEqual([
+      'EDGE-31 · Port 1 speed: 100M → 1G',
+      'EDGE-31 · Gi0/1 → Gi1/0/2',
+      'EDGE-32 · Port 4 connector: LC → RJ45',
+    ])
+    expect(o.fixes.find((f) => f.id === 'a:p1')?.details?.speed).toBe('1G')
+    expect(o.fixes.find((f) => f.id === 'a:p2')?.name).toBe('Gi1/0/2')
+    expect(o.fixes.find((f) => f.id === 'b:p4')?.details?.connector).toBe(
+      'RJ45',
+    )
+  })
+
   it('refuses a request of more than one batch holds', () => {
     const many = Array.from({ length: 10 }, (_, i) => ({
       equipment: sw(`s${i}`, `S-${i}`),
@@ -180,5 +216,22 @@ describe('modelNote (the option text after a model)', () => {
       '(no selected device fits)',
     )
     expect(modelNote(items, c9300)).toBeUndefined()
+  })
+})
+
+describe('appliedMessage (the line after Apply)', () => {
+  it("is today's line when nothing typed was replaced", () => {
+    expect(piecesText(appliedMessage('C9300-48P', 1, 0))).toBe(
+      'Set model C9300-48P on 1 device.',
+    )
+    expect(appliedMessage('C9300-48P', 2, 0)[1]).toEqual({ name: 'C9300-48P' })
+  })
+  it('says how many typed values it replaced', () => {
+    expect(piecesText(appliedMessage('C9300-48P', 2, 3))).toBe(
+      'Set model C9300-48P on 2 devices; replaced 3 typed values.',
+    )
+    expect(piecesText(appliedMessage('C9300-48P', 1, 1))).toBe(
+      'Set model C9300-48P on 1 device; replaced 1 typed value.',
+    )
   })
 })

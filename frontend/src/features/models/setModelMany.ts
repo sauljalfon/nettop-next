@@ -20,7 +20,7 @@ export interface SwitchPorts {
 }
 
 export interface Section {
-  section: Exclude<LineSection, 'kept'>
+  section: Exclude<LineSection, 'kept' | 'replaced'>
   /** The sum of what the sections of every switch fill. */
   count: number
   /** The first switch's lines (the others are set the same way). */
@@ -35,6 +35,9 @@ export interface Overview {
   /** Every switch's Left as typed lines (prefixed with the switch's name when several are set). */
   kept: Line[]
   keptCount: number
+  /** With the tick: every switch's typed values replaced (prefixed like `kept`). */
+  replaced: Line[]
+  replacedCount: number
   /** The first switch set, whose lines the sections show. */
   firstName: string
   /** Any set switch whose ports have no positions: its face stays one group. */
@@ -53,12 +56,14 @@ const ORDER: Section['section'][] = ['details', 'names', 'fields', 'groups']
 export function overview(
   items: readonly SwitchPorts[],
   model: SwitchModel,
+  options: { replaceTyped?: boolean } = {},
 ): Overview {
   const applicable: Overview['applicable'] = []
   const skipped: Overview['skipped'] = []
   const fixes: FixInput[] = []
   const sums = new Map<Section['section'], Section>()
   const keptLines: { who: string; line: Line }[] = []
+  const replacedLines: { who: string; line: Line }[] = []
   for (const item of items) {
     const { equipment } = item
     if (equipment.kind !== 'switch') {
@@ -81,7 +86,7 @@ export function overview(
       })
       continue
     }
-    const plan = setModelPlan(equipment, item.ports, model)
+    const plan = setModelPlan(equipment, item.ports, model, options)
     if ('error' in plan) {
       skipped.push({
         equipment,
@@ -92,7 +97,7 @@ export function overview(
     applicable.push({ ...item, noPositions: plan.noPositions })
     fixes.push(...plan.fixes)
     for (const line of plan.filled) {
-      if (line.section === 'kept') continue
+      if (line.section === 'kept' || line.section === 'replaced') continue
       let s = sums.get(line.section)
       if (!s)
         sums.set(
@@ -103,13 +108,18 @@ export function overview(
       if (applicable.length === 1) s.lines.push(line)
     }
     for (const line of plan.kept) keptLines.push({ who: equipment.name, line })
+    for (const line of plan.replaced)
+      replacedLines.push({ who: equipment.name, line })
   }
   const many = applicable.length > 1
-  const kept = keptLines.map(({ who, line }) =>
-    many
-      ? { ...line, pieces: [{ name: who }, { text: ' · ' }, ...line.pieces] }
-      : line,
-  )
+  const prefixed = (list: { who: string; line: Line }[]) =>
+    list.map(({ who, line }) =>
+      many
+        ? { ...line, pieces: [{ name: who }, { text: ' · ' }, ...line.pieces] }
+        : line,
+    )
+  const kept = prefixed(keptLines)
+  const replaced = prefixed(replacedLines)
   return {
     applicable,
     skipped,
@@ -117,10 +127,29 @@ export function overview(
     sections: ORDER.flatMap((k) => sums.get(k) ?? []),
     kept,
     keptCount: kept.length,
+    replaced,
+    replacedCount: replaced.length,
     firstName: applicable[0]?.equipment.name ?? '',
     noPositions: applicable.some((a) => a.noPositions),
     tooMany: fixes.length > MAX_FIXES,
   }
+}
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+
+/** The line after Apply; it says how many typed values were replaced, if any. */
+export function appliedMessage(
+  modelName: string,
+  devices: number,
+  replaced: number,
+): TextPiece[] {
+  return [
+    { text: 'Set model ' },
+    { name: modelName },
+    {
+      text: ` on ${plural(devices, 'device')}${replaced > 0 ? `; replaced ${plural(replaced, 'typed value')}` : ''}.`,
+    },
+  ]
 }
 
 /**

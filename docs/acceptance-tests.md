@@ -217,7 +217,7 @@ D51; [plan](plans/2026-11-25-switch-models.md).
 
 | ID | Scenario | Where it runs |
 | --- | --- | --- |
-| D51-00 | Models as data and pure functions: a model's limits and port-group messages (add_equipment's), CRUD never changes a revision or a draft; a port's group and a port's name as direct fixes in one batch (swap accepted, duplicate refused naming the fix); model rows and labels, stacking down from a unit, the next name, the default network, Set model's plan (Manufacturer and Model always, empty port fields and "Port n" names only, groups only from one group, refused when counts or groups differ, ports without positions keep one group), rename targets | Go `planning`, `persistence`, `httpapi`, `fixes`; Vitest `model`, `previewFace`, `setModelMany`, `boxModel`, `drops` |
+| D51-00 | Models as data and pure functions: a model's limits and port-group messages (add_equipment's), CRUD never changes a revision or a draft; a port's group and a port's name as direct fixes in one batch (swap accepted, duplicate refused naming the fix); model rows and labels, stacking down from a unit, the next name, the default network, Set model's plan (Manufacturer and Model always, empty port fields and "Port n" names only, or with the tick typed values too, groups only from one group, refused when counts or groups differ, ports without positions keep one group), rename targets | Go `planning`, `persistence`, `httpapi`, `fixes`; Vitest `model`, `previewFace`, `setModelMany`, `boxModel`, `drops` |
 | D51-01 | Browser: make a model with two groups, the preview shows 52 jacks and two captions; a name differing only in case is refused in words; delete it; renaming a model two switches carry offers to update them, and in a plan the offer has no button | `switch-models`, `switch-models.recording` |
 | D51-02 | Browser: Set model on a positioned 52-port switch shows What changes and Left as typed, Apply splits the face into two groups, History lists the changes, a hand-typed speed is kept; disabled in a plan | `switch-models.recording` |
 | D51-03 | Browser: Inventory, two switches selected, one with another port count: one is set, the other is listed as skipped | `switch-models.recording` |
@@ -225,6 +225,7 @@ D51; [plan](plans/2026-11-25-switch-models.md).
 | D51-05 | Browser: pick a 12-position panel and an HDF of 12 rows and 4U by clicking, then a unit | `add-box` |
 | D51-06 | Browser: How many beyond the free units is refused in words with Add disabled; a model deleted while the box is open says "This model is gone." | `add-box` |
 | D51-07 | Browser: a long Hebrew model name in the library card is isolated and cut at the end | `add-box` |
+| D51-10 | Browser: Set model with **Also replace values typed by hand** ticked: a hand-typed speed and a renamed port are listed under Typed values ("replaces 2 typed values"), Apply replaces them and the line after says "replaced 2 typed values" | `switch-models.recording` |
 
 ## The frame on the left, A1 (2026-12-01)
 
