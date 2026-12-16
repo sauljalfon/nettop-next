@@ -269,7 +269,9 @@ export async function openRackInPhysical(
   // Physical loads on first use: count the crumbs only once it is drawn. The first
   // load of a run compiles the view on the test server while every lane starts, which
   // has taken more than the default 5s (D51-04, placement on 2026-12-16).
-  await expect(page.locator('.physical-explorer')).toBeVisible({ timeout: 15_000 })
+  await expect(page.locator('.physical-explorer')).toBeVisible({
+    timeout: 15_000,
+  })
   const sites = page
     .getByRole('navigation', { name: 'Breadcrumbs' })
     .getByRole('button', { name: 'Sites', exact: true })
