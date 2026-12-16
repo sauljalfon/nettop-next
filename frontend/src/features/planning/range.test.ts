@@ -123,6 +123,29 @@ describe('BK-02a the pair builder', () => {
       { type: 'add_cable', cable: { a: 'EDGE-22:p24', b: 'PANEL-DR:24:f' } },
     ])
   })
+
+  it('commands: the labels go on the usable pairs in order, none where undefined', () => {
+    const pairs = build('EDGE-22:p22', 'PANEL-DR:22:f', 3)
+    expect(rangeCommands(pairs, ['C-1', undefined, 'C-3'])).toEqual([
+      {
+        type: 'add_cable',
+        cable: {
+          a: 'EDGE-22:p22',
+          b: 'PANEL-DR:22:f',
+          details: { label: 'C-1' },
+        },
+      },
+      { type: 'add_cable', cable: { a: 'EDGE-22:p23', b: 'PANEL-DR:23:f' } },
+      {
+        type: 'add_cable',
+        cable: {
+          a: 'EDGE-22:p24',
+          b: 'PANEL-DR:24:f',
+          details: { label: 'C-3' },
+        },
+      },
+    ])
+  })
 })
 
 describe('PG-03 a range across port groups runs by position, not by label', () => {

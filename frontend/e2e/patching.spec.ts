@@ -109,6 +109,51 @@ test('PT-06 one at a time: a click on a far jack makes the cable, then Enter mak
   await expect(patching(page)).toHaveCount(0)
 })
 
+test('PT-13 the Label field: C-101 goes with the cable, C-102 is offered selected, an empty field makes an unlabelled cable', async ({
+  page,
+  request,
+}) => {
+  const id = await newPlan(request, unique('Patch'))
+  await openInRackA03(page, id, 'edge-17')
+  await page.locator('[data-endpoint-id="edge-17:p4"]').click()
+  await popover(page).getByRole('button', { name: 'Choose far end…' }).click()
+  await expect(farName(page)).toHaveText('PANEL-A')
+  const label = patching(page).getByRole('textbox', { name: 'Label' })
+  await expect(label).toHaveValue('')
+
+  await label.fill('C-101')
+  await farJack(page, 'panel-a:4:f').click()
+  await madeCount(page, 1)
+  // The next label is offered, focused and selected: typing would replace it.
+  await expect(label).toHaveValue('C-102')
+  await expect(label).toBeFocused()
+  expect(
+    await label.evaluate((el: HTMLInputElement) => [
+      el.selectionStart,
+      el.selectionEnd,
+    ]),
+  ).toEqual([0, 5])
+  // Enter in the field makes the cable, as Connect does.
+  await page.keyboard.press('Enter')
+  await madeCount(page, 2)
+  await expect(label).toHaveValue('C-103')
+
+  await label.fill('')
+  await page.keyboard.press('Enter')
+  await madeCount(page, 3)
+  await expect(label).toHaveValue('')
+
+  const links = (await getPlan(request, id)).links as {
+    a: string
+    b: string
+    label?: string
+  }[]
+  const labelOf = (n: number) =>
+    links.find((l) => [l.a, l.b].includes(`panel-a:${n}:f`))?.label ?? ''
+  expect([4, 5, 6].map(labelOf)).toEqual(['C-101', 'C-102', ''])
+  await shot(page, 'labels')
+})
+
 test('PT-07 rear to rear between two panels: the far side starts on Rear; the popover then offers it as a recent target', async ({
   page,
   request,

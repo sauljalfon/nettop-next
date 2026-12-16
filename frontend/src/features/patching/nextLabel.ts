@@ -22,3 +22,47 @@ export function nextLabel(
   }
   return undefined
 }
+
+/** The details the Label field sends with a cable: the trimmed text, none when empty. */
+export function cableDetails(text: string): { label: string } | undefined {
+  const label = text.trim()
+  return label ? { label } : undefined
+}
+
+/** The Label field after a cable is made with `sent`: the next label, or empty. */
+export function labelAfter(sent: string, used: Iterable<string>): string {
+  return nextLabel(sent.trim(), used) ?? ''
+}
+
+/** The labels already used: the snapshot's cables (Installed and the draft) and those just made. */
+export function usedLabels(
+  links: Iterable<{ label?: string }>,
+  made: Iterable<string | undefined> = [],
+): string[] {
+  const out: string[] = []
+  for (const l of links) if (l.label) out.push(l.label)
+  for (const label of made) if (label) out.push(label)
+  return out
+}
+
+/**
+ * A range's labels, one per cable: the Label field's text on the first, then
+ * one up per cable (`nextLabel`, used labels skipped). A label with no number
+ * goes on the first cable only; an empty field labels none.
+ */
+export function rangeLabels(
+  first: string,
+  count: number,
+  used: Iterable<string>,
+): (string | undefined)[] {
+  const out: (string | undefined)[] = []
+  const taken = [...used]
+  let label: string | undefined = first.trim() || undefined
+  for (let i = 0; i < count; i++) {
+    out.push(label)
+    if (!label) continue
+    taken.push(label)
+    label = nextLabel(label, taken)
+  }
+  return out
+}

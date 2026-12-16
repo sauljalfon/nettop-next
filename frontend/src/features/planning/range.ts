@@ -155,12 +155,23 @@ function problemOf(
   return undefined
 }
 
-/** One add_cable per pair that can be made (the box sends them only when nothing is blocked or Skip is ticked). */
-export function rangeCommands(pairs: RangePair[]): BatchCommand[] {
+/**
+ * One add_cable per pair that can be made (the box sends them only when nothing
+ * is blocked or Skip is ticked); `labels[i]`, when given, is the label of the
+ * i-th of those cables.
+ */
+export function rangeCommands(
+  pairs: RangePair[],
+  labels: readonly (string | undefined)[] = [],
+): BatchCommand[] {
   return pairs
     .filter((p) => !p.problem)
-    .map((p) => ({
+    .map((p, i) => ({
       type: 'add_cable' as const,
-      cable: { a: p.near!.id, b: p.far!.id },
+      cable: {
+        a: p.near!.id,
+        b: p.far!.id,
+        ...(labels[i] ? { details: { label: labels[i] } } : {}),
+      },
     }))
 }

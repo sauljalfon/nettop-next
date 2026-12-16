@@ -93,6 +93,15 @@
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
+.patching-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-3);
+  font-weight: 500;
+}
+.patching-label input {
+  width: 96px;
+}
 .patching-skip {
   display: inline-flex;
   align-items: center;

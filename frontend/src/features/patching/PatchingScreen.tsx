@@ -27,6 +27,7 @@ import { MAX_RANGE, rangeCommands, rangePairs, runOf } from '../planning/range'
 import { useAsyncAction } from '../planning/useAsyncAction'
 import LocationPicker from './LocationPicker'
 import FarFind from './FarFind'
+import { cableDetails, labelAfter, rangeLabels, usedLabels } from './nextLabel'
 import {
   farDefault,
   farSide,
@@ -154,6 +155,16 @@ export default function PatchingScreen({
   const [farStart, setFarStart] = useState<string>()
   const [skip, setSkip] = useState(false)
   const [asking, setAsking] = useState(false)
+  /** The Label field: the next cable's label, empty for none (the owner, 2026-12-16). */
+  const [labelText, setLabelText] = useState('')
+  const labelInput = useRef<HTMLInputElement>(null)
+  /** Bumped when the field is filled with the next label: it takes the focus, its text selected. */
+  const [offered, setOffered] = useState(0)
+  useEffect(() => {
+    if (!offered) return
+    labelInput.current?.focus()
+    labelInput.current?.select()
+  }, [offered])
   /** The two jacks of the Made here row pointed at. */
   const [lit, setLit] = useState<ReadonlySet<string>>()
   // Each column's face scrolls sideways below the readable jack; a fade marks the cut edge.
@@ -238,29 +249,59 @@ export default function PatchingScreen({
 
   const remember = () => far && patchingSession.remember(far)
 
+  /** Labels in Installed and the draft (the refreshed topology may lag: the saved plan's and this screen's too). */
+  const usedNow = (saved: Plan, more: (string | undefined)[] = []) =>
+    usedLabels(
+      [...snapshot.links, ...saved.links].filter((l) => l.kind === 'cable'),
+      [...made.map((m) => m.label), ...more],
+    )
+  /** After a make: the field offers the next label, selected, or empties and the focus stays in the screen. */
+  const offerAfter = (next: string) => {
+    setLabelText(next)
+    if (next) setOffered((n) => n + 1)
+    // The clicked jack is now disabled: keep focus in the screen so Enter makes the next one.
+    else panel.current?.focus()
+  }
+
   const connectOne = async (a: string, b: string) => {
     if (!live || !far || action.pending) return
+    const details = cableDetails(labelText)
     const saved = await action.run(() =>
-      live({ type: 'add_cable', cable: { a, b } }),
+      live({
+        type: 'add_cable',
+        cable: details ? { a, b, details } : { a, b },
+      }),
     )
     if (!saved) return
-    setMade((m) => [...m, madeBetween(saved, a, b)])
+    const entry = madeBetween(saved, a, b)
+    setMade((m) => [...m, entry])
     remember()
     // The refreshed topology may not be here yet: count these two as taken.
     const after = (id: string) => taken(id) || id === a || id === b
     setNearSel(nextFree(snapshot, nearEquipmentId, nearSide, after, a))
     setFarNext(nextFree(snapshot, far.equipmentId, far.side, after, b))
-    // The clicked jack is now disabled: keep focus in the screen so Enter makes the next one.
-    panel.current?.focus()
+    offerAfter(
+      details ? labelAfter(details.label, usedNow(saved, [details.label])) : '',
+    )
   }
 
   const connectRange = async (): Promise<boolean> => {
     if (!live || action.pending) return false
     const ok = pairs.filter((p) => !p.problem && p.near && p.far)
+    const before = usedLabels(
+      snapshot.links.filter((l) => l.kind === 'cable'),
+      made.map((m) => m.label),
+    )
+    const labels = rangeLabels(labelText, ok.length, before)
     const saved = await action.run(() =>
-      live({ type: 'batch', batch: { commands: rangeCommands(pairs) } }),
+      live({
+        type: 'batch',
+        batch: { commands: rangeCommands(pairs, labels) },
+      }),
     )
     if (!saved) return false
+    const lastLabel = labels.filter(Boolean).at(-1)
+    offerAfter(lastLabel ? labelAfter(lastLabel, usedNow(saved, labels)) : '')
     const entries = ok.map((p) => madeBetween(saved, p.near!.id, p.far!.id))
     setMade((m) => [...m, ...entries])
     remember()
@@ -344,7 +385,11 @@ export default function PatchingScreen({
     })
     if (!does) return
     event.preventDefault()
-    if (does === 'one') {
+    connect()
+  }
+  /** What Connect does: the pair shown in One at a time, the previewed pairs in Range. */
+  const connect = () => {
+    if (mode === 'one') {
       if (nearSel && farNext) void connectOne(nearSel, farNext)
     } else void connectRange()
   }
@@ -624,6 +669,29 @@ export default function PatchingScreen({
             Skip {blocked} blocked
           </label>
         )}
+        <label
+          className="patching-label"
+          title={
+            mode === 'range'
+              ? 'The first cable’s label; the others count up from it. Leave empty for none.'
+              : 'The next cable’s label. After a label that ends in a number, the next one is offered. Leave empty for none.'
+          }
+        >
+          Label
+          <input
+            ref={labelInput}
+            type="text"
+            aria-label="Label"
+            value={labelText}
+            onChange={(e) => setLabelText(e.target.value)}
+            onKeyDown={(e) => {
+              // The field's own Enter makes the cable, so a label typed over the offer goes straight on.
+              if (e.key !== 'Enter' || connectDisabled) return
+              e.preventDefault()
+              connect()
+            }}
+          />
+        </label>
         <div
           className="patching-pair"
           data-testid="patching-next"
@@ -660,11 +728,7 @@ export default function PatchingScreen({
           type="button"
           className="btn primary"
           disabled={connectDisabled}
-          onClick={() =>
-            mode === 'one'
-              ? nearSel && farNext && void connectOne(nearSel, farNext)
-              : void connectRange()
-          }
+          onClick={connect}
         >
           {connectLabel}
           <kbd aria-hidden="true">⏎</kbd>
